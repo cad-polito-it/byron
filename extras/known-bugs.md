@@ -247,15 +247,15 @@ On a bunch of instructions with local jumps, 297 of 400 calls to `bunch_onepoint
 
 ### L12. Broken or debugging helpers are still exported
 
-`get_dfs_subtree` in `src/byron/tools/graph.py:233` calls `deque.pop()` unbound, reads `_kind` instead of `_type`, and reverses a generator. `calculate_delta_entropy` in `src/byron/tools/entropy.py:42` prints its results and returns `None`. `merge_individuals` in `src/byron/operators/ea_tools.py:140` relabels nodes to plain integers instead of `Node` objects. None of them is used.
+`get_dfs_subtree` in `src/byron/tools/graph.py:233` calls `deque.pop()` unbound, reads `_kind` instead of `_type`, and reverses a generator. `calculate_delta_entropy` in `src/byron/tools/entropy.py:42` prints its results and returns `None`. `merge_individuals` in `src/byron/operators/ea_tools.py:140` (now in `unused_tools.py`) relabels nodes to plain integers instead of `Node` objects. None of them is used.
 
 ### L13. New macros are never appended at the end of a bunch
 
 `src/byron/operators/mutations.py:100` and `src/byron/framework/parameter_structural_global.py:145` take the insertion index from the half-open `random_int(0, len(...))`, so the last position is never chosen.
 
-### L14. Edge cases in two mutation operators
+### L14. Removing from a bunch with zero strength raises
 
-In `src/byron/operators/mutations.py:130`, `remove_macro_from_bunch` with `strength=0` selects from an empty slice, and `rrandom.choice` raises `ValueError` instead of `ByronOperatorFailure`. The docstring of `generic_parameter_mutation` (line 48) says it retries 100 times and does not call `mutate` when `strength` is 0; it does neither.
+In `src/byron/operators/mutations.py:130`, `remove_macro_from_bunch` with `strength=0` selects from an empty slice, and `rrandom.choice` raises `ValueError` instead of `ByronOperatorFailure`.
 
 ### L15. Inaccurate documentation
 
