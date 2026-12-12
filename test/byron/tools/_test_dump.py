@@ -24,6 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
+
 class TestObject:
     def __init__(self, key_to_raise=None):
         self.key_to_raise = key_to_raise
