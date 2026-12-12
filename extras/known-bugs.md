@@ -191,6 +191,14 @@ On a bunch of instructions with local jumps, 297 of 400 calls to `bunch_onepoint
 
 **Fix:** return only the population (its generation is available as `population.generation`), or update every example.
 
+### M12. Consecutive runs in the same process are not reproducible
+
+**Where:** `src/byron/ea/estimator.py:85-98` and `Statistics` in `src/byron/registry.py`.
+
+**What happens:** The `Estimator` of `simple_ea` chooses the operators from their `stats` (calls, offspring, successes), which are global attributes of the operator functions and are never reset. Each run in the same process therefore starts from the statistics of all the previous ones and, sooner or later, diverges even with the same seed. In the probe, six consecutive 5-generation runs of onemax with `rrandom.seed(42)` matched the first run only for the second one; resetting the statistics before each run made them all identical. A single run per process is reproducible. `test/runs/test_onemax.py` does not notice because `vanilla_ea` does not use the `Estimator`.
+
+**Fix:** keep per-run statistics in the `Estimator` (for example, snapshot the counters at the start of the run and use the differences), or reset them when an EA starts.
+
 ## Low
 
 ### L1. Top-k selection can pick the same individual twice
