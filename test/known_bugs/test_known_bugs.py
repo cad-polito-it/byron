@@ -22,7 +22,7 @@
 # limitations under the License.
 
 # =[ HISTORY ]===============================================================
-# v1 / December 2026 / Claude (Anthropic)
+# v1 / December 2026 / Claude Code (CC)
 
 """Regression tests for the defects catalogued in `extras/known-bugs.md`.
 

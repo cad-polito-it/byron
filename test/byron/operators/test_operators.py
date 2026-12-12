@@ -22,7 +22,7 @@
 # limitations under the License.
 
 # =[ HISTORY ]===============================================================
-# v1 / December 2026 / Claude (Anthropic)
+# v1 / December 2026 / Claude Code (CC)
 
 """Contract tests for the built-in genetic operators.
 
