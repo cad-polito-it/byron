@@ -42,9 +42,9 @@ Byron itself is distributed under the Apache License, Version 2.0 (see `LICENSE`
 
 - URL: https://github.com/squillero/randy
 - Version: bundled in `src/byron/randy/`
-- License: 0BSD
+- License: Apache-2.0 (bundled copy); 0BSD (upstream project)
 
-Randy, the random number generator in `src/byron/randy/main.py`, is written by Byron's author and is distributed under the BSD Zero Clause License.
+Randy, the random number generator in `src/byron/randy/main.py`, is written by Byron's author. The copy bundled in this repository is part of Byron and is distributed under the Apache License, Version 2.0. The upstream project is distributed under the BSD Zero Clause License:
 
 > Copyright (c) 2023 by Giovanni Squillero <giovanni.squillero@polito.it>
 >
@@ -87,7 +87,7 @@ The documentation site uses the Cayman theme (`docs/_config.yml`), and `docs/_la
 ### numpy
 
 - URL: https://pypi.org/project/numpy/
-- Version: 2.5.4
+- Version: 2.5.5
 - License: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
 
 NumPy also contains code distributed under the other licenses listed above. Its binary wheels bundle, depending on the platform, OpenBLAS (BSD-3-Clause), LAPACK (BSD-3-Clause-Open-MPI), the GCC runtime library (GPL-3.0-or-later WITH GCC-exception-3.1) and libquadmath (LGPL-2.1-or-later). Their complete license texts are in the `licenses` folder of the installed package metadata (`numpy-*.dist-info/licenses/`).
@@ -173,7 +173,7 @@ The following packages are installed as dependencies of the packages above.
 ### markdown-it-py
 
 - URL: https://pypi.org/project/markdown-it-py/
-- Version: 4.2.0
+- Version: 4.3.0
 - License: MIT
 
 > MIT License
@@ -321,7 +321,7 @@ The following packages are installed as dependencies of the optional packages ab
 ### cloudpickle
 
 - URL: https://pypi.org/project/cloudpickle/
-- Version: 3.1.2
+- Version: 3.1.3
 - License: BSD-3-Clause
 
 > This module was extracted from the `cloud` package, developed by PiCloud, Inc.
@@ -377,7 +377,7 @@ The following packages are installed as dependencies of the optional packages ab
 ### fontTools
 
 - URL: https://pypi.org/project/fonttools/
-- Version: 4.67.0
+- Version: 4.69.1
 - License: MIT
 
 fontTools also includes test fonts under OFL-1.1 (Lobster, Noto, XITS, Iosevka), Adobe AGL and AGLFN (BSD-3-Clause), cu2qu (Apache-2.0, Copyright 2016 Google Inc.) and code derived from PyFilesystem2 (MIT). Their notices are in `fonttools-*.dist-info/licenses/LICENSE.external`.
@@ -453,7 +453,7 @@ fontTools also includes test fonts under OFL-1.1 (Lobster, Noto, XITS, Iosevka),
 ### packaging
 
 - URL: https://pypi.org/project/packaging/
-- Version: 26.3
+- Version: 26.4
 - License: Apache-2.0 OR BSD-2-Clause
 
 The full text of the Apache License, Version 2.0 is in the `LICENSE` file of this repository.
@@ -512,10 +512,10 @@ Pillow's binary wheels bundle AOM, Brotli, bzip2, dav1d, FreeType, HarfBuzz, Lit
 ### python-dateutil
 
 - URL: https://pypi.org/project/python-dateutil/
-- Version: 3.0.0
-- License: Apache-2.0 AND BSD-3-Clause
+- Version: 4.0.0
+- License: BSD-3-Clause
 
-The full text of the Apache License, Version 2.0 is in the `LICENSE` file of this repository.
+Version 4.0.0 declares BSD-3-Clause only, as its license file states that the BSD license applies to all code. The same file also grants the Apache License, Version 2.0 on contributions after 2017-12-01; its full text is in the `LICENSE` file of this repository.
 
 > Copyright 2017- Paul Ganssle <paul@ganssle.io>
 >
@@ -555,24 +555,10 @@ The full text of the Apache License, Version 2.0 is in the `LICENSE` file of thi
 >
 > The above BSD License Applies to all code, even that also covered by Apache 2.0.
 
-### six
-
-- URL: https://pypi.org/project/six/
-- Version: 1.17.0
-- License: MIT
-
-> Copyright (c) 2010-2024 Benjamin Peterson
->
-> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
->
-> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
->
-> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
 ### tzdata
 
 - URL: https://pypi.org/project/tzdata/
-- Version: 2026.5
+- Version: 2026.6
 - License: Apache-2.0
 
 The full text of the Apache License, Version 2.0 is in the `LICENSE` file of this repository.
@@ -620,7 +606,7 @@ These packages are used to develop and test Byron and are not needed to use it.
 ### icecream
 
 - URL: https://pypi.org/project/icecream/
-- Version: 2.2.0
+- Version: 2.3.0
 - License: MIT
 
 `src/byron/__init__.py` also imports icecream, if it is installed, to ease debugging.
@@ -662,7 +648,7 @@ Installed as a dependency of icecream.
 ### pytest
 
 - URL: https://pypi.org/project/pytest/
-- Version: 9.1.1
+- Version: 9.2.0
 - License: MIT
 
 > The MIT License (MIT)
@@ -730,7 +716,7 @@ Installed as a dependency of pytest.
 ### Coverage.py
 
 - URL: https://pypi.org/project/coverage/
-- Version: 7.17.0
+- Version: 7.18.0
 - License: Apache-2.0
 
 The notice below is the `NOTICE` file of the package. The full text of the Apache License, Version 2.0 is in the `LICENSE` file of this repository.
@@ -769,83 +755,91 @@ The `jupyter` package installs the following packages, some of them only on spec
 
 | Package | Version | License |
 | --- | --- | --- |
-| [anyio](https://pypi.org/project/anyio/) | 4.15.1 | MIT |
+| [anyio](https://pypi.org/project/anyio/) | 4.16.0 | MIT |
 | [appnope](https://pypi.org/project/appnope/) | 1.0.0 | BSD-2-Clause |
 | [argon2-cffi](https://pypi.org/project/argon2-cffi/) | 25.1.0 | MIT |
-| [argon2-cffi-bindings](https://pypi.org/project/argon2-cffi-bindings/) | 26.1.0 | MIT |
-| [async-lru](https://pypi.org/project/async-lru/) | 2.4.0 | MIT |
+| [argon2-cffi-bindings](https://pypi.org/project/argon2-cffi-bindings/) | 26.2.0 | MIT |
+| [arrow](https://pypi.org/project/arrow/) | 1.4.0 | Apache-2.0 |
+| [async-lru](https://pypi.org/project/async-lru/) | 2.5.0 | MIT |
 | [attrs](https://pypi.org/project/attrs/) | 26.1.0 | MIT |
-| [babel](https://pypi.org/project/babel/) | 2.18.0 | BSD-3-Clause |
+| [babel](https://pypi.org/project/babel/) | 2.19.0 | BSD-3-Clause |
 | [beautifulsoup4](https://pypi.org/project/beautifulsoup4/) | 4.15.0 | MIT |
-| [bleach](https://pypi.org/project/bleach/) | 6.4.0 | Apache-2.0 |
-| [certifi](https://pypi.org/project/certifi/) | 2026.10.23 | MPL-2.0 |
+| [certifi](https://pypi.org/project/certifi/) | 2026.11.20 | MPL-2.0 |
 | [cffi](https://pypi.org/project/cffi/) | 2.1.1 | MIT-0 |
-| [charset-normalizer](https://pypi.org/project/charset-normalizer/) | 3.5.2 | MIT |
+| [charset-normalizer](https://pypi.org/project/charset-normalizer/) | 3.5.3 | MIT |
 | [comm](https://pypi.org/project/comm/) | 0.2.3 | BSD-3-Clause |
 | [debugpy](https://pypi.org/project/debugpy/) | 1.8.22 | MIT |
 | [defusedxml](https://pypi.org/project/defusedxml/) | 0.7.1 | PSF-2.0 |
-| [fastjsonschema](https://pypi.org/project/fastjsonschema/) | 2.22.2 | BSD-3-Clause |
+| [fastjsonschema](https://pypi.org/project/fastjsonschema/) | 2.22.3 | BSD-3-Clause |
+| [fqdn](https://pypi.org/project/fqdn/) | 1.6.0 | MPL-2.0 |
 | [h11](https://pypi.org/project/h11/) | 0.16.0 | MIT |
 | [httpcore](https://pypi.org/project/httpcore/) | 1.0.9 | BSD-3-Clause |
-| [httpx](https://pypi.org/project/httpx/) | 0.28.1 | BSD-3-Clause |
-| [idna](https://pypi.org/project/idna/) | 3.20 | BSD-3-Clause |
+| [httpx](https://pypi.org/project/httpx/) | 0.29.0 | BSD-3-Clause |
+| [idna](https://pypi.org/project/idna/) | 3.22 | BSD-3-Clause |
 | [ipykernel](https://pypi.org/project/ipykernel/) | 7.4.0 | BSD-3-Clause |
-| [ipython](https://pypi.org/project/ipython/) | 9.17.1 | BSD-3-Clause |
-| [ipython-pygments-lexers](https://pypi.org/project/ipython-pygments-lexers/) | 1.1.1 | BSD-3-Clause |
+| [ipython](https://pypi.org/project/ipython/) | 9.19.1 | BSD-3-Clause |
+| [ipython-pygments-lexers](https://pypi.org/project/ipython-pygments-lexers/) | 1.2.0 | BSD-3-Clause |
 | [ipywidgets](https://pypi.org/project/ipywidgets/) | 8.1.9 | BSD-3-Clause |
-| [jedi](https://pypi.org/project/jedi/) | 0.20.1 | MIT |
+| [isoduration](https://pypi.org/project/isoduration/) | 20.11.0 | ISC |
+| [jedi](https://pypi.org/project/jedi/) | 0.20.2 | MIT |
 | [jinja2](https://pypi.org/project/jinja2/) | 3.1.6 | BSD-3-Clause |
 | [json5](https://pypi.org/project/json5/) | 0.17.3 | Apache-2.0 |
+| [jsonpointer](https://pypi.org/project/jsonpointer/) | 3.12 | BSD-3-Clause |
 | [jsonschema](https://pypi.org/project/jsonschema/) | 4.26.0 | MIT |
 | [jsonschema-specifications](https://pypi.org/project/jsonschema-specifications/) | 2025.9.1 | MIT |
-| [jupyter-builder](https://pypi.org/project/jupyter-builder/) | 1.2.3 | Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT |
+| [jupyter-builder](https://pypi.org/project/jupyter-builder/) | 1.4.0 | Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT |
 | [jupyter-client](https://pypi.org/project/jupyter-client/) | 8.10.0 | BSD-3-Clause |
 | [jupyter-console](https://pypi.org/project/jupyter-console/) | 6.6.3 | BSD-3-Clause |
 | [jupyter-core](https://pypi.org/project/jupyter-core/) | 5.9.1 | BSD-3-Clause |
 | [jupyter-events](https://pypi.org/project/jupyter-events/) | 0.12.1 | BSD-3-Clause |
 | [jupyter-lsp](https://pypi.org/project/jupyter-lsp/) | 2.3.1 | BSD-3-Clause |
-| [jupyter-server](https://pypi.org/project/jupyter-server/) | 2.21.1 | BSD-3-Clause |
+| [jupyter-server](https://pypi.org/project/jupyter-server/) | 2.21.2 | BSD-3-Clause |
 | [jupyter-server-terminals](https://pypi.org/project/jupyter-server-terminals/) | 0.5.4 | BSD-3-Clause |
-| [jupyterlab](https://pypi.org/project/jupyterlab/) | 4.6.4 | BSD-3-Clause |
+| [jupyterlab](https://pypi.org/project/jupyterlab/) | 4.6.7 | BSD-3-Clause |
 | [jupyterlab-pygments](https://pypi.org/project/jupyterlab-pygments/) | 0.3.0 | BSD-3-Clause |
-| [jupyterlab-server](https://pypi.org/project/jupyterlab-server/) | 2.28.1 | BSD-3-Clause |
+| [jupyterlab-server](https://pypi.org/project/jupyterlab-server/) | 2.29.0 | BSD-3-Clause |
 | [jupyterlab-widgets](https://pypi.org/project/jupyterlab-widgets/) | 3.0.17 | BSD-3-Clause |
+| [lark](https://pypi.org/project/lark/) | 1.3.1 | MIT |
 | [markupsafe](https://pypi.org/project/markupsafe/) | 3.0.4 | BSD-3-Clause |
 | [matplotlib-inline](https://pypi.org/project/matplotlib-inline/) | 0.2.2 | BSD-3-Clause |
 | [mistune](https://pypi.org/project/mistune/) | 3.4.0 | BSD-3-Clause |
 | [nbclient](https://pypi.org/project/nbclient/) | 0.11.0 | BSD-3-Clause |
-| [nbconvert](https://pypi.org/project/nbconvert/) | 7.17.2 | BSD-3-Clause |
+| [nbconvert](https://pypi.org/project/nbconvert/) | 7.18.0 | BSD-3-Clause |
 | [nbformat](https://pypi.org/project/nbformat/) | 5.11.1 | BSD-3-Clause |
 | [nest-asyncio2](https://pypi.org/project/nest-asyncio2/) | 1.7.4 | BSD-2-Clause |
-| [notebook](https://pypi.org/project/notebook/) | 7.6.3 | BSD-3-Clause |
+| [notebook](https://pypi.org/project/notebook/) | 7.6.6 | BSD-3-Clause |
 | [notebook-shim](https://pypi.org/project/notebook-shim/) | 0.2.4 | BSD-3-Clause |
 | [pandocfilters](https://pypi.org/project/pandocfilters/) | 1.5.1 | BSD-3-Clause |
-| [parso](https://pypi.org/project/parso/) | 0.8.7 | MIT |
+| [parso](https://pypi.org/project/parso/) | 0.8.8 | MIT |
 | [pexpect](https://pypi.org/project/pexpect/) | 4.9.0 | ISC |
-| [platformdirs](https://pypi.org/project/platformdirs/) | 4.13.5 | MIT |
+| [platformdirs](https://pypi.org/project/platformdirs/) | 4.14.10 | MIT |
 | [prometheus-client](https://pypi.org/project/prometheus-client/) | 0.26.0 | Apache-2.0 AND BSD-2-Clause |
 | [prompt-toolkit](https://pypi.org/project/prompt-toolkit/) | 3.0.53 | BSD-3-Clause |
 | [ptyprocess](https://pypi.org/project/ptyprocess/) | 0.7.0 | ISC |
 | [pure-eval](https://pypi.org/project/pure-eval/) | 0.2.4 | MIT |
 | [pycparser](https://pypi.org/project/pycparser/) | 3.12 | BSD-3-Clause |
 | [python-json-logger](https://pypi.org/project/python-json-logger/) | 4.2.0 | BSD-2-Clause |
-| [pywinpty](https://pypi.org/project/pywinpty/) | 3.1.0 | MIT |
-| [pyyaml](https://pypi.org/project/pyyaml/) | 6.0.3 | MIT |
-| [pyzmq](https://pypi.org/project/pyzmq/) | 27.2.0 | BSD-3-Clause |
+| [pywinpty](https://pypi.org/project/pywinpty/) | 3.1.2 | MIT |
+| [pyyaml](https://pypi.org/project/pyyaml/) | 6.0.4 | MIT |
+| [pyzmq](https://pypi.org/project/pyzmq/) | 27.3.0 | BSD-3-Clause |
 | [referencing](https://pypi.org/project/referencing/) | 0.37.0 | MIT |
 | [requests](https://pypi.org/project/requests/) | 2.34.2 | Apache-2.0 |
 | [rfc3339-validator](https://pypi.org/project/rfc3339-validator/) | 0.1.4 | MIT |
 | [rfc3986-validator](https://pypi.org/project/rfc3986-validator/) | 0.1.1 | MIT |
+| [rfc3987-syntax](https://pypi.org/project/rfc3987-syntax/) | 1.1.0 | MIT |
 | [rpds-py](https://pypi.org/project/rpds-py/) | 2026.9.1 | MIT |
-| [send2trash](https://pypi.org/project/send2trash/) | 2.1.0 | BSD-3-Clause |
-| [soupsieve](https://pypi.org/project/soupsieve/) | 3.0.4 | MIT |
+| [send2trash](https://pypi.org/project/send2trash/) | 2.2.0 | BSD-3-Clause |
+| [six](https://pypi.org/project/six/) | 1.17.0 | MIT |
+| [soupsieve](https://pypi.org/project/soupsieve/) | 4.1.4 | MIT |
 | [stack-data](https://pypi.org/project/stack-data/) | 0.6.3 | MIT |
-| [terminado](https://pypi.org/project/terminado/) | 0.18.1 | BSD-2-Clause |
-| [tornado](https://pypi.org/project/tornado/) | 6.6 | Apache-2.0 |
+| [terminado](https://pypi.org/project/terminado/) | 0.19.0 | BSD-2-Clause |
+| [tornado](https://pypi.org/project/tornado/) | 6.6.2 | Apache-2.0 |
 | [traitlets](https://pypi.org/project/traitlets/) | 5.16.1 | BSD-3-Clause |
+| [turbohtml](https://pypi.org/project/turbohtml/) | 1.17.0 | MIT |
 | [typing-extensions](https://pypi.org/project/typing-extensions/) | 4.16.0 | PSF-2.0 |
+| [uri-template](https://pypi.org/project/uri-template/) | 1.3.0 | MIT |
 | [urllib3](https://pypi.org/project/urllib3/) | 2.8.0 | MIT |
-| [wcwidth](https://pypi.org/project/wcwidth/) | 0.9.4 | MIT |
-| [webencodings](https://pypi.org/project/webencodings/) | 0.6.1 | BSD-3-Clause |
+| [wcwidth](https://pypi.org/project/wcwidth/) | 0.9.6 | MIT |
+| [webcolors](https://pypi.org/project/webcolors/) | 25.10.0 | BSD-3-Clause |
 | [websocket-client](https://pypi.org/project/websocket-client/) | 1.9.2 | Apache-2.0 |
 | [widgetsnbextension](https://pypi.org/project/widgetsnbextension/) | 4.0.16 | BSD-3-Clause |
