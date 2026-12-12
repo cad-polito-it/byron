@@ -1,0 +1,123 @@
+# Operators
+
+All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` raised inside the operator, or an empty result, counts as an abort, and offspring that are not `valid` are silently dropped by the wrapper.
+
+## random_individual
+
+*Initializer* (`initializers.py`, `num_parents=None`). Creates a new empty `Individual` for `top_frame` and unrolls the frame into it, retrying in a loop until the unroll yields a valid individual. Returns a one-element list.
+
+## generic_parameter_mutation
+
+*Mutation* (`mutations.py`). Clones the parent, picks one parameter uniformly at random among all the parameters of the individual, and calls its `mutate(strength)`. Fails if the individual has no parameters, or if `strength > 0` and the value did not change; there is no retry.
+
+## array_parameter_mutation
+
+*Mutation* (`mutations.py`). Like `generic_parameter_mutation`, but the candidate parameters are only the `ParameterArrayABC` ones. Fails if there are none; it does not check whether the value actually changed.
+
+## add_macro_to_bunch
+
+*Mutation* (`mutations.py`). Picks a random `MacroBunch` that is not yet full (`out_degree < SIZE[1] - 1`), unrolls a random macro type from the bunch's `POOL`, initializes its parameters, and inserts it at a random position among the bunch's successors.
+
+## remove_macro_from_bunch
+
+*Mutation* (`mutations.py`). Picks a random `MacroBunch` with more successors than `SIZE[0]`, then removes one macro of its subtree that is not the target of any reference (`in_degree == 1`). Candidates are sorted by how common their macro type is, and `strength < 1` restricts the choice to the least common ones.
+
+## parameter_uniform_crossover
+
+*Crossover* (`crossovers.py`). Clones `parent1`, and for each parameter of a macro type that also appears in `parent2`, with probability `strength` copies the value of a random parameter of the same class taken from the same macro type in `parent2`. Fails if no common macro type exists or no value was copied.
+
+## bunch_onepoint_crossover
+
+*Crossover* (`crossovers.py`). Picks a bunch type (`MacroBunch` or `FrameBunch`) present in both parents and one node of that type in each, then keeps the children of `parent1`'s bunch before a random cut point and appends deep copies of the subtrees of `parent2`'s children after another cut point. Fails if a bunch has fewer than 2 children or the new size violates `SIZE`; `strength` is unused.
+
+## subtree_crossover
+
+*Crossover* (`crossovers.py`). Picks a frame type (not a bunch, not `NODE_ZERO`) present in both parents and one node of that type in each, removes that subtree from the clone of `parent1`, and grafts a deep copy of `parent2`'s subtree under the same parent. Fails if no common frame type exists or the result is not valid; `strength` is unused.
+
+# Helpers
+
+"Used by" lists the operators that call the helper directly or through other helpers. Helpers in `byron.tools.graph` are included because the operators reach them via `from byron.operators.graph_tools import *` or `from byron.tools.graph import *`.
+
+## unroll_individual
+
+`graph_tools.py`. Unrolls a frame type into a new subtree of an individual's genome, attaches it to `NODE_ZERO`, and initializes all its parameters. Returns the root node of the new subtree, or `None` if unrolling failed or the individual is not valid.
+
+Used by: `random_individual`.
+
+## unroll_selement
+
+`graph_tools.py`. Unrolls a frame or macro type into a genome graph (`_recursive_unroll`) without attaching it to anything, then fastens the structural parameters of the new subtree. Returns a `NodeReference` to its root, or `None`.
+
+Used by: `random_individual` (via `unroll_individual`), `add_macro_to_bunch`.
+
+## initialize_subtree
+
+`graph_tools.py`. Calls `mutate(1)` on every parameter in the subtree rooted at the given node, to give it a random initial value, asserting that each one is still uninitialized (or is a non-owner shared parameter).
+
+Used by: `random_individual` (via `unroll_individual`), `add_macro_to_bunch`.
+
+## _recursive_unroll
+
+`graph_tools.py`, private. Dispatches on the *value* of the type: frames go to `_unroll_frame`, macros to `_unroll_macro`, anything else raises `NotImplementedError`. A string is first resolved against `SE_DIRECTORY`.
+
+Used by: `random_individual`, `add_macro_to_bunch` (via `unroll_selement`).
+
+## _unroll_frame
+
+`graph_tools.py`, private. Adds a `FRAME` node holding a new instance of the frame class, then recursively unrolls each of its `successors` and links them to it with `FRAMEWORK` edges.
+
+Used by: `random_individual`, `add_macro_to_bunch` (via `_recursive_unroll`).
+
+## _unroll_macro
+
+`graph_tools.py`, private. Adds a `MACRO` node holding a new instance of the macro class and one fresh, uninitialized parameter per entry in its `parameter_types`.
+
+Used by: `random_individual`, `add_macro_to_bunch` (via `_recursive_unroll`).
+
+## group_parameters_on_macro
+
+`ea_tools.py`. Groups the parameters of a set of individuals by the class of the node's selement: `{selement_class: {individual: [parameters]}}`. An optional `parameter_type` restricts the parameters considered; empty groups are dropped.
+
+Used by: `parameter_uniform_crossover`.
+
+## get_bunch_nodes
+
+`crossovers.py`, nested in `bunch_onepoint_crossover`. Maps each `MacroBunch`/`FrameBunch` class found in a genome to the list of its nodes.
+
+Used by: `bunch_onepoint_crossover`.
+
+## get_frame_nodes
+
+`crossovers.py`, nested in `subtree_crossover`. Maps each frame class found in a genome (bunches and `NODE_ZERO` excluded) to the list of its nodes.
+
+Used by: `subtree_crossover`.
+
+## fasten_subtree_parameters
+
+`byron.tools.graph` (re-exported by `graph_tools.py`). Calls `fasten` on every structural parameter in the subtree rooted at the given node, binding the reference to its own node.
+
+Used by: `random_individual`, `add_macro_to_bunch` (via `unroll_selement`), `bunch_onepoint_crossover`, `subtree_crossover`.
+
+## get_node_parameters
+
+`byron.tools.graph`. Returns the `(node, parameter)` pairs of all nodes of the genome, or only of the nodes reached by a depth-first visit of the structure tree from `root`.
+
+Used by: `random_individual`, `add_macro_to_bunch`, `bunch_onepoint_crossover`, `subtree_crossover` (via `initialize_subtree` and `fasten_subtree_parameters`).
+
+## get_structure
+
+`byron.tools.graph`. Returns the framework of a genome as a (cached) `DiGraph` that keeps only the `FRAMEWORK` edges.
+
+Used by: `random_individual`, `add_macro_to_bunch`, `bunch_onepoint_crossover`, `subtree_crossover` (via `get_node_parameters`).
+
+## get_successors
+
+`byron.tools.graph`. Returns the children of a node along `FRAMEWORK` edges, in edge order.
+
+Used by: `add_macro_to_bunch`, `bunch_onepoint_crossover`.
+
+## set_successors_order
+
+`byron.tools.graph`. Reorders the children of a node by removing and re-adding its `FRAMEWORK` edges in the given order, asserting that the new order holds exactly the current children.
+
+Used by: `add_macro_to_bunch`, `bunch_onepoint_crossover`.
