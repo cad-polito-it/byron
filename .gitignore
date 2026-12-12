@@ -149,3 +149,10 @@ venv.bak/
 # Claude Code
 .claude/
 CLAUDE.md
+
+# uv cache and tools (local, see .envrc)
+/.uv-cache/
+/.uv-tools/
+
+# direnv
+/.envrc
