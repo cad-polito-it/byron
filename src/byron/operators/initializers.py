@@ -26,6 +26,7 @@
 
 __all__ = ["random_individual"]
 
+from byron.classes.frame import FrameABC
 from byron.classes.individual import *
 from byron.operators.graph_tools import *
 from byron.registry import *
@@ -33,15 +34,27 @@ from byron.user_messages import *
 
 
 @genetic_operator(num_parents=None)
-def random_individual(top_frame) -> list[Individual]:
-    """Generate a valid random individual to the population."""
+def random_individual(top_frame: type[FrameABC]) -> list[Individual]:
+    """Generates a valid random individual from the top frame.
 
-    new_root = None
-    new_individual = None
-    while new_root is None:
+    Unrolls `top_frame` into a new individual, retrying until the result is
+    valid.
+
+    Parameters
+    ----------
+    top_frame : type[FrameABC]
+        The frame type to unroll.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing one new individual.
+    """
+
+    while True:
         new_individual = Individual(top_frame)
         try:
-            new_root = unroll_individual(new_individual, top_frame)
+            if unroll_individual(new_individual, top_frame) is not None:
+                return [new_individual]
         except ByronOperatorFailure:
-            new_root = None
-    return [new_individual]
+            pass

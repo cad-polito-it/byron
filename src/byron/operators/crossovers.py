@@ -24,7 +24,10 @@
 # =[ HISTORY ]===============================================================
 # v1 / June 2026 / Angione (FA)
 
-__all__ = [
+# NOTE: not sorted on purpose. `byron.sys.get_operators()` lists operators in
+# import order, and that order drives the random choices of the EAs: sorting
+# would change the individuals generated from a given seed.
+__all__ = [  # noqa: RUF022
     'parameter_uniform_crossover',
     'bunch_onepoint_crossover',
     'subtree_crossover',
@@ -49,8 +52,9 @@ from byron.user_messages import *
 def parameter_uniform_crossover(parent1: Individual, parent2: Individual, strength: float = 0.5) -> list[Individual]:
     """Uniform crossover of parameters between two individuals.
 
-    For each parameter in the offspring, randomly choose the value from either parent
-    based on the strength parameter (probability of choosing from parent2).
+    For each parameter of the offspring, a clone of `parent1`, the value is
+    copied from a compatible parameter of `parent2` with probability
+    `strength`.
 
     Parameters
     ----------
@@ -148,8 +152,9 @@ def bunch_onepoint_crossover(parent1: Individual, parent2: Individual, strength:
     G2 = parent2.genome
 
     # Find bunch nodes in both parents grouped by type
-    def get_bunch_nodes(G):
-        bunches = {}
+    def get_bunch_nodes(G: nx.MultiDiGraph) -> dict[type, list[int]]:
+        """Maps each bunch type in `G` to the list of its nodes."""
+        bunches: dict[type, list[int]] = {}
         for n in G.nodes:
             selement = G.nodes[n].get('_selement')
             if selement and isinstance(selement, (MacroBunch, FrameBunch)):
@@ -264,8 +269,9 @@ def subtree_crossover(parent1: Individual, parent2: Individual, strength: float 
     G2 = parent2.genome
 
     # Find frame nodes (not MacroZero) in both parents grouped by type
-    def get_frame_nodes(G):
-        frames = {}
+    def get_frame_nodes(G: nx.MultiDiGraph) -> dict[type, list[int]]:
+        """Maps each non-bunch frame type in `G` to the list of its nodes."""
+        frames: dict[type, list[int]] = {}
         for n in G.nodes:
             if n == NODE_ZERO:
                 continue

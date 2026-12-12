@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ['unroll_individual', 'unroll_selement', 'initialize_subtree', 'fasten_subtree_parameters']
+__all__ = ['fasten_subtree_parameters', 'initialize_subtree', 'unroll_individual', 'unroll_selement']
 
 import networkx as nx
 
@@ -72,7 +72,26 @@ def unroll_individual(individual: Individual, top: type[FrameABC]) -> int | None
 
 
 @monitor.failure_rate
-def unroll_selement(top: type[SElement], G: nx.classes.MultiDiGraph) -> NodeReference:
+def unroll_selement(top: type[SElement], G: nx.classes.MultiDiGraph) -> NodeReference | None:
+    """Unrolls a frame or macro type as a detached subtree of a graph.
+
+    The new subtree is not linked to any existing node, and its parameters
+    are not initialized; only the structural ones are fastened.
+
+    Parameters
+    ----------
+    top : type[SElement]
+        The frame or macro type to unroll.
+    G : nx.MultiDiGraph
+        The genome graph that receives the new nodes.
+
+    Returns
+    -------
+    NodeReference | None
+        A reference to the root of the new subtree, or `None` if nothing
+        was unrolled.
+    """
+
     new_node = _recursive_unroll(top, G)
     if not new_node:
         return None
@@ -81,29 +100,29 @@ def unroll_selement(top: type[SElement], G: nx.classes.MultiDiGraph) -> NodeRefe
     return NodeReference(G, new_node)
 
 
-def initialize_subtree(node_reference: NodeReference):
+def initialize_subtree(node_reference: NodeReference) -> None:
+    """Gives a random initial value to all parameters of a subtree.
+
+    Calls `mutate(1)` on every parameter in the subtree rooted at
+    `node_reference`. Each parameter must still be uninitialized, unless it
+    is a shared parameter that this node does not own.
+    """
+
     for _, p in get_node_parameters(node_reference.graph, node_reference.node):
         assert p.value is None or (isinstance(p, ParameterSharedABC) and not p.is_owner), (
             f"{PARANOIA_VALUE_ERROR}: {p} already initialized"
         )
         p.mutate(1)
 
-    # parameters = get_all_parameters(node_reference.graph, node_reference.node, node_id=True)
-    # for p, n in parameters:
-    #    if isinstance(p, ParameterStructuralABC):
-    #        p.mutate(1, node_reference=NodeReference(node_reference.graph, n))
-    #    else:
-    #        p.mutate(1)
 
-
-# =[PRIVATE FUNCTIONS]==================================================================================================
+# =[ PRIVATE FUNCTIONS ]======================================================
 
 
 # NOTE[GX]: I'd love being reasonably generic and efficient in a recursive
 # function, but I can't use `singledispatch` from `functools` because I'm
 # choosing the implementation using the *value* of `top` -- it's a *type*,
 def _recursive_unroll(top: type[SElement], G: nx.classes.MultiDiGraph) -> int:
-    """Unrolls a frame/macro over the graph."""
+    """Unrolls a frame or macro type over the graph, returning its root."""
 
     if isinstance(top, str):
         top = next(se for se in SE_DIRECTORY if se == top)
@@ -118,6 +137,7 @@ def _recursive_unroll(top: type[SElement], G: nx.classes.MultiDiGraph) -> int:
 
 
 def _unroll_frame(frame_class: type[FrameABC], G: nx.classes.MultiDiGraph) -> int:
+    """Adds a frame node and recursively unrolls its successors under it."""
     node_id = Node()
     G.add_node(node_id)
 
@@ -132,6 +152,7 @@ def _unroll_frame(frame_class: type[FrameABC], G: nx.classes.MultiDiGraph) -> in
 
 
 def _unroll_macro(macro_class: type[Macro], G: nx.classes.MultiDiGraph) -> int:
+    """Adds a macro node with a fresh instance of each of its parameters."""
     node_id = Node()
     G.add_node(node_id)
 

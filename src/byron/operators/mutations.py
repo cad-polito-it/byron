@@ -46,14 +46,31 @@ from byron.user_messages import *
 
 
 @genetic_operator(num_parents=1)
-def generic_parameter_mutation(parent: Individual, strength=1.0) -> list['Individual']:
-    """Mutates a parameter
+def generic_parameter_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
+    """Mutates one randomly chosen parameter of a clone of the parent.
 
-    The function tries at least 100 times to change the parameter by calling `mutate` with the given strength.
-    However, if `strength` is 0, `mutate` is not called at all and the parameter is left untouched.
+    Picks a parameter uniformly at random among all the parameters of the
+    clone and calls its `mutate` once with the given strength. With a
+    positive `strength` the new value must differ from the old one, while
+    with `strength` 0 an unchanged value is accepted.
 
-    strength
-        the strength of the mutation
+    Parameters
+    ----------
+    parent : Individual
+        The individual to mutate; it is cloned and left untouched.
+    strength : float
+        The strength of the mutation, passed to `mutate`.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If the individual has no parameters, or if `strength` is positive
+        and `mutate` left the value unchanged.
     """
 
     offspring = parent.clone
@@ -70,7 +87,30 @@ def generic_parameter_mutation(parent: Individual, strength=1.0) -> list['Indivi
 
 
 @genetic_operator(num_parents=1)
-def array_parameter_mutation(parent: Individual, strength=1.0) -> list['Individual']:
+def array_parameter_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
+    """Mutates one randomly chosen array parameter of a clone of the parent.
+
+    Like `generic_parameter_mutation`, but only `ParameterArrayABC`
+    parameters are candidates, and an unchanged value is always accepted.
+
+    Parameters
+    ----------
+    parent : Individual
+        The individual to mutate; it is cloned and left untouched.
+    strength : float
+        The strength of the mutation, passed to `mutate`.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If the individual has no array parameters.
+    """
+
     offspring = parent.clone
     candidates = [p for p in offspring.parameters if isinstance(p, ParameterArrayABC)]
     if not candidates:
@@ -82,7 +122,32 @@ def array_parameter_mutation(parent: Individual, strength=1.0) -> list['Individu
 
 
 @genetic_operator(num_parents=1)
-def add_macro_to_bunch(parent: Individual, strength=1.0) -> list['Individual']:
+def add_macro_to_bunch(parent: Individual, strength: float = 1.0) -> list[Individual]:
+    """Adds a random macro to a randomly chosen bunch of a clone of the parent.
+
+    The bunch is chosen among the `MacroBunch` nodes that can still grow.
+    The macro type is drawn from the bunch's `POOL`, its parameters are
+    initialized, and it is inserted at a random position among the
+    successors of the bunch.
+
+    Parameters
+    ----------
+    parent : Individual
+        The individual to mutate; it is cloned and left untouched.
+    strength : float
+        Unused, kept for API consistency.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If no bunch can grow.
+    """
+
     offspring = parent.clone
     G = offspring.genome
     candidates = [
@@ -107,7 +172,33 @@ def add_macro_to_bunch(parent: Individual, strength=1.0) -> list['Individual']:
 
 
 @genetic_operator(num_parents=1)
-def remove_macro_from_bunch(parent: Individual, strength=1.0) -> list['Individual']:
+def remove_macro_from_bunch(parent: Individual, strength: float = 1.0) -> list[Individual]:
+    """Removes a macro from a randomly chosen bunch of a clone of the parent.
+
+    The bunch is chosen among the `MacroBunch` nodes that can still shrink,
+    and the macro among those of its subtree that are not the target of a
+    reference. Candidates are sorted from the most to the least common
+    macro type, and only the last `strength` fraction of them is eligible.
+
+    Parameters
+    ----------
+    parent : Individual
+        The individual to mutate; it is cloned and left untouched.
+    strength : float
+        The fraction of candidates eligible for removal, favoring the least
+        common macro types; 1.0 makes all candidates eligible.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If no bunch can shrink, or it holds no removable macro.
+    """
+
     offspring = parent.clone
     G = offspring.genome
     frame_candidates = [
