@@ -818,12 +818,12 @@ The `jupyter` package installs the following packages, some of them only on spec
 | [rpds-py](https://pypi.org/project/rpds-py/) | 2026.9.1 | MIT |
 | [send2trash](https://pypi.org/project/send2trash/) | 2.2.0 | BSD-3-Clause |
 | [six](https://pypi.org/project/six/) | 1.17.0 | MIT |
-| [soupsieve](https://pypi.org/project/soupsieve/) | 4.1.4 | MIT |
+| [soupsieve](https://pypi.org/project/soupsieve/) | 4.1.5 | MIT |
 | [stack-data](https://pypi.org/project/stack-data/) | 0.6.3 | MIT |
 | [terminado](https://pypi.org/project/terminado/) | 0.19.0 | BSD-2-Clause |
 | [tornado](https://pypi.org/project/tornado/) | 6.6.2 | Apache-2.0 |
 | [traitlets](https://pypi.org/project/traitlets/) | 5.16.1 | BSD-3-Clause |
-| [turbohtml](https://pypi.org/project/turbohtml/) | 1.17.0 | MIT |
+| [turbohtml](https://pypi.org/project/turbohtml/) | 1.17.2 | MIT |
 | [typing-extensions](https://pypi.org/project/typing-extensions/) | 4.16.0 | PSF-2.0 |
 | [uri-template](https://pypi.org/project/uri-template/) | 1.3.0 | MIT |
 | [urllib3](https://pypi.org/project/urllib3/) | 2.8.0 | MIT |
