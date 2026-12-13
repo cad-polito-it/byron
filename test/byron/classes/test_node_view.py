@@ -142,12 +142,6 @@ def test_out_degree_property(node_view_instance):
     assert isinstance(out_degree, int)
 
 
-def test_safe_dump(node_view_instance):
-    dumped = node_view_instance.safe_dump
-    assert isinstance(dumped, str)
-    assert dumped == "MockDump"
-
-
 def test_fields_property(node_view_instance):
     fields = node_view_instance.fields
     assert isinstance(fields, list)

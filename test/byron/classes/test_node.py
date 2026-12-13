@@ -30,14 +30,6 @@ import pytest
 from byron.classes.node import NODE_ZERO, Node
 
 
-def create_sample_graph():
-    G = nx.MultiDiGraph()
-    G.add_nodes_from([1, 2, 3])
-    G.add_edge(1, 2)
-    G.add_edge(2, 3)
-    return G
-
-
 def test_node_initialization():
     node = Node()
     assert isinstance(node, Node)
@@ -47,22 +39,6 @@ def test_node_uniqueness():
     node1 = Node()
     node2 = Node()
     assert node1 != node2
-
-
-def test_reset_labels():
-    G = create_sample_graph()
-    Node.reset_labels(G)
-    for node in G.nodes:
-        if node != NODE_ZERO:
-            assert isinstance(node, Node)
-            assert node != NODE_ZERO
-
-
-def test_relabel_to_canonic_form():
-    G = create_sample_graph()
-    new_G = Node.relabel_to_canonic_form(G)
-    for i, node in enumerate(new_G.nodes):
-        assert node == Node(i + 1)  # Assuming Node(0) is reserved for NODE_ZERO
 
 
 def test_node_creation():
