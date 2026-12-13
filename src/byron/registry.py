@@ -149,7 +149,7 @@ def genetic_operator(*, num_parents: int | None = 1):
     = 0`. It will be called with an empty individual as argument (ie. only NODE_ZERO)
     """
 
-    assert num_parents is None or check_value_range(num_parents, 1)
+    assert num_parents is None or check_value_range(num_parents, 0)  # allow 0 parents
 
     def decorator(func):
         @monitor.failure_rate
