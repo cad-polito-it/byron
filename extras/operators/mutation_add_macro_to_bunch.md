@@ -1,0 +1,20 @@
+# add_macro_to_bunch
+
+Mutation (`num_parents=1`), defined in `src/byron/operators/mutations.py`.
+
+## Overview
+
+Grows the individual by inserting one new, randomly initialized macro into a bunch of macros, such as a new instruction in a block of code. It changes the structure of the genome, not just parameter values. The bunch keeps respecting its maximum size, and `strength` is ignored.
+
+## Algorithm
+
+1. Clone the parent into the offspring; the parent is never modified.
+2. Collect the `MacroBunch` nodes that can still grow, that is, whose number of children is below the largest allowed size, `SIZE[1] - 1` (`SIZE` is a half-open range). If there are none, abort with `ByronOperatorFailure`.
+3. Pick one of these bunches uniformly at random, and record the current ordered list of its children.
+4. Draw the type of the new macro uniformly at random from the bunch's `POOL`, the macro types that the bunch may contain.
+5. Unroll that macro type into a new, detached node of the genome (`unroll_selement`): a `MACRO` node with one fresh, uninitialized instance of each of its parameter types, whose structural parameters are fastened to it.
+6. Link the new macro to the bunch with a `FRAMEWORK` edge, which makes it the last child of the bunch.
+7. Give every parameter of the new macro a random initial value by calling `mutate(1)` on it; references choose their targets now, so they can point to the existing nodes of the individual.
+8. If the bunch already had children, draw an index `i` in `[0, len(children))` and reorder the children of the bunch so that the new macro sits at position `i`, before the old child that was there. Because the range is half-open, the new macro is never left in the last position (known bug L13); if the bunch was empty, it simply stays as the only child.
+9. Return the offspring as a one-element list.
+10. The `@genetic_operator` wrapper drops the offspring if it is not valid, records its lineage, and removes any genome component not connected to `NODE_ZERO`.
