@@ -126,11 +126,16 @@ def _global_reference(
 
             if target is None:
                 # We need to create a new target
-                # We don't need the first macro, let's see if we can grow a pool
+                # If we don't need the first macro, let's see if we can grow
+                # a pool
+                # Claude [13-dec-2026]: fix, growing a bunch ignored
+                # first_macro, but a new macro in a bunch is not the first
+                # one of its frame
                 growable_nodes = [
                     (n, p)
                     for n, p in G.nodes(data='_typepath')
-                    if self._target_frame in p
+                    if not first_macro
+                    and self._target_frame in p
                     and isinstance(G.nodes[n]['_selement'], MacroBunch)
                     and G.nodes[n]['_selement'].SIZE[0] <= G.out_degree(n) < G.nodes[n]['_selement'].SIZE[1] - 1
                 ]
