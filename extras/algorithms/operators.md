@@ -1,5 +1,7 @@
 # Operators
 
+The modules named below are in `/src/byron/operators/`, unless the entry says otherwise. The detailed notes on each operator, with pseudocode, are in `operators/`.
+
 All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` raised inside the operator, or an empty result, counts as an abort, and offspring that are not `valid` are silently dropped by the wrapper.
 
 ## random_individual

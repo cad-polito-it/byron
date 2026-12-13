@@ -1,5 +1,7 @@
 # Unused
 
+Helpers in `/src/byron/operators/unused_tools.py` that no operator uses.
+
 ## group_parameters_on_classpath
 
 `unused_tools.py`. Like `group_parameters_on_macro`, but only for macro nodes, and the key is the tuple of selement classes on the path from `NODE_ZERO` to the macro in the structure tree, so the same macro in different contexts lands in different groups.
