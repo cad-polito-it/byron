@@ -1,12 +1,33 @@
 # subtree_crossover
 
-Crossover (`num_parents=2`), defined in `src/byron/operators/crossovers.py`.
+Crossover (`num_parents=2`), defined in `/src/byron/operators/crossovers.py`.
 
 ## Overview
 
 Recombines two individuals by swapping a whole subtree, as in genetic programming: a frame of the first parent is replaced by a copy of a frame of the same type taken from the second parent. Bunches and `NODE_ZERO` are excluded, since bunches are handled by `bunch_onepoint_crossover`. `strength` is ignored.
 
-## Algorithm
+## Pseudocode
+
+`fail` raises `ByronOperatorFailure`.
+
+```text
+offspring ← clone(parent1);  G1 ← offspring.genome;  G2 ← parent2.genome       # (1)
+F1, F2 ← frame nodes of G1, G2, except NODE_ZERO and bunches, grouped by type  # (2)
+common ← keys(F1) ∩ keys(F2)                                                   # (3)
+if common = ∅: fail                                                            # (3)
+T ← choice(common)                                                             # (4)
+n1 ← choice(F1[T]);  n2 ← choice(F2[T])                                        # (4)
+u ← source of the FRAMEWORK edge entering n1                                   # (5)
+if u is undefined: fail                                                        # (5)
+remove dfs_preorder(G1, n1) from G1                                            # (6) follows LINK edges (C1)
+copy dfs_preorder(G2, n2) into G1 with new node ids                            # (7) follows LINK edges (C1)
+add FRAMEWORK edge u → copy(n2)                                                # (8) becomes the last child of u
+fasten the structural parameters in subtree(copy(n2))                          # (9)
+if offspring is not valid: fail                                                # (10)
+return [offspring]                                                             # (11)
+```
+
+## Steps
 
 1. Clone `parent1` into the offspring; the parents are never modified.
 2. In each parent, map every frame type to the list of its nodes, excluding `NODE_ZERO` and bunches (`MacroBunch`, `FrameBunch`). Sequences and alternatives, including the top frame itself, are eligible.

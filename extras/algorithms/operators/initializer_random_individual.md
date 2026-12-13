@@ -1,12 +1,26 @@
 # random_individual
 
-Initializer (`num_parents=None`), defined in `src/byron/operators/initializers.py`.
+Initializer (`num_parents=None`), defined in `/src/byron/operators/initializers.py`.
 
 ## Overview
 
 Creates a brand-new individual from scratch, without any parent, by expanding the top frame of the grammar into a random genome. It is the only operator that can populate the initial population. It keeps trying until it obtains an individual that satisfies all the constraints of the grammar.
 
-## Algorithm
+## Pseudocode
+
+```text
+loop forever:                              # (7)
+    ind ← Individual(top_frame)            # (1) genome = {NODE_ZERO}
+    try:
+        r ← unroll(top_frame, ind.genome)  # (2, 3) detached subtree, references fastened
+        if r is undefined: continue        # (7)
+        add FRAMEWORK edge NODE_ZERO → r   # (4)
+        initialize(r)                      # (5) mutate(1) on every parameter
+        if ind is valid: return [ind]      # (6, 7)
+    on ByronOperatorFailure: continue      # (7)
+```
+
+## Steps
 
 1. Create an empty `Individual` bound to `top_frame`: its genome holds only `NODE_ZERO`, the `MacroZero` root.
 2. Unroll `top_frame` into a detached subtree of the genome (`unroll_selement`), recursively:

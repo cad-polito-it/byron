@@ -1,12 +1,29 @@
 # remove_macro_from_bunch
 
-Mutation (`num_parents=1`), defined in `src/byron/operators/mutations.py`.
+Mutation (`num_parents=1`), defined in `/src/byron/operators/mutations.py`.
 
 ## Overview
 
 Shrinks the individual by deleting one macro from a bunch, such as an instruction from a block of code. Only macros that no reference points to can be removed, so no reference is left dangling. `strength` biases the choice toward the macro types that are least common among the candidates.
 
-## Algorithm
+## Pseudocode
+
+`fail` raises `ByronOperatorFailure`.
+
+```text
+offspring ← clone(parent);  G ← offspring.genome                           # (1)
+bunches ← [b ∈ G | b is a MacroBunch and out_degree(b) > b.SIZE[0]]        # (2)
+if bunches = ∅: fail                                                       # (2)
+b ← choice(bunches)                                                        # (3)
+candidates ← [m ∈ dfs_preorder(G, b) | m is a Macro and in_degree(m) = 1]  # (4)
+if candidates = ∅: fail                                                    # (5)
+sort candidates by the frequency of their macro type, most common first    # (6)
+eligible ← candidates[⌊len(candidates) · (1 − strength)⌋ :]                # (7) empty if strength = 0 (L14)
+remove node choice(eligible) from G                                        # (8)
+return [offspring]                                                         # (9)
+```
+
+## Steps
 
 1. Clone the parent into the offspring; the parent is never modified.
 2. Collect the `MacroBunch` nodes that can still shrink, that is, whose number of children is above the minimum size `SIZE[0]`. If there are none, abort with `ByronOperatorFailure`.

@@ -1,12 +1,34 @@
 # parameter_uniform_crossover
 
-Crossover (`num_parents=2`), defined in `src/byron/operators/crossovers.py`.
+Crossover (`num_parents=2`), defined in `/src/byron/operators/crossovers.py`.
 
 ## Overview
 
 Recombines two individuals at the level of parameter values: the offspring has exactly the structure of the first parent, but some of its parameters take their values from the second parent. Each parameter is considered independently, and `strength` is the probability that it receives a value from the second parent. Values are exchanged only between parameters of the same class held by macros of the same type.
 
-## Algorithm
+## Pseudocode
+
+`fail` raises `ByronOperatorFailure`.
+
+```text
+offspring ← clone(parent1)                                     # (1)
+P1 ← parameters of parent1 grouped by macro type               # (2)
+P2 ← parameters of parent2 grouped by macro type               # (2)
+common ← keys(P1) ∩ keys(P2)                                   # (3)
+if common = ∅: fail                                            # (3)
+copied ← false                                                 # (7)
+for each node n of offspring whose macro type T ∈ common:      # (4)
+    for each parameter p of n:                                 # (5)
+        if random() < strength:                                # (5)
+            compatible ← [q ∈ P2[T] | type(q) = type(p)]       # (6)
+            if compatible ≠ ∅:                                 # (6)
+                p._value ← deepcopy(choice(compatible).value)  # (6) bypasses the setter (M4)
+                copied ← true                                  # (6)
+if not copied: fail                                            # (7)
+return [offspring]                                             # (8)
+```
+
+## Steps
 
 1. Clone `parent1` into the offspring; the parents are never modified.
 2. Group the parameters of each parent by the type of the macro that holds them (`group_parameters_on_macro`): for every macro type, the list of all the parameters of all its instances in that parent. Macro types without parameters are ignored.

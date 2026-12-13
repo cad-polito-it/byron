@@ -1,12 +1,25 @@
 # array_parameter_mutation
 
-Mutation (`num_parents=1`), defined in `src/byron/operators/mutations.py`.
+Mutation (`num_parents=1`), defined in `/src/byron/operators/mutations.py`.
 
 ## Overview
 
 Changes the value of a single array parameter of the individual, leaving everything else untouched. It is a specialized version of `generic_parameter_mutation` that only considers `ParameterArrayABC` parameters, so that array-heavy grammars (bit strings, symbol strings) get mutations focused on them. Unlike the generic version, it does not require the value to actually change.
 
-## Algorithm
+## Pseudocode
+
+`fail` raises `ByronOperatorFailure`.
+
+```text
+offspring ← clone(parent)                                            # (1)
+candidates ← [p ∈ parameters(offspring) | p is a ParameterArrayABC]  # (2)
+if candidates = ∅: fail                                              # (2)
+p ← choice(candidates)                                               # (3)
+p.mutate(strength)                                                   # (4)
+return [offspring]                                                   # (5)
+```
+
+## Steps
 
 1. Clone the parent into the offspring; the parent is never modified.
 2. Collect the parameters of the offspring that are instances of `ParameterArrayABC`. If there are none, abort with `ByronOperatorFailure`.

@@ -1,12 +1,26 @@
 # generic_parameter_mutation
 
-Mutation (`num_parents=1`), defined in `src/byron/operators/mutations.py`.
+Mutation (`num_parents=1`), defined in `/src/byron/operators/mutations.py`.
 
 ## Overview
 
 Changes the value of a single parameter of the individual, leaving the structure of the genome untouched. Any kind of parameter can be chosen (integer, float, choice, array, reference, shared, and so on), and the parameter itself decides how to change its value according to `strength`. It is the basic fine-grained, local mutation of Byron.
 
-## Algorithm
+## Pseudocode
+
+`fail` raises `ByronOperatorFailure`.
+
+```text
+offspring ← clone(parent)                # (1)
+if offspring has no parameters: fail     # (2)
+p ← choice(parameters(offspring))        # (3)
+old ← deepcopy(p.value)                  # (4)
+p.mutate(strength)                       # (5)
+if strength > 0 and p.value = old: fail  # (6)
+return [offspring]                       # (7)
+```
+
+## Steps
 
 1. Clone the parent into the offspring; the parent is never modified.
 2. Collect all the parameters of all the macros in the offspring's genome. If there are none, abort with `ByronOperatorFailure`.

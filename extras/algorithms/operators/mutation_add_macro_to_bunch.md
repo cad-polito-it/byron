@@ -1,12 +1,31 @@
 # add_macro_to_bunch
 
-Mutation (`num_parents=1`), defined in `src/byron/operators/mutations.py`.
+Mutation (`num_parents=1`), defined in `/src/byron/operators/mutations.py`.
 
 ## Overview
 
 Grows the individual by inserting one new, randomly initialized macro into a bunch of macros, such as a new instruction in a block of code. It changes the structure of the genome, not just parameter values. The bunch keeps respecting its maximum size, and `strength` is ignored.
 
-## Algorithm
+## Pseudocode
+
+`fail` raises `ByronOperatorFailure`.
+
+```text
+offspring ← clone(parent);  G ← offspring.genome                            # (1)
+candidates ← [b ∈ G | b is a MacroBunch and out_degree(b) < b.SIZE[1] − 1]  # (2)
+if candidates = ∅: fail                                                     # (2)
+b ← choice(candidates)                                                      # (3)
+children ← successors(b)                                                    # (3)
+m ← unroll(choice(b.POOL), G)                                               # (4, 5) detached MACRO node
+add FRAMEWORK edge b → m                                                    # (6)
+initialize(m)                                                               # (7) mutate(1) on every parameter
+if children ≠ ∅:                                                            # (8)
+    i ← random_int(0, len(children))                                        # (8) i ∈ [0, len), never last (L13)
+    successors(b) ← children[:i] + [m] + children[i:]                       # (8)
+return [offspring]                                                          # (9)
+```
+
+## Steps
 
 1. Clone the parent into the offspring; the parent is never modified.
 2. Collect the `MacroBunch` nodes that can still grow, that is, whose number of children is below the largest allowed size, `SIZE[1] - 1` (`SIZE` is a half-open range). If there are none, abort with `ByronOperatorFailure`.
