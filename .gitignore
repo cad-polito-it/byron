@@ -147,7 +147,7 @@ venv.bak/
 *.pkl
 
 # Claude Code
-.claude/
+.claude
 CLAUDE.md
 
 # uv cache and tools (local, see .envrc)
