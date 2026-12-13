@@ -28,6 +28,14 @@ package main
 
 import "fmt"
 
+// div divides a by b, and returns 0 when b is 0 instead of panicking
+func div(a, b uint64) uint64 {
+	if b == 0 {
+		return 0
+	}
+	return a / b
+}
+
 func main() {
 	num := evolved_function()
 
