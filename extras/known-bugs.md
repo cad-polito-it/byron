@@ -223,11 +223,11 @@ On a bunch of instructions with local jumps, 297 of 400 calls to `bunch_onepoint
 
 ### L13. New macros are never appended at the end of a bunch
 
-`src/byron/operators/mutations.py:100` and `src/byron/framework/parameter_structural_global.py:145` take the insertion index from the half-open `random_int(0, len(...))`, so the last position is never chosen.
+`src/byron/operators/mutations.py:177` and `src/byron/framework/parameter_structural_global.py:145` take the insertion index from the half-open `random_int(0, len(...))`, so the last position is never chosen.
 
 ### L14. Removing from a bunch with zero strength raises
 
-In `src/byron/operators/mutations.py:130`, `remove_macro_from_bunch` with `strength=0` selects from an empty slice, and `rrandom.choice` raises `ValueError` instead of `ByronOperatorFailure`.
+In `src/byron/operators/mutations.py:233`, `remove_macro_from_bunch` with `strength=0` selects from an empty slice, and `rrandom.choice` raises `ValueError` instead of `ByronOperatorFailure`.
 
 ### L15. Inaccurate documentation
 

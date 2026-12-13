@@ -127,7 +127,7 @@ Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for label
 
 ## Evolution
 
-**Genetic operator.** A function decorated with `@byron.genetic_operator(num_parents=...)` (`registry.py`). An **initializer** (`num_parents=None`) builds random individuals from the top frame; a **mutation** (`num_parents=1`) changes one parent with a given **strength**; a **crossover** (`num_parents≥2`) combines parents. An operator that returns nothing, or raises `ByronOperatorFailure`, aborts. The built-in operators are described in `extras/algorithms/operators.md`.
+**Genetic operator.** A function decorated with `@byron.genetic_operator(num_parents=...)` (`registry.py`). An **initializer** (`num_parents=None`) builds random individuals from the top frame; a **mutation** (`num_parents=1`) changes one parent with a given **strength**; a **crossover** (`num_parents≥2`) combines parents. An operator that returns nothing, or raises `ByronOperatorFailure`, aborts. The built-in operators are described in `algorithms/operators/operators.md`.
 
 **Fitness.** The value that measures the quality of an individual, built by a function decorated with `@byron.fitness_function` (`fitness/`). Scalar fitnesses are maximized; `Vector` and `Lexicographic` combine several values, and the classes in `fitness/reverse.py` turn maximization into minimization.
 

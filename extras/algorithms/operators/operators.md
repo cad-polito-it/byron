@@ -1,12 +1,12 @@
 # Operators
 
-The modules named below are in `/src/byron/operators/`, unless the entry says otherwise. The detailed notes on each operator, with pseudocode, are in `operators/`.
+The modules named below are in `/src/byron/operators/`, unless the entry says otherwise. The detailed notes on each operator, with pseudocode, are in this folder, one per operator, named `<kind>_<name>.md` (e.g., `mutation_shuffle_macrobunch.md`); the helpers that no operator uses are in `unused_functions.md`.
 
-All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` raised inside the operator, or an empty result, counts as an abort, and offspring that are not `valid` are silently dropped by the wrapper.
+All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` raised inside the operator, or an empty result, counts as an abort, and offspring that are not `valid` are silently dropped by the wrapper. The wrapper itself is described in `decorator_genetic_operator.md`.
 
 ## random_individual
 
-*Initializer* (`initializers.py`, `num_parents=None`). Creates a new empty `Individual` for `top_frame` and unrolls the frame into it, retrying in a loop until the unroll yields a valid individual. Returns a one-element list.
+*Initializer* (`initializers.py`, `num_parents=None`). Creates a new empty `Individual` for `top_frame` and unrolls the frame into it, retrying in a loop until the unroll yields a valid individual. Returns a one-element list. It must be called with `top_frame=` as a keyword, or the frame is recorded as a parent (known bug M9).
 
 ## generic_parameter_mutation
 
@@ -18,11 +18,11 @@ All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` 
 
 ## add_macro_to_bunch
 
-*Mutation* (`mutations.py`). Picks a random `MacroBunch` that is not yet full (`out_degree < SIZE[1] - 1`), unrolls a random macro type from the bunch's `POOL`, initializes its parameters, and inserts it at a random position among the bunch's successors.
+*Mutation* (`mutations.py`). Picks a random `MacroBunch` that is not yet full (`out_degree < SIZE[1] - 1`), unrolls a random macro type from the bunch's `POOL`, initializes its parameters, and inserts it at a random position among the bunch's successors, never the last one (known bug L13). Fails if no bunch can grow; `strength` is unused.
 
 ## remove_macro_from_bunch
 
-*Mutation* (`mutations.py`). Picks a random `MacroBunch` with more successors than `SIZE[0]`, then removes one macro of its subtree that is not the target of any reference (`in_degree == 1`). Candidates are sorted by how common their macro type is, and `strength < 1` restricts the choice to the least common ones.
+*Mutation* (`mutations.py`). Picks a random `MacroBunch` with more successors than `SIZE[0]`, then removes one macro of its subtree that is not the target of any reference (`in_degree == 1`). Candidates are sorted by how common their macro type is, and `strength < 1` restricts the choice to the least common ones. Fails if no bunch can shrink or it holds no removable macro; with `strength` 0 it raises `ValueError` instead (known bug L14).
 
 ## shuffle_macrobunch
 
@@ -34,15 +34,15 @@ All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` 
 
 ## parameter_uniform_crossover
 
-*Crossover* (`crossovers.py`). Clones `parent1`, and for each parameter of a macro type that also appears in `parent2`, with probability `strength` copies the value of a random parameter of the same class taken from the same macro type in `parent2`. Fails if no common macro type exists or no value was copied.
+*Crossover* (`crossovers.py`). Clones `parent1`, and for each parameter of a macro type that also appears in `parent2`, with probability `strength` copies the value of a random parameter of the same class taken from the same macro type in `parent2`. Fails if no common macro type exists or no value was copied. The default `strength` is 0.5. Array parameters that receive a value are left inconsistent (known bug M4).
 
 ## bunch_onepoint_crossover
 
-*Crossover* (`crossovers.py`). Picks a bunch type (`MacroBunch` or `FrameBunch`) present in both parents and one node of that type in each, then keeps the children of `parent1`'s bunch before a random cut point and appends deep copies of the subtrees of `parent2`'s children after another cut point. Fails if a bunch has fewer than 2 children or the new size violates `SIZE`; `strength` is unused.
+*Crossover* (`crossovers.py`). Picks a bunch type (`MacroBunch` or `FrameBunch`) present in both parents and one node of that type in each, then keeps the children of `parent1`'s bunch before a random cut point and appends deep copies of the subtrees of `parent2`'s children after another cut point. Fails if a bunch has fewer than 2 children or the new size violates `SIZE`; `strength` is unused. The subtrees are visited along `LINK` edges too, so with references it can delete or copy nodes outside the bunch (known bug C1).
 
 ## subtree_crossover
 
-*Crossover* (`crossovers.py`). Picks a frame type (not a bunch, not `NODE_ZERO`) present in both parents and one node of that type in each, removes that subtree from the clone of `parent1`, and grafts a deep copy of `parent2`'s subtree under the same parent. Fails if no common frame type exists or the result is not valid; `strength` is unused.
+*Crossover* (`crossovers.py`). Picks a frame type (not a bunch, not `NODE_ZERO`) present in both parents and one node of that type in each, removes that subtree from the clone of `parent1`, and grafts a deep copy of `parent2`'s subtree under the same parent. Fails if no common frame type exists or the result is not valid; `strength` is unused. Like `bunch_onepoint_crossover`, it visits the subtrees along `LINK` edges too (known bug C1).
 
 # Helpers
 
