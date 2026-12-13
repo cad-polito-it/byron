@@ -29,9 +29,9 @@
 __all__ = ["Statistics", "fitness_function", "genetic_operator", "get_byron_type"]
 
 import weakref
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import wraps
-from typing import Callable
 
 from byron import fitness
 from byron.classes import monitor

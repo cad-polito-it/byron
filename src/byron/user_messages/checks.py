@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ["check_valid_type", "check_valid_types", "check_value_range", "check_valid_length", "check_no_duplicates"]
+__all__ = ["check_no_duplicates", "check_valid_length", "check_valid_type", "check_valid_types", "check_value_range"]
 
 from collections.abc import Collection
 from numbers import Number

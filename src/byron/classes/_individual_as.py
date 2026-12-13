@@ -344,4 +344,3 @@ def patch_pos(
     if swap_y >= 0:
         for n in pos:
             pos[n][1] = -pos[n][1]
-    pass

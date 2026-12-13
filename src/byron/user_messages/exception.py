@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ["ByronException", "ByronError", "ByronOperatorFailure"]
+__all__ = ["ByronError", "ByronException", "ByronOperatorFailure"]
 
 
 class ByronException(Exception):

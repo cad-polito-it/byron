@@ -26,8 +26,8 @@
 
 __all__ = ["Estimator"]
 
+from collections.abc import Callable, Sequence
 from math import ceil, log, sqrt
-from typing import Callable, Sequence
 
 from byron.classes import Population
 from byron.classes.fitness import FitnessABC
@@ -89,7 +89,7 @@ class Estimator:
             self._operators[op].LCB = 0
             return max_l
         # compute confidenze radius r(a)
-        conf_radius = sqrt((2 * log(self._horizon) / self._operators[op].operator.stats.calls))
+        conf_radius = sqrt(2 * log(self._horizon) / self._operators[op].operator.stats.calls)
         # compute mean reward mu(a)
         # creation of a better individual w.r.t. parents is highly reward
         # creation of a correct offspring is also rewarded in order to rapidly rule out operators that are not able of creating a valid individual

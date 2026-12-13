@@ -24,12 +24,12 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ['integer_parameter', 'float_parameter', 'choice_parameter', 'array_parameter', 'counter_parameter']
+__all__ = ['array_parameter', 'choice_parameter', 'counter_parameter', 'float_parameter', 'integer_parameter']
 
-from collections.abc import Collection
+from collections.abc import Collection, Hashable
 from functools import cache
 from numbers import Number
-from typing import Any, Hashable, SupportsInt
+from typing import Any, SupportsInt
 
 from byron.classes.parameter import *
 from byron.randy import rrandom

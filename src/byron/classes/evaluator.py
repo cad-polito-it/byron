@@ -26,9 +26,9 @@
 
 __all__ = [
     'EvaluatorABC',
-    'PythonEvaluator',
     'MakefileEvaluator',
     'ParallelScriptEvaluator',
+    'PythonEvaluator',
     'ScriptEvaluator',
 ]
 
@@ -36,10 +36,10 @@ import os
 import subprocess
 import tempfile
 from abc import ABC, abstractmethod
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from itertools import zip_longest
-from typing import Callable, Sequence
 
 from byron.global_symbols import *
 
@@ -367,7 +367,6 @@ class MakefileEvaluator(EvaluatorABC):
                 subprocess.run(
                     [self._make_command, *self._make_flags, f],
                     shell=False,
-                    universal_newlines=True,
                     check=True,
                     text=True,
                     timeout=self._timeout,
@@ -389,7 +388,6 @@ class MakefileEvaluator(EvaluatorABC):
             result = subprocess.run(
                 [self._make_command, *self._make_flags],
                 cwd=tmp_dir,
-                universal_newlines=True,
                 shell=False,
                 check=True,
                 text=True,
@@ -505,7 +503,6 @@ class ScriptEvaluator(EvaluatorABC):
 
         result = subprocess.run(
             [self._script_name, *self._script_options, *files],
-            universal_newlines=True,
             check=True,
             text=True,
             timeout=self._timeout,
@@ -631,7 +628,6 @@ class ParallelScriptEvaluator(EvaluatorABC):
             result = subprocess.run(
                 [self._script, *self._flags, self._filename, *self._other_required_files],
                 cwd=tmp_dir,
-                universal_newlines=True,
                 shell=False,
                 check=False,
                 text=True,

@@ -24,7 +24,6 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-from typing import Type
 
 import pytest
 
@@ -48,7 +47,7 @@ class TestAlternative:
 
     def test_alternative_with_valid_input(self, mock_frame, mock_macro):
         result = byron.f.alternative([mock_frame, mock_macro], name="test")
-        assert isinstance(result, Type)
+        assert isinstance(result, type)
         assert issubclass(result, byron.classes.FrameABC)
         assert result.ALTERNATIVES == (mock_frame, mock_macro)
 
@@ -65,13 +64,13 @@ class TestAlternative:
 
     def test_alternative_with_only_frame(self, mock_frame):
         result = byron.f.alternative([mock_frame])
-        assert isinstance(result, Type)
+        assert isinstance(result, type)
         assert issubclass(result, byron.classes.FrameABC)
         assert result.ALTERNATIVES == (mock_frame,)
 
     def test_alternative_with_only_macro(self, mock_macro):
         result = byron.f.alternative([mock_macro])
-        assert isinstance(result, Type)
+        assert isinstance(result, type)
         assert issubclass(result, byron.classes.FrameABC)
         assert result.ALTERNATIVES == (mock_macro,)
 

@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ["FrameABC", "FrameAlternative", "FrameSequence", "MacroBunch", "FrameBunch"]
+__all__ = ["FrameABC", "FrameAlternative", "FrameBunch", "FrameSequence", "MacroBunch"]
 
 from abc import abstractmethod
 
@@ -48,7 +48,7 @@ class FrameABC(SElement, Paranoid):
 
     @property
     @abstractmethod
-    def successors(self) -> list[type["SElement"]]:
+    def successors(self) -> list[type[SElement]]:
         pass
 
     def run_paranoia_checks(self) -> bool:
@@ -67,8 +67,6 @@ class FrameSequence:
     `sequence` factory function
     """
 
-    pass
-
 
 class FrameAlternative:
     r"""Empty class to mark frames of type "Alternative"
@@ -77,8 +75,6 @@ class FrameAlternative:
     --------
     `altrnative` factory function
     """
-
-    pass
 
 
 class MacroBunch:
@@ -90,7 +86,6 @@ class MacroBunch:
     """
 
     SEPARATOR: str | None = None  # Separator string inserted between child elements
-    pass
 
 
 class FrameBunch:
@@ -102,4 +97,3 @@ class FrameBunch:
     """
 
     SEPARATOR: str | None = None  # Separator string inserted between child elements
-    pass

@@ -27,7 +27,7 @@
 __all__ = ["cook_selement_list"]
 
 from collections import abc
-from typing import Sequence
+from collections.abc import Sequence
 
 from byron.classes.frame import FrameABC
 from byron.classes.macro import Macro
@@ -37,7 +37,7 @@ from byron.framework.macro import macro
 from byron.user_messages import *
 
 
-def cook_selement_list(raw_se_list: Sequence[type[SElement] | type[ParameterABC] | str]) -> list[type[SElement]]:
+def cook_selement_list(raw_se_list: Sequence[type[SElement | ParameterABC] | str]) -> list[type[SElement]]:
     assert check_valid_type(raw_se_list, abc.Sequence)
 
     cooked_se_list = list()

@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ['ParameterABC', 'ParameterNumericABC', 'ParameterArrayABC', 'ParameterStructuralABC', 'ParameterSharedABC']
+__all__ = ['ParameterABC', 'ParameterArrayABC', 'ParameterNumericABC', 'ParameterSharedABC', 'ParameterStructuralABC']
 
 from abc import abstractmethod
 from typing import Any
@@ -54,7 +54,7 @@ class ParameterABC(SElement, Paranoid):
         self._key = ParameterABC.generate_new_key()
         self._value = None
 
-    def __eq__(self, other: 'ParameterABC') -> bool:
+    def __eq__(self, other: ParameterABC) -> bool:
         if type(self) != type(other):
             return False
         else:

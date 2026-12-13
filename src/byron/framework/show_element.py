@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ['as_text', 'as_lgp', 'as_forest', 'estimate_size']
+__all__ = ['as_forest', 'as_lgp', 'as_text', 'estimate_size']
 
 from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO

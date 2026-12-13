@@ -24,10 +24,11 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ["Scalar", "Integer", "Float", "Vector", "Lexicographic", "make_fitness"]
+__all__ = ["Float", "Integer", "Lexicographic", "Scalar", "Vector", "make_fitness"]
 
+from collections.abc import Sequence
 from math import isclose
-from typing import Any, Sequence
+from typing import Any
 
 from byron.classes.fitness import FitnessABC
 from byron.global_symbols import *
@@ -81,7 +82,7 @@ class Scalar(FitnessABC, float):
         assert self.check_comparable(other)
         return self != other and float(self) > float(other)
 
-    def check_comparable(self, other: "Scalar"):
+    def check_comparable(self, other: Scalar):
         assert super().check_comparable(other)
         assert not isinstance(other, self.__class__) or self._abs_tol == other._abs_tol, (
             f"{PARANOIA_VALUE_ERROR}: Different absolute tolerance:"
@@ -103,18 +104,18 @@ class Vector(FitnessABC):
     def __init__(self, values: Sequence[FitnessABC]) -> None:
         self._values = tuple(values)
 
-    def cheeck_comparable(self, other: "Vector"):
+    def cheeck_comparable(self, other: Vector):
         assert len(self._values) == len(other._values), (
             f"Can't is_fitter Fitness Vectors of different size ({self} vs. {other})"
         )
         assert all(v1.check_comparable(v2) for v1, v2 in zip(self, other))
         return True
 
-    def is_distinguishable(self, other: "Vector") -> bool:
+    def is_distinguishable(self, other: Vector) -> bool:
         assert self.check_comparable(other)
         return any(v1.is_distinguishable(v2) for v1, v2 in zip(self, other))
 
-    def is_fitter(self, other: "Vector") -> bool:
+    def is_fitter(self, other: Vector) -> bool:
         self.check_comparable(other)
         return list(self) > list(other)
 
@@ -131,7 +132,7 @@ class Vector(FitnessABC):
     def __hash__(self):
         return hash(self._values)
 
-    def __mul__(self, other: float | int) -> "Vector":
+    def __mul__(self, other: float | int) -> Vector:
         assert isinstance(other, (int, float)), f"TypeError: Can't multiply Vector by {type(other)}"
         scaled_values = [v * other for v in self._values]
         return scaled_values

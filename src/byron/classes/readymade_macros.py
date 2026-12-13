@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ["MacroZero", "Info"]
+__all__ = ["Info", "MacroZero"]
 
 from datetime import datetime
 

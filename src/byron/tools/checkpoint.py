@@ -24,11 +24,10 @@
 # =[ HISTORY ]===============================================================
 # v1 / June 2026 / Angione (FA)
 
-__all__ = ['save_population', 'load_population', 'save_individuals', 'load_individuals']
+__all__ = ['load_individuals', 'load_population', 'save_individuals', 'save_population']
 
 import pickle
 from pathlib import Path
-from typing import Optional
 
 from byron.classes.individual import Individual
 from byron.classes.population import Population
@@ -161,7 +160,7 @@ def load_population(filepath: str | Path) -> tuple[Population, int]:
 
 
 def save_individuals(
-    population: Population, filepath: str | Path, indices: Optional[list[int]] = None, top_n: Optional[int] = None
+    population: Population, filepath: str | Path, indices: list[int] | None = None, top_n: int | None = None
 ) -> None:
     """Save specific individuals from a population to disk.
 

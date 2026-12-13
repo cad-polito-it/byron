@@ -24,7 +24,6 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-from typing import Type
 
 import byron as byron
 
@@ -47,7 +46,7 @@ class MyFrame(byron.classes.FrameABC):
     def is_valid(self, obj):
         return True
 
-    def mutate(self, mutation_rate: float) -> Type["byron.classes.EvolvableABC"]:
+    def mutate(self, mutation_rate: float) -> type[byron.classes.EvolvableABC]:
         pass
 
 
@@ -69,7 +68,7 @@ class MyMacro(byron.classes.Macro):
     def is_valid(self, obj):
         return True
 
-    def mutate(self, mutation_rate: float) -> Type["byron.classes.EvolvableABC"]:
+    def mutate(self, mutation_rate: float) -> type[byron.classes.EvolvableABC]:
         pass
 
 

@@ -34,5 +34,5 @@ class StopperABC(abc.ABC):
     def __call__(self, *args, **kwargs):
         return self.stop(*args, **kwargs)
 
-    def stop(self, popoluation: 'byron.classes.Population') -> bool:
+    def stop(self, popoluation: byron.classes.Population) -> bool:
         raise NotImplementedError

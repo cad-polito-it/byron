@@ -26,8 +26,8 @@
 
 import math
 import random
-from collections.abc import Sequence
-from typing import Any, MutableSequence
+from collections.abc import MutableSequence, Sequence
+from typing import Any
 
 from byron.global_symbols import *
 from byron.user_messages import *

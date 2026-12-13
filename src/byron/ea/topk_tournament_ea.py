@@ -31,11 +31,11 @@ Top-K Tournament Evolutionary Algorithm for Byron
 This module provides an evolutionary algorithm using top-k tournament selection for parent selection.
 """
 
+from collections.abc import Callable
 from datetime import timedelta
 from inspect import signature
 from pathlib import Path
 from time import perf_counter_ns, process_time_ns
-from typing import Callable
 
 from byron.classes.evaluator import *
 from byron.classes.fitness import FitnessABC
@@ -104,7 +104,7 @@ def topk_tournament_ea(
     temperature: float = 0.85,
     entropy: bool = False,
     population_extra_parameters: dict = None,
-    population: 'Population | None' = None,
+    population: Population | None = None,
     stopper: Callable | None = None,
     checkpoint_every: int | None = None,
     checkpoint_file: str | Path | None = None,

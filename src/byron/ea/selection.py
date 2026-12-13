@@ -30,7 +30,7 @@
 
 __all__ = ['top_k_tournament_selection', 'tournament_selection', 'tournament_selection_with_cost']
 
-from typing import Callable, List
+from collections.abc import Callable
 
 from byron.classes.individual import Individual
 from byron.classes.population import Population
@@ -43,7 +43,7 @@ def top_k_tournament_selection(
     population: Population,
     tournament_size: int = 2,
     max_selectable: int = 1,
-    tournament_cost_function: Callable[List[Individual], float] | None = None,
+    tournament_cost_function: Callable[list[Individual], float] | None = None,
     with_replacement: bool = False,
 ) -> list[Individual]:
     """

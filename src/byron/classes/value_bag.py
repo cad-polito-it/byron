@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ["ValueBag", "USER_PARAMETER"]
+__all__ = ["USER_PARAMETER", "ValueBag"]
 
 import re
 
@@ -107,7 +107,7 @@ class ValueBag(dict):
     def __iter__(self):
         return super().__iter__()
 
-    def __or__(self, other) -> "ValueBag":
+    def __or__(self, other) -> ValueBag:
         new = ValueBag(self._items())
         if isinstance(other, ValueBag):
             new.update(other._items())
@@ -115,7 +115,7 @@ class ValueBag(dict):
             new.update(other.items())
         return new
 
-    def __ior__(self, other) -> "ValueBag":
+    def __ior__(self, other) -> ValueBag:
         if isinstance(other, ValueBag):
             super().update(other._items())
         else:

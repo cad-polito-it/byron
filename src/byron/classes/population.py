@@ -27,9 +27,9 @@
 __all__ = ["Population"]
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from copy import copy
-from typing import Any, Callable
+from typing import Any
 
 from byron.classes.fitness import FitnessABC
 from byron.classes.individual import Individual
@@ -101,7 +101,7 @@ class Population(Iterable):
     def generation(self, value):
         self._generation = value
 
-    def __iter__(self) -> tuple[int, 'Individual']:
+    def __iter__(self) -> tuple[int, Individual]:
         return enumerate(self._individuals)
 
     @property

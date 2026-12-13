@@ -28,7 +28,7 @@
 Mostly useful in interactive environments such as a Jupyter Notebook.
 """
 
-__all__ = ['get_operators', 'log_operators', 'SYSINFO']
+__all__ = ['SYSINFO', 'get_operators', 'log_operators']
 
 import inspect
 from pprint import pformat

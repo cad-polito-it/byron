@@ -25,13 +25,13 @@
 # v1 / August 2023 / Squillero (GX)
 
 __all__ = [
+    'deprecation_warning',
     'logger',
     'performance_warning',
     'runtime_warning',
-    'user_warning',
     'syntax_warning',
-    'deprecation_warning',
     'syntax_warning_hint',
+    'user_warning',
 ]
 
 import logging
@@ -159,10 +159,10 @@ def hesitant_log(lapse: float, level: int, *args, **kwargs):
         LOG_LAPSES[level] = now
 
 
-assert getattr(logger, '__dict__') and 'hesitant_log' not in logger.__dict__, (
+assert logger.__dict__ and 'hesitant_log' not in logger.__dict__, (
     f"PANIC: {logger} has already the attribute 'hesitant_log'"
 )
 logger.hesitant_log = hesitant_log
-assert getattr(logger, '__dict__') and 'hesitant_log' in logger.__dict__, (
+assert logger.__dict__ and 'hesitant_log' in logger.__dict__, (
     f"PANIC: cannot register attribute 'hesitant_log' in {logger}"
 )

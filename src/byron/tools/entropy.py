@@ -24,11 +24,11 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ['calculate_entropy', 'calculate_delta_entropy']
+__all__ = ['calculate_delta_entropy', 'calculate_entropy']
 
 import math
 from collections import Counter
-from typing import Sequence
+from collections.abc import Sequence
 
 
 def calculate_entropy(messages: Sequence[Sequence[int]]) -> float:
@@ -52,4 +52,3 @@ def calculate_delta_entropy(messages: Sequence[Sequence[int]]) -> float:
         entropy = -sum(c / total_symbols * math.log(c / total_symbols) for c in big_message.values())
         print(total_entropy, '->', entropy, 'D=', total_entropy - entropy)
         big_message += m
-    pass

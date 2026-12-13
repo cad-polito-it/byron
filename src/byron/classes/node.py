@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ['Node', 'NODE_ZERO']
+__all__ = ['NODE_ZERO', 'Node']
 
 import networkx as nx
 

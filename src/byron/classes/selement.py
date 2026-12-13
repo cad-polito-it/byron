@@ -29,7 +29,7 @@
 __all__ = ['SElement', 'SElementMeta']
 
 from collections import defaultdict
-from typing import Callable, Optional, Sequence
+from collections.abc import Callable, Sequence
 from uuid import uuid1 as generate_uuid
 
 from byron.global_symbols import *
@@ -123,7 +123,6 @@ class SElementMeta(type):
         elif issubclass(cls, ParameterABC):
             if not tag:
                 tag = 'parameter'
-            pass
 
         # kind
         if kind:
@@ -178,7 +177,7 @@ class SElement(metaclass=SElementMeta):
     def add_node_check(cls, function: Callable) -> None:
         cls.NODE_CHECKS = tuple([*cls.NODE_CHECKS, function])
 
-    def is_valid(self, node: Optional['NodeReference'] = None) -> bool:
+    def is_valid(self, node: NodeReference | None = None) -> bool:
         r"""Checks the validity of a `NodeReference` and internal attributes"""
         # for f in self.__class__.NODE_CHECKS:
         #     if not f(node):
@@ -186,7 +185,7 @@ class SElement(metaclass=SElementMeta):
         # return True
         return all(f(node) for f in self.__class__.NODE_CHECKS)
 
-    def _is_valid_debug(self, node_ref: 'NodeReference') -> None:
+    def _is_valid_debug(self, node_ref: NodeReference) -> None:
         check_result = True
         for f in self.__class__.NODE_CHECKS:
             if not f(node_ref):

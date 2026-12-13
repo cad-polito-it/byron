@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-from typing import Sequence
+from collections.abc import Sequence
 
 import pytest
 

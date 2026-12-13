@@ -35,7 +35,7 @@ class TestFrame(FrameABC):
         self._parameters = parameters if parameters is not None else {}
 
     @property
-    def successors(self) -> list[type["SElement"]]:
+    def successors(self) -> list[type[SElement]]:
         return []
 
 

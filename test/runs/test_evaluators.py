@@ -64,7 +64,6 @@ def test_evaluators():
         byron.rrandom.seed(42)
         byron.logger.info("main: Using %s", e)
         populations.append(byron.ea.vanilla_ea(top_frame, e, max_generation=100, lambda_=20, mu=30))
-        pass
 
     for p1, p2 in itertools.combinations(populations, 2):
         for i1, i2 in zip(populations[0], populations[1]):

@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ['set_global_parameter', 'set_global_option']
+__all__ = ['set_global_option', 'set_global_parameter']
 
 import re
 from typing import Any

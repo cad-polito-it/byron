@@ -111,13 +111,13 @@ class NodeView:
         return get_structure(self.ref.graph)
 
     @cached_property
-    def parent(self) -> 'NodeView':
+    def parent(self) -> NodeView:
         """NodeView of the parent in the structure tree"""
         parent = next((u for u, v, k in self.ref.graph.in_edges(self.ref.node, data='_type') if k == FRAMEWORK), 0)
         return NodeView(NodeReference(self.ref.graph, parent))
 
     @property
-    def children(self) -> list['NodeView']:
+    def children(self) -> list[NodeView]:
         """NodeViews of all children in the structure tree"""
         return [
             NodeView(NodeReference(self.ref.graph, v))
@@ -126,7 +126,7 @@ class NodeView:
         ]
 
     @cached_property
-    def path(self) -> tuple['NodeView']:
+    def path(self) -> tuple[NodeView]:
         """List of NodeView of the nodes in the path from top-frame to node"""
         path = list()
         node = self.ref.node
@@ -146,5 +146,5 @@ class NodeView:
         return sorted(k for k in self.__dir__() if k[0] != '_')
 
     @staticmethod
-    def make(G: nx.MultiDiGraph, n: int | Node) -> 'NodeView':
+    def make(G: nx.MultiDiGraph, n: int | Node) -> NodeView:
         return NodeView(NodeReference(G, Node(n)))

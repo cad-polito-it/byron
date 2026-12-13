@@ -26,15 +26,15 @@
 
 # NOTE[GX]: This file contains code that some programmer may find upsetting
 
-__all__ = ['Individual', 'Lineage', 'Age']
+__all__ = ['Age', 'Individual', 'Lineage']
 
 import operator
 import sys
 from collections import Counter
+from collections.abc import Callable
 from copy import copy, deepcopy
 from dataclasses import dataclass
 from itertools import chain
-from typing import Callable
 
 import networkx as nx
 
@@ -181,7 +181,7 @@ class Individual(Paranoid):
         return True
 
     @property
-    def clone(self) -> 'Individual':
+    def clone(self) -> Individual:
         scratch = self._fitness, self._lineage
         self._fitness, self._lineage = None, None
         I = deepcopy(self)
@@ -194,7 +194,7 @@ class Individual(Paranoid):
         return I
 
     @property
-    def canonic_representation(self) -> 'Individual':
+    def canonic_representation(self) -> Individual:
         I = self.clone
         I._genome = Node.relabel_to_canonic_form(I._genome)
         return I

@@ -25,14 +25,14 @@
 # v1 / August 2023 / Sacchet (MS)
 # v2 / January 2026 / Franout (FA)
 
-__all__ = ['simple_ea', 'adaptive_ea']
+__all__ = ['adaptive_ea', 'simple_ea']
 
 
+from collections.abc import Callable
 from datetime import timedelta
 from inspect import signature
 from pathlib import Path
 from time import perf_counter_ns, process_time_ns
-from typing import Callable
 
 from byron.classes.evaluator import *
 from byron.classes.fitness import FitnessABC
@@ -95,7 +95,7 @@ def simple_ea(
     temperature: float = 0.85,
     entropy: bool = False,
     population_extra_parameters: dict = None,
-    population: 'Population | None' = None,
+    population: Population | None = None,
     stopper: Callable | None = None,
     checkpoint_every: int | None = None,
     checkpoint_file: str | Path | None = None,

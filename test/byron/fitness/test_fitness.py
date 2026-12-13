@@ -45,7 +45,7 @@ def test_simple():
     assert not byron.fit.Float(2) >= byron.fit.Float(sqrt(2) ** 2)
     assert byron.fit.Float(2) < byron.fit.Float(sqrt(2) ** 2)
     assert byron.fit.Float(2) <= byron.fit.Float(sqrt(2) ** 2)
-    #
+
     assert not byron.fit.Float(13) == byron.fit.Float(17)
     assert byron.fit.Float(13) != byron.fit.Float(17)
     assert not byron.fit.Float(13) > byron.fit.Float(17)
@@ -70,7 +70,7 @@ def test_simple():
     assert byron.fit.Scalar(2) >= byron.fit.Scalar(sqrt(2) ** 2)
     assert not byron.fit.Scalar(2) < byron.fit.Scalar(sqrt(2) ** 2)
     assert byron.fit.Scalar(2) <= byron.fit.Scalar(sqrt(2) ** 2)
-    #
+
     assert not byron.fit.Scalar(13) == byron.fit.Scalar(17)
     assert byron.fit.Scalar(13) != byron.fit.Scalar(17)
     assert not byron.fit.Scalar(13) > byron.fit.Scalar(17)
@@ -92,7 +92,7 @@ def test_simple():
     assert rev_scalar(13) >= rev_scalar(17)
     assert not rev_scalar(13) < rev_scalar(17)
     assert not rev_scalar(13) <= rev_scalar(17)
-    #
+
     rev_approximate = byron.fit.reverse_fitness(byron.fit.Scalar)
     assert rev_approximate(2) == rev_approximate(sqrt(2) ** 2)
     assert not rev_approximate(2) != rev_approximate(sqrt(2) ** 2)
@@ -106,7 +106,7 @@ def test_simple():
     assert rev_approximate(13) >= rev_approximate(17)
     assert not rev_approximate(13) < rev_approximate(17)
     assert not rev_approximate(13) <= rev_approximate(17)
-    #
+
     if byron.paranoia_mode:
         with pytest.raises(AssertionError):
             # TypeError: different types of fitness

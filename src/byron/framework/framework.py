@@ -24,11 +24,11 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ["sequence", "alternative", "bunch"]
+__all__ = ["alternative", "bunch", "sequence"]
 
 from collections import abc
+from collections.abc import Sequence
 from functools import partial
-from typing import Sequence
 
 from byron.classes.frame import *
 from byron.classes.macro import Macro

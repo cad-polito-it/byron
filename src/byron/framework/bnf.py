@@ -36,7 +36,7 @@ from .framework import *
 
 
 def bnf(
-    production: list[list[type[SElement] | type[Macro] | str]], name: str | None = None, extra_parameters: dict = None
+    production: list[list[type[SElement | Macro] | str]], name: str | None = None, extra_parameters: dict = None
 ) -> FrameABC:
     r"""Creates the class for a frame specifying a BNF derivation rule.
 

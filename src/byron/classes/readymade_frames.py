@@ -34,7 +34,5 @@ from .frame import FrameABC
 class SELF(FrameABC):
     """Placeholder for the BNF frame."""
 
-    pass
-
 
 SELF._patch_info()
