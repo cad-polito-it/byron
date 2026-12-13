@@ -32,9 +32,10 @@ from math import ceil, log, sqrt
 from byron.classes import Population
 from byron.classes.fitness import FitnessABC
 from byron.randy import rrandom
+from byron.jsonable import Jsonable
 
 
-class Estimator:
+class Estimator(Jsonable):
     _population: Population
     _time: int
     _horizon: int
@@ -82,6 +83,31 @@ class Estimator:
 
         fitness_class = fitness.__class__
         self._near = fitness_class(fitness * temperature)
+
+    def to_json(self) -> dict:
+        """The internal state, as JSON-able data, to resume a run."""
+        return {
+            'time': self._time,
+            'probabilities': [[o, p] for o, p in self._probabilities],
+            'bounds': {name: [i.UCB, i.LCB] for name, i in self._operators.items()},
+            'exploit': self._exploit,
+            'temperature': self._temperature,
+            'best': None if self._best is None else self._best.to_json(),
+        }
+
+    def from_json(self, state: dict) -> None:
+        # Claude [13-dec-2026]: restore what a checkpoint saved, ignoring the
+        # operators that no longer exist
+        from byron.fitness import fitness_from_json
+
+        self._time = state['time']
+        self._probabilities = [(o, p) for o, p in state['probabilities'] if o in self._operators]
+        for name, (ucb, lcb) in state['bounds'].items():
+            if name in self._operators:
+                self._operators[name].UCB, self._operators[name].LCB = ucb, lcb
+        self._exploit = state['exploit']
+        self._temperature = state['temperature']
+        self._best = fitness_from_json(state['best'])
 
     def _compute_confidence_interval(self, op, max_l) -> float:
         if self._operators[op].operator.stats.calls == 0:

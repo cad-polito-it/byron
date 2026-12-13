@@ -40,6 +40,7 @@ from byron.classes.frame import FrameABC
 from byron.classes.individual import Individual, Lineage
 from byron.fitness_log import *
 from byron.global_symbols import *
+from byron.jsonable import Jsonable
 from byron.user_messages import *
 
 FAMILYTREE_FILENAME = 'genealogy.db'
@@ -68,7 +69,7 @@ def get_byron_type(object):
 
 
 @dataclass
-class Statistics:
+class Statistics(Jsonable):
     """Class for keeping stats of a genetic operator."""
 
     calls: int = 0
@@ -76,6 +77,14 @@ class Statistics:
     offspring: int = 0
     failures: int = 0
     successes: int = 0
+
+    def to_json(self) -> dict:
+        """The counters, as JSON-able data."""
+        return {k: getattr(self, k) for k in ('calls', 'aborts', 'offspring', 'failures', 'successes')}
+
+    def from_json(self, data: dict) -> None:
+        for key, value in data.items():
+            setattr(self, key, value)
 
     @staticmethod
     def nice(number, tag):

@@ -30,12 +30,13 @@ from collections.abc import MutableSequence, Sequence
 from typing import Any
 
 from byron.global_symbols import *
+from byron.jsonable import Jsonable, SerializationError
 from byron.user_messages import *
 
 __all__ = ["Randy"]
 
 
-class Randy:
+class Randy(Jsonable):
     """Safe, reproducible random numbers for EA applications."""
 
     SMALL_NUMBER = 1e-15
@@ -71,6 +72,18 @@ class Randy:
         self._generator.setstate(state[0])
         self._calls = state[1]
         assert self._save_state()
+
+    def to_json(self) -> dict:
+        """The state of the generator, as JSON-able data."""
+        generator, calls = self.state
+        return {'generator': generator, 'calls': calls}
+
+    def from_json(self, data: dict) -> None:
+        try:
+            version, internal, gauss = data['generator']
+            self.state = ((version, tuple(internal), gauss), data['calls'])
+        except (KeyError, TypeError, ValueError) as problem:
+            raise SerializationError(f"Randy: invalid state: {problem}") from problem
 
     def _save_state(self) -> bool:
         self._saved_state = self.state

@@ -32,15 +32,20 @@ from copy import copy
 from typing import Any
 
 from byron.classes.fitness import FitnessABC
-from byron.classes.individual import Individual
-from byron.classes.node import NODE_ZERO
+from byron.classes.individual import Individual, Lineage
+from byron.classes.node import NODE_ZERO, Node
+from byron.classes.parameter import ParameterABC
 from byron.classes.selement import SElement
 from byron.global_symbols import *
+from byron.jsonable import Jsonable, SerializationError
 from byron.tools.entropy import *
 from byron.user_messages import *
 
+POPULATION_FORMAT = 'byron-population/1'
+MAX_REASONS = 5  # in the warning about dropped individuals
 
-class Population(Iterable):
+
+class Population(Iterable, Jsonable):
     _top_frame: type[SElement]
     _fitness_function: Callable[[Any], FitnessABC]
     _individuals: list[Individual]
@@ -57,6 +62,8 @@ class Population(Iterable):
             extra_parameters = dict()
         self._population_extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | extra_parameters
         self._individuals = list()
+        # what an EA needs to resume a run, saved in JSON checkpoints
+        self.ea_state: dict = dict()
         self._generation = -1
         if memory:
             self._memory = set()
@@ -132,10 +139,143 @@ class Population(Iterable):
         G.remove_node(NODE_ZERO)
         return sum(1 for _ in nx.weakly_connected_components(G))
 
+    def to_json(self) -> dict:
+        """The population and the state of the run, as JSON-able data.
+
+        Saving it is a checkpoint, and restoring it with `from_json` resumes
+        the run: besides the individuals and the grammar, it holds the random
+        generator, the global counters, the statistics of the operators, and
+        what the EA keeps in `ea_state`. Each individual also comes with its
+        phenotype, for the convenience of the reader.
+        """
+        # Claude [13-dec-2026]: everything needed to resume a run
+        from byron.framework.signature import signature
+        from byron.randy import rrandom
+        from byron.sys import get_operators
+
+        extra_parameters = self.population_extra_parameters
+        return {
+            'format': POPULATION_FORMAT,
+            'byron_version': __version__,
+            'grammar': signature(self._top_frame).description,
+            'generation': self._generation,
+            'extra_parameters': {
+                k: v for k, v in extra_parameters.items() if v is None or isinstance(v, (bool, int, float, str))
+            },
+            'ea_state': self.ea_state,
+            'individuals': [i.to_json() | {'phenotype': i.dump(extra_parameters)} for i in self._individuals],
+            'state': {
+                'rrandom': rrandom.to_json(),
+                'counters': {
+                    'node': Node._Node__LAST_BYRON_NODE,
+                    'parameter': ParameterABC._ParameterABC__LAST_BYRON_PARAMETER,
+                    'individual': Individual._Individual__LAST_BYRON_INDIVIDUAL,
+                },
+                'operators': {op.__name__: op.stats.to_json() for op in get_operators()},
+            },
+        }
+
+    def from_json(self, data: dict) -> None:
+        """Restores a population, and the state of its run if `data` has it.
+
+        The population must be new, for the current grammar. If the saved
+        grammar differs, a warning lists the differences; individuals are
+        rebuilt with the elements of the current grammar, and those that
+        cannot be rebuilt or are not valid are dropped with a warning. The
+        global counters always move past the loaded ids; the random generator
+        and the statistics of the operators are restored only if `data`
+        holds them in its `state`.
+
+        Raises
+        ------
+        SerializationError
+            If `data` is not a serialized population.
+        """
+        # Claude [13-dec-2026]: warn on a different grammar, drop what fails
+        import weakref
+
+        from byron.framework.signature import GrammarSignature, signature
+        from byron.randy import rrandom
+        from byron.sys import get_operators
+
+        if not isinstance(data, dict) or data.get('format') != POPULATION_FORMAT:
+            raise SerializationError(f"Not a serialized Byron population: expected format {POPULATION_FORMAT!r}")
+        assert not self._individuals, f"{PARANOIA_VALUE_ERROR}: Can't deserialize into a non-empty population"
+        current = signature(self._top_frame)
+        saved = GrammarSignature.from_description(data['grammar'])
+        if saved != current:
+            user_warning(
+                f"Population: the saved grammar differs from the current one:\n{saved.summarize_diff(current)}\n"
+                + "— the individuals are rebuilt with the current grammar, and the invalid ones are dropped"
+            )
+        self._generation = data['generation']
+        self._population_extra_parameters |= data['extra_parameters']
+        self.ea_state = data['ea_state']
+
+        individuals, reasons = dict(), list()
+        for d in data['individuals']:
+            individual = Individual(self._top_frame)
+            try:
+                individual.from_json(d)
+            except SerializationError as reason:
+                reasons.append(f"individual {d['id']}: {reason}")
+                continue
+            if not individual.valid:
+                reasons.append(f"individual {d['id']}: not valid in the current grammar")
+                continue
+            individuals[d['id']] = individual
+        for d in data['individuals']:
+            if d['id'] in individuals:
+                # the parents that are still in the population
+                parents = tuple(weakref.proxy(individuals[p]) for p in d['lineage']['parents'] if p in individuals)
+                individuals[d['id']]._lineage = Lineage(individuals[d['id']].lineage.operator, parents)
+        self._individuals.extend(individuals.values())
+        if reasons:
+            user_warning(
+                f"Population: {len(reasons)} of {len(data['individuals'])} individuals were dropped:\n"
+                + '\n'.join(f"  {r}" for r in reasons[:MAX_REASONS])
+                + (f"\n  … and {len(reasons) - MAX_REASONS} more" if len(reasons) > MAX_REASONS else '')
+            )
+
+        # new nodes and individuals must never collide with the loaded ones
+        state = data.get('state') or dict()
+        counters = state.get('counters', dict())
+        nodes = [n for i in self._individuals for n in i.genome]
+        Node._Node__LAST_BYRON_NODE = max(Node._Node__LAST_BYRON_NODE, counters.get('node', 0), *nodes)
+        ParameterABC._ParameterABC__LAST_BYRON_PARAMETER = max(
+            ParameterABC._ParameterABC__LAST_BYRON_PARAMETER, counters.get('parameter', 0)
+        )
+        Individual._Individual__LAST_BYRON_INDIVIDUAL = max(
+            Individual._Individual__LAST_BYRON_INDIVIDUAL,
+            counters.get('individual', 0),
+            *(i.id for i in self._individuals),
+        )
+        if 'rrandom' in state:
+            rrandom.from_json(state['rrandom'])
+        for op in get_operators():
+            if op.__name__ in state.get('operators', dict()):
+                op.stats.from_json(state['operators'][op.__name__])
+
+    def _check_signatures(self, individuals: Sequence[Individual]) -> None:
+        """Warns about individuals created from a different grammar."""
+        # Claude [13-dec-2026]: compare the grammar recorded in each individual
+        # with the current one; a mismatch is only a warning
+        from byron.framework.signature import signature
+
+        current = signature(self._top_frame).digest
+        strangers = [i for i in individuals if i.signature != current]
+        if strangers:
+            user_warning(
+                f"Population: {len(strangers)} individual(s) come from a different grammar: expected signature"
+                + f" {current[:12]}…, found {', '.join(sorted({i.signature[:12] + '…' for i in strangers}))}"
+                + " — was the grammar changed after creating them?"
+            )
+
     def __iadd__(self, individual: Sequence[Individual]):
         assert check_valid_types(individual, Sequence)
         assert all(check_valid_types(i, Individual) for i in individual)
         assert all(i.run_paranoia_checks() for i in individual)
+        self._check_signatures(individual)
         self._generation += 1
         for i in individual:
             i.age.birth = self._generation

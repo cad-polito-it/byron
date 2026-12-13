@@ -55,6 +55,10 @@ def _global_reference(
     class T(ParameterStructuralABC):
         __slots__ = ["_target_frame"]  # Preventing the automatic creation of __dict__
 
+        TARGET_FRAME = target_frame
+        FIRST_MACRO = first_macro
+        CREATIVE_ZEAL = creative_zeal
+
         def __init__(self):
             super().__init__()
             # NOTE[GX] if target_frame is a string it works thanks to selement string magic!

@@ -38,6 +38,8 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
     parameter_instance = parameter()
 
     class T(ParameterSharedABC):
+        WRAPPED = parameter
+
         def __init__(self):
             if parameter_instance.key not in _parameters:
                 self._is_owner = True

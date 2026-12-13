@@ -16,6 +16,7 @@ This page describes how Byron represents candidate solutions: how a grammar beco
 - [Validity](#validity)
 - [Accessing the genome](#accessing-the-genome)
 - [The population](#the-population)
+- [Saving and loading](#saving-and-loading)
 
 ---
 
@@ -52,6 +53,7 @@ The genome of an individual is a `networkx.MultiDiGraph`. Graph-level attributes
 | Attribute | Content |
 |---|---|
 | `top_frame` | The top frame class of the grammar. |
+| `_signature` | The digest of the signature of the grammar (`byron.f.signature`), to detect individuals of a different grammar; also `individual.signature`. |
 | `_providers` | The set of tag providers already run on the graph (see `_path` below). |
 
 A new individual contains only node zero (`NODE_ZERO`); unrolling the top frame adds a subtree below it.
@@ -218,3 +220,7 @@ In paranoia mode (when Python runs without `-O`), `Individual.run_paranoia_check
 ## The population
 
 A `Population` (`src/byron/classes/population.py`) holds the list of individuals of the current generation (`individuals`), the `top_frame`, the generation counter, the extra parameters used to dump the individuals, and, optionally (`memory=True`), the set of all the individuals ever added. Individuals are added with `+=` and removed by the EA after selection; `life_cycle()` ages them and removes those beyond their lifespan.
+
+## Saving and loading
+
+Individuals, parameters and populations are `Jsonable` (`byron.jsonable`): `to_json` returns their state as JSON-able data, and `from_json` restores it into a new object. A genome is serialized as the list of its nodes, in order, each with the number of its element in the description of the grammar (`byron.f.signature`), the ids of its children, and the serialized values of its parameters; a reference saves the id of its target. Classes are never saved: when loading, the numbers are matched to the elements of the current grammar. See [checkpointing](checkpointing.md).

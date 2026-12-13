@@ -44,6 +44,10 @@ def reverse_fitness(fitness_class: type[FitnessABC]) -> type[FitnessABC]:
             )
             return super(T, other).is_fitter(self)
 
+        def to_json(self) -> dict:
+            """The fitness, as JSON-able data, marked as reversed."""
+            return fitness_class.to_json(self) | {'reversed': True}
+
         def _decorate(self) -> str:
             # return 'ᴙ⟦' + fitness_class._decorate(self) + '⟧'
             return "ᴙ" + fitness_class._decorate(self)

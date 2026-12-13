@@ -7,12 +7,63 @@ This guide explains how to save and load populations in Byron, enabling you to:
 - Export and share evolved populations
 
 ## Table of Contents
+- [JSON Checkpoints](#json-checkpoints)
 - [What is Pickle?](#what-is-pickle)
 - [Quick Start](#quick-start)
 - [API Reference](#api-reference)
 - [Usage Examples](#usage-examples)
 - [Best Practices](#best-practices)
 - [Limitations](#limitations)
+
+---
+
+## JSON Checkpoints
+
+JSON checkpoints are the way to save and resume a run. The pickle functions described in the rest of this page fail with most grammars, because frames, macros and parameters are classes created by factories, which `pickle` cannot save (known bug H2).
+
+### Saving and resuming
+
+By default, every EA (`vanilla_ea`, `simple_ea` and `topk_tournament_ea`) saves a checkpoint at the end of each generation, replacing the previous one, in `byron-status.json`. A run does not start if that file already exists: it stops at once with an error, so a previous run is never overwritten by mistake. Resume it, or remove the file to start over.
+
+```python
+top_frame = my_grammar()       # build the grammar, as usual
+evaluator = make_evaluator()   # and the evaluator
+
+# saves byron-status.json at each generation
+population = byron.ea.simple_ea(top_frame, evaluator, max_generation=100)
+
+# later, possibly in another process: build the grammar again, then resume
+population = byron.ea.simple_ea(top_frame, evaluator, max_generation=200, resume=True)
+```
+
+- `checkpoint_file` names the checkpoint; `None` or `False` saves none. A name that ends with `.gz` is compressed. A name that contains `{generation}`, such as `'run_{generation}.json'`, saves each checkpoint in a new file and deletes the previous one.
+- `resume=True` resumes from the latest checkpoint (the one with the highest generation, for numbered names); `resume='file.json'` resumes from the given one.
+- The default name comes from the global option `$checkpoint_file`: `byron.f.set_global_option('$checkpoint_file', None)` turns checkpoints off by default (the test suite does so).
+- A checkpoint that cannot be saved produces a warning, and the run goes on. Files are written to a temporary file first and renamed when complete, so a failure never leaves a truncated checkpoint, nor replaces a good one.
+- A resumed run goes on exactly as the original one would have (but see known bug M13 for runs in different processes).
+
+`byron.ea.save_checkpoint(population, filename)` saves a checkpoint at any time (`byron-status.json` if no name is given); `phenotypes=False` leaves out the phenotype of each individual, which is there for the reader only. `byron.ea.load_checkpoint(filename, top_frame)` loads one; with `restore_state=False` it does not touch the random generator and the statistics of the operators, e.g. to inspect a checkpoint in the middle of another run.
+
+### What is saved
+
+A checkpoint is the population saved with `save_json` (see `Jsonable` below):
+
+- the description of the grammar, see `byron.f.signature`;
+- the generation, the extra parameters, and `population.ea_state`, where the EAs keep what they need to resume (e.g. the state of the `Estimator` of `simple_ea`);
+- each individual: its nodes, in order, each naming its element by its number in the grammar description, with its children and the values of its parameters; its fitness, age and lineage (parents by id); its phenotype;
+- the state of the run: the random generator, the global counters of nodes, parameters and individuals, and the statistics of the operators.
+
+Classes are never saved, thus the grammar must be built again, by the same code, before loading, just as the evaluator.
+
+### A different grammar
+
+Each individual records the digest of the signature of its grammar in its genome (`individual.signature`), and a population warns when it receives individuals of a different grammar. Loading a checkpoint saved with a different grammar also produces a warning that lists the differences, e.g. `#3 macro 'add r{r}': text 'add r{r}' → 'add {r}'`. Individuals are then rebuilt with the elements of the current grammar, matched by number, and those that cannot be rebuilt, or are not valid, are dropped with a warning.
+
+### `Jsonable`
+
+`Population` is a `Jsonable` (`byron.jsonable`): it provides `to_json`, its state as JSON-able data, and `from_json`, which restores that state into a new population. It serializes its individuals by calling their own `to_json` and `from_json`, which in turn call those of their parameters, ages and fitness values. Individuals, parameters, `Age`, the operator `Statistics`, the `Estimator` and the random generator `Randy` are all `Jsonable`.
+
+Every `Jsonable` can be saved and loaded on its own: `obj.save_json(filepath)` and `obj.load_json(filepath)`, by default to `byron-status.json`; they propagate the `NotImplementedError` of a class that does not define `to_json` or `from_json`, with the name of the class and of the file. They wrap the only two functions that know the file format, `save_status` and `load_status`; to use another format, override them, together with `DEFAULT_FILENAME`, in a subclass or in `Jsonable` itself. A user-defined parameter whose value is not a JSON value must define its own `to_json` and `from_json`.
 
 ---
 

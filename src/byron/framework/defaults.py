@@ -64,6 +64,8 @@ def set_global_option(key: str, value: Any) -> None:
     for options is ``False``.
 
     *   `$dump_node_info`: Dump after each node a valid *line comment* with some information (useful for debug)
+    *   `$checkpoint_file`: The checkpoint the EAs save at each generation (default ``'byron-status.json'``);
+        not a boolean, but a file name, or None for no checkpoints
 
     See `byron.DEFAULT_OPTIONS` for the complete list of default options.
     """

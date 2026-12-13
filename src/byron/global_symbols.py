@@ -27,6 +27,7 @@
 __all__ = [
     'ATTRIBUTE_PROVIDERS',
     'ATTRIBUTE_SELEMENT',
+    'ATTRIBUTE_SIGNATURE',
     'BYRON_TAG',
     'DEFAULT_EXTRA_PARAMETERS',
     'DEFAULT_OPTIONS',
@@ -142,6 +143,7 @@ LOGGING_ERROR = logging.ERROR
 # NODE_ZERO = Node(0) defined in class.node
 ATTRIBUTE_PROVIDERS = '_providers'
 ATTRIBUTE_SELEMENT = '_selement'
+ATTRIBUTE_SIGNATURE = '_signature'  # digest of the grammar, see byron.f.signature
 BYRON_TAG = 'To have joy, one must share it'
 FITNESS_FUNCTION = 'fitness_function'
 FRAMEWORK = 'framework'
@@ -159,6 +161,7 @@ PARANOIA_VALUE_ERROR = 'ValueError (paranoia check)'
 
 DEFAULT_OPTIONS = {
     '$dump_node_info': False,
+    '$checkpoint_file': 'byron-status.json',  # see byron.ea.Checkpointer
 }
 DEFAULT_EXTRA_PARAMETERS = {
     '_comment': ';',

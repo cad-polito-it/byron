@@ -52,6 +52,7 @@ from byron.classes.paranoid import Paranoid
 from byron.classes.readymade_macros import MacroZero
 from byron.classes.value_bag import ValueBag
 from byron.global_symbols import *
+from byron.jsonable import Jsonable, SerializationError
 from byron.tools.graph import *
 from byron.user_messages import *
 
@@ -74,9 +75,16 @@ class Lineage:
 
 
 @dataclass(slots=True)
-class Age:
+class Age(Jsonable):
     birth: int | None = None
     apparent_age: int = 0
+
+    def to_json(self) -> dict:
+        """The age, as JSON-able data."""
+        return {'birth': self.birth, 'apparent_age': self.apparent_age}
+
+    def from_json(self, data: dict) -> None:
+        self.birth, self.apparent_age = data['birth'], data['apparent_age']
 
     def __iadd__(self, generations):
         self.apparent_age += generations
@@ -86,7 +94,7 @@ class Age:
         return f'⚝{self.birth}' + (f' (⌛ {self.apparent_age})' if self.apparent_age else '')
 
 
-class Individual(Paranoid):
+class Individual(Paranoid, Jsonable):
     """
     An individual, that is, a genotype and its fitness
 
@@ -128,6 +136,12 @@ class Individual(Paranoid):
             self._genome = nx.MultiDiGraph(top_frame=top_frame)
             self._genome.add_node(NODE_ZERO, _selement=MacroZero(), _type=MACRO)
             self._genome.graph[ATTRIBUTE_PROVIDERS] = set()
+        if ATTRIBUTE_SIGNATURE not in self._genome.graph:
+            # Claude [13-dec-2026]: record the grammar, to detect individuals
+            # of a different one (imported here to avoid a circular import)
+            from byron.framework.signature import signature
+
+            self._genome.graph[ATTRIBUTE_SIGNATURE] = signature(top_frame).digest
         self._fitness = None
         self._str = ''
         self._lineage = None
@@ -214,6 +228,11 @@ class Individual(Paranoid):
     @property
     def top_frame(self) -> type[FrameABC]:
         return self._genome.graph['top_frame']
+
+    @property
+    def signature(self) -> str:
+        """The digest of the signature of the grammar of the individual."""
+        return self._genome.graph[ATTRIBUTE_SIGNATURE]
 
     @property
     def G(self) -> nx.classes.MultiDiGraph:
@@ -311,6 +330,106 @@ class Individual(Paranoid):
 
     #######################################################################
     # PUBLIC METHODS
+
+    def to_json(self) -> dict:
+        """The individual, as JSON-able data.
+
+        Each node names its element by its number in the signature of the
+        grammar (see `byron.f.signature`). The order of the nodes, of their
+        children and of their parameters is kept, since the operators draw
+        random choices from lists in that order. Parents are saved by id.
+        """
+        from byron.framework.signature import signature
+
+        G = self._genome
+        numbers = {id(e): i for i, e in enumerate(signature(self.top_frame).elements)}
+        nodes = list()
+        for n in G:
+            element = type(G.nodes[n]['_selement'])
+            if element is MacroZero:
+                number = 'zero'
+            elif id(element) in numbers:
+                number = numbers[id(element)]
+            else:
+                raise SerializationError(
+                    f"Can't serialize node {n!r} of individual {self.id}: its element {element!r}"
+                    + " is not reachable from the top frame"
+                )
+            node = {'id': int(n), 'element': number, 'children': [int(c) for c in get_successors(NodeReference(G, n))]}
+            parameters = {k: p.to_json() for k, p in G.nodes[n].items() if isinstance(p, ParameterABC)}
+            if parameters:
+                node['parameters'] = parameters
+            nodes.append(node)
+        parents = list()
+        for parent in self._lineage.parents if self._lineage else ():
+            try:
+                parents.append(parent.id)
+            except ReferenceError:
+                pass  # the parent is gone
+        operator = getattr(self._lineage.operator, '__name__', None) if self._lineage else None
+        return {
+            'id': self._id,
+            'signature': self.signature,
+            'fitness': None if self._fitness is None else self._fitness.to_json(),
+            'age': self._age.to_json(),
+            'lineage': {'operator': operator, 'parents': parents},
+            'nodes': nodes,
+        }
+
+    def from_json(self, data: dict) -> None:
+        """Rebuilds the genome with the elements of the current grammar.
+
+        The individual must be new, with only `NODE_ZERO`. The lineage keeps
+        the operator, not the parents, which only a population can find.
+
+        Raises
+        ------
+        SerializationError
+            If an element, a node or a parameter is missing.
+        """
+        # Claude [13-dec-2026]: elements are matched by number in the signature
+        from byron.fitness import fitness_from_json
+        from byron.framework.signature import signature
+        from byron.sys import get_operators
+
+        assert list(self._genome) == [NODE_ZERO], f"{PARANOIA_VALUE_ERROR}: Can't deserialize into a non-empty genome"
+        G = self._genome
+        elements = signature(self.top_frame).elements
+        structural = list()
+        for d in data['nodes']:
+            if d['element'] == 'zero':
+                continue
+            if not isinstance(d['element'], int) or not 0 <= d['element'] < len(elements):
+                raise SerializationError(f"element #{d['element']} is not in the current grammar")
+            element = elements[d['element']]
+            if not issubclass(element, (Macro, FrameABC)):
+                raise SerializationError(f"element #{d['element']} is not a macro nor a frame")
+            node = Node(d['id'])
+            G.add_node(node, _type=MACRO if issubclass(element, Macro) else FRAME, _selement=element())
+            saved = d.get('parameters', dict())
+            for name, parameter_type in getattr(element, 'PARAMETERS', dict()).items():
+                if name not in saved:
+                    raise SerializationError(f"node {d['id']} has no value for parameter {name!r}")
+                G.nodes[node][name] = parameter_type()
+                if issubclass(parameter_type, ParameterStructuralABC):
+                    structural.append((G.nodes[node][name], saved[name]))
+                else:
+                    G.nodes[node][name].from_json(saved[name])
+        for d in data['nodes']:
+            for child in d['children']:
+                if Node(child) not in G:
+                    raise SerializationError(f"node {d['id']} has a missing child {child}")
+                G.add_edge(Node(d['id']), Node(child), _type=FRAMEWORK)
+        # references need their own node, fastened, and their targets in place
+        fasten_subtree_parameters(NodeReference(G, NODE_ZERO))
+        for parameter, saved in structural:
+            parameter.from_json(saved)
+        self._id = data['id']
+        self._fitness = fitness_from_json(data['fitness'])
+        self._age = Age()
+        self._age.from_json(data['age'])
+        operator = next((op for op in get_operators() if op.__name__ == data['lineage']['operator']), None)
+        self._lineage = Lineage(operator, ())
 
     def aging(self, step: int = 1):
         self.age += step

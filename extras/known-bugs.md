@@ -171,6 +171,14 @@ On a bunch of instructions with local jumps, 297 of 400 calls to `bunch_onepoint
 
 **Fix:** keep per-run statistics in the `Estimator` (for example, snapshot the counters at the start of the run and use the differences), or reset them when an EA starts.
 
+### M13. Seeded runs differ between processes
+
+**Where:** unknown. The ids that `SElementMeta.__new__` gives to the classes (`src/byron/classes/selement.py:63`) contain a `uuid1()`, so classes hash differently in every process.
+
+**What happens:** The same seeded run does not always give the same result in different processes. On commit `c6eff2c`, 16 runs of a 10-generation `vanilla_ea` with `rrandom.seed(42)` gave 10 different populations, because the crossovers drew the bunch or frame type from a set of classes, whose order depends on the class hashes (now fixed in `src/byron/operators/crossovers.py`). After that fix, about one run in five still differs, always with the same two outcomes. Instrumenting the run makes the difference disappear, which suggests something tied to memory addresses (syntactic elements hash by `id()`) or to garbage collection (lineages hold weak references). Runs in the same process are not affected. The test of checkpoints across processes, `test/runs/test_checkpoint_resume.py`, is marked as an expected, non-strict failure.
+
+**Fix:** find the remaining source, e.g. by running each operator alone; give the classes deterministic ids, e.g. from a counter instead of `uuid1()`.
+
 ## Low
 
 ### L1. Top-k selection can pick the same individual twice

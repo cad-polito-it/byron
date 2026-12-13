@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ["Float", "Integer", "Lexicographic", "Scalar", "Vector", "make_fitness"]
+__all__ = ["Float", "Integer", "Lexicographic", "Scalar", "Vector", "fitness_from_json", "make_fitness"]
 
 from collections.abc import Sequence
 from math import isclose
@@ -32,6 +32,7 @@ from typing import Any
 
 from byron.classes.fitness import FitnessABC
 from byron.global_symbols import *
+from byron.jsonable import SerializationError
 from byron.user_messages import *
 
 
@@ -48,6 +49,11 @@ class Float(FitnessABC, float):
     def _decorate(self):
         return "ℝ" + str(float(self))
 
+    def to_json(self) -> dict:
+        """The fitness, as JSON-able data (see `fitness_from_json`)."""
+        _check_serializable(self, Float)
+        return {'type': 'Float', 'value': float(self)}
+
 
 class Integer(FitnessABC, int):
     """A single numeric value -- Larger is better."""
@@ -57,6 +63,11 @@ class Integer(FitnessABC, int):
 
     def _decorate(self):
         return str(int(self))
+
+    def to_json(self) -> dict:
+        """The fitness, as JSON-able data (see `fitness_from_json`)."""
+        _check_serializable(self, Integer)
+        return {'type': 'Integer', 'value': int(self)}
 
 
 class Scalar(FitnessABC, float):
@@ -73,6 +84,11 @@ class Scalar(FitnessABC, float):
 
     def _decorate(self) -> str:
         return format(self, "g")
+
+    def to_json(self) -> dict:
+        """The fitness, as JSON-able data (see `fitness_from_json`)."""
+        _check_serializable(self, Scalar)
+        return {'type': 'Scalar', 'value': float(self), 'rel_tol': self._rel_tol, 'abs_tol': self._abs_tol}
 
     def is_distinguishable(self, other: FitnessABC) -> bool:
         assert self.check_comparable(other)
@@ -129,6 +145,12 @@ class Vector(FitnessABC):
     def __iter__(self):
         return iter(self._values)
 
+    def to_json(self) -> dict:
+        """The fitness, as JSON-able data (see `fitness_from_json`)."""
+        name = 'Lexicographic' if isinstance(self, Lexicographic) else 'Vector'
+        _check_serializable(self, Lexicographic if isinstance(self, Lexicographic) else Vector)
+        return {'type': name, 'values': [v.to_json() for v in self._values]}
+
     def __hash__(self):
         return hash(self._values)
 
@@ -170,4 +192,46 @@ def make_fitness(data: Any):
     else:
         assert isinstance(data, Sequence) or isinstance(data, int) or isinstance(data, float), (
             f"TypeError: Can't convert {data!r} ({type()}) to Fitness"
+        )
+
+
+def fitness_from_json(data: dict | None) -> FitnessABC | None:
+    """Builds a fitness from the data saved by its `to_json`.
+
+    Fitness values are immutable, so they are built anew rather than
+    deserialized into an existing object.
+
+    Raises
+    ------
+    SerializationError
+        If the type of the fitness is unknown.
+    """
+    from byron.fitness.reverse import reverse_fitness  # avoids a circular import
+
+    if data is None:
+        return None
+    types = {'Float': Float, 'Integer': Integer, 'Scalar': Scalar, 'Vector': Vector, 'Lexicographic': Lexicographic}
+    if data.get('type') not in types:
+        raise SerializationError(f"Unknown fitness type {data.get('type')!r}: expected one of {', '.join(types)}")
+    cls = reverse_fitness(types[data['type']]) if data.get('reversed') else types[data['type']]
+    if 'values' in data:
+        fitness = cls.__new__(cls)
+        Vector.__init__(fitness, [fitness_from_json(v) for v in data['values']])
+        return fitness
+    if 'rel_tol' in data:
+        return cls(data['value'], rel_tol=data['rel_tol'], abs_tol=data['abs_tol'])
+    return cls(data['value'])
+
+
+def _check_serializable(fitness: FitnessABC, cls: type) -> None:
+    """Checks that a fitness is of a built-in class, possibly reversed.
+
+    A subclass would be saved, and loaded, as its built-in parent.
+    """
+    exact = type(fitness) is cls
+    reversed_ = 'reverse_fitness' in type(fitness).__qualname__ and type(fitness).__mro__[1] is cls
+    if not (exact or reversed_):
+        raise SerializationError(
+            f"Can't serialize a fitness of type {type(fitness).__qualname__}: expected a built-in fitness"
+            + " — define 'to_json', and build it in 'fitness_from_json'"
         )

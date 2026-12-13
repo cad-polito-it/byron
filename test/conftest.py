@@ -35,6 +35,11 @@ def pytest_addoption(parser):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "avoidable: mark test as avoidable (require --all)")
+    # the EAs save a checkpoint by default, and refuse to start if one exists:
+    # tests that check checkpoints name their own files
+    from byron.global_symbols import DEFAULT_OPTIONS
+
+    DEFAULT_OPTIONS['$checkpoint_file'] = None
 
 
 def pytest_collection_modifyitems(config, items):

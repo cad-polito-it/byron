@@ -28,6 +28,7 @@ __all__ = ["vanilla_ea"]
 
 from collections.abc import Sequence
 from datetime import timedelta
+from pathlib import Path
 from time import perf_counter_ns, process_time_ns
 
 from byron.classes.evaluator import *
@@ -40,8 +41,10 @@ from byron.global_symbols import *
 from byron.operators import *
 from byron.randy import rrandom
 from byron.sys import *
+from byron.user_messages import *
 from byron.user_messages import logger as byron_logger
 
+from .checkpoint import Checkpointer
 from .selection import *
 
 
@@ -77,6 +80,9 @@ def vanilla_ea(
     max_generation: int = 100,
     max_fitness: FitnessABC | float | Sequence[float] | None = None,
     population_extra_parameters: dict | None = None,
+    population: Population | None = None,
+    checkpoint_file: str | Path | bool | None = True,
+    resume: bool | str | Path = False,
 ) -> Population:
     r"""A simple evolutionary algorithm
 
@@ -90,6 +96,17 @@ def vanilla_ea(
         The size of the population
     lambda_
         The size of the offspring
+    population
+        A population to evolve; if None, a new one is created
+    checkpoint_file
+        The checkpoint saved at each generation: True for the global option
+        '$checkpoint_file' ('byron-status.json'); None or False for none. If
+        the name contains '{generation}', each checkpoint is a new file and
+        the previous one is deleted. The run stops at once if the checkpoint
+        already exists and `resume` is False.
+    resume
+        True to resume from the latest checkpoint, or the name of the
+        checkpoint to resume from.
 
     Returns
     -------
@@ -101,24 +118,33 @@ def vanilla_ea(
     byron_logger.info("VanillaEA: 🍦 [b]VanillaEA started[/] ┈ %s", _elapsed(start, process=True))
 
     SElement.is_valid = SElement._is_valid_debug
-    population = Population(top_frame, extra_parameters=population_extra_parameters, memory=False)
 
-    # Initialize population
-    # ops0 = [op for op in get_operators() if op.num_parents is None]
+    # Claude [13-dec-2026]: a checkpoint at each generation, and resuming
+    checkpoint = Checkpointer(checkpoint_file, 'VanillaEA')
+    population = checkpoint.start(top_frame, population, resume)
+
     ops0 = [op for op in get_operators() if op.num_parents is None]
     assert ops0, f"{PARANOIA_VALUE_ERROR}: No initializers"
     ops = [op for op in get_operators() if op.num_parents is not None]
     assert ops, f"{PARANOIA_VALUE_ERROR}: No genetic operators"
-    gen0 = list()
-    while len(gen0) < mu:
-        o = rrandom.choice(ops0)
-        gen0 += o(top_frame=top_frame)
 
-    population += gen0
-    evaluator(population)
-    population.sort()
-    best = population[0]
-    _new_best(population, evaluator)
+    if population is None:
+        population = Population(top_frame, extra_parameters=population_extra_parameters, memory=False)
+        # Initialize population
+        gen0 = list()
+        while len(gen0) < mu:
+            o = rrandom.choice(ops0)
+            gen0 += o(top_frame=top_frame)
+
+        population += gen0
+        evaluator(population)
+        population.sort()
+        best = population[0]
+        _new_best(population, evaluator)
+        checkpoint.save(population)
+    else:
+        byron_logger.info("VanillaEA: Resuming from checkpoint at generation %s", population.generation)
+        best = population[0]
 
     silent_pause = 1
     if notebook_mode:
@@ -159,6 +185,7 @@ def vanilla_ea(
         # ic(best.fitness, f"{best.fitness}", old_best.fitness, f"{old_best.fitness}")
         if best.fitness >> old_best.fitness:
             _new_best(population, evaluator)
+        checkpoint.save(population)
 
         byron_logger.hesitant_log(
             silent_pause,

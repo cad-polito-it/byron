@@ -35,10 +35,11 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.paranoid import Paranoid
 from byron.classes.selement import SElement
 from byron.global_symbols import *
+from byron.jsonable import Jsonable, SerializationError
 from byron.user_messages import *
 
 
-class ParameterABC(SElement, Paranoid):
+class ParameterABC(SElement, Paranoid, Jsonable):
     """Generic class for storing a Macro parameter"""
 
     __slots__ = []  # Preventing the automatic creation of __dict__
@@ -86,13 +87,37 @@ class ParameterABC(SElement, Paranoid):
     def mutate(self, strength: float = 1.0) -> None:
         raise NotImplementedError
 
+    def to_json(self) -> dict:
+        """The value, as JSON-able data."""
+        if not _is_json_value(self.value):
+            raise SerializationError(
+                f"Can't serialize the value {self.value!r} of {type(self)!r}: expected a JSON value"
+                + " — define 'to_json' and 'from_json' in the parameter class"
+            )
+        return {'value': self.value}
+
+    def from_json(self, data: dict) -> None:
+        try:
+            self.value = data['value']
+        except (KeyError, AssertionError) as problem:
+            raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
+
 
 class ParameterNumericABC(ParameterABC):
     pass
 
 
 class ParameterArrayABC(ParameterABC):
-    pass
+    def to_json(self) -> dict:
+        """The value and its list of symbols, as JSON-able data."""
+        return {'value': self.value, 'raw': list(self._raw_value) if self._raw_value is not None else None}
+
+    def from_json(self, data: dict) -> None:
+        try:
+            self._raw_value = None if data['raw'] is None else list(data['raw'])
+            self.value = data['value']
+        except (KeyError, AssertionError, TypeError) as problem:
+            raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
 
 
 class ParameterSharedABC(ParameterABC):
@@ -125,6 +150,19 @@ class ParameterStructuralABC(ParameterABC):
 
     def unfasten(self):
         self._node_reference = None
+
+    def to_json(self) -> dict:
+        """The target node, as JSON-able data."""
+        return {'target': None if self.value is None else int(self.value)}
+
+    def from_json(self, data: dict) -> None:
+        # the parameter must be fastened to its node, and the target must exist
+        from byron.classes.node import Node
+
+        target = data.get('target')
+        if target is not None and Node(target) not in self.graph:
+            raise SerializationError(f"{type(self)!r}: the target node {target} does not exist")
+        self.value = None if target is None else Node(target)
 
     @property
     def graph(self):
@@ -183,3 +221,10 @@ class ParameterStructuralABC(ParameterABC):
         assert check_valid_type(obj, int)
         # TODO: To do?
         return True
+
+
+def _is_json_value(value: Any) -> bool:
+    """Checks whether a value survives a JSON round trip unchanged."""
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return True
+    return isinstance(value, list) and all(_is_json_value(v) for v in value)

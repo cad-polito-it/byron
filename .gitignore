@@ -156,3 +156,7 @@ CLAUDE.md
 
 # direnv
 /.envrc
+
+# Byron checkpoints (see byron.ea.Checkpointer)
+byron-status*.json
+byron-status*.json.gz

@@ -1,0 +1,413 @@
+###################################|###|####################################
+#   _____                          |   |                                   #
+#  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
+#  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#        |_____|                    \|/                                    #
+#################################### ' #####################################
+
+# Copyright 2023-26 Giovanni Squillero and Alberto Tonda
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at:
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+# WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+#
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# =[ HISTORY ]===============================================================
+# v1 / December 2026 / Claude Code (CC)
+
+"""Tests for the checkpoints (`byron.ea.save_checkpoint`, `Checkpointer`)."""
+
+import gzip
+import json
+import logging
+from pathlib import Path
+
+import pytest
+from conftest import reset_operator_statistics
+
+import byron
+from byron import jsonable
+from byron.classes.individual import Individual
+from byron.classes.node import Node
+from byron.classes.population import POPULATION_FORMAT, Population
+from byron.ea.checkpoint import load_checkpoint, save_checkpoint
+from byron.fitness.basic import Float, Integer, Lexicographic, Scalar, Vector, fitness_from_json
+from byron.fitness.reverse import reverse_fitness
+from byron.global_symbols import DEFAULT_OPTIONS, LINK
+from byron.jsonable import SerializationError
+from byron.user_messages import ByronError
+
+EAS = ['vanilla_ea', 'simple_ea', 'topk_tournament_ea']
+
+
+def make_grammar(text: str = 'add {c} {r:.3f} {k}') -> type:
+    """A grammar with every kind of parameter, and references."""
+    var = byron.f.macro('var {_node}', _label='')
+    add = byron.f.macro(
+        text,
+        c=byron.f.choice_parameter(['x', 'y', 'z']),
+        r=byron.f.float_parameter(-1, 1),
+        k=byron.f.array_parameter('01', 6),
+    )
+    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
+    use = byron.f.macro(
+        'use {v} {a}', v=byron.f.global_reference(var, creative_zeal=1), a=byron.f.array_parameter(range(0, 9), 3)
+    )
+    return byron.f.sequence([byron.f.bunch([var], size=2), byron.f.bunch([add, jmp, use], size=(3, 8))])
+
+
+def make_plain_grammar() -> type:
+    """A grammar without references, where every operator works (see C1)."""
+    num = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
+    bits = byron.f.macro('bits {b}', b=byron.f.array_parameter('01', 8))
+    sub = byron.f.sequence([byron.f.bunch([bits, num], size=(1, 4))])
+    return byron.f.sequence([byron.f.bunch([bits, num], size=(3, 10)), byron.f.bunch([sub], size=(1, 4))])
+
+
+@byron.fitness_function
+def lexicographic_fitness(text: str) -> list[float]:
+    """Many ones, then short."""
+    return [float(text.count('1')), float(-len(text))]
+
+
+@byron.fitness_function
+def ones(text: str) -> float:
+    """The number of ones."""
+    return float(text.count('1'))
+
+
+def phenotypes(population: Population) -> list[str]:
+    """The phenotypes, without the header, which holds a timestamp."""
+    return [i.dump(population.population_extra_parameters).split('\n', 1)[1] for i in population.individuals]
+
+
+@pytest.fixture(scope='module')
+def run() -> tuple[type, Population]:
+    """A short run on the grammar with references, without crossovers (C1)."""
+    byron.logger.setLevel(logging.WARNING)
+    top_frame = make_grammar()
+    operators = [op for op in byron.sys.get_operators() if op.num_parents != 2]
+    reset_operator_statistics()
+    byron.rrandom.seed(42)
+    population = byron.ea.simple_ea(
+        top_frame,
+        byron.evaluator.PythonEvaluator(lexicographic_fitness),
+        max_generation=3,
+        mu=8,
+        lambda_=6,
+        target_fitness=[99.0, 0.0],
+        operators=operators,
+    )
+    return top_frame, population
+
+
+@pytest.mark.parametrize('name', ['checkpoint.json', 'checkpoint.json.gz'])
+def test_round_trip(name: str, run: tuple[type, Population], tmp_path: Path) -> None:
+    top_frame, population = run
+    save_checkpoint(population, tmp_path / name)
+    loaded = load_checkpoint(tmp_path / name, top_frame)
+    assert loaded.generation == population.generation
+    assert phenotypes(loaded) == phenotypes(population)
+    for original, copy in zip(population.individuals, loaded.individuals, strict=True):
+        assert copy.id == original.id
+        assert type(copy.fitness) is type(original.fitness) and copy.fitness == original.fitness
+        assert (copy.age.birth, copy.age.apparent_age) == (original.age.birth, original.age.apparent_age)
+        assert copy.lineage.operator is original.lineage.operator
+        assert list(copy.genome) == list(original.genome)  # the same nodes, in the same order
+        links = sorted((u, v) for u, v, d in original.genome.edges(data='_type') if d == LINK)
+        assert sorted((u, v) for u, v, d in copy.genome.edges(data='_type') if d == LINK) == links
+        assert copy.valid
+        assert copy.signature == byron.f.signature(top_frame).digest
+    assert any(i.lineage.parents for i in loaded.individuals)
+    if name.endswith('.gz'):
+        with gzip.open(tmp_path / name, 'rt') as file:
+            assert json.load(file)['format'] == POPULATION_FORMAT
+
+
+def test_checkpoint_is_readable_json(run: tuple[type, Population], tmp_path: Path) -> None:
+    _, population = run
+    save_checkpoint(population, tmp_path / 'checkpoint.json')
+    data = json.loads((tmp_path / 'checkpoint.json').read_text())
+    assert data['grammar'] == byron.f.signature(population.top_frame).description
+    assert [d['phenotype'] for d in data['individuals']] == [
+        i.dump(population.population_extra_parameters) for i in population.individuals
+    ]
+    save_checkpoint(population, tmp_path / 'short.json', phenotypes=False)
+    assert 'phenotype' not in json.loads((tmp_path / 'short.json').read_text())['individuals'][0]
+
+
+@pytest.mark.parametrize(
+    'fitness',
+    [
+        Scalar(1.5, rel_tol=0.1, abs_tol=0.01),
+        Integer(7),
+        Float(0.25),
+        reverse_fitness(Scalar)(2.0),
+        Lexicographic([1.0, 2.0]),
+        Vector([Integer(1), reverse_fitness(Integer)(2)]),
+    ],
+    ids=lambda f: type(f).__qualname__,
+)
+def test_fitness_round_trip(fitness: byron.classes.fitness.FitnessABC) -> None:
+    copy = fitness_from_json(json.loads(json.dumps(fitness.to_json())))
+    assert type(copy) is type(fitness)
+    assert not copy.is_distinguishable(fitness)
+    if isinstance(fitness, Scalar):
+        assert (copy._rel_tol, copy._abs_tol) == (fitness._rel_tol, fitness._abs_tol)
+
+
+def test_unknown_fitness_cannot_be_saved() -> None:
+    class Odd(Scalar):
+        pass
+
+    with pytest.raises(SerializationError, match='fitness of type'):
+        Odd(1.0).to_json()
+
+
+def test_failed_save_leaves_the_old_checkpoint(
+    run: tuple[type, Population], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, population = run
+    path = tmp_path / 'checkpoint.json'
+    save_checkpoint(population, path)
+    good = path.read_bytes()
+
+    def failing_dump(*args: object, **kwargs: object) -> None:
+        raise SerializationError("can't save")
+
+    monkeypatch.setattr(jsonable.json, 'dump', failing_dump)
+    with pytest.raises(SerializationError):
+        save_checkpoint(population, path)
+    assert path.read_bytes() == good
+    assert list(tmp_path.iterdir()) == [path]  # no temporary file left
+
+
+def test_not_a_checkpoint(run: tuple[type, Population], tmp_path: Path) -> None:
+    top_frame, _ = run
+    (tmp_path / 'other.json').write_text('{"format": "something else"}')
+    with pytest.raises(SerializationError, match='Not a serialized Byron population'):
+        load_checkpoint(tmp_path / 'other.json', top_frame)
+
+
+def test_different_grammar_warns(run: tuple[type, Population], tmp_path: Path) -> None:
+    _, population = run
+    save_checkpoint(population, tmp_path / 'checkpoint.json')
+    # the same structure with another text: every individual is still valid
+    with pytest.warns(UserWarning, match='grammar differs') as record:
+        loaded = load_checkpoint(tmp_path / 'checkpoint.json', make_grammar('sum {c} {r:.3f} {k}'))
+    assert "'add {c} {r:.3f} {k}' → 'sum {c} {r:.3f} {k}'" in str(record[0].message)
+    assert len(loaded) == len(population)
+    assert all(p.replace('add ', 'sum ') == q for p, q in zip(phenotypes(population), phenotypes(loaded)))
+
+
+def test_incompatible_grammar_drops_individuals(run: tuple[type, Population], tmp_path: Path) -> None:
+    _, population = run
+    save_checkpoint(population, tmp_path / 'checkpoint.json')
+    other = byron.f.sequence([byron.f.bunch([byron.f.macro('nop')], size=(3, 8))])
+    with pytest.warns(UserWarning) as record:
+        loaded = load_checkpoint(tmp_path / 'checkpoint.json', other)
+    messages = [str(w.message) for w in record]
+    assert any('grammar differs' in m for m in messages)
+    assert any(f'{len(population)} of {len(population)} individuals' in m for m in messages)
+    assert len(loaded) == 0
+
+
+def test_state_is_restored(run: tuple[type, Population], tmp_path: Path) -> None:
+    top_frame, population = run
+    save_checkpoint(population, tmp_path / 'checkpoint.json')
+    expected = [byron.rrandom.random_float() for _ in range(5)]
+    stats = byron.operators.mutations.generic_parameter_mutation.stats
+    saved_stats = (stats.calls, stats.offspring)
+    reset_operator_statistics()
+
+    loaded = load_checkpoint(tmp_path / 'checkpoint.json', top_frame)
+    assert [byron.rrandom.random_float() for _ in range(5)] == expected
+    stats = byron.operators.mutations.generic_parameter_mutation.stats
+    assert (stats.calls, stats.offspring) == saved_stats
+    # new nodes and individuals never collide with the loaded ones
+    assert Node() > max(n for i in loaded.individuals for n in i.genome)
+    assert Individual(top_frame).id > max(i.id for i in loaded.individuals)
+
+
+def test_state_is_not_restored_on_request(run: tuple[type, Population], tmp_path: Path) -> None:
+    top_frame, population = run
+    save_checkpoint(population, tmp_path / 'checkpoint.json')
+    byron.rrandom.seed(7)
+    expected = [byron.rrandom.random_float() for _ in range(5)]
+    byron.rrandom.seed(7)
+    load_checkpoint(tmp_path / 'checkpoint.json', top_frame, restore_state=False)
+    assert [byron.rrandom.random_float() for _ in range(5)] == expected
+
+
+def run_ea(name: str, top_frame: type, generations: int, *, stop_at: int | None = None, **kwargs: object) -> Population:
+    """Runs an EA on a grammar for some generations.
+
+    With `stop_at`, the run stops early but keeps `generations` as its
+    horizon, which steers the operator selection of the `Estimator`;
+    `vanilla_ea` has no estimator, so it simply runs fewer generations.
+    """
+    target = {'max_fitness': 999.0} if name == 'vanilla_ea' else {'target_fitness': 999.0}
+    if stop_at is not None and name == 'vanilla_ea':
+        generations = stop_at
+    elif stop_at is not None:
+        kwargs['stopper'] = lambda p: p.generation >= stop_at
+    evaluator = byron.evaluator.PythonEvaluator(ones)
+    return getattr(byron.ea, name)(
+        top_frame, evaluator, max_generation=generations, mu=6, lambda_=4, **target, **kwargs
+    )
+
+
+@pytest.mark.parametrize('name', EAS)
+def test_resumed_run_equals_uninterrupted_run(name: str, tmp_path: Path) -> None:
+    """Stopping at generation 4 and resuming gives the same population at 8."""
+    top_frame = make_plain_grammar()
+    reset_operator_statistics()
+    byron.rrandom.seed(42)
+    uninterrupted = run_ea(name, top_frame, 8)
+
+    reset_operator_statistics()
+    byron.rrandom.seed(42)
+    path = tmp_path / 'checkpoint.json'
+    run_ea(name, top_frame, 8, stop_at=4, checkpoint_file=path)
+    assert json.loads(path.read_text())['generation'] == 4
+
+    reset_operator_statistics()
+    byron.rrandom.seed(0)  # the checkpoint restores the generator
+    resumed = run_ea(name, top_frame, 8, checkpoint_file=path, resume=True)
+    assert resumed.generation == uninterrupted.generation == 8
+    assert phenotypes(resumed) == phenotypes(uninterrupted)
+    assert [i.fitness for i in resumed.individuals] == [i.fitness for i in uninterrupted.individuals]
+    assert json.loads(path.read_text())['generation'] == 8
+
+
+@pytest.mark.parametrize('name', EAS)
+def test_default_checkpoint(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """By default, one checkpoint, replaced at each generation."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setitem(DEFAULT_OPTIONS, '$checkpoint_file', 'byron-status.json')
+    byron.rrandom.seed(42)
+    run_ea(name, make_plain_grammar(), 3)
+    assert [f.name for f in tmp_path.iterdir()] == ['byron-status.json']
+    assert json.loads((tmp_path / 'byron-status.json').read_text())['generation'] == 3
+
+
+@pytest.mark.parametrize('name', EAS)
+def test_numbered_checkpoints_keep_only_the_latest(name: str, tmp_path: Path) -> None:
+    byron.rrandom.seed(42)
+    run_ea(name, make_plain_grammar(), 3, checkpoint_file=tmp_path / 'run_{generation}.json.gz')
+    assert [f.name for f in tmp_path.iterdir()] == ['run_3.json.gz']
+
+
+@pytest.mark.parametrize('name', EAS)
+def test_existing_checkpoint_stops_the_run(name: str, tmp_path: Path) -> None:
+    (tmp_path / 'checkpoint.json').write_text('{}')
+    calls = byron.operators.initializers.random_individual.stats.calls
+    with pytest.raises(ByronError, match="already exists.*resume=True"):
+        run_ea(name, make_plain_grammar(), 3, checkpoint_file=tmp_path / 'checkpoint.json')
+    assert byron.operators.initializers.random_individual.stats.calls == calls  # nothing was done
+    assert (tmp_path / 'checkpoint.json').read_text() == '{}'
+
+
+@pytest.mark.parametrize('name', EAS)
+def test_resume_needs_a_checkpoint(name: str, tmp_path: Path) -> None:
+    with pytest.raises(ByronError, match='No checkpoint to resume'):
+        run_ea(name, make_plain_grammar(), 3, checkpoint_file=tmp_path / 'checkpoint.json', resume=True)
+
+
+@pytest.mark.parametrize('name', EAS)
+def test_resume_from_the_latest_numbered_checkpoint(name: str, tmp_path: Path) -> None:
+    template = tmp_path / 'run_{generation}.json'
+    byron.rrandom.seed(42)
+    run_ea(name, make_plain_grammar(), 6, stop_at=2, checkpoint_file=template)
+    assert [f.name for f in tmp_path.iterdir()] == ['run_2.json']
+    resumed = run_ea(name, make_plain_grammar(), 6, checkpoint_file=template, resume=True)
+    assert resumed.generation == 6
+    assert [f.name for f in tmp_path.iterdir()] == ['run_6.json']  # the old one is gone
+
+
+@pytest.mark.parametrize('name', EAS)
+def test_resume_from_a_given_checkpoint(name: str, tmp_path: Path) -> None:
+    byron.rrandom.seed(42)
+    run_ea(name, make_plain_grammar(), 5, stop_at=2, checkpoint_file=tmp_path / 'first.json')
+    resumed = run_ea(
+        name, make_plain_grammar(), 5, checkpoint_file=tmp_path / 'second.json', resume=tmp_path / 'first.json'
+    )
+    assert resumed.generation == 5
+    assert json.loads((tmp_path / 'second.json').read_text())['generation'] == 5
+
+
+@pytest.mark.parametrize('name', EAS)
+def test_no_checkpoint(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setitem(DEFAULT_OPTIONS, '$checkpoint_file', 'byron-status.json')
+    byron.rrandom.seed(42)
+    run_ea(name, make_plain_grammar(), 2, checkpoint_file=None)
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize('name', EAS)
+def test_failed_checkpoint_warns(name: str, tmp_path: Path) -> None:
+    (tmp_path / 'file').write_text('')
+    with pytest.warns(RuntimeWarning, match='Failed to save checkpoint'):
+        byron.rrandom.seed(42)
+        path = tmp_path / 'file' / 'c.json'  # 'file' is not a directory
+        population = run_ea(name, make_plain_grammar(), 1, checkpoint_file=path)
+    assert population.generation == 1  # the run went on
+
+
+def test_save_and_load_with_the_default_name(
+    run: tuple[type, Population], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    top_frame, population = run
+    monkeypatch.chdir(tmp_path)
+    save_checkpoint(population)
+    assert (tmp_path / 'byron-status.json').exists()
+    assert phenotypes(load_checkpoint(None, top_frame)) == phenotypes(population)
+
+
+def test_estimator_state_round_trip(run: tuple[type, Population]) -> None:
+    """The state of an estimator survives JSON, and it goes on the same way."""
+    top_frame, population = run
+    operators = [op for op in byron.sys.get_operators() if op.num_parents is not None]
+
+    def estimator() -> byron.ea.estimator.Estimator:
+        return byron.ea.estimator.Estimator(population, 10, (0.7, 0.3), operators, Scalar(99.0), 0.85)
+
+    original = estimator()
+    # a state far from the initial one: one operator only, exploiting
+    original.from_json(
+        original.to_json()
+        | {
+            'probabilities': [[operators[0].__name__, 1.0]],
+            'exploit': True,
+            'temperature': 0.5,
+            'best': Scalar(3.0).to_json(),
+        }
+    )
+    copy = estimator()
+    copy.from_json(json.loads(json.dumps(original.to_json())))
+    assert copy.to_json() == original.to_json()
+    byron.rrandom.seed(1)
+    expected = [original.take() for _ in range(5)]
+    byron.rrandom.seed(1)
+    assert [copy.take() for _ in range(5)] == expected == [operators[0]] * 5
+
+
+@pytest.mark.parametrize('name', ['simple_ea', 'topk_tournament_ea'])
+def test_checkpoint_holds_the_estimator(name: str, tmp_path: Path) -> None:
+    byron.rrandom.seed(42)
+    path = tmp_path / 'checkpoint.json'
+    run_ea(name, make_plain_grammar(), 2, checkpoint_file=path)
+    state = json.loads(path.read_text())['ea_state']['estimator']
+    # the estimator catches up with the generation when the next one starts
+    assert state['time'] == 1
+    assert {o for o, _ in state['probabilities']} <= {op.__name__ for op in byron.sys.get_operators()}

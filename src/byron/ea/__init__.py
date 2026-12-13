@@ -25,6 +25,7 @@
 # v1 / August 2023 / Squillero (GX)
 
 from .check import *
+from .checkpoint import *
 from .common import *
 from .estimator import *
 from .selection import *

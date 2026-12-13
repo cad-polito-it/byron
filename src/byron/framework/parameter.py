@@ -33,6 +33,7 @@ from typing import Any, SupportsInt
 
 from byron.classes.parameter import *
 from byron.randy import rrandom
+from byron.jsonable import SerializationError
 from byron.user_messages import *
 
 
@@ -43,6 +44,7 @@ def _numeric(*, type_, min_, max_):
 
         __slots__ = []  # Preventing the automatic creation of __dict__
 
+        TYPE = type_
         MIN = min_
         MAX = max_
 
@@ -133,6 +135,16 @@ def _choice_parameter(alternatives: tuple[Hashable]) -> type[ParameterABC]:
         def __init__(self):
             super().__init__()
 
+        def to_json(self) -> dict:
+            """The index of the value, as alternatives may be any hashable."""
+            return {'index': None if self.value is None else alternatives.index(self.value)}
+
+        def from_json(self, data: dict) -> None:
+            try:
+                self.value = None if data['index'] is None else alternatives[data['index']]
+            except (KeyError, IndexError, TypeError) as problem:
+                raise SerializationError(f"{T!r}: invalid index: {problem}") from problem
+
         def is_correct(self, obj: Any) -> bool:
             return obj in alternatives
 
@@ -186,6 +198,7 @@ def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[Par
 
         DIGITS = tuple(symbols)
         LENGTH = length
+        SEP = sep
 
         def __init__(self):
             super().__init__()

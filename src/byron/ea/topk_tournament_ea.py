@@ -48,11 +48,11 @@ from byron.global_symbols import *
 from byron.operators import *
 from byron.randy import rrandom
 from byron.sys import *
-from byron.tools.checkpoint import save_population
 from byron.user_messages import *
 from byron.user_messages import logger as byron_logger
 
 from .estimator import Estimator
+from .checkpoint import Checkpointer
 from .selection import top_k_tournament_selection
 
 
@@ -116,10 +116,9 @@ def topk_tournament_ea(
     population_extra_parameters: dict = None,
     population: Population | None = None,
     stopper: Callable | None = None,
-    checkpoint_every: int | None = None,
-    checkpoint_file: str | Path | None = None,
+    checkpoint_file: str | Path | bool | None = True,
+    resume: bool | str | Path = False,
     checkpoint_callback: Callable[[Population, int], None] | None = None,
-    checkpoint_on_improvement: bool = False,
     tournament_size: int = 2,
     max_selectable: int = 2,
     tournament_cost_function: Callable[[Individual], float] | None = None,
@@ -157,18 +156,20 @@ def topk_tournament_ea(
     population_extra_parameters : dict, optional
         Extra parameters for population (default: None).
     population : Population or None, optional
-        Pre-initialized Population object to resume evolution from. If None, creates a new population.
-        Use with load_population() to resume from a checkpoint (default: None).
+        Pre-initialized Population object to evolve. If None, creates a new population (default: None).
     stopper : Callable or None, optional
         Custom stopping condition (default: None).
-    checkpoint_every : int or None, optional
-        Save checkpoint every N generations (default: None).
-    checkpoint_file : str or Path or None, optional
-        Filename for checkpoints (default: None).
+    checkpoint_file : str or Path or bool or None, optional
+        The checkpoint saved at each generation: True for the global option
+        '$checkpoint_file' ('byron-status.json'); None or False for none. If
+        the name contains '{generation}', each checkpoint is a new file and
+        the previous one is deleted. The run stops at once if the checkpoint
+        already exists and `resume` is False (default: True).
+    resume : bool or str or Path, optional
+        True to resume from the latest checkpoint, or the name of the
+        checkpoint to resume from (default: False).
     checkpoint_callback : Callable or None, optional
         Custom callback after each generation (default: None).
-    checkpoint_on_improvement : bool, optional
-        Save checkpoint on improvement (default: False).
     tournament_size : int, optional
         Number of candidates in each tournament (default: 2).
     max_selectable : int, optional
@@ -185,13 +186,11 @@ def topk_tournament_ea(
 
     Examples
     --------
-    >>> # Resume from a checkpoint
-    >>> from byron.tools.checkpoint import load_population
-    >>> loaded_pop = load_population('checkpoint_gen50.pkl')
+    >>> # Resume from the latest checkpoint, up to generation 100
     >>> population = topk_tournament_ea(
     ...     top_frame, evaluator,
-    ...     population=loaded_pop,
-    ...     max_generation=100,  # Continue from gen 50 to gen 100
+    ...     max_generation=100,
+    ...     resume=True,
     ...     tournament_size=3,
     ...     max_selectable=2
     ... )
@@ -202,22 +201,14 @@ def topk_tournament_ea(
         silent_pause = 5
     byron_logger.info("TopK-TournamentEA: 🧬 [b]TopK-TournamentEA started[/] ┈ %s", _elapsed(start, process=True))
 
-    # Checkpoint setup
-    if checkpoint_every is not None or checkpoint_on_improvement:
-        if checkpoint_file is None:
-            checkpoint_file = 'checkpoint_gen{generation}.pkl'
-        checkpoint_file = Path(checkpoint_file)
+    # Claude [13-dec-2026]: a checkpoint at each generation, and resuming
+    checkpoint = Checkpointer(checkpoint_file, 'TopK-TournamentEA')
+    population = checkpoint.start(top_frame, population, resume)
 
-    def _save_checkpoint(pop: Population, reason: str = ""):
-        if checkpoint_file is None:
-            return
-        try:
-            filename = str(checkpoint_file).format(generation=pop.generation)
-            save_population(pop, Path(filename))
-            if reason:
-                byron_logger.info("TopK-TournamentEA: 💾 Checkpoint saved (%s) ➜ %s", reason, filename)
-        except Exception as e:
-            byron_logger.error("TopK-TournamentEA: Failed to save checkpoint: %s", e)
+    def _save_checkpoint(pop: Population) -> None:
+        """Saves the checkpoint, with the state of the estimator."""
+        pop.ea_state['estimator'] = ext.to_json()
+        checkpoint.save(pop)
 
     # initialize population or resume from checkpoint
     if population is None:
@@ -243,6 +234,8 @@ def topk_tournament_ea(
     population.operators_gen0 = [op for op in operators if op.num_parents is None]
     population.operators = [op for op in operators if op.num_parents is not None]
     ext = Estimator(population, max_generation, rewards, population.operators, target_fitness, temperature)
+    if is_resuming and 'estimator' in population.ea_state:
+        ext.from_json(population.ea_state['estimator'])
 
     # Only initialize population if not resuming from checkpoint
     if not is_resuming:
@@ -256,8 +249,7 @@ def topk_tournament_ea(
         best = population[0]
         _new_best(population, evaluator)
 
-        if checkpoint_every is not None or checkpoint_on_improvement:
-            _save_checkpoint(population, "generation 0")
+        _save_checkpoint(population)
         if checkpoint_callback:
             try:
                 checkpoint_callback(population, population.generation)
@@ -313,10 +305,7 @@ def topk_tournament_ea(
         if best.fitness << population[0].fitness:
             best = population[0]
             _new_best(population, evaluator)
-            if checkpoint_on_improvement:
-                _save_checkpoint(population, f"improvement at gen {population.generation}")
-        if checkpoint_every is not None and population.generation % checkpoint_every == 0:
-            _save_checkpoint(population, f"periodic (every {checkpoint_every} gen)")
+        _save_checkpoint(population)
         if checkpoint_callback:
             try:
                 checkpoint_callback(population, population.generation)
@@ -331,8 +320,6 @@ def topk_tournament_ea(
             population.entropy,
             _elapsed(start, steps=evaluator.fitness_calls),
         )
-    if checkpoint_file is not None:
-        _save_checkpoint(population, "final")
     end = process_time_ns()
     byron_logger.info("TopK-TournamentEA: 🍦 [b]TopK-TournamentEA completed[/] ┈ %s", _elapsed(start, process=True))
     byron_logger.info(
