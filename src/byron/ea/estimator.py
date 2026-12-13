@@ -88,11 +88,12 @@ class Estimator:
             self._operators[op].UCB = 0
             self._operators[op].LCB = 0
             return max_l
-        # compute confidenze radius r(a)
+        # compute confidence radius r(a)
         conf_radius = sqrt(2 * log(self._horizon) / self._operators[op].operator.stats.calls)
         # compute mean reward mu(a)
-        # creation of a better individual w.r.t. parents is highly reward
-        # creation of a correct offspring is also rewarded in order to rapidly rule out operators that are not able of creating a valid individual
+        # creation of a better individual w.r.t. parents is highly rewarded
+        # creation of a correct offspring is also rewarded in order to rapidly
+        # rule out operators that are not able to create a valid individual
         mean_rew = (
             self._operators[op].operator.stats.successes * self._rewards[0]
             + self._operators[op].operator.stats.offspring * self._rewards[1]
@@ -118,8 +119,9 @@ class Estimator:
             max_l = 0
             for op, _ in self._probabilities:
                 max_l = self._compute_confidence_interval(op, max_l)
-            # check max LCB against every operator so that, if repeated failures happen between the chosen operators,
-            # when LCB decrease, we automatically select also previously excluded operators
+            # check max LCB against every operator so that, if repeated failures
+            # happen between the chosen operators, when LCB decreases, we
+            # automatically select also previously excluded operators
             valid_operators = [i for i in self._operators if self._operators[i].UCB >= max_l]
             self._probabilities = [(o, 1 / len(valid_operators)) for o in valid_operators]
 

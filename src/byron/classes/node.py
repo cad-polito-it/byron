@@ -46,7 +46,7 @@ class Node(int):
 
     @staticmethod
     def reset_labels(G: nx.MultiDiGraph) -> None:
-        """Set Graph node labels to unique numbers"""
+        """Sets the graph node labels to unique numbers."""
         from byron.classes.node_reference import NodeReference
         from byron.tools.graph import fasten_subtree_parameters
 
@@ -58,7 +58,7 @@ class Node(int):
 
     @staticmethod
     def relabel_to_canonic_form(G: nx.MultiDiGraph) -> nx.MultiDiGraph:
-        """Set Graph node labels to "canonic" labels"""
+        """Sets the graph node labels to canonical labels."""
         from byron.classes.node_reference import NodeReference
         from byron.tools.graph import fasten_subtree_parameters
 

@@ -53,7 +53,7 @@ def check_valid_type(obj, valid: type, subclass: bool = False) -> bool:
         "TypeError: invalid type %s for %s: expected %s%s%s",
         type(obj),
         repr(obj),
-        "sublass of " if subclass else "",
+        "subclass of " if subclass else "",
         valid,
         hint,
     )

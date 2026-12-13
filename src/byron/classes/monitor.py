@@ -43,10 +43,10 @@ _STAT = Counter()
 
 
 def failure_rate(func):
-    """Generate sporadic RuntimeWarning messages if the failure rate is above 90%
+    """Generates sporadic RuntimeWarnings if the failure rate is above 90%
 
-    The function *fails* if it raises an exception, or if the returned value is evaluated as boolean `False` (eg.
-    `False`, `0`, `None`, empty collection).
+    The function *fails* if it raises an exception, or if the returned value is
+    evaluated as boolean `False` (e.g., `False`, `0`, `None`, empty collection).
     """
 
     @wraps(func)
@@ -61,7 +61,7 @@ def failure_rate(func):
         _STAT[(func, bool(result))] += 1
 
         if not result:
-            # Failures are `None`, `False`, and `0` (plz note that root is node 0)
+            # Failures are `None`, `False`, and `0` (note that root is node 0)
             failures = _STAT[(func, False)]
             successes = _STAT[(func, True)]
             total = failures + successes

@@ -62,12 +62,13 @@ def _global_reference(
 
         def get_potential_targets(self, T: nx.DiGraph):
             r"""
-            Get potential targets for the global reference.
+            Gets the potential targets for the global reference.
 
             Parameters
             ----------
             T :
-                The structure tree of the inddividual with valid _path attributes.
+                The structure tree of the individual with valid _path
+                attributes.
 
             Returns
             -------
@@ -105,7 +106,7 @@ def _global_reference(
             # first try -- if needed add None
             potential_targets = self.get_potential_targets(tree)
             if self.value in potential_targets:
-                # Force mutation to be a mutation (ie. bring some change)
+                # Force mutation to be a mutation (i.e., bring some change)
                 potential_targets.remove(self.value)
 
             if not potential_targets and creative_zeal > 0:

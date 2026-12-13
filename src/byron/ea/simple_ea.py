@@ -119,21 +119,21 @@ def simple_ea(
     mu
         The size of the population
     lambda_
-        The size the offspring
+        The size of the offspring
     max_generation
-        Maximum number of generation allowed
+        Maximum number of generations allowed
     target_fitness
         Fitness target
     top_n
         The size of champions population
     lifespan
-        The number of generation an individual survive
+        The number of generations an individual survives
     operators
         Which operators you want to use
     rewards
         List of rewards for creating an individual fitter than parents [0] and for a successfully created individual [1]
     temperature
-        A all round value to tune exploration vs exploitation
+        An all-round value to tune exploration vs exploitation
     entropy
         Use population entropy parameter to promote diversity in population. Set True only if you understand how population entropy is computed!
     population_extra_parameters
@@ -197,7 +197,7 @@ def simple_ea(
         checkpoint_file = Path(checkpoint_file)
 
     def _save_checkpoint(pop: Population, reason: str = ""):
-        """Helper to save checkpoint with error handling"""
+        """Saves a checkpoint, handling errors"""
         if checkpoint_file is None:
             return
         try:
@@ -222,7 +222,7 @@ def simple_ea(
         stopping_conditions.append(lambda: stopper(population))
     if max_generation:
         stopping_conditions.append(lambda: population.generation >= max_generation)
-    # TODO: if max_fitness is alredy a fitness? if minimizing?
+    # TODO: if max_fitness is already a fitness? if minimizing?
     if target_fitness is not None:
         if not isinstance(target_fitness, FitnessABC):
             target_fitness = make_fitness(target_fitness)

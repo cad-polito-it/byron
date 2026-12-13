@@ -73,7 +73,7 @@ class FrameAlternative:
 
     See Also
     --------
-    `altrnative` factory function
+    `alternative` factory function
     """
 
 

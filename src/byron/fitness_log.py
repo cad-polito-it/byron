@@ -36,12 +36,16 @@ class FitnessLog:
     DEFAULT_MAX_SIZE = 10_000  # Keep last 10k entries by default, None for unlimited
 
     def __init__(self, backend: str, max_size: int | None = DEFAULT_MAX_SIZE):
-        """Initialize FitnessLog.
+        """Initializes the fitness log.
 
-        Args:
-            backend: Storage backend type ('list' supported)
-            max_size: Maximum number of entries to keep. None for unlimited (not recommended).
-                      When limit is reached, oldest entries are discarded.
+        Parameters
+        ----------
+        backend : str
+            The storage backend (only `'list'` is supported).
+        max_size : int | None
+            The maximum number of entries to keep; when the limit is
+            reached, the oldest entries are discarded. ``None`` means
+            unlimited (not recommended).
         """
         if backend == "list":
             if max_size is not None:
@@ -63,5 +67,5 @@ class FitnessLog:
         return len(self._log)
 
     def clear(self):
-        """Clear all entries from the log."""
+        """Clears all entries from the log."""
         self._log.clear()

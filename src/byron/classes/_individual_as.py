@@ -57,7 +57,7 @@ SHARP_COLORS_PALETTE = [
 
 
 def as_forest(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -> None:
-    r"""Draw the structure tree of the individual.
+    r"""Draws the structure tree of the individual.
 
     Generate a figure representing the individual using NetworkX's `multipartite_layout` [1]_
     with layers corresponding to the depth of nodes in the tree structure.
@@ -98,7 +98,7 @@ def as_forest(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -
 
 
 def as_lgp(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -> None:
-    r"""Draw the individual as a LGP genome.
+    r"""Draws the individual as an LGP genome.
 
     Generate a figure representing the individual using NetworkX's `multipartite_layout` [1]_ showing only the
     macros. The representation resembles those of an individual in a Linear Genetic Programming [2]_
@@ -141,7 +141,7 @@ def as_lgp(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -> N
 
 
 def _draw_forest(self, zoom):
-    """Draw individual using multipartite_layout"""
+    """Draws the individual using multipartite_layout."""
 
     assert matplotlib_available, "RuntimeError: plotting of individuals is not available."
 
@@ -218,7 +218,7 @@ def _draw_forest(self, zoom):
 
 
 def _draw_multipartite(self, zoom: int) -> None:
-    """Draw individual using multipartite_layout"""
+    """Draws the individual using multipartite_layout."""
 
     assert matplotlib_available, "RuntimeError: plotting of individuals is not available."
 

@@ -47,7 +47,7 @@ def top_k_tournament_selection(
     with_replacement: bool = False,
 ) -> list[Individual]:
     """
-    Select the top-k individuals from a tournament.
+    Selects the top-k individuals from a tournament.
     If with_replacement is False, winners are unique; otherwise, individuals can be selected multiple times.
     If tournament_cost_function is provided, higher cost is better; otherwise, higher fitness is better.
     """
@@ -74,15 +74,23 @@ def tournament_selection(
     tournament_size: float = 2,
     tournament_cost_function: Callable[[Individual], float] | None = None,
 ) -> Individual:
-    """
+    """Selects an individual through a tournament.
 
-    Args:
-        population (Population): _description_
-        tournament_size (float, optional): _description_. Defaults to 2.
-        tournament_cost_function (Callable[[Individual], float] | None, optional): _description_. Defaults to None.
+    Parameters
+    ----------
+    population : Population
+        The population the contenders are drawn from, with replacement.
+    tournament_size : float, optional
+        The number of contenders. A fractional part is the probability of
+        adding one more contender (e.g., 2.5 means 2 or 3 with equal odds).
+    tournament_cost_function : Callable[[Individual], float] | None, optional
+        A function that scores the contenders in place of their fitness.
 
-    Returns:
-        Individual: _description_
+    Returns
+    -------
+    Individual
+        The contender with the highest fitness, or the highest score when
+        `tournament_cost_function` is given.
     """
     assert check_value_range(tournament_size, min_=1)
     if tournament_cost_function is not None:

@@ -127,7 +127,7 @@ class NodeView:
 
     @cached_property
     def path(self) -> tuple[NodeView]:
-        """List of NodeView of the nodes in the path from top-frame to node"""
+        """The NodeViews of the nodes from the top frame to the node."""
         path = list()
         node = self.ref.node
         while node > 0:

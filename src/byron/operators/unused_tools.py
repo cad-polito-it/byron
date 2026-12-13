@@ -96,10 +96,10 @@ def group_selements(
 
     partial_filters = []
     if only_direct_targets:
-        # only nodes that are targets (ie. with fanin > 1)
+        # only nodes that are targets (i.e., with fanin > 1)
         partial_filters.append(lambda G, n: _is_target(G, n))
     if only_heads:
-        # only nodes that are heads (ie. the first node of a macro)
+        # only nodes that are heads (i.e., the first node of a macro)
         partial_filters.append(lambda G, n: _is_head(G, n))
     node_filter = lambda G, n: all(f(G, n) for f in partial_filters)
 

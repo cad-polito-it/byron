@@ -45,7 +45,7 @@ except ImportError:
 
 
 def save_population(population: Population, filepath: str | Path) -> None:
-    """Save an entire population to disk using pickle.
+    """Saves an entire population to disk using pickle.
 
     This function serializes the complete Population object including:
     - All individuals with their genomes (NetworkX graphs)
@@ -92,7 +92,7 @@ def save_population(population: Population, filepath: str | Path) -> None:
 
 
 def load_population(filepath: str | Path) -> tuple[Population, int]:
-    """Load a population from a pickle file.
+    """Loads a population from a pickle file.
 
     This function deserializes a Population object that was previously saved
     with `save_population()`. The loaded population can be used to:
@@ -161,7 +161,7 @@ def load_population(filepath: str | Path) -> tuple[Population, int]:
 def save_individuals(
     population: Population, filepath: str | Path, indices: list[int] | None = None, top_n: int | None = None
 ) -> None:
-    """Save specific individuals from a population to disk.
+    """Saves specific individuals from a population to disk.
 
     This function allows selective saving of individuals, useful for:
     - Saving only the best individuals
@@ -239,7 +239,7 @@ def save_individuals(
 
 
 def load_individuals(filepath: str | Path) -> dict:
-    """Load individuals from a checkpoint file.
+    """Loads individuals from a checkpoint file.
 
     This function loads individuals that were saved with `save_individuals()`.
     Returns a dictionary containing the individuals and metadata.

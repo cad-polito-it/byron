@@ -89,7 +89,7 @@ def vanilla_ea(
     mu
         The size of the population
     lambda_
-        The size the offspring
+        The size of the offspring
 
     Returns
     -------

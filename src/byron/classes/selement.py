@@ -151,7 +151,7 @@ class SElementMeta(type):
 class SElement(metaclass=SElementMeta):
     r"""Syntactic Element (SElement)
 
-    SElement classe is the building block of the syntax of the individual,
+    SElement class is the building block of the syntax of the individual,
     the common ancestor of both `macros` and `frames`. SElements can check
     the validity of nodes references. Node checks can be added dynamically to
     any SElement class via the @classmethod `add_node_check`.
@@ -175,7 +175,7 @@ class SElement(metaclass=SElementMeta):
 
     def __hash__(self):
         return id(self)
-        # todo shouldnt this be self??
+        # todo shouldn't this be self??
 
     @classmethod
     def add_node_check(cls, function: Callable) -> None:

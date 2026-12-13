@@ -127,26 +127,31 @@ def fitness_function(
 
 
 def genetic_operator(*, num_parents: int | None = 1):
-    r"""Register a function as a "genetic operator"
+    r"""Registers a function as a "genetic operator"
 
-    A genetic operator creates individual. A genetic operators is given `num_parents` individual and produces a list
-    of new individuals (the offspring). If the operator return an empty list or `None`, or if it raises a
-    `GeneticOperatorFailure` exception, it is considered to have aborted.
+    A genetic operator creates individuals. A genetic operator is given
+    `num_parents` individuals and produces a list of new individuals (the
+    offspring). If the operator returns an empty list or `None`, or if it raises
+    a `ByronOperatorFailure` exception, it is considered to have aborted.
 
-    Genetic operators gets any number of parents as arguments and the `strength` as mandatory keyword argument. That is:
+    Genetic operators get any number of parents as arguments and the `strength`
+    as mandatory keyword argument. That is:
 
     >>> def custom_operator(*, strength=1.0) -> list[Individual] | None:
 
-    Historically, genetic operators are classified either as *mutation operators*, when `num_parents == 1`,
-    or *recombination operators*, when `num_parents >= 2`. byron handles a third class: the *initializers*,
-    when `num_parent == None`. Initializers are called before the first generation, when the population is empty,
-    and gets as argument only the `top_frame` of individuals (that is: no *parent* is needed, as there are none
-    available, yet). Also, the `strength` is missing. That is:
+    Historically, genetic operators are classified either as *mutation
+    operators*, when `num_parents == 1`, or *recombination operators*, when
+    `num_parents >= 2`. byron handles a third class: the *initializers*, when
+    `num_parent == None`. Initializers are called before the first generation,
+    when the population is empty, and get as argument only the `top_frame` of
+    individuals (that is: no *parent* is needed, as there are none available,
+    yet). Also, the `strength` is missing. That is:
 
     >>> def initializer(top_frame) -> list[Individual] | None:
 
-    If an operator does not require a parent, but it is supposed to be called after initialization, set `num_parents
-    = 0`. It will be called with an empty individual as argument (ie. only NODE_ZERO)
+    If an operator does not require a parent, but it is supposed to be called
+    after initialization, set `num_parents = 0`. It will be called with an empty
+    individual as argument (i.e., only NODE_ZERO)
     """
 
     assert num_parents is None or check_value_range(num_parents, 0)  # allow 0 parents

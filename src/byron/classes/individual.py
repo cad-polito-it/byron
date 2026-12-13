@@ -95,12 +95,14 @@ class Individual(Paranoid):
 
     All tree root nodes are connected to "Node Zero" -- thus, technically, it is not a forest, but a single tree :$
 
-    Edges of `kind=FRAMEWORK` store the structure, while edges of `kind=LINK` store parameters and other references
-    -- thus, technically, the individual is not even a tree, but a weakly-connected multigraph that may contains
-    loops ://)
+    Edges of `kind=FRAMEWORK` store the structure, while edges of `kind=LINK`
+    store parameters and other references -- thus, technically, the individual
+    is not even a tree, but a weakly-connected multigraph that may contain loops
+    ://)
 
-    Individuals are created by passing a reference to the top frame. Please note that frames are types, and their
-    instances (ie. the objects) are stored as attributes inside the tree nodes.
+    Individuals are created by passing a reference to the top frame. Please note
+    that frames are types, and their instances (i.e., the objects) are stored as
+    attributes inside the tree nodes.
 
     Individuals are managed by a `Population` class.
     """
@@ -201,7 +203,7 @@ class Individual(Paranoid):
 
     @property
     def nodes(self) -> tuple[int]:
-        """Return all node indexes in reliable order."""
+        """Returns all node indexes in reliable order."""
         return tuple(nx.dfs_preorder_nodes(self.structure_tree))
 
     @property
@@ -221,13 +223,13 @@ class Individual(Paranoid):
 
     @property
     def genome(self) -> nx.classes.MultiDiGraph:
-        """Individual's genome (ie. the underlying NetworkX MultiDiGraph)."""
+        """Individual's genome (i.e., the underlying NetworkX MultiDiGraph)."""
         # TODO: Add paranoia check?
         return self._genome
 
     @genome.setter
     def genome(self, new_genome: nx.classes.MultiDiGraph):
-        """Set the new Individual's genome (ie. the underlying NetworkX MultiDiGraph)."""
+        """Sets the individual's genome (i.e., the NetworkX MultiDiGraph)."""
         self._genome = new_genome
         self._fitness = None
 
@@ -260,7 +262,7 @@ class Individual(Paranoid):
 
     @fitness.setter
     def fitness(self, value: FitnessABC) -> None:
-        """Set the fitness of the individual and update operator stats"""
+        """Sets the fitness of the individual and updates operator stats"""
         assert self._check_fitness(value)
         self._fitness = value
         if any(value >> i.fitness for i in self._lineage.parents) and any(
@@ -283,26 +285,26 @@ class Individual(Paranoid):
         return message
 
     #######################################################################
-    # CACHED PROPERTIED
+    # CACHED PROPERTIES
 
     @property
     def macros(self) -> list[Macro]:
-        """Return all macro instances in unreliable order."""
+        """Returns all macro instances in unreliable order."""
         return list(self._genome.nodes[n]['_selement'] for n in self._genome if self._genome.nodes[n]['_type'] == MACRO)
 
     @property
     def frames(self) -> list[FrameABC]:
-        """Return all frame instances in unreliable order."""
+        """Returns all frame instances in unreliable order."""
         return list(self._genome.nodes[n]['_selement'] for n in self._genome if self._genome.nodes[n]['_type'] == FRAME)
 
     @property
     def parameters(self) -> list[ParameterABC]:
-        """Return all parameter instances in unreliable order."""
+        """Returns all parameter instances in unreliable order."""
         return list(p for n in self._genome for p in self._genome.nodes[n].values() if isinstance(p, ParameterABC))
 
     @property
     def structure_tree(self) -> nx.classes.DiGraph:
-        """A tree with the structure of the individual (ie. only edges of `kind=FRAMEWORK`)."""
+        """The individual's structure tree (only `kind=FRAMEWORK` edges)."""
         tree = get_structure(self._genome)
         assert nx.is_arborescence(tree), f"{PARANOIA_VALUE_ERROR}: Structure tree is not a tree!?"
         return tree

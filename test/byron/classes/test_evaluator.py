@@ -74,7 +74,7 @@ def test_call_method():  # check the __call__
     assert all(individual.fitness is not None for individual in mock_population)
 
 
-def test_fitness_calls_increment():  # check fittness calls
+def test_fitness_calls_increment():  # check fitness calls
     evaluator = MockEvaluator()
     mock_population = MockPopulation([MockIndividual(fitness=None) for _ in range(5)])
     initial_calls = evaluator.fitness_calls

@@ -181,5 +181,5 @@ class ParameterStructuralABC(ParameterABC):
         if target is None:
             return False
         assert check_valid_type(obj, int)
-        # TODO: Da fare?
+        # TODO: To do?
         return True

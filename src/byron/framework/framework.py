@@ -52,8 +52,8 @@ def alternative(
 
     An ``alternative`` is a frame that can take different forms,
 
-    The `alternatives` is the collection of different forms, either ``FrameABC` or
-    `Macro`. The different forms are atomic and equally probable.
+    The `alternatives` is the collection of different forms, either ``FrameABC``
+    or `Macro`. The different forms are atomic and equally probable.
 
     The `name` identifies the frame, allowing to refer to it in other portions of the code.
 

@@ -55,7 +55,7 @@ asm_call:
     push ra
 #Save stack pointer
     #The sw is not abilitated to modify the sp as for now
-#Save s register (callee convenction)
+#Save s register (callee convention)
     push s0
     push s1
     push s2
@@ -109,7 +109,7 @@ asm_call:
     sd s10, 80(a0)
     sd s11, 88(a0)
 
-#Restore s register (callee convenction)
+#Restore s register (callee convention)
     pop s11
     pop s10
     pop s9

@@ -57,16 +57,21 @@ from .selection import top_k_tournament_selection
 
 
 def _elapsed(start, *, process: bool = False, steps: int = 0):
-    """
-    Helper function to format elapsed time for logging.
+    """Formats the elapsed time for logging.
 
-    Args:
-        start (tuple): Start times (process_time_ns, perf_counter_ns).
-        process (bool): Whether to include process time.
-        steps (int): Number of steps for average time per step.
+    Parameters
+    ----------
+    start : tuple
+        The start times, as `(process_time_ns, perf_counter_ns)`.
+    process : bool
+        Whether to include the process time.
+    steps : int
+        The number of steps, used for the average time per step.
 
-    Returns:
-        str: Formatted elapsed time string.
+    Returns
+    -------
+    str
+        The formatted elapsed time.
     """
     data = list()
     end = [process_time_ns(), perf_counter_ns()][::-1]

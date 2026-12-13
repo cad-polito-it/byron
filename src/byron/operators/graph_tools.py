@@ -43,15 +43,19 @@ from byron.user_messages.checks import *
 
 @monitor.failure_rate
 def unroll_individual(individual: Individual, top: type[FrameABC]) -> int | None:
-    """
-    Recursively unroll a Frame as a subtree inside the Individual's graph.
+    """Recursively unrolls a frame as a subtree inside an individual's graph.
 
-    Args:
-        individual: The individual to unroll the frame into
-        top: Frame type to unroll
+    Parameters
+    ----------
+    individual : Individual
+        The individual to unroll the frame into.
+    top : type[FrameABC]
+        The frame type to unroll.
 
-    Returns:
-        The root of the new subtree (an int)
+    Returns
+    -------
+    int | None
+        The root node of the new subtree.
     """
 
     assert check_valid_types(individual, Individual)

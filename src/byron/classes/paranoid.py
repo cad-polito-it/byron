@@ -35,7 +35,7 @@ class Paranoid:
     """Abstract class: Paranoid classes do implement `run_paranoia_checks()`."""
 
     def run_paranoia_checks(self) -> bool:
-        """Check the internal consistency of a "paranoid" object.
+        """Checks the internal consistency of a "paranoid" object.
 
         The function should be overridden by the sub-classes to implement the
         required, specific checks. It always returns `True`, but throws an
@@ -43,13 +43,17 @@ class Paranoid:
 
         **Notez bien**: Sanity checks may be computationally intensive,
         paranoia checks are not supposed to be used in production environments
-        (ie. when `-O` is used for compiling). Their typical usage is:
+        (i.e., when `-O` is used for compiling). Their typical usage is:
         `assert foo.run_paranoia_checks()`
 
-        Returns:
-            True (always)
+        Returns
+        -------
+        bool
+            Always ``True``.
 
-        Raise:
-            AssertionError if some internal data structure is incoherent
+        Raises
+        ------
+        AssertionError
+            If some internal data structure is incoherent.
         """
         return True

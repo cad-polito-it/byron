@@ -66,7 +66,8 @@ class DebugInfo:
 class EvaluatorABC(ABC):
     r"""Base abstract class for Evaluator
 
-    The `Evaluator` classes evaluate individuals in the population without a valid fitness values and update them.
+    The `Evaluator` classes evaluate individuals in the population without a
+    valid fitness value and update them.
 
     All *evaluators* implement the function `evaluate_population`, that evaluates all individuals without a valid
     fitness and updates them. The ``EvaluatorABC`` implements the ``__call__`` method, instances can be used as
@@ -76,9 +77,11 @@ class EvaluatorABC(ABC):
     >>> evaluator(population)
     >>> print(evaluator.fitness_calls)
 
-    *   **strip_phenotypes**: In all Evaluators, set option `strip_phenotypes` to convert the phenotype into a
-        single-line string: the header is removed; leading and trailing spaces in each line are removed; empty lines
-        are ignored; the final newline is removed; newlines are converted into spaces. Eg.:
+    *   **strip_phenotypes**: In all Evaluators, set option `strip_phenotypes`
+        to convert the phenotype into a single-line string: the header is
+        removed; leading and trailing spaces in each line are removed; empty
+        lines are ignored; the final newline is removed; newlines are converted
+        into spaces. E.g.:
 
         | ``; Automagically written by Byron⏎``
         | ``000⏎``
@@ -86,12 +89,13 @@ class EvaluatorABC(ABC):
         | ``XX      ⏎``
         | ``111⏎``
 
-        is transfomed into the string ``'000 XX 111'``
+        is transformed into the string ``'000 XX 111'``
 
-    *   **max_workers**: If the Evaluator supports some form of paralellism, use option `max_workers` to set the
-        maximum number of concurrent *workers* (threads, processes, or others). If set to ``None`` (the default),
-        then a *reasonable* number is used, usually chosen considering the CPU cores or other characteristics of the
-        system.
+    *   **max_workers**: If the Evaluator supports some form of parallelism, use
+        option `max_workers` to set the maximum number of concurrent *workers*
+        (threads, processes, or others). If set to ``None`` (the default), then
+        a *reasonable* number is used, usually chosen considering the CPU cores
+        or other characteristics of the system.
 
     Attributes
     ----------
@@ -121,7 +125,7 @@ class EvaluatorABC(ABC):
 
     @abstractmethod
     def evaluate_population(self, population: Population) -> None:
-        r"""Evaluate individuals without a fitness value"""
+        r"""Evaluates the individuals without a fitness value"""
         raise NotImplementedError
 
     @property
@@ -130,7 +134,7 @@ class EvaluatorABC(ABC):
         return self._fitness_calls
 
     def __call__(self, population: Population) -> None:
-        r"""Call `evaluate_population`: evaluate individuals without a fitness value"""
+        r"""Evaluates the individuals without a fitness value."""
         self.evaluate_population(population)
 
     @staticmethod
@@ -139,7 +143,7 @@ class EvaluatorABC(ABC):
 
         Convert the phenotype into a single-line string: the header is removed; leading and trailing spaces in each
         line are removed; empty lines are ignored; the final newline is removed; newlines are converted into spaces.
-        Eg.:
+        E.g.:
 
         | ``; Automagically written by Byron⏎``
         | ``000⏎``
@@ -147,7 +151,7 @@ class EvaluatorABC(ABC):
         | ``XX      ⏎``
         | ``111⏎``
 
-        is transfomed into the string ``'000 XX 111'``
+        is transformed into the string ``'000 XX 111'``
         """
         lines = list()
         for l in raw_dump.split('\n')[1:]:
@@ -168,15 +172,17 @@ class PythonEvaluator(EvaluatorABC):
 
     *   thread-based (builtin): Multiple functions are evaluated in different threads. Threads are lightweight,
         but due to the GIL [1]_, this method is likely to be useful only if the fitness function accesses external
-        resources (eg. files, REST APIs, databases, external tools).
+        resources (e.g., files, REST APIs, databases, external tools).
 
-    *   process-based (based on `joblib` [2]_): Multiple functions are evaluated in different processes.
-        Processes-based paralelism does not suffer from the GIL limitation [1]_, but starting/stopping them
-        introduces considerable overhead, thus this method is likely to be useful only when the fitness function
-        is computationally intensive.
+    *   process-based (based on `joblib` [2]_): Multiple functions are evaluated
+        in different processes. Process-based parallelism does not suffer from
+        the GIL limitation [1]_, but starting/stopping them introduces
+        considerable overhead, thus this method is likely to be useful only when
+        the fitness function is computationally intensive.
 
-    The `backend` parameters select the type of parallelism: ``None`` for sequential evaluation, ```thread_pool```
-    for threads, ``'joblib'`` for processes.
+    The `backend` parameter selects the type of parallelism: ``None`` for
+    sequential evaluation, ```thread_pool``` for threads, ``'joblib'`` for
+    processes.
 
     Use option `strip_phenotypes` (see :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype into a
     single-line string.
@@ -216,7 +222,8 @@ class PythonEvaluator(EvaluatorABC):
         backend
             Parallelization backend. Possible values are ``None`` or `'thread_pool'` or `'joblib'`
         kwargs
-            Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC` (ie. `strip_phenotypes`, `max_workers`)
+            Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
+            (i.e., `strip_phenotypes`, `max_workers`)
         """
 
         super().__init__(**kwargs)
@@ -277,10 +284,12 @@ class PythonEvaluator(EvaluatorABC):
 class MakefileEvaluator(EvaluatorABC):
     r"""A parallel `Evaluator` exploiting the good old `make` [1]_.
 
-    The `MakefileEvaluator` simplify the use of an external `make` command. For each individual to be evaluated: it
-    creates a temporary directory; puts in the directory the `Makefile` and all other necessary files; dumps the
-    phenotype of the individual; enters the directory (chdir) and calls `make`; gets the result from the standard
-    output; and eventually destroys the temporary directory.
+    The `MakefileEvaluator` simplifies the use of an external `make` command.
+    For each individual to be evaluated: it creates a temporary directory; puts
+    in the directory the `Makefile` and all other necessary files; dumps the
+    phenotype of the individual; enters the directory (chdir) and calls `make`;
+    gets the result from the standard output; and eventually destroys the
+    temporary directory.
 
     Different individuals are evaluated in parallel by different threads. The GIL [2]_ creates no problem as each
     thread calls a `subprocess.run` and then waits for its completion.
@@ -350,7 +359,8 @@ class MakefileEvaluator(EvaluatorABC):
         timeout
             Seconds to wait for make completion (``None`` indefinitely)
         kwargs
-            Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC` (ie. `strip_phenotypes`, `max_workers`)
+            Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
+            (i.e., `strip_phenotypes`, `max_workers`)
         """
         super().__init__(**kwargs)
         self._filename = filename
@@ -437,8 +447,9 @@ class ScriptEvaluator(EvaluatorABC):
     All individual phenotypes requiring evaluation are dumped in the current directory, then the script
     is called passing the filenames as arguments.
 
-    *   `script_name`: The name of the script. Must be *executable* by a shell, thus it may require the ``+x``
-        permission on un*x/macos systems, and it may require the specification of the path (eg. ``./fitness.sh``).
+    *   `script_name`: The name of the script. Must be *executable* by a shell,
+        thus it may require the ``+x`` permission on un*x/macos systems, and it
+        may require the specification of the path (e.g., ``./fitness.sh``).
     *   `args`: Arguments required by the script before the filenames of the phenotypes.
     *   `filename_format`: F-string [1]_ with the filenames of the phenotypes. Variable ``i`` is number of the
         individual. Default is "phenotype_{i:x}.txt"
@@ -472,13 +483,14 @@ class ScriptEvaluator(EvaluatorABC):
         Parameters
         ----------
         script_name
-            Name of the script (eg. ``'./fitness.sh'``)
+            Name of the script (e.g., ``'./fitness.sh'``)
         args
             Optional arguments before the list of files with phenotypes
         filename_format
             F-string for building phenotype file names
         kwargs
-            Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC` (ie. `strip_phenotypes`, `max_workers`)
+            Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
+            (i.e., `strip_phenotypes`, `max_workers`)
         """
         super().__init__(**kwargs)
         self._script_name = script_name
@@ -531,26 +543,33 @@ class ScriptEvaluator(EvaluatorABC):
 
 
 class ParallelScriptEvaluator(EvaluatorABC):
-    r"""A parallel `Evaluator` based on shell script.
+    r"""A parallel `Evaluator` based on an external script.
 
-    The `MakefileEvaluator` simplify the use of an external `make` command. For each individual to be evaluated: it
-    creates a temporary directory; puts in the directory the `Makefile` and all other necessary files; dumps the
-    phenotype of the individual; enters the directory (chdir) and calls `make`; gets the result from the standard
-    output; and eventually destroys the temporary directory.
+    The `ParallelScriptEvaluator` runs an external script on each individual,
+    in parallel. For each individual to be evaluated: it creates a temporary
+    directory; puts in the directory all other necessary files; dumps the
+    phenotype of the individual; runs the script from that directory, passing
+    the flags, the phenotype file name and the other required files as
+    arguments; gets the result from the standard output; and eventually
+    destroys the temporary directory.
 
-    Different individuals are evaluated in parallel by different threads. The GIL [2]_ creates no problem as each
-    thread calls a `subprocess.run` and then waits for its completion.
+    Different individuals are evaluated in parallel by different threads. The
+    GIL [1]_ creates no problem as each thread calls a `subprocess.run` and
+    then waits for its completion.
 
     Most of the parameters can be configured:
 
-    *   `filename`: The name of the phenotype. Usually also the prerequisite of some rule in the Makefile
-    *   `required_files`: Additional files required to make the program that must be added to the temporary
-        directory. The `makefile` is added by default. Files are added creating a symlink [3]_ (**note**: on Windows it
-        may be necessary to give the user additional permission)
-    *   `make_command`: How make should be invoked in the current system
-    *   `make_flags`: Flags for make. Default is just ``'-s'`` (be quiet)
-    *   `makefile`: Name of the Makefile itself
-    *   `timeout`: Number of seconds to wait for make completion (default: 60, use ``None`` to wait indefinitely)
+    *   `script`: The script to run
+    *   `filename`: The name of the file holding the phenotype
+    *   `other_required_files`: Additional files that must be added to the
+        temporary directory. Files are added creating a symlink [2]_
+        (**note**: on Windows it may be necessary to give the user additional
+        permission)
+    *   `flags`: Flags passed to the script before the file names
+    *   `timeout`: Number of seconds to wait for the script to complete
+        (default: 60, use ``None`` to wait indefinitely)
+    *   `default_result`: The result used when the script returns a non-zero
+        exit status
 
     Use option `strip_phenotypes` (see :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype into a
     single-line string.
@@ -560,9 +579,8 @@ class ParallelScriptEvaluator(EvaluatorABC):
 
     References
     ----------
-    .. [1] https://en.wikipedia.org/wiki/Make_%28software%29
-    .. [2] https://docs.python.org/3/glossary.html#term-global-interpreter-lock
-    .. [3] https://en.wikipedia.org/wiki/Symbolic_link
+    .. [1] https://docs.python.org/3/glossary.html#term-global-interpreter-lock
+    .. [2] https://en.wikipedia.org/wiki/Symbolic_link
 
     """
 
@@ -587,22 +605,22 @@ class ParallelScriptEvaluator(EvaluatorABC):
         r"""
         Parameters
         ----------
+        script
+            Name of the script to run
         filename
             Name of the file containing the phenotype
-        make_command
-            Name of the make command.
-        make_flags
-            Flags for the make command
-        makefile
-            Name of the makefile
         other_required_files
-            Files that need to be present for the makefile to work in addition to `makefile` and `filename`
+            Files that need to be present for the script to work, in addition
+            to `filename`
+        flags
+            Flags for the script
         timeout
-            Seconds to wait for make completion (``None`` indefinitely)
+            Seconds to wait for the script to complete (``None`` indefinitely)
         default_result
             Default result if the script returns non-zero exit status
         kwargs
-            Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC` (ie. `strip_phenotypes`, `max_workers`)
+            Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
+            (i.e., `strip_phenotypes`, `max_workers`)
         """
         super().__init__(**kwargs)
         self._script = script

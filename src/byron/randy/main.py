@@ -119,7 +119,7 @@ class Randy:
         loc: float | None = None,
         strength: float = 1.0,
     ) -> float:
-        """A value from between [a, b) by permutating 'loc' with a give 'strength'."""
+        """A value in [a, b), obtained by perturbing `loc` by `strength`."""
         assert self._check_saved_state(), (
             "SystemError (paranoia check): Randy the Random internal state has been modified"
         )
@@ -144,7 +144,7 @@ class Randy:
         loc: int | None = None,
         strength: float = 1.0,
     ) -> int:
-        """A value from between [a, b) by permutating 'loc' with a give 'strength'."""
+        """A value in [a, b), obtained by perturbing `loc` by `strength`."""
         assert self._check_saved_state(), (
             "SystemError (paranoia check): Randy the Random internal state has been modified"
         )
@@ -185,7 +185,7 @@ class Randy:
         return self.random_float(0, 1) < p_true
 
     def shuffle(self, seq: MutableSequence) -> None:
-        """Shuffle list x in place, and return None."""
+        """Shuffles list x in place, and returns None."""
         assert self._check_saved_state(), (
             "SystemError (paranoia check): Randy the Random internal state has been modified"
         )

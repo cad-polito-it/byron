@@ -41,7 +41,7 @@ class Float(FitnessABC, float):
     def __new__(cls, *args, **kw):
         syntax_warning_hint(
             "'Float' fitness values suffer from Floating Point Arithmetic issues and limitations"
-            + " (eg. .1+.1+.1 != .3) — consider using 'Scalar'"
+            + " (e.g., .1+.1+.1 != .3) — consider using 'Scalar'"
         )
         return float.__new__(cls, *args, **kw)
 
@@ -144,11 +144,11 @@ class Lexicographic(Vector):
     fitness_type is the subtype, **kwargs are passed to fitness init
 
     Examples:
-        f1 = sgx.fitness.Vector([23, 10], fitness_type=Scalar, abs_tol=.1)
-        f2 = sgx.fitness.Vector([23, 10], fitness_type=Scalar, abs_tol=.001)
+        f1 = byron.fit.Vector([23, 10], fitness_type=Scalar, abs_tol=.1)
+        f2 = byron.fit.Vector([23, 10], fitness_type=Scalar, abs_tol=.001)
 
-        f1 > sgx.fitness.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.1) is False
-        f2 > sgx.fitness.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.001) is True
+        f1 > byron.fit.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.1) is False
+        f2 > byron.fit.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.001) is True
 
     """
 

@@ -66,7 +66,7 @@ def macro(text: str, *, safe_format: bool = False, **parameters) -> type[Macro]:
     """Class factory: Returns the class for a specific macro.
 
     A macro is a fragment of text with variable elements, the `parameters`, appearing
-    in curly brackets, eg. ``"My name is {surname}, {name} {surname}"``.
+    in curly brackets, e.g., ``"My name is {surname}, {name} {surname}"``.
 
     Parameters are specified as keyword arguments.
 

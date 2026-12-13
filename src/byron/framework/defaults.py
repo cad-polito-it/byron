@@ -34,10 +34,11 @@ from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, DEFAULT_OPTIONS
 
 
 def set_global_parameter(key: str, value: Any) -> None:
-    r"""Set the global default for a framework parameter
+    r"""Sets the global default for a framework parameter
 
-    Parameters name always start with underscore. The are f-strings and may contain variables (eg.
-    ``"This is {_node}"``). Parameter may be modified locally in `SElements` (`Macros` and `Frames`) using
+    Parameter names always start with an underscore. They are f-strings and may
+    contain variables (e.g., ``"This is {_node}"``). Parameter may be modified
+    locally in `SElements` (`Macros` and `Frames`) using
     ``extra_parameters={'_foo': 'bar'}``.
 
     *   `_comment`: What is recognized as the beginning of a *line comment* (default ``';'``)
@@ -57,13 +58,14 @@ def set_global_parameter(key: str, value: Any) -> None:
 
 
 def set_global_option(key: str, value: Any) -> None:
-    r"""Set the global default for a framework option
+    r"""Sets the global default for a framework option
 
-    Options name always start with dollar ``$``. They are boolean. The default for options is ``False``.
+    Option names always start with a dollar ``$``. They are boolean. The default
+    for options is ``False``.
 
     *   `$dump_node_info`: Dump after each node a valid *line comment* with some information (useful for debug)
 
-    See `byron.DEFAULT_OPTIONS` for the complete list of default parameters.
+    See `byron.DEFAULT_OPTIONS` for the complete list of default options.
     """
 
     assert re.fullmatch(r'\$[a-z_0-9]+', key), f"{PARANOIA_VALUE_ERROR}: Invalid option name {key}"

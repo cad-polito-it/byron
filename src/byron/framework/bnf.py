@@ -43,7 +43,7 @@ def bnf(
     The ``bnf`` specifies a single derivation rule in a Backus normal form [1]_, where
     the derivation consists of one or more alternative sequences.
 
-    The `production` is, a list of lists: the outer list contains the alternative
+    The `production` is a list of lists: the outer list contains the alternative
     sequences, and each sequence is itself a list of ``FrameABC`` or ``Macro``. The
     special frame ``SELF`` can be used to denote the symbol being defined and allows
     recursive definitions.

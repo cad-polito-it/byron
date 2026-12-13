@@ -70,17 +70,22 @@ def get_predecessor(ref: NodeReference) -> int:
 
 
 def get_siblings(ref: NodeReference) -> tuple[int]:
+    """Returns all successors of the node's only predecessor.
+
+    That is, the node itself and its siblings.
+
+    Parameters
+    ----------
+    ref : NodeReference
+        The node.
+
+    Returns
+    -------
+    tuple[int]
+        The node indexes.
     """
-    Returns the list of all successors of node's only predecessor. That is, the node itself and its siblings.
 
-    Args:
-        ref: a NodeRef
-
-    Returns:
-        A list of node indexes
-    """
-
-    assert ref.node != NODE_ZERO, "ValueError: NODE_ZERO has ho siblings."
+    assert ref.node != NODE_ZERO, "ValueError: NODE_ZERO has no siblings."
     return get_successors(NodeReference(ref.graph, get_predecessor(ref)))
 
 
@@ -102,7 +107,7 @@ def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
 
 
 def get_node_color_dict(G: nx.MultiDiGraph) -> dict[int, int]:
-    """Assign an index to each node based on the name of the underlying macro."""
+    """Assigns each node an index based on the name of its macro."""
     known_labels: dict[str, int] = dict()
     colors = dict()
     for n in G:
@@ -131,11 +136,12 @@ def get_node_parameters(G: nx.classes.MultiDiGraph, root: int | None = None) -> 
         If specified, the function returns only parameters in the node traversed by a depth-first visit of the
         framework tree starting from `root` (possibly much slower).
 
-    Return
-    ------
+    Returns
+    -------
     list
-        A list of parameters (ie. ``list[ParameterABC]``), or a list of parameters with the associated node
-        (ie. ``list[tuple[ParameterABC, node_id]]``)
+        A list of parameters (i.e., ``list[ParameterABC]``), or a list of
+        parameters with the associated node (i.e.,
+        ``list[tuple[ParameterABC, node_id]]``)
     """
 
     if root is None:
@@ -155,7 +161,7 @@ def _get_first_macro(root: int, G: nx.MultiDiGraph, T: nx.DiGraph) -> int:
 
 
 def _get_node_list(G: nx.classes.MultiDiGraph, *, root: int | None, type_: str | None) -> tuple:
-    """Get all nodes, or some nodes through dfs"""
+    """Gets all nodes, or some nodes through a DFS"""
     if root is None:
         return tuple(n for n in G.nodes if type_ is None or G.nodes[n]['_type'] == type_)
     else:
@@ -201,7 +207,8 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
             H.add_edge(NODE_ZERO, tree_parent)
             H_framework.add_edge(NODE_ZERO, tree_parent)
 
-    # removes the node not usefull(node that are not descendants of the first tree or there are not part of subroutines called by the first tree)
+    # removes the nodes not useful (nodes that are not descendants of the first
+    # tree or there are not part of subroutines called by the first tree)
     nodes_to_remove = H.nodes - (nx.descendants(H, NODE_ZERO) | {NODE_ZERO})
     G.remove_nodes_from(nodes_to_remove)
 

@@ -35,16 +35,17 @@ from byron.user_messages import *
 
 # class FitnessABC(Paranoid, ABC):
 class FitnessABC(ABC):
-    """Fitness of a phenotype, handle multiple formats (eg. scalar, tuple).
+    """Fitness of a phenotype, handles multiple formats (e.g., scalar, tuple).
 
-    The class also redefines the relational operator in order to handle different types of optimization
-    (eg. maximization, minimization) and to provide limited support to more complex scenarios
-    (eg. multi-objective optimization)
+    The class also redefines the relational operator in order to handle
+    different types of optimization (e.g., maximization, minimization) and to
+    provide limited support to more complex scenarios (e.g., multi-objective
+    optimization)
 
     Equalities ('==' and '!=') are based on `is_distinguishable`.
 
     Single angular-bracket operators ('>', '<', '>=', and '<=') are based on `is_fitter` and may be randomized
-    (ie. the result may not be reproducible).
+    (i.e., the result may not be reproducible).
 
     Double angular-bracket operators ('>>' and '<<') are based on `is_dominant` and the result is stable. By default,
     `is_dominant` is defined as `is_fitter`.
@@ -52,23 +53,22 @@ class FitnessABC(ABC):
     When subclassing, one should only redefine `is_fitter`, and optionally `is_distinguishable` and `is_dominant`;
     `is_dominant` **must** be changed if `is_fitter` is randomized, making the result not reproducible.
 
-    Additional sanity checks should be added to `check_comparable
-    `. Subclasses may redefine the `decorate` method to
-    change the value appearance.
+    Additional sanity checks should be added to `check_comparable`. Subclasses
+    may redefine the `decorate` method to change the value appearance.
     """
 
     @abstractmethod
     def is_fitter(self, other: FitnessABC) -> bool:
-        """Check whether fitter than the other (result may be accidental)."""
+        """Checks whether fitter than the other (result may be accidental)."""
         assert self.check_comparable(other)
         return super().__gt__(other)
 
     def is_dominant(self, other: FitnessABC) -> bool:
-        """Check whether dominates the other (result is certain)."""
+        """Checks whether dominates the other (result is certain)."""
         return self.is_fitter(other)
 
     def is_distinguishable(self, other: FitnessABC) -> bool:
-        """Check whether some differences from the other Fitness may be perceived."""
+        """Checks whether differences from the other fitness are perceivable."""
         assert self.check_comparable(other)
         return super().__ne__(other)
 

@@ -39,7 +39,7 @@ from byron.user_messages import *
 @cache
 def _numeric(*, type_, min_, max_):
     class T(ParameterNumericABC):
-        f"""An {type_} parameter in half-open range [{min_}, {max_})."""
+        """A numeric parameter in a half-open range [MIN, MAX)."""
 
         __slots__ = []  # Preventing the automatic creation of __dict__
 
@@ -89,21 +89,21 @@ def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
         elif any(max_ - min_ + 1 == 10**n for n in range(1, 10)):
             syntax_warning_hint(
                 f"Parameter ranges are half-open: the maximum value is {max_ - 1}"
-                + f" (ie. a range of {max_ - min_:,} possible values)",
+                + f" (i.e., a range of {max_ - min_:,} possible values)",
                 stacklevel_offset=1,
             )
         elif any(max_ - min_ == 2**n - 1 for n in range(6, 128 + 1)):
             p = next(n for n in range(128 + 1) if max_ - min_ == 2**n - 1)
             syntax_warning_hint(
                 f"Parameter ranges are half-open: the maximum value is {max_ - 1:,}"
-                + f" (ie. a range of 2**{p}-1 possible values)",
+                + f" (i.e., a range of 2**{p}-1 possible values)",
                 stacklevel_offset=1,
             )
         elif any(max_ - min_ == 2**n + 1 for n in range(6, 128 + 1)):
             p = next(n for n in range(128 + 1) if max_ - min_ == 2**n + 1)
             syntax_warning_hint(
                 f"Parameter ranges are half-open: the maximum value is {max_:,}"
-                + f" (ie. a range of 2**{p}+1 possible values)",
+                + f" (i.e., a range of 2**{p}+1 possible values)",
                 stacklevel_offset=1,
             )
         return True

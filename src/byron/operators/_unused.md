@@ -26,7 +26,7 @@ Used by: none (only by `group_selements`).
 
 ## _is_target
 
-`unused_tools.py`, private. True if the node has more than one incoming edge, ie. it is the target of at least one reference besides its framework parent.
+`unused_tools.py`, private. True if the node has more than one incoming edge, i.e., it is the target of at least one reference besides its framework parent.
 
 Used by: none (only by `group_selements`).
 

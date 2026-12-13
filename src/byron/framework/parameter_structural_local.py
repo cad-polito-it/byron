@@ -39,15 +39,21 @@ __all__ = ["local_reference"]
 def _local_reference(
     backward: bool = True, self_loop: bool = True, forward: bool = True
 ) -> type[ParameterStructuralABC]:
-    """
+    """Creates a structural parameter referencing a sibling node.
 
-    Args:
-        backward:
-        self_loop:
-        forward:
+    Parameters
+    ----------
+    backward : bool
+        Whether the parameter may reference a preceding sibling.
+    self_loop : bool
+        Whether the parameter may reference its own node.
+    forward : bool
+        Whether the parameter may reference a following sibling.
 
-    Returns:
-
+    Returns
+    -------
+    type[ParameterStructuralABC]
+        The new parameter class.
     """
 
     class T(ParameterStructuralABC):
