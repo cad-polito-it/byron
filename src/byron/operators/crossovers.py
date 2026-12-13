@@ -168,12 +168,14 @@ def bunch_onepoint_crossover(parent1: Individual, parent2: Individual, strength:
     bunches2 = get_bunch_nodes(G2)
 
     # Find common bunch types
-    common_types = set(bunches1.keys()) & set(bunches2.keys())
+    # Claude [13-dec-2026]: fix, a set of classes iterated in a different order
+    # in each process (class ids contain a UUID): keep the order of parent1
+    common_types = [t for t in bunches1 if t in bunches2]
     if not common_types:
         raise ByronOperatorFailure("No common bunch types between parents")
 
     # Choose a random bunch type and nodes
-    bunch_type = rrandom.choice(list(common_types))
+    bunch_type = rrandom.choice(common_types)
     node1 = rrandom.choice(bunches1[bunch_type])
     node2 = rrandom.choice(bunches2[bunch_type])
 
@@ -287,12 +289,14 @@ def subtree_crossover(parent1: Individual, parent2: Individual, strength: float 
     frames2 = get_frame_nodes(G2)
 
     # Find common frame types
-    common_types = set(frames1.keys()) & set(frames2.keys())
+    # Claude [13-dec-2026]: fix, a set of classes iterated in a different order
+    # in each process (class ids contain a UUID): keep the order of parent1
+    common_types = [t for t in frames1 if t in frames2]
     if not common_types:
         raise ByronOperatorFailure("No common frame types between parents")
 
     # Choose a random frame type and nodes
-    frame_type = rrandom.choice(list(common_types))
+    frame_type = rrandom.choice(common_types)
     node1 = rrandom.choice(frames1[frame_type])
     node2 = rrandom.choice(frames2[frame_type])
 
