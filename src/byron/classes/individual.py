@@ -470,6 +470,7 @@ class Individual(Paranoid):
 
     def discard_useless_components(self):
         G = nx.MultiDiGraph()
+        G.add_nodes_from(self.G)  # prune isolated nodes too
         G.add_edges_from(self.G.edges)
         G.remove_node(NODE_ZERO)
         u, v = next((u, v) for u, v in self.G.edges(0))
