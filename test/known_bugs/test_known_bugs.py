@@ -120,7 +120,7 @@ def test_c2_simple_ea_without_target_fitness(onemax_frame: type, evaluator: byro
 @known_bug('C3', raises=ReferenceError)
 def test_c3_simple_ea_with_lifespan(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     byron.rrandom.seed(42)
-    byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=5, target_fitness=16.0, lifespan=1)
+    byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, target_fitness=16.0, lifespan=1)
 
 
 # =[ Medium ]=================================================================
@@ -160,13 +160,15 @@ def test_m7_topk_tournament_cost_function(onemax_frame: type, evaluator: byron.e
 
 @known_bug('M12')
 def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
-    # The first two runs usually agree: the statistics drift with each run
+    # The first runs usually agree: the statistics drift with each run, and
+    # how many runs it takes to diverge depends on the operators in the
+    # library and on the random draws they make
     reset_operator_statistics()
     phenotypes = []
-    for _ in range(4):
+    for _ in range(6):
         byron.rrandom.seed(42)
         population = byron.ea.simple_ea(
-            onemax_frame, evaluator, mu=5, lambda_=10, max_generation=5, target_fitness=16.0
+            onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, target_fitness=16.0
         )
         phenotypes.append([i.dump() for i in population.individuals])
     assert all(p == phenotypes[0] for p in phenotypes)

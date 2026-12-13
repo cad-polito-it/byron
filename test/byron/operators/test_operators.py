@@ -36,10 +36,16 @@ from collections.abc import Callable
 
 import networkx as nx
 import pytest
+from conftest import reset_operator_statistics
 
 import byron
+from byron.classes import FrameBunch, MacroBunch, NodeReference, ParameterABC
 from byron.classes.individual import Individual
+from byron.global_symbols import LINK
 from byron.operators.initializers import random_individual
+from byron.operators.mutations import shuffle_macrobunch, shuffle_subsections
+from byron.randy.main import Randy
+from byron.tools.graph import get_successors
 from byron.user_messages import ByronOperatorFailure
 
 NUM_PARENTS = 6
@@ -60,6 +66,23 @@ def phenotype(individual: Individual) -> str:
     return individual.dump().split('\n', 1)[1]
 
 
+def get_bunch(individual: Individual, kind: type = MacroBunch) -> tuple[int, tuple[int, ...]]:
+    """Returns the first bunch node of the given kind and its children."""
+    G = individual.genome
+    node = next(n for n in G if isinstance(G.nodes[n]['_selement'], kind))
+    return node, get_successors(NodeReference(G, node))
+
+
+def get_parent_label(child: Individual, node: int) -> int:
+    """Returns the label of a node in the parent, saved by `clone`."""
+    return child.genome.nodes[node]['%old_label']
+
+
+def get_node_parameters(individual: Individual, node: int) -> dict[str, ParameterABC]:
+    """Returns the parameters of a node, by name."""
+    return {k: v for k, v in individual.genome.nodes[node].items() if isinstance(v, ParameterABC)}
+
+
 def check_consistency(individual: Individual, top_frame: type) -> None:
     """Asserts that an individual is valid and structurally sound."""
     assert individual.valid
@@ -70,11 +93,19 @@ def check_consistency(individual: Individual, top_frame: type) -> None:
 
 @pytest.fixture(scope='module')
 def top_frame() -> type:
-    """A bunch of macros using integer, array and choice parameters."""
+    """A bunch of macros and a bunch of single-macro frames.
+
+    The macros use integer, array and choice parameters. The bunch of frames
+    gives `shuffle_subsections` a section to work on, without adding a
+    second bunch of macros.
+    """
     integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
     array = byron.f.macro('bits {v}', v=byron.f.array_parameter('01', 8))
     choice = byron.f.macro('op {v}', v=byron.f.choice_parameter(['add', 'sub', 'mul']))
-    return byron.f.sequence([byron.f.bunch([integer, array, choice], size=(3, 10))])
+    subsections = [byron.f.sequence([integer]), byron.f.sequence([choice])]
+    return byron.f.sequence(
+        [byron.f.bunch([integer, array, choice], size=(3, 10)), byron.f.bunch(subsections, size=(2, 5))]
+    )
 
 
 @pytest.fixture
@@ -172,3 +203,163 @@ def test_invalid_offspring_are_dropped(parents: list[Individual]) -> None:
 
     assert invalid_mutation(parents[0], strength=1.0) == []
     assert invalid_mutation.stats.aborts == 1
+
+
+def test_shuffle_macrobunch_reorders_only(parents: list[Individual]) -> None:
+    byron.rrandom.seed(42)
+    for parent in parents:
+        offspring = shuffle_macrobunch(parent, strength=0.5)
+        assert len(offspring) == 1
+        child = offspring[0]
+        node, before = get_bunch(parent)
+        child_node, child_macros = get_bunch(child)
+        after = tuple(get_parent_label(child, n) for n in child_macros)
+        assert get_parent_label(child, child_node) == node
+        assert after != before, "the order of the macros did not change"
+        assert sorted(after) == sorted(before), "the macros are not the same"
+        for n in child_macros:
+            p = get_parent_label(child, n)
+            assert type(child.genome.nodes[n]['_selement']) is type(parent.genome.nodes[p]['_selement'])
+            assert get_node_parameters(child, n) == get_node_parameters(parent, p)
+
+
+@pytest.mark.parametrize('strength', [0.0, 0.5, 1.0])
+def test_shuffle_macrobunch_strength(
+    strength: float, parents: list[Individual], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Counts the swaps: one at strength 0, `len(bunch) - 1` at strength 1."""
+    draws = 0
+    random_int = Randy.random_int
+
+    def counting_random_int(self: Randy, *args: int, **kwargs: int | float | None) -> int:
+        """Counts the calls to `Randy.random_int`."""
+        nonlocal draws
+        draws += 1
+        return random_int(self, *args, **kwargs)
+
+    monkeypatch.setattr(Randy, 'random_int', counting_random_int)
+    byron.rrandom.seed(42)
+    for parent in parents:
+        size = len(get_bunch(parent)[1])
+        draws = 0
+        assert shuffle_macrobunch(parent, strength=strength)
+        swaps = (draws - 1) // 2  # one draw picks the bunch, two per swap
+        assert 1 <= swaps
+        if strength == 0:
+            assert swaps == 1
+        elif strength == 1:
+            assert swaps >= size - 1
+
+
+def test_shuffle_macrobunch_keeps_references() -> None:
+    jump = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
+    nop = byron.f.macro('nop')
+    top_frame = byron.f.sequence([byron.f.bunch([jump, nop], size=(5, 10))])
+    byron.rrandom.seed(42)
+    for _ in range(NUM_PARENTS):
+        parent = random_individual(top_frame=top_frame)[0]
+        offspring = shuffle_macrobunch(parent, strength=1.0)
+        assert len(offspring) == 1
+        check_consistency(offspring[0], top_frame)
+        child = offspring[0]
+        # edge keys are parameter keys, which change in the clone
+        links = sorted((u, v) for u, v, d in parent.genome.edges(data='_type') if d == LINK)
+        assert links, "the parent has no references to check"
+        assert (
+            sorted(
+                (get_parent_label(child, u), get_parent_label(child, v))
+                for u, v, d in child.genome.edges(data='_type')
+                if d == LINK
+            )
+            == links
+        )
+
+
+def test_shuffle_macrobunch_fails_on_broken_references() -> None:
+    jump = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=False))
+    nop = byron.f.macro('nop')
+    top_frame = byron.f.sequence([byron.f.bunch([jump, nop], size=(5, 10))])
+    byron.rrandom.seed(42)
+    reset_operator_statistics()
+    for _ in range(20):
+        for child in shuffle_macrobunch(random_individual(top_frame=top_frame)[0], strength=1.0):
+            _, order = get_bunch(child)
+            # forward=False, loop=False: every jump targets an earlier macro
+            assert all(order.index(v) < order.index(u) for u, v, d in child.genome.edges(data='_type') if d == LINK)
+    assert shuffle_macrobunch.stats.aborts > 0, "no swap broke a reference"
+    assert shuffle_macrobunch.stats.offspring > 0, "no swap kept the references"
+
+
+@pytest.mark.parametrize('grammar', ['single_macro', 'no_bunch'])
+def test_shuffle_macrobunch_fails(grammar: str) -> None:
+    integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
+    if grammar == 'single_macro':
+        top_frame = byron.f.sequence([byron.f.bunch([integer], size=(1, 2))])
+    else:
+        top_frame = byron.f.sequence([integer, integer])
+    byron.rrandom.seed(42)
+    parent = random_individual(top_frame=top_frame)[0]
+    reset_operator_statistics()
+    assert shuffle_macrobunch(parent, strength=1.0) == []
+    assert shuffle_macrobunch.stats.calls == 1
+    assert shuffle_macrobunch.stats.aborts == 1
+
+
+@pytest.mark.parametrize('strength', [0.0, 1.0])
+def test_shuffle_subsections_reorders_only(strength: float, parents: list[Individual]) -> None:
+    byron.rrandom.seed(42)
+    for parent in parents:
+        offspring = shuffle_subsections(parent, strength=strength)
+        assert len(offspring) == 1
+        child = offspring[0]
+        node, before = get_bunch(parent, FrameBunch)
+        child_node, child_frames = get_bunch(child, FrameBunch)
+        after = tuple(get_parent_label(child, n) for n in child_frames)
+        assert get_parent_label(child, child_node) == node
+        assert sorted(after) == sorted(before), "the subsections are not the same"
+        moved = sum(a != b for a, b in zip(after, before))
+        assert moved == 2 if strength == 0 else moved >= 2
+        for n in child_frames:
+            # each subsection keeps its own subtree
+            p = get_parent_label(child, n)
+            kids = [get_parent_label(child, m) for m in get_successors(NodeReference(child.genome, n))]
+            assert kids == list(get_successors(NodeReference(parent.genome, p)))
+        # the bunch of macros is not touched
+        assert tuple(get_parent_label(child, n) for n in get_bunch(child)[1]) == get_bunch(parent)[1]
+
+
+def test_shuffle_subsections_keeps_sequence_order() -> None:
+    integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
+    nop = byron.f.macro('nop')
+    first, second = byron.f.sequence([integer]), byron.f.sequence([nop])
+    # only the two `first` frames can trade places; `nop` stays at index 1
+    top_frame = byron.f.sequence([first, nop, first, second])
+    byron.rrandom.seed(42)
+    reset_operator_statistics()
+    for _ in range(20):
+        for child in shuffle_subsections(random_individual(top_frame=top_frame)[0], strength=0.0):
+            G = child.genome
+            top = next(n for n in G if type(G.nodes[n]['_selement']) is top_frame)
+            children = get_successors(NodeReference(G, top))
+            assert [type(G.nodes[c]['_selement']) for c in children] == list(top_frame.SEQUENCE)
+    assert shuffle_subsections.stats.aborts > 0, "no swap broke the sequence"
+    assert shuffle_subsections.stats.offspring > 0, "no swap kept the sequence"
+
+
+@pytest.mark.parametrize('grammar', ['no_frames', 'distinct_frames', 'backward_reference'])
+def test_shuffle_subsections_fails(grammar: str) -> None:
+    integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
+    first, second = byron.f.sequence([integer]), byron.f.sequence([byron.f.macro('nop')])
+    if grammar == 'no_frames':
+        top_frame = byron.f.sequence([byron.f.bunch([integer], size=(2, 5))])
+    elif grammar == 'distinct_frames':
+        top_frame = byron.f.sequence([first, second])
+    else:
+        # the jump can only target the first frame, which every swap moves
+        jump = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=False))
+        top_frame = byron.f.sequence([first, jump, first])
+    byron.rrandom.seed(42)
+    parents = [random_individual(top_frame=top_frame)[0] for _ in range(5)]
+    reset_operator_statistics()
+    assert all(shuffle_subsections(p, strength=1.0) == [] for p in parents)
+    assert shuffle_subsections.stats.calls == shuffle_subsections.stats.aborts == len(parents)

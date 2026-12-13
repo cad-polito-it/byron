@@ -22,6 +22,14 @@ All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` 
 
 *Mutation* (`mutations.py`). Picks a random `MacroBunch` with more successors than `SIZE[0]`, then removes one macro of its subtree that is not the target of any reference (`in_degree == 1`). Candidates are sorted by how common their macro type is, and `strength < 1` restricts the choice to the least common ones.
 
+## shuffle_macrobunch
+
+*Mutation* (`mutations.py`). Picks a random `MacroBunch` with at least two macros and swaps two distinct macros in it; then keeps swapping random pairs while the order equals the original one, or while fewer than `len(bunch) - 1` swaps were done and a random draw is below `strength`. With `strength` 0 it does exactly one swap. Only the order changes: macros, parameters and references are untouched. Fails if no bunch has at least two macros, or if a local reference ends up outside its allowed targets (e.g., a backward-only jump now pointing forward).
+
+## shuffle_subsections
+
+*Mutation* (`mutations.py`). Picks a random section, a frame with at least two child frames (in a `FrameSequence`, at least two of the same type), and swaps its subsections as `shuffle_macrobunch` swaps macros, leaving the macros among its children in place. Only the order changes: subtrees, parameters and references are untouched. Fails if no frame is a section, if the new order breaks the order of a `FrameSequence`, or if a local reference among the children of the section ends up outside its allowed targets.
+
 ## parameter_uniform_crossover
 
 *Crossover* (`crossovers.py`). Clones `parent1`, and for each parameter of a macro type that also appears in `parent2`, with probability `strength` copies the value of a random parameter of the same class taken from the same macro type in `parent2`. Fails if no common macro type exists or no value was copied.
@@ -114,10 +122,28 @@ Used by: `random_individual`, `add_macro_to_bunch`, `bunch_onepoint_crossover`, 
 
 `byron.tools.graph`. Returns the children of a node along `FRAMEWORK` edges, in edge order.
 
-Used by: `add_macro_to_bunch`, `bunch_onepoint_crossover`.
+Used by: `add_macro_to_bunch`, `shuffle_macrobunch`, `shuffle_subsections`, `bunch_onepoint_crossover`.
 
 ## set_successors_order
 
 `byron.tools.graph`. Reorders the children of a node by removing and re-adding its `FRAMEWORK` edges in the given order, asserting that the new order holds exactly the current children.
 
-Used by: `add_macro_to_bunch`, `bunch_onepoint_crossover`.
+Used by: `add_macro_to_bunch`, `shuffle_macrobunch`, `shuffle_subsections`, `bunch_onepoint_crossover`.
+
+## _swap_random_pairs
+
+`mutations.py`, private. Swaps two distinct random positions of a list of nodes until the order differs from the original one, then swaps more while fewer than `len − 1` swaps were done and a random draw is below `strength`. Returns the new order.
+
+Used by: `shuffle_macrobunch`, `shuffle_subsections`.
+
+## _has_broken_local_references
+
+`mutations.py`, private. Tells whether a local reference (a structural parameter with `potential_targets`) of the given nodes points to a target that is no longer allowed, for instance after its node moved.
+
+Used by: `shuffle_macrobunch`, `shuffle_subsections`.
+
+## _is_section
+
+`mutations.py`, private. Tells whether a node is a frame with at least two child frames; in a `FrameSequence`, at least two of them must be of the same type.
+
+Used by: `shuffle_subsections`.
