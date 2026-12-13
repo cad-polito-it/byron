@@ -164,6 +164,8 @@ def genetic_operator(*, num_parents: int | None = 1):
 
             wrapper.stats.calls += 1
 
+            # Only ByronOperatorFailure counts as an
+            # abort; any other exception reaches the caller on purpose.
             try:
                 offspring = func(*args, **kwargs)
             except ByronOperatorFailure:
@@ -179,6 +181,9 @@ def genetic_operator(*, num_parents: int | None = 1):
             for i in offspring:
                 i._lineage = Lineage(wrapper, tuple(weakref.proxy(a) for a in args))
                 i.discard_useless_components()
+                # In paranoia mode, check that pruning
+                # the genome did not make the offspring invalid.
+                assert i.valid, f"{PARANOIA_SYSTEM_ERROR}: offspring {i} is invalid after discarding useless components"
             if offspring:
                 wrapper.stats.offspring += len(offspring)
             else:
