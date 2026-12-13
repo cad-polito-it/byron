@@ -25,12 +25,16 @@
 # v1 / August 2023 / Squillero (GX)
 
 """
-Methods and constants to create the framework for the individuals.
+Factories and functions to create the framework for the individuals.
 
 Notes:
-    * As the framework is composed of classes, methods are class factories.
-    * Methods are cached, thus multiple calls with equal or equivalent argument return the `same` class. Ie.
-      Python operator ``is`` returns ``True``
+    * As the framework is composed of classes, its functions are class
+      factories: they return classes, not objects.
+    * Macro, parameter and reference factories are cached, thus multiple calls
+      with equal or equivalent arguments return the `same` class, i.e. Python
+      operator ``is`` returns ``True``. Frame factories (``sequence``,
+      ``alternative``, ``bunch``, ``bnf``) and ``make_shared_parameter``
+      create a new class at each call.
 """
 
 from byron.classes.readymade_frames import *

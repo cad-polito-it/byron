@@ -148,9 +148,10 @@ class SElementMeta(type):
 class SElement(metaclass=SElementMeta):
     r"""Syntactic Element (SElement)
 
-    SElement classe is the building block of the syntax of the individual, the common ancestor of both `macros` and
-    `frames`. SElements can check the validity of nodes references. Node checks can be added dynamically to a
-    `Pedantic` class via the @classmethod `add_node_check`.
+    SElement classe is the building block of the syntax of the individual,
+    the common ancestor of both `macros` and `frames`. SElements can check
+    the validity of nodes references. Node checks can be added dynamically to
+    any SElement class via the @classmethod `add_node_check`.
 
     All checks, both value- and node- ones, can be later called from an instance with
     `object.is_valid(node_reference)`. If the class does not implement node checks, the parameter
