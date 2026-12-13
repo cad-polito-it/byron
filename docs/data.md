@@ -206,7 +206,8 @@ In paranoia mode (when Python runs without `-O`), `Individual.run_paranoia_check
 | `NodeReference(graph, node)` | `byron.classes` | A named tuple that identifies a node in a graph; structural parameters are fastened to one. |
 | `NodeView` | `byron.classes` | A read-only view of a node: `selement`, `type_`, `parent`, `children`, `path`, `p` (its parameter values), `out_degree`. Macros and node checks receive one. |
 | `get_successors(ref)` | `byron.tools.graph` | The children along `FRAMEWORK` edges, in order. |
-| `get_siblings(ref)`, `get_predecessor(ref)` | `byron.tools.graph` | The children of the parent, and the parent. |
+| `get_siblings(ref)`, `get_predecessor(ref)` | `byron.tools.graph` | The children of the parent (the node included), and the parent. |
+| `get_context(ref)` | `byron.tools.graph` | A `NodeContext` with the node's ancestors (`parents`), `descendants` and `siblings` (the node excluded) in the structure tree, and, along `LINK` edges, the nodes that reference it (`referenced`) and those it references (`references`). |
 | `set_successors_order(ref, order)` | `byron.tools.graph` | Reorders the children. |
 | `get_node_parameters(G, root)` | `byron.tools.graph` | The `(node, parameter)` pairs of the genome or of a subtree. |
 | `get_structure(G)` | `byron.tools.graph` | The structure tree, cached. |

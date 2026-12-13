@@ -26,12 +26,14 @@
 # v1.1 / August 2024 / Squillero (GX)
 
 __all__ = [
+    'NodeContext',
     '_get_first_macro',
     'discard_useless_components',
     'fasten_subtree_parameters',
     # 'get_all_frames',
     # 'get_all_macros',
     'get_all_parameters',
+    'get_context',
     'get_dfs_subtree',
     'get_node_color_dict',
     'get_node_parameters',
@@ -46,6 +48,7 @@ __all__ = [
 
 from collections import deque
 from collections.abc import Sequence
+from dataclasses import dataclass
 from functools import lru_cache
 
 import networkx as nx
@@ -87,6 +90,68 @@ def get_siblings(ref: NodeReference) -> tuple[int]:
 
     assert ref.node != NODE_ZERO, "ValueError: NODE_ZERO has no siblings."
     return get_successors(NodeReference(ref.graph, get_predecessor(ref)))
+
+
+# Claude [13-dec-2026]: the neighborhood of a node, in the tree and in the graph
+@dataclass(frozen=True, slots=True)
+class NodeContext:
+    """The neighborhood of a node in the genome of an individual.
+
+    The first three sets come from the structure tree (`FRAMEWORK` edges),
+    the last two from the references (`LINK` edges). A node that references
+    itself is in both `referenced` and `references`.
+
+    Attributes
+    ----------
+    parents : frozenset[int]
+        The ancestors of the node in the structure tree: its parent, the
+        parent of its parent, and so on, up to `NODE_ZERO`.
+    descendants : frozenset[int]
+        All the nodes below the node in the structure tree.
+    siblings : frozenset[int]
+        The other children of the parent of the node, without the node.
+    referenced : frozenset[int]
+        The nodes that reference the node, i.e., whose structural
+        parameters have it as target.
+    references : frozenset[int]
+        The nodes that the structural parameters of the node reference.
+    """
+
+    parents: frozenset[int]
+    descendants: frozenset[int]
+    siblings: frozenset[int]
+    referenced: frozenset[int]
+    references: frozenset[int]
+
+
+def get_context(ref: NodeReference) -> NodeContext:
+    """Returns the neighborhood of a node in the tree and in the graph.
+
+    Parameters
+    ----------
+    ref : NodeReference
+        The node.
+
+    Returns
+    -------
+    NodeContext
+        Its ancestors, descendants and siblings in the structure tree, and
+        the nodes that reference it or that it references.
+    """
+
+    G = ref.graph
+    T = get_structure(G)
+    if ref.node == NODE_ZERO:
+        siblings = frozenset()
+    else:
+        siblings = frozenset(get_successors(NodeReference(G, get_predecessor(ref)))) - {ref.node}
+    return NodeContext(
+        parents=frozenset(nx.ancestors(T, ref.node)),
+        descendants=frozenset(nx.descendants(T, ref.node)),
+        siblings=siblings,
+        referenced=frozenset(u for u, _, d in G.in_edges(ref.node, data='_type') if d == LINK),
+        references=frozenset(v for _, v, d in G.out_edges(ref.node, data='_type') if d == LINK),
+    )
 
 
 def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
