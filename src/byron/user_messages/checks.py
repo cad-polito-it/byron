@@ -37,10 +37,11 @@ PARANOIA_VALUE_ERROR = 'ValueError (paranoia check)'
 
 
 def check_valid_type(obj, valid: type, subclass: bool = False) -> bool:
-    """Checks if obj type is valid, croak on fail. Subclasses are not valid by default."""
-    if not subclass and isinstance(obj, valid):
-        return True
-    elif subclass and isinstance(obj, type) and issubclass(obj, valid):
+    """Checks if obj type is valid, raises an error on failure.
+
+    Subclasses are not valid by default.
+    """
+    if (not subclass and isinstance(obj, valid)) or (subclass and isinstance(obj, type) and issubclass(obj, valid)):
         return True
     if subclass and isinstance(obj, valid):
         hint = " — did you instantiate the object adding extra '()'?"
@@ -62,9 +63,7 @@ def check_valid_type(obj, valid: type, subclass: bool = False) -> bool:
 def check_valid_types(obj, *valid_types: type, subclass: bool = False) -> bool:
     """Checks if obj type is valid."""
     for valid in valid_types:
-        if not subclass and isinstance(obj, valid):
-            return True
-        elif subclass and isinstance(obj, type) and issubclass(obj, valid):
+        if (not subclass and isinstance(obj, valid)) or (subclass and isinstance(obj, type) and issubclass(obj, valid)):
             return True
     logger.error(
         "TypeError: invalid type %s for %s: expected %s",

@@ -27,12 +27,16 @@
 __all__ = ["StopperABC"]
 
 import abc
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from byron.classes.population import Population
 
 
-@abc.abstractmethod
 class StopperABC(abc.ABC):
     def __call__(self, *args, **kwargs):
         return self.stop(*args, **kwargs)
 
-    def stop(self, popoluation: byron.classes.Population) -> bool:
+    @abc.abstractmethod
+    def stop(self, population: Population) -> bool:
         raise NotImplementedError

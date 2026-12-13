@@ -138,9 +138,7 @@ logger.handlers = [console_handler]
 
 if test_mode:
     logger.setLevel(logging.WARNING)
-elif notebook_mode:
-    logger.setLevel(logging.DEBUG)
-elif __debug__:
+elif notebook_mode or __debug__:
     logger.setLevel(logging.DEBUG)
 else:
     logger.setLevel(logging.INFO)

@@ -28,7 +28,8 @@
 __all__ = ['adaptive_ea', 'simple_ea']
 
 
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Sequence
 from datetime import timedelta
 from inspect import signature
 from pathlib import Path
@@ -74,10 +75,14 @@ def adaptive_ea(*args, **kwargs):
     return simple_ea(*args, **kwargs)
 
 
-def _new_best(population: Population, evaluator: EvaluatorABC):
+def _new_best(population: Population, evaluator: EvaluatorABC) -> None:
+    if not byron_logger.isEnabledFor(logging.INFO):
+        return
     byron_logger.info(
-        f"SimpleEA: 🍀 {population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=False)}"
-        + f" [🕓 gen: {population.generation:,} / fcalls: {evaluator.fitness_calls:,}]"
+        "SimpleEA: 🍀 %s [🕓 gen: %s / fcalls: %s]",
+        population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=False),
+        f'{population.generation:,}',
+        f'{evaluator.fitness_calls:,}',
     )
 
 
@@ -91,7 +96,7 @@ def simple_ea(
     top_n: int = 0,
     lifespan: int = None,
     operators: list[Callable] = None,
-    rewards: list[float] = [0.7, 0.3],
+    rewards: Sequence[float] = (0.7, 0.3),
     temperature: float = 0.85,
     entropy: bool = False,
     population_extra_parameters: dict = None,

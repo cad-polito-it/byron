@@ -30,10 +30,14 @@ __all__ = ['SElement', 'SElementMeta']
 
 from collections import defaultdict
 from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING
 from uuid import uuid1 as generate_uuid
 
 from byron.global_symbols import *
 from byron.user_messages import *
+
+if TYPE_CHECKING:
+    from byron.classes.node_reference import NodeReference
 
 
 class SElementMeta(type):
@@ -185,7 +189,7 @@ class SElement(metaclass=SElementMeta):
         # return True
         return all(f(node) for f in self.__class__.NODE_CHECKS)
 
-    def _is_valid_debug(self, node_ref: NodeReference) -> None:
+    def _is_valid_debug(self, node_ref: NodeReference) -> bool:
         check_result = True
         for f in self.__class__.NODE_CHECKS:
             if not f(node_ref):

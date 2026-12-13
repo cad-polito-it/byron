@@ -50,7 +50,7 @@ def _global_reference(
     target_name: str | None = None,
     target_frame: type[SElement] | None = None,
     first_macro: bool = True,
-    creative_zeal: int | float = 0,
+    creative_zeal: float = 0,
 ) -> type[ParameterStructuralABC]:
     class T(ParameterStructuralABC):
         __slots__ = ["_target_frame"]  # Preventing the automatic creation of __dict__

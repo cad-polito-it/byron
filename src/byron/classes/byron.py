@@ -66,5 +66,5 @@ class Byron:
                 return desc
             else:
                 raise SyntaxError
-        except:
+        except Exception:
             return f'{{_byron.{item}}}'

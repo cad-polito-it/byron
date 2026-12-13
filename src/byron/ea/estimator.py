@@ -39,7 +39,7 @@ class Estimator:
     _time: int
     _horizon: int
     _operators: dict
-    _rewards: list[float]
+    _rewards: Sequence[float]
     _probabilities: list[tuple]
     _near: FitnessABC | None
     _best: FitnessABC | None
@@ -61,9 +61,9 @@ class Estimator:
         self,
         population,
         time_horizon: int,
-        rewards: list[float] = [0.7, 0.3],
+        rewards: Sequence[float] = (0.7, 0.3),
         operators: list[Callable] = None,
-        fitness: int | float | Sequence = None,
+        fitness: float | Sequence = None,
         temperature: float = 0.85,
     ):
         self._population = population

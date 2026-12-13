@@ -41,7 +41,7 @@ class Randy:
     SMALL_NUMBER = 1e-15
     LOG_FILENAME = 'randy.log'
 
-    __slots__ = ['_generator', '_calls', '_saved_state']
+    __slots__ = ['_calls', '_generator', '_saved_state']
 
     def __getstate__(self):
         return self.state
@@ -83,7 +83,7 @@ class Randy:
         assert (
             seed is not None
             or notebook_mode
-            or messaging.syntax_warning_hint(
+            or syntax_warning_hint(
                 "Random seed is None: results will not be reproducible (generally a bad idea when debugging)"
             )
         )

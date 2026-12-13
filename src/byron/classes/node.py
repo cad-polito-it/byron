@@ -35,7 +35,7 @@ class Node(int):
     __slots__ = []
     __LAST_BYRON_NODE = 0
 
-    def __new__(cls, node_id: int or None = None):
+    def __new__(cls, node_id: int | None = None):
         if node_id is not None:
             return int.__new__(cls, node_id)
         Node.__LAST_BYRON_NODE += 1

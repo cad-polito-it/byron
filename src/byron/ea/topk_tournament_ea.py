@@ -31,7 +31,8 @@ Top-K Tournament Evolutionary Algorithm for Byron
 This module provides an evolutionary algorithm using top-k tournament selection for parent selection.
 """
 
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Sequence
 from datetime import timedelta
 from inspect import signature
 from pathlib import Path
@@ -83,10 +84,14 @@ def _elapsed(start, *, process: bool = False, steps: int = 0):
     return ' / '.join(data)
 
 
-def _new_best(population: Population, evaluator: EvaluatorABC):
+def _new_best(population: Population, evaluator: EvaluatorABC) -> None:
+    if not byron_logger.isEnabledFor(logging.INFO):
+        return
     byron_logger.info(
-        f"TopK-TournamentEA: 🍀 {population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=False)}"
-        + f" [🕓 gen: {population.generation:,} / fcalls: {evaluator.fitness_calls:,}]"
+        "TopK-TournamentEA: 🍀 %s [🕓 gen: %s / fcalls: %s]",
+        population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=False),
+        f'{population.generation:,}',
+        f'{evaluator.fitness_calls:,}',
     )
 
 
@@ -100,7 +105,7 @@ def topk_tournament_ea(
     top_n: int = 0,
     lifespan: int = None,
     operators: list[Callable] = None,
-    rewards: list[float] = [0.7, 0.3],
+    rewards: Sequence[float] = (0.7, 0.3),
     temperature: float = 0.85,
     entropy: bool = False,
     population_extra_parameters: dict = None,
@@ -138,7 +143,7 @@ def topk_tournament_ea(
         Number of generations an individual survives (default: None).
     operators : list[Callable], optional
         List of genetic operators (default: None).
-    rewards : list[float], optional
+    rewards : Sequence[float], optional
         Rewards for creating fitter individuals (default: [0.7, 0.3]).
     temperature : float, optional
         Exploration/exploitation parameter (default: 0.85).

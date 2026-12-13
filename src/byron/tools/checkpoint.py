@@ -29,14 +29,13 @@ __all__ = ['load_individuals', 'load_population', 'save_individuals', 'save_popu
 import pickle
 from pathlib import Path
 
-from byron.classes.individual import Individual
 from byron.classes.population import Population
 from byron.user_messages import logger as byron_logger
 
 # Try to use dill for better serialization of complex objects (like closures)
 # If not available, fall back to standard pickle
 try:
-    import dill
+    import dill  # ty: ignore[import-not-found]  # optional dependency
 
     _pickle_module = dill
     byron_logger.debug("Checkpoint: Using dill for enhanced serialization")

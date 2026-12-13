@@ -33,7 +33,6 @@ from time import perf_counter_ns, process_time_ns
 from byron.classes.evaluator import *
 from byron.classes.fitness import FitnessABC
 from byron.classes.frame import *
-from byron.classes.individual import Individual
 from byron.classes.population import Population
 from byron.classes.selement import *
 from byron.fitness import make_fitness
@@ -76,7 +75,7 @@ def vanilla_ea(
     mu: int = 10,
     lambda_: int = 20,
     max_generation: int = 100,
-    max_fitness: FitnessABC | int | float | Sequence[float] | None = None,
+    max_fitness: FitnessABC | float | Sequence[float] | None = None,
     population_extra_parameters: dict | None = None,
 ) -> Population:
     r"""A simple evolutionary algorithm

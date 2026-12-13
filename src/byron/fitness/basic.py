@@ -132,7 +132,7 @@ class Vector(FitnessABC):
     def __hash__(self):
         return hash(self._values)
 
-    def __mul__(self, other: float | int) -> Vector:
+    def __mul__(self, other: float) -> Vector:
         assert isinstance(other, (int, float)), f"TypeError: Can't multiply Vector by {type(other)}"
         scaled_values = [v * other for v in self._values]
         return scaled_values

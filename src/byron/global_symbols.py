@@ -82,13 +82,12 @@ test_mode = 'pytest' in sys.modules
 main_process = multiprocessing.current_process().name == "MainProcess"
 
 notebook_mode = False
-if any('jupyter' in k for k in sys.modules.keys()):
-    notebook_mode = True
-elif any('google.colab' in k for k in sys.modules.keys()):
+if any('jupyter' in k for k in sys.modules.keys()) or any('google.colab' in k for k in sys.modules.keys()):
     notebook_mode = True
 else:
     try:
-        if 'zmqshell' in str(type(get_ipython())):
+        # get_ipython is a builtin only under IPython
+        if 'zmqshell' in str(type(get_ipython())):  # ty: ignore[unresolved-reference]
             notebook_mode = True
     except NameError:
         pass

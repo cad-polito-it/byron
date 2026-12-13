@@ -25,6 +25,7 @@
 # v1 / January 2024 / Squillero (GX)
 
 from byron.classes.frame import FrameABC, FrameAlternative, FrameSequence, MacroBunch
+from byron.classes.selement import SElement
 
 
 class TestFrame(FrameABC):
