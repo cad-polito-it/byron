@@ -33,7 +33,7 @@ Programs can be evaluated using a user-defined Python function or an external to
   comprehension)
 * Be [paranoid](https://cad-polito-it.github.io/byron/paranoia) (cit. *"I need someone to show me the things"*)
 * Use [pytest](https://docs.pytest.org/) and [Coverage.py](https://coverage.readthedocs.io/) for unit testing (ie. `coverage run --module pytest --all`)
-* Use [Ruff](https://docs.astral.sh/ruff/linter/) for linting and [mypy](https://mypy-lang.org/) for type checking
+* Use [Ruff](https://docs.astral.sh/ruff/linter/) for linting and [ty](https://docs.astral.sh/ty/) for type checking
 * Use [direnv](https://direnv.net) to patch environment variables
 * It may be wise to contact [Giovanni](https://github.com/squillero) before trying to change anything
 
