@@ -1,0 +1,59 @@
+# _global_reference
+
+Private function decorated with `@functools.cache`, defined in `/src/byron/framework/parameter_structural_global.py`.
+
+## Overview
+
+Creates the class of a global reference: a structural parameter whose target is a macro anywhere in the genome inside a frame of type `target_frame` (e.g., a call to a subroutine). With `first_macro`, only the first macro of each such frame can be a target. When no suitable target exists, or with a probability given by `creative_zeal`, a mutation creates one: by growing a bunch inside the target frame, or by unrolling a new instance of the target frame hung from `NODE_ZERO`. The cache returns the same class for equal arguments.
+
+## Pseudocode
+
+```text
+class T(ParameterStructuralABC):
+    get_potential_targets(Tr):                                                  # (1)
+        provide_tags(G, '_path', '_typepath', force = True)                     # (1)
+        C ← [(n, typepath(n)) | n macro in Tr, target_frame ∈ typepath(n), not _invalid_target]  # (1)
+        if first_macro: keep, for each target frame instance, its first macro   # (2)
+        return the nodes of C                                                   # (2)
+    mutate(s):
+        assert fastened                                                         # (3)
+        P ← get_potential_targets(get_structure(G))                             # (3)
+        if value ∈ P: remove value from P                                       # (3)
+        if P = ∅ and creative_zeal > 0: P ← [None]                              # (4)
+        else if creative_zeal is an int: P += [None] × creative_zeal            # (4)
+        else if boolean(p_true = creative_zeal): P ← [None]                     # (4)
+        t ← choice(P) if P else None                                            # (5)
+        if t is None:                                                           # (6)
+            B ← [n | not first_macro, target_frame ∈ typepath(n), n is a MacroBunch that can grow]  # (6)
+            if B ≠ ∅:                                                           # (7)
+                b ← choice(B);  m ← unroll_selement(choice(b.POOL), G)          # (7)
+                add FRAMEWORK edge b → m;  initialize_subtree(m)                # (7)
+                insert m at position random_int(0, len) among b's children      # (7)
+                t ← m                                                           # (7)
+            else:                                                               # (8)
+                r ← unroll_selement(target_frame, G)                            # (8)
+                add FRAMEWORK edge NODE_ZERO → r;  initialize_subtree(r)        # (8)
+                N ← new potential targets not in P, without the current value   # (8)
+                if N ≠ ∅: t ← choice(N)                                         # (8)
+        if t is None: fail                                                      # (9)
+        value ← t                                                               # (9)
+        remove the weakly connected components without NODE_ZERO               # (10)
+name T "GlobalReference['name']" or 'GlobalReference[class]'                    # (11)
+return T                                                                        # (11)
+```
+
+`fail` raises `ByronOperatorFailure`.
+
+## Steps
+
+1. `get_potential_targets` recomputes the `_path` and `_typepath` tags of every node, then keeps the macros of the structure tree that have the target frame among the classes on their path and are not marked as `_invalid_target` (text macros created from strings are).
+2. With `first_macro`, it maps each candidate to the instance of the target frame above it and keeps only the first candidate for each instance, in the order of the tree's nodes (node-id order).
+3. `mutate` checks that the parameter is fastened, computes the candidates, and removes the current target, so that a mutation always changes something.
+4. Decide whether to create a new target: if there are no candidates and the zeal is positive, creation is forced; an integer zeal adds that many "creation slots" to the candidates; a fractional zeal forces creation with that probability. When there are no candidates at all, creation happens even with zeal 0 (PROBLEMS.md M17).
+5. Draw the target uniformly among the candidates; `strength` is not used.
+6. To create a target, first look for bunches inside the target frame that can still grow (only without `first_macro`, since a new macro in a bunch is never the first one of its frame).
+7. If there are any, pick one, unroll a random macro of its pool, attach and initialize it, and insert it at a random position among the bunch's children, never last (known bug L13); the position is not honored downstream anyway (PROBLEMS.md H5). The new macro is the target.
+8. Otherwise, unroll a new instance of the target frame, hang it from `NODE_ZERO`, initialize it (which may in turn create further targets), and choose the target among the candidates that did not exist before.
+9. If no target was found, fail; otherwise set the value, which adds the `LINK` edge.
+10. Remove from the genome every weakly connected component that does not contain `NODE_ZERO`, e.g., subtrees left unreferenced by the change of target.
+11. Name the class after the target frame and return it. Unlike local references, global reference classes are not added to `SE_DIRECTORY`.

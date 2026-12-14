@@ -1,0 +1,19 @@
+# _mk_digraph_cached
+
+Private function decorated with `@lru_cache(1024)`, defined in `/src/byron/tools/graph.py`.
+
+## Overview
+
+Builds a `networkx.DiGraph` from a tuple of nodes and a tuple of edges, caching the result. It is the cache behind `get_structure`, and the same as `make_digraph_cached`, with a separate cache.
+
+## Pseudocode
+
+```text
+T ← empty DiGraph;  add nodes;  add edges  # (1)
+return T                                   # (2)
+```
+
+## Steps
+
+1. Create an empty directed graph and add the nodes and the edges, in the given order.
+2. Return it. The same object is returned for equal arguments, up to 1,024 entries, so callers must not modify it.

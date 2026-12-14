@@ -1,0 +1,17 @@
+# get_predecessor
+
+Function, defined in `/src/byron/tools/graph.py`.
+
+## Overview
+
+Returns the parent of a node in the structure tree, i.e., the source of its incoming `FRAMEWORK` edge, or `0` (`NODE_ZERO`) if there is none.
+
+## Pseudocode
+
+```text
+return first u of (u, v, t) in in_edges(G, ref.node) with t = FRAMEWORK, else 0  # (1)
+```
+
+## Steps
+
+1. Scan the incoming edges of `ref.node` and return the source of the first one whose `_type` is `FRAMEWORK`. Every node but `NODE_ZERO` has exactly one, so the default `0` is returned for `NODE_ZERO` itself and for detached nodes.

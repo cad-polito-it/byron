@@ -1,0 +1,21 @@
+# get_node_parameters
+
+Function, defined in `/src/byron/tools/graph.py`.
+
+## Overview
+
+Returns all the parameters stored in the nodes of a genome, as a list of `(node, parameter)` pairs. With `root`, only the nodes of the subtree rooted there are scanned, following the structure tree only (not the references). It is the standard way to enumerate the parameters of an individual or of a subtree.
+
+## Pseudocode
+
+```text
+if root is None: nodes ← all nodes of G                                    # (1)
+else: nodes ← dfs_preorder(get_structure(G), root)                         # (2)
+return [(n, p) for n in nodes for p in values(G.nodes[n]) if p is a ParameterABC]  # (3)
+```
+
+## Steps
+
+1. Without `root`, scan every node of the genome, in graph order.
+2. With `root`, scan the nodes reached by a depth-first, preorder visit of the structure tree (`FRAMEWORK` edges only) from `root`. The structure tree sorts the edges by node id, so the order of the children is the id order.
+3. Return a pair `(node, parameter)` for every node attribute that is a `ParameterABC`; frames and `NODE_ZERO` contribute nothing.

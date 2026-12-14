@@ -1,0 +1,26 @@
+# choice_parameter
+
+Factory function, defined in `/src/byron/framework/parameter.py`.
+
+## Overview
+
+Returns the class of a parameter whose value is one of `alternatives`, a collection of distinct hashable values of the same type. The alternatives are sorted (by their string if they cannot be compared), so that equal sets of alternatives give the same class, and so that small mutations move to neighboring values. More than 999 alternatives trigger a hint suggesting an integer parameter.
+
+## Pseudocode
+
+```text
+assert alternatives is a non-empty Collection of distinct Hashables   # (1)
+assert all alternatives have the type of alternatives[0]             # (2)
+assert hints()                                                       # (3)
+try: S ← sorted(alternatives)                                        # (4)
+on TypeError: S ← sorted(alternatives, key = str)                    # (4)
+return _choice_parameter(tuple(S))                                   # (5)
+```
+
+## Steps
+
+1. In paranoia mode, check that the alternatives are a non-empty collection of hashable values without duplicates.
+2. In paranoia mode, check that they all have the type of the first one; indexing the first one fails for a `set` (known bug L11).
+3. In paranoia mode, emit a hint if there are more than 999 alternatives.
+4. Sort the alternatives, or sort them by their string representation if they are not comparable.
+5. Return the cached class for the sorted tuple.

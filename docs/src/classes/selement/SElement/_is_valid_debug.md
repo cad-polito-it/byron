@@ -1,0 +1,24 @@
+# SElement._is_valid_debug
+
+Private method of `SElement`, defined in `/src/byron/classes/selement.py`.
+
+## Overview
+
+A debugging version of `is_valid`: it runs all the checks, even after a failure, and logs each failing one at DEBUG level. `vanilla_ea` installs it in place of `is_valid` for the whole process (known bug L3).
+
+## Pseudocode
+
+```text
+ok ← True                                      # (1)
+for f in class.NODE_CHECKS:                    # (2)
+    if not f(node_ref):                        # (2)
+        log debug the node and the check       # (2)
+        ok ← False                             # (2)
+return ok                                      # (3)
+```
+
+## Steps
+
+1. Assume the node is valid.
+2. Run every check; for each failure, log the node and the check and remember the failure.
+3. Return whether all the checks passed.
