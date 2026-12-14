@@ -35,15 +35,15 @@ import pytest
 from conftest import reset_operator_statistics
 
 import byron
-from byron import jsonable
+from byron.classes import jsonable
 from byron.classes.individual import Individual
+from byron.classes.jsonable import SerializationError
 from byron.classes.node import Node
 from byron.classes.population import POPULATION_FORMAT, Population
 from byron.ea.checkpoint import load_checkpoint, save_checkpoint
 from byron.fitness.basic import Float, Integer, Lexicographic, Scalar, Vector, fitness_from_json
 from byron.fitness.reverse import reverse_fitness
 from byron.global_symbols import DEFAULT_OPTIONS, LINK
-from byron.jsonable import SerializationError
 from byron.user_messages import ByronError
 
 EAS = ['vanilla_ea', 'simple_ea', 'topk_tournament_ea']

@@ -31,9 +31,9 @@ from functools import cache
 from numbers import Number
 from typing import Any, SupportsInt
 
+from byron.classes.jsonable import SerializationError
 from byron.classes.parameter import *
 from byron.randy import rrandom
-from byron.jsonable import SerializationError
 from byron.user_messages import *
 
 

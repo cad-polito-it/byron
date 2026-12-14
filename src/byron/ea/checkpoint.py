@@ -26,7 +26,7 @@
 
 """Checkpoints: saving the status of a run, and loading it to resume.
 
-A checkpoint is a `Population` saved with `save_json` (see `byron.jsonable`):
+A checkpoint is a `Population` saved with `save_json` (see `byron.classes.jsonable`):
 the individuals, the grammar, and the state of the run. The EAs save and load
 it through `Checkpointer`; `save_checkpoint` and `load_checkpoint` do the
 same, with a couple of options.

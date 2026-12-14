@@ -38,9 +38,9 @@ from byron.classes import monitor
 from byron.classes.fitness import *
 from byron.classes.frame import FrameABC
 from byron.classes.individual import Individual, Lineage
+from byron.classes.jsonable import Jsonable
 from byron.fitness_log import *
 from byron.global_symbols import *
-from byron.jsonable import Jsonable
 from byron.user_messages import *
 
 FAMILYTREE_FILENAME = 'genealogy.db'

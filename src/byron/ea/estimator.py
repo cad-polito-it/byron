@@ -31,8 +31,8 @@ from math import ceil, log, sqrt
 
 from byron.classes import Population
 from byron.classes.fitness import FitnessABC
+from byron.classes.jsonable import Jsonable
 from byron.randy import rrandom
-from byron.jsonable import Jsonable
 
 
 class Estimator(Jsonable):

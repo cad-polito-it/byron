@@ -36,7 +36,7 @@ import pytest
 
 import byron
 from byron.classes.individual import Age, Individual
-from byron.jsonable import Jsonable, SerializationError
+from byron.classes.jsonable import Jsonable, SerializationError
 from byron.operators.initializers import random_individual
 from byron.randy.main import Randy
 from byron.registry import Statistics

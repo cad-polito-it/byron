@@ -33,11 +33,11 @@ from typing import Any
 
 from byron.classes.fitness import FitnessABC
 from byron.classes.individual import Individual, Lineage
+from byron.classes.jsonable import Jsonable, SerializationError
 from byron.classes.node import NODE_ZERO, Node
 from byron.classes.parameter import ParameterABC
 from byron.classes.selement import SElement
 from byron.global_symbols import *
-from byron.jsonable import Jsonable, SerializationError
 from byron.tools.entropy import *
 from byron.user_messages import *
 

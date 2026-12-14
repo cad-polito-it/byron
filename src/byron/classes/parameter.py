@@ -31,11 +31,11 @@ from typing import Any
 
 from networkx.classes import MultiDiGraph
 
+from byron.classes.jsonable import Jsonable, SerializationError
 from byron.classes.node_reference import NodeReference
 from byron.classes.paranoid import Paranoid
 from byron.classes.selement import SElement
 from byron.global_symbols import *
-from byron.jsonable import Jsonable, SerializationError
 from byron.user_messages import *
 
 

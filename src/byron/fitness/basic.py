@@ -31,8 +31,8 @@ from math import isclose
 from typing import Any
 
 from byron.classes.fitness import FitnessABC
+from byron.classes.jsonable import SerializationError
 from byron.global_symbols import *
-from byron.jsonable import SerializationError
 from byron.user_messages import *
 
 

@@ -42,6 +42,7 @@ from byron.classes.byron import Byron
 from byron.classes.dump import *
 from byron.classes.fitness import FitnessABC
 from byron.classes.frame import FrameABC
+from byron.classes.jsonable import Jsonable, SerializationError
 from byron.classes.macro import Macro
 from byron.classes.node import *
 from byron.classes.node import NODE_ZERO
@@ -52,7 +53,6 @@ from byron.classes.paranoid import Paranoid
 from byron.classes.readymade_macros import MacroZero
 from byron.classes.value_bag import ValueBag
 from byron.global_symbols import *
-from byron.jsonable import Jsonable, SerializationError
 from byron.tools.graph import *
 from byron.user_messages import *
 

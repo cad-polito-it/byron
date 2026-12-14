@@ -29,8 +29,8 @@ import random
 from collections.abc import MutableSequence, Sequence
 from typing import Any
 
+from byron.classes.jsonable import Jsonable, SerializationError
 from byron.global_symbols import *
-from byron.jsonable import Jsonable, SerializationError
 from byron.user_messages import *
 
 __all__ = ["Randy"]
