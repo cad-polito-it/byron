@@ -1,6 +1,6 @@
 # _is_target
 
-Private function, defined in `/src/byron/operators/unused_tools.py`.
+Private function, defined in `src/byron/operators/unused_tools.py`.
 
 ## Overview
 

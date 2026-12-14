@@ -1,6 +1,6 @@
 # _draw_multipartite
 
-Private function, defined in `/src/byron/classes/_individual_as.py`, and bound as a method of `Individual`.
+Private function, defined in `src/byron/classes/_individual_as.py`, and bound as a method of `Individual`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # ParameterABC.mutate
 
-Abstract method of `ParameterABC`, defined in `/src/byron/classes/parameter.py`.
+Abstract method of `ParameterABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

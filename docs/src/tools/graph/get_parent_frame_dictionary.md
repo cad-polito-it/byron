@@ -1,6 +1,6 @@
 # get_parent_frame_dictionary
 
-Function, defined in `/src/byron/tools/graph.py`.
+Function, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 

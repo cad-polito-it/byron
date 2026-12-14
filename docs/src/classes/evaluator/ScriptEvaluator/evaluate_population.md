@@ -1,6 +1,6 @@
 # ScriptEvaluator.evaluate_population
 
-Method of `ScriptEvaluator`, defined in `/src/byron/classes/evaluator.py`.
+Method of `ScriptEvaluator`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # macro
 
-Factory function, defined in `/src/byron/framework/macro.py`.
+Factory function, defined in `src/byron/framework/macro.py`.
 
 ## Overview
 

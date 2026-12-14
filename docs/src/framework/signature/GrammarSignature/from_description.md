@@ -1,6 +1,6 @@
 # GrammarSignature.from_description
 
-Static method of `GrammarSignature`, defined in `/src/byron/framework/signature.py`.
+Static method of `GrammarSignature`, defined in `src/byron/framework/signature.py`.
 
 ## Overview
 

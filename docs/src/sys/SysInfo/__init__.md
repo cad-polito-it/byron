@@ -1,6 +1,6 @@
 # SysInfo.__init__
 
-Method of `SysInfo`, defined in `/src/byron/sys.py`.
+Method of `SysInfo`, defined in `src/byron/sys.py`.
 
 ## Overview
 

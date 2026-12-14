@@ -1,6 +1,6 @@
 # Macro.is_name_valid
 
-Static method of `Macro`, defined in `/src/byron/classes/macro.py`.
+Static method of `Macro`, defined in `src/byron/classes/macro.py`.
 
 ## Overview
 

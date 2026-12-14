@@ -1,6 +1,6 @@
 # Randy.from_json
 
-Method of `Randy`, defined in `/src/byron/randy/main.py`.
+Method of `Randy`, defined in `src/byron/randy/main.py`.
 
 ## Overview
 

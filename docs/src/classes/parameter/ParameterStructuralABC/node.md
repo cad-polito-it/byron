@@ -1,6 +1,6 @@
 # ParameterStructuralABC.node
 
-Property of `ParameterStructuralABC`, defined in `/src/byron/classes/parameter.py`.
+Property of `ParameterStructuralABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # _is_section
 
-Private function, defined in `/src/byron/operators/mutations.py`.
+Private function, defined in `src/byron/operators/mutations.py`.
 
 ## Overview
 

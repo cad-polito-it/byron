@@ -1,6 +1,6 @@
 # ValueBag._items
 
-Private method of `ValueBag`, defined in `/src/byron/classes/value_bag.py`.
+Private method of `ValueBag`, defined in `src/byron/classes/value_bag.py`.
 
 ## Overview
 

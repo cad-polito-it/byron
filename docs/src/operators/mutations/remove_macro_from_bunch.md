@@ -1,6 +1,6 @@
 # remove_macro_from_bunch
 
-Mutation (`num_parents=1`), defined in `/src/byron/operators/mutations.py`.
+Mutation (`num_parents=1`), defined in `src/byron/operators/mutations.py`.
 
 ## Overview
 

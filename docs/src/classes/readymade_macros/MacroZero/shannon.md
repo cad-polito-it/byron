@@ -1,6 +1,6 @@
 # MacroZero.shannon
 
-Property of `MacroZero`, defined in `/src/byron/classes/readymade_macros.py`.
+Property of `MacroZero`, defined in `src/byron/classes/readymade_macros.py`.
 
 ## Overview
 

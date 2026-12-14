@@ -1,6 +1,6 @@
 # StopperABC.__call__
 
-Method of `StopperABC`, defined in `/src/byron/classes/ea_stopper.py`.
+Method of `StopperABC`, defined in `src/byron/classes/ea_stopper.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # welcome
 
-Function, defined in `/src/byron/__init__.py`.
+Function, defined in `src/byron/__init__.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # check_valid_type
 
-Function, defined in `/src/byron/user_messages/checks.py`.
+Function, defined in `src/byron/user_messages/checks.py`.
 
 ## Overview
 

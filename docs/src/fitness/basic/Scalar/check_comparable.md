@@ -1,6 +1,6 @@
 # Scalar.check_comparable
 
-Method of `Scalar`, defined in `/src/byron/fitness/basic.py`.
+Method of `Scalar`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

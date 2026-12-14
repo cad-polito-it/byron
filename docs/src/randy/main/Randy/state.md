@@ -1,6 +1,6 @@
 # Randy.state
 
-Property of `Randy`, with a setter, defined in `/src/byron/randy/main.py`.
+Property of `Randy`, with a setter, defined in `src/byron/randy/main.py`.
 
 ## Overview
 

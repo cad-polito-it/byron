@@ -1,6 +1,6 @@
 # ParallelScriptEvaluator.evaluate_population
 
-Method of `ParallelScriptEvaluator`, defined in `/src/byron/classes/evaluator.py`.
+Method of `ParallelScriptEvaluator`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # topk_tournament_ea
 
-Function, defined in `/src/byron/ea/topk_tournament_ea.py`.
+Function, defined in `src/byron/ea/topk_tournament_ea.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # Population.__getitem__
 
-Method of `Population`, defined in `/src/byron/classes/population.py`.
+Method of `Population`, defined in `src/byron/classes/population.py`.
 
 ## Overview
 

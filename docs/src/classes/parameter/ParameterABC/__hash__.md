@@ -1,6 +1,6 @@
 # ParameterABC.__hash__
 
-Method of `ParameterABC`, defined in `/src/byron/classes/parameter.py`.
+Method of `ParameterABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

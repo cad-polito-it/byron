@@ -1,6 +1,6 @@
 # counter_parameter
 
-Factory function decorated with `@functools.cache`, defined in `/src/byron/framework/parameter.py`.
+Factory function decorated with `@functools.cache`, defined in `src/byron/framework/parameter.py`.
 
 ## Overview
 

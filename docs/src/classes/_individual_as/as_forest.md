@@ -1,6 +1,6 @@
 # as_forest
 
-Function, defined in `/src/byron/classes/_individual_as.py`, and bound as a method of `Individual`.
+Function, defined in `src/byron/classes/_individual_as.py`, and bound as a method of `Individual`.
 
 ## Overview
 

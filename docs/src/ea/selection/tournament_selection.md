@@ -1,6 +1,6 @@
 # tournament_selection
 
-Function, defined in `/src/byron/ea/selection.py`.
+Function, defined in `src/byron/ea/selection.py`.
 
 ## Overview
 

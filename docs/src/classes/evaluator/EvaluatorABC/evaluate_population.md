@@ -1,6 +1,6 @@
 # EvaluatorABC.evaluate_population
 
-Abstract method of `EvaluatorABC`, defined in `/src/byron/classes/evaluator.py`.
+Abstract method of `EvaluatorABC`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

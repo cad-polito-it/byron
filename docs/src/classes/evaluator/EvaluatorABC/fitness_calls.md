@@ -1,6 +1,6 @@
 # EvaluatorABC.fitness_calls
 
-Property of `EvaluatorABC`, defined in `/src/byron/classes/evaluator.py`.
+Property of `EvaluatorABC`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # ParameterStructuralABC.value
 
-Property of `ParameterStructuralABC`, with a setter, defined in `/src/byron/classes/parameter.py`.
+Property of `ParameterStructuralABC`, with a setter, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

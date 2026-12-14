@@ -1,6 +1,6 @@
 # Operators
 
-The modules named below are in `/src/byron/operators/`, unless the entry says otherwise. The detailed notes on each operator, with pseudocode, are in this folder, one per operator, named `<kind>_<name>.md` (e.g., `mutation_shuffle_macrobunch.md`); the helpers that no operator uses are in `unused_functions.md`.
+The modules named below are in `src/byron/operators/`, unless the entry says otherwise. The detailed notes on each operator, with pseudocode, are in this folder, one per operator, named `<kind>_<name>.md` (e.g., `mutation_shuffle_macrobunch.md`); the helpers that no operator uses are in `unused_functions.md`.
 
 All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` raised inside the operator, or an empty result, counts as an abort, and offspring that are not `valid` are silently dropped by the wrapper. The wrapper itself is described in `decorator_genetic_operator.md`.
 

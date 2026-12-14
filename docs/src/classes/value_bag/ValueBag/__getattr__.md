@@ -1,6 +1,6 @@
 # ValueBag.__getattr__
 
-Method of `ValueBag`, defined in `/src/byron/classes/value_bag.py`.
+Method of `ValueBag`, defined in `src/byron/classes/value_bag.py`.
 
 ## Overview
 

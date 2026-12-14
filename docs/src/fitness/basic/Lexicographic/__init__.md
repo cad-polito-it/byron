@@ -1,6 +1,6 @@
 # Lexicographic.__init__
 
-Method of `Lexicographic`, defined in `/src/byron/fitness/basic.py`.
+Method of `Lexicographic`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # bnf
 
-Factory function, defined in `/src/byron/framework/bnf.py`.
+Factory function, defined in `src/byron/framework/bnf.py`.
 
 ## Overview
 

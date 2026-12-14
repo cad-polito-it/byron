@@ -1,6 +1,6 @@
 # ParameterStructuralABC.from_json
 
-Method of `ParameterStructuralABC`, defined in `/src/byron/classes/parameter.py`.
+Method of `ParameterStructuralABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

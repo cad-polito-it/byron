@@ -1,6 +1,6 @@
 # MakefileEvaluator._evaluate
 
-Private method of `MakefileEvaluator`, defined in `/src/byron/classes/evaluator.py`.
+Private method of `MakefileEvaluator`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

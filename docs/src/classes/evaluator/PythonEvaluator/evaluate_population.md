@@ -1,6 +1,6 @@
 # PythonEvaluator.evaluate_population
 
-Method of `PythonEvaluator`, defined in `/src/byron/classes/evaluator.py`.
+Method of `PythonEvaluator`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

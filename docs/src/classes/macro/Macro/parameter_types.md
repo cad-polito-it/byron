@@ -1,6 +1,6 @@
 # Macro.parameter_types
 
-Property of `Macro`, defined in `/src/byron/classes/macro.py`.
+Property of `Macro`, defined in `src/byron/classes/macro.py`.
 
 ## Overview
 

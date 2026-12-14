@@ -1,6 +1,6 @@
 # _new_best
 
-Private function, defined in `/src/byron/ea/topk_tournament_ea.py`.
+Private function, defined in `src/byron/ea/topk_tournament_ea.py`.
 
 ## Overview
 

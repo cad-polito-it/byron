@@ -1,6 +1,6 @@
 # Unused
 
-Helpers in `/src/byron/operators/unused_tools.py` that no operator uses.
+Helpers in `src/byron/operators/unused_tools.py` that no operator uses.
 
 ## group_parameters_on_classpath
 

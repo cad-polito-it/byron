@@ -1,6 +1,6 @@
 # FitnessABC.__ge__
 
-Method of `FitnessABC`, defined in `/src/byron/classes/fitness.py`.
+Method of `FitnessABC`, defined in `src/byron/classes/fitness.py`.
 
 ## Overview
 

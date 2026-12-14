@@ -1,6 +1,6 @@
 # NodeView.__str__
 
-Method of `NodeView`, defined in `/src/byron/classes/node_view.py`.
+Method of `NodeView`, defined in `src/byron/classes/node_view.py`.
 
 ## Overview
 

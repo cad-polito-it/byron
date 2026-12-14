@@ -1,6 +1,6 @@
 # MakefileEvaluator.evaluate_population
 
-Method of `MakefileEvaluator`, defined in `/src/byron/classes/evaluator.py`.
+Method of `MakefileEvaluator`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

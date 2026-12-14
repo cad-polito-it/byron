@@ -1,6 +1,6 @@
 # parameter_uniform_crossover
 
-Crossover (`num_parents=2`), defined in `/src/byron/operators/crossovers.py`.
+Crossover (`num_parents=2`), defined in `src/byron/operators/crossovers.py`.
 
 ## Overview
 

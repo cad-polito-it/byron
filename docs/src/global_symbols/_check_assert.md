@@ -1,6 +1,6 @@
 # _check_assert
 
-Private function, defined in `/src/byron/global_symbols.py`.
+Private function, defined in `src/byron/global_symbols.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # IdentifiableABC.__hash__
 
-Method of `IdentifiableABC`, defined in `/src/byron/classes/identifiable.py`.
+Method of `IdentifiableABC`, defined in `src/byron/classes/identifiable.py`.
 
 ## Overview
 

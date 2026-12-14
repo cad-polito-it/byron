@@ -1,6 +1,6 @@
 # Node.reset_labels
 
-Static method of `Node`, defined in `/src/byron/classes/node.py`.
+Static method of `Node`, defined in `src/byron/classes/node.py`.
 
 ## Overview
 

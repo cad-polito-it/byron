@@ -1,6 +1,6 @@
 # Population.finalized_individuals
 
-Property of `Population`, defined in `/src/byron/classes/population.py`.
+Property of `Population`, defined in `src/byron/classes/population.py`.
 
 ## Overview
 

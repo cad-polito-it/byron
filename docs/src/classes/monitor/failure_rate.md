@@ -1,6 +1,6 @@
 # failure_rate
 
-Decorator, defined in `/src/byron/classes/monitor.py`.
+Decorator, defined in `src/byron/classes/monitor.py`.
 
 ## Overview
 

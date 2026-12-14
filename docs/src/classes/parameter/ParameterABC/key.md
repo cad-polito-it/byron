@@ -1,6 +1,6 @@
 # ParameterABC.key
 
-Property of `ParameterABC`, defined in `/src/byron/classes/parameter.py`.
+Property of `ParameterABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

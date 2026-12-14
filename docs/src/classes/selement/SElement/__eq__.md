@@ -1,6 +1,6 @@
 # SElement.__eq__
 
-Method of `SElement`, defined in `/src/byron/classes/selement.py`.
+Method of `SElement`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 

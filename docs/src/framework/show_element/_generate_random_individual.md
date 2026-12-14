@@ -1,6 +1,6 @@
 # _generate_random_individual
 
-Private function, defined in `/src/byron/framework/show_element.py`.
+Private function, defined in `src/byron/framework/show_element.py`.
 
 ## Overview
 

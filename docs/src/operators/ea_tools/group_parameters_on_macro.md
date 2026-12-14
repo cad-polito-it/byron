@@ -1,6 +1,6 @@
 # group_parameters_on_macro
 
-Function, defined in `/src/byron/operators/ea_tools.py`.
+Function, defined in `src/byron/operators/ea_tools.py`.
 
 ## Overview
 

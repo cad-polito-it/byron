@@ -1,6 +1,6 @@
 # estimate_size
 
-Function, defined in `/src/byron/framework/show_element.py`, exported as `byron.f.estimate_size`.
+Function, defined in `src/byron/framework/show_element.py`, exported as `byron.f.estimate_size`.
 
 ## Overview
 

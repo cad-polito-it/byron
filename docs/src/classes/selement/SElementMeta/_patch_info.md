@@ -1,6 +1,6 @@
 # SElementMeta._patch_info
 
-Private method of `SElementMeta`, defined in `/src/byron/classes/selement.py`.
+Private method of `SElementMeta`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # group_parameters_on_classpath
 
-Function, defined in `/src/byron/operators/unused_tools.py`.
+Function, defined in `src/byron/operators/unused_tools.py`.
 
 ## Overview
 

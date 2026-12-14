@@ -1,6 +1,6 @@
 # _elapsed
 
-Private function, defined in `/src/byron/ea/vanilla_ea.py`.
+Private function, defined in `src/byron/ea/vanilla_ea.py`.
 
 ## Overview
 

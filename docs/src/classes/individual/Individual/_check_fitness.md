@@ -1,6 +1,6 @@
 # Individual._check_fitness
 
-Private method of `Individual`, defined in `/src/byron/classes/individual.py`.
+Private method of `Individual`, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 

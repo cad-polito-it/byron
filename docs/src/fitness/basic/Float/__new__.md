@@ -1,6 +1,6 @@
 # Float.__new__
 
-Method of `Float`, defined in `/src/byron/fitness/basic.py`.
+Method of `Float`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

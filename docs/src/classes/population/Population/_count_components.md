@@ -1,6 +1,6 @@
 # Population._count_components
 
-Private static method of `Population`, defined in `/src/byron/classes/population.py`.
+Private static method of `Population`, defined in `src/byron/classes/population.py`.
 
 ## Overview
 

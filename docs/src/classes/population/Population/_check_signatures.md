@@ -1,6 +1,6 @@
 # Population._check_signatures
 
-Private method of `Population`, defined in `/src/byron/classes/population.py`.
+Private method of `Population`, defined in `src/byron/classes/population.py`.
 
 ## Overview
 

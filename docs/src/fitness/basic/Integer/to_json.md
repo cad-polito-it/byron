@@ -1,6 +1,6 @@
 # Integer.to_json
 
-Method of `Integer`, defined in `/src/byron/fitness/basic.py`.
+Method of `Integer`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

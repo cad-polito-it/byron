@@ -1,6 +1,6 @@
 # Randy._check_saved_state
 
-Private method of `Randy`, defined in `/src/byron/randy/main.py`.
+Private method of `Randy`, defined in `src/byron/randy/main.py`.
 
 ## Overview
 

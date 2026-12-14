@@ -1,6 +1,6 @@
 # GrammarSignature.summarize_diff
 
-Method of `GrammarSignature`, defined in `/src/byron/framework/signature.py`.
+Method of `GrammarSignature`, defined in `src/byron/framework/signature.py`.
 
 ## Overview
 

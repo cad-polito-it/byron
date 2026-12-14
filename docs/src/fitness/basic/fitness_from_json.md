@@ -1,6 +1,6 @@
 # fitness_from_json
 
-Function, defined in `/src/byron/fitness/basic.py`.
+Function, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

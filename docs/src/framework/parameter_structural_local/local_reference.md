@@ -1,6 +1,6 @@
 # local_reference
 
-Factory function, defined in `/src/byron/framework/parameter_structural_local.py`.
+Factory function, defined in `src/byron/framework/parameter_structural_local.py`.
 
 ## Overview
 

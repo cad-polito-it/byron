@@ -1,6 +1,6 @@
 # _choice_parameter
 
-Private function decorated with `@functools.cache`, defined in `/src/byron/framework/parameter.py`.
+Private function decorated with `@functools.cache`, defined in `src/byron/framework/parameter.py`.
 
 ## Overview
 

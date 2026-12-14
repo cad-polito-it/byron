@@ -1,6 +1,6 @@
 # Macro.__init__
 
-Method of `Macro`, defined in `/src/byron/classes/macro.py`.
+Method of `Macro`, defined in `src/byron/classes/macro.py`.
 
 ## Overview
 

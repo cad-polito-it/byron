@@ -1,6 +1,6 @@
 # SElementMeta.name
 
-Property of `SElementMeta`, defined in `/src/byron/classes/selement.py`.
+Property of `SElementMeta`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 

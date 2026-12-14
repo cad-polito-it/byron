@@ -1,6 +1,6 @@
 # genetic_operator
 
-Decorator (`@genetic_operator(num_parents=N)`), defined in `/src/byron/registry.py`.
+Decorator (`@genetic_operator(num_parents=N)`), defined in `src/byron/registry.py`.
 
 ## Overview
 

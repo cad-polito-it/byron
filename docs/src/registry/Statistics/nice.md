@@ -1,6 +1,6 @@
 # Statistics.nice
 
-Static method of `Statistics`, defined in `/src/byron/registry.py`.
+Static method of `Statistics`, defined in `src/byron/registry.py`.
 
 ## Overview
 

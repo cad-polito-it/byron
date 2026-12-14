@@ -1,6 +1,6 @@
 # StopperABC.stop
 
-Abstract method of `StopperABC`, defined in `/src/byron/classes/ea_stopper.py`.
+Abstract method of `StopperABC`, defined in `src/byron/classes/ea_stopper.py`.
 
 ## Overview
 

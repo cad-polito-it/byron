@@ -1,6 +1,6 @@
 # _neighbors
 
-Private function, defined in `/src/byron/framework/signature.py`.
+Private function, defined in `src/byron/framework/signature.py`.
 
 ## Overview
 

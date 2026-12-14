@@ -1,6 +1,6 @@
 # vanilla_ea
 
-Function, defined in `/src/byron/ea/vanilla_ea.py`.
+Function, defined in `src/byron/ea/vanilla_ea.py`.
 
 ## Overview
 

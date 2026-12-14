@@ -1,6 +1,6 @@
 # get_operators
 
-Function, defined in `/src/byron/sys.py`.
+Function, defined in `src/byron/sys.py`.
 
 ## Overview
 

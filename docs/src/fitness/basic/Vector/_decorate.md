@@ -1,6 +1,6 @@
 # Vector._decorate
 
-Private method of `Vector`, defined in `/src/byron/fitness/basic.py`.
+Private method of `Vector`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # _genetic_operator_mutation_proto
 
-Private function, defined in `/src/byron/registry.py`.
+Private function, defined in `src/byron/registry.py`.
 
 ## Overview
 

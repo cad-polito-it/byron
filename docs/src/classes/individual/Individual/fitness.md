@@ -1,6 +1,6 @@
 # Individual.fitness
 
-Property of `Individual`, with a setter, defined in `/src/byron/classes/individual.py`.
+Property of `Individual`, with a setter, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 

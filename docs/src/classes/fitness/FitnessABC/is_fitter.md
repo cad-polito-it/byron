@@ -1,6 +1,6 @@
 # FitnessABC.is_fitter
 
-Abstract method of `FitnessABC`, defined in `/src/byron/classes/fitness.py`.
+Abstract method of `FitnessABC`, defined in `src/byron/classes/fitness.py`.
 
 ## Overview
 

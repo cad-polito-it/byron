@@ -1,6 +1,6 @@
 # Individual._recursive_flatten_frames
 
-Private static method of `Individual`, defined in `/src/byron/classes/individual.py`.
+Private static method of `Individual`, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 

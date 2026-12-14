@@ -1,6 +1,6 @@
 # _check_instances_number
 
-Private function, defined in `/src/byron/framework/framework.py`.
+Private function, defined in `src/byron/framework/framework.py`.
 
 ## Overview
 

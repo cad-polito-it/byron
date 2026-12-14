@@ -1,6 +1,6 @@
 # as_lgp
 
-Function, defined in `/src/byron/framework/show_element.py`, exported as `byron.f.as_lgp`.
+Function, defined in `src/byron/framework/show_element.py`, exported as `byron.f.as_lgp`.
 
 ## Overview
 

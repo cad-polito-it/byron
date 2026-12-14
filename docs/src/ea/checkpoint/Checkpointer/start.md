@@ -1,6 +1,6 @@
 # Checkpointer.start
 
-Method of `Checkpointer`, defined in `/src/byron/ea/checkpoint.py`.
+Method of `Checkpointer`, defined in `src/byron/ea/checkpoint.py`.
 
 ## Overview
 

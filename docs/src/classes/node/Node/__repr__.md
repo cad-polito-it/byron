@@ -1,6 +1,6 @@
 # Node.__repr__
 
-Method of `Node`, defined in `/src/byron/classes/node.py`.
+Method of `Node`, defined in `src/byron/classes/node.py`.
 
 ## Overview
 

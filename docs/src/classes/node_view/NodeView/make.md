@@ -1,6 +1,6 @@
 # NodeView.make
 
-Static method of `NodeView`, defined in `/src/byron/classes/node_view.py`.
+Static method of `NodeView`, defined in `src/byron/classes/node_view.py`.
 
 ## Overview
 

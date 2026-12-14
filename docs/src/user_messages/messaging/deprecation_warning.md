@@ -1,6 +1,6 @@
 # deprecation_warning
 
-Function, defined in `/src/byron/user_messages/messaging.py`.
+Function, defined in `src/byron/user_messages/messaging.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # _indent_msg
 
-Private function, defined in `/src/byron/user_messages/messaging.py`.
+Private function, defined in `src/byron/user_messages/messaging.py`.
 
 ## Overview
 

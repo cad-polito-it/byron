@@ -1,6 +1,6 @@
 # View.__init__
 
-Method of `View`, defined in `/src/byron/sys.py`.
+Method of `View`, defined in `src/byron/sys.py`.
 
 ## Overview
 

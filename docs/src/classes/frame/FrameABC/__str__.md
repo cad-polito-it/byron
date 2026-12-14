@@ -1,6 +1,6 @@
 # FrameABC.__str__
 
-Method of `FrameABC`, defined in `/src/byron/classes/frame.py`.
+Method of `FrameABC`, defined in `src/byron/classes/frame.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # SElementMeta.__repr__
 
-Method of `SElementMeta`, defined in `/src/byron/classes/selement.py`.
+Method of `SElementMeta`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 

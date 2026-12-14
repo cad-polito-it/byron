@@ -1,6 +1,6 @@
 # set_global_parameter
 
-Function, defined in `/src/byron/framework/defaults.py`.
+Function, defined in `src/byron/framework/defaults.py`.
 
 ## Overview
 

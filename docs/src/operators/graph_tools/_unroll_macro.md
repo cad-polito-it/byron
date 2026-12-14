@@ -1,6 +1,6 @@
 # _unroll_macro
 
-Private function, defined in `/src/byron/operators/graph_tools.py`.
+Private function, defined in `src/byron/operators/graph_tools.py`.
 
 ## Overview
 

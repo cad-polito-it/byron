@@ -1,6 +1,6 @@
 # SysInfo.fitness_functions
 
-Property of `SysInfo`, defined in `/src/byron/sys.py`.
+Property of `SysInfo`, defined in `src/byron/sys.py`.
 
 ## Overview
 

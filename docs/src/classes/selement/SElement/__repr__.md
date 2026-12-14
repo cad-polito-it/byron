@@ -1,6 +1,6 @@
 # SElement.__repr__
 
-Method of `SElement`, defined in `/src/byron/classes/selement.py`.
+Method of `SElement`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 

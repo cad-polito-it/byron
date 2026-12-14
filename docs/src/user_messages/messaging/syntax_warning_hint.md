@@ -1,6 +1,6 @@
 # syntax_warning_hint
 
-Function, defined in `/src/byron/user_messages/messaging.py`.
+Function, defined in `src/byron/user_messages/messaging.py`.
 
 ## Overview
 

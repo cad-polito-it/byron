@@ -1,6 +1,6 @@
 # array_parameter
 
-Factory function, defined in `/src/byron/framework/parameter.py`.
+Factory function, defined in `src/byron/framework/parameter.py`.
 
 ## Overview
 

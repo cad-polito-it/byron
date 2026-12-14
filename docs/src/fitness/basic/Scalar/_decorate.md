@@ -1,6 +1,6 @@
 # Scalar._decorate
 
-Private method of `Scalar`, defined in `/src/byron/fitness/basic.py`.
+Private method of `Scalar`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

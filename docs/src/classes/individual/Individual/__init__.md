@@ -1,6 +1,6 @@
 # Individual.__init__
 
-Method of `Individual`, defined in `/src/byron/classes/individual.py`.
+Method of `Individual`, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 

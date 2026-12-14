@@ -1,6 +1,6 @@
 # sequence
 
-Factory function, defined in `/src/byron/framework/framework.py`.
+Factory function, defined in `src/byron/framework/framework.py`.
 
 ## Overview
 

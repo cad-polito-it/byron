@@ -1,6 +1,6 @@
 # _is_compressed
 
-Private function, defined in `/src/byron/classes/jsonable.py`.
+Private function, defined in `src/byron/classes/jsonable.py`.
 
 ## Overview
 

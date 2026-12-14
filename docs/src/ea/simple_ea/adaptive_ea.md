@@ -1,6 +1,6 @@
 # adaptive_ea
 
-Function, defined in `/src/byron/ea/simple_ea.py`.
+Function, defined in `src/byron/ea/simple_ea.py`.
 
 ## Overview
 

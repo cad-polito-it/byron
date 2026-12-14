@@ -1,6 +1,6 @@
 # initialize_subtree
 
-Function, defined in `/src/byron/operators/graph_tools.py`.
+Function, defined in `src/byron/operators/graph_tools.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # NodeView.node
 
-Property of `NodeView`, defined in `/src/byron/classes/node_view.py`.
+Property of `NodeView`, defined in `src/byron/classes/node_view.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # get_byron_type
 
-Function, defined in `/src/byron/registry.py`.
+Function, defined in `src/byron/registry.py`.
 
 ## Overview
 

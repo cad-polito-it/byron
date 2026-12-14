@@ -1,6 +1,6 @@
 # ParallelScriptEvaluator._evaluate
 
-Private method of `ParallelScriptEvaluator`, defined in `/src/byron/classes/evaluator.py`.
+Private method of `ParallelScriptEvaluator`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

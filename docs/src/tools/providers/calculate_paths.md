@@ -1,6 +1,6 @@
 # calculate_paths
 
-Function, defined in `/src/byron/tools/providers.py`.
+Function, defined in `src/byron/tools/providers.py`.
 
 ## Overview
 

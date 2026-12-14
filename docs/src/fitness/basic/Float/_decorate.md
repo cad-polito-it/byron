@@ -1,6 +1,6 @@
 # Float._decorate
 
-Private method of `Float`, defined in `/src/byron/fitness/basic.py`.
+Private method of `Float`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

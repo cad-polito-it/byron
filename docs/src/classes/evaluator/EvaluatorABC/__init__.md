@@ -1,6 +1,6 @@
 # EvaluatorABC.__init__
 
-Method of `EvaluatorABC`, defined in `/src/byron/classes/evaluator.py`.
+Method of `EvaluatorABC`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # EvaluatorABC.strip_phenotypes
 
-Static method of `EvaluatorABC`, defined in `/src/byron/classes/evaluator.py`.
+Static method of `EvaluatorABC`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

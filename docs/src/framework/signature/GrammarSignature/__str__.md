@@ -1,6 +1,6 @@
 # GrammarSignature.__str__
 
-Method of `GrammarSignature`, defined in `/src/byron/framework/signature.py`.
+Method of `GrammarSignature`, defined in `src/byron/framework/signature.py`.
 
 ## Overview
 

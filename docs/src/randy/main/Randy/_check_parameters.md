@@ -1,6 +1,6 @@
 # Randy._check_parameters
 
-Private static method of `Randy`, defined in `/src/byron/randy/main.py`.
+Private static method of `Randy`, defined in `src/byron/randy/main.py`.
 
 ## Overview
 

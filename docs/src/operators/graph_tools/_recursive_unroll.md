@@ -1,6 +1,6 @@
 # _recursive_unroll
 
-Private function, defined in `/src/byron/operators/graph_tools.py`.
+Private function, defined in `src/byron/operators/graph_tools.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # _has_broken_local_references
 
-Private function, defined in `/src/byron/operators/mutations.py`.
+Private function, defined in `src/byron/operators/mutations.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # get_node_color_dict
 
-Function, defined in `/src/byron/tools/graph.py`.
+Function, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 

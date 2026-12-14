@@ -1,6 +1,6 @@
 # Lineage.__str__
 
-Method of `Lineage`, defined in `/src/byron/classes/individual.py`.
+Method of `Lineage`, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 

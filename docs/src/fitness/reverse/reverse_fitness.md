@@ -1,6 +1,6 @@
 # reverse_fitness
 
-Function decorated with `@functools.cache`, defined in `/src/byron/fitness/reverse.py`.
+Function decorated with `@functools.cache`, defined in `src/byron/fitness/reverse.py`.
 
 ## Overview
 

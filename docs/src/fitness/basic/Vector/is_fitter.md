@@ -1,6 +1,6 @@
 # Vector.is_fitter
 
-Method of `Vector`, defined in `/src/byron/fitness/basic.py`.
+Method of `Vector`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

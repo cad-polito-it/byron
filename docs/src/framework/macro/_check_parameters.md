@@ -1,6 +1,6 @@
 # _check_parameters
 
-Private function, defined in `/src/byron/framework/macro.py`.
+Private function, defined in `src/byron/framework/macro.py`.
 
 ## Overview
 

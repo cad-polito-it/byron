@@ -1,6 +1,6 @@
 # SElement.is_valid
 
-Method of `SElement`, defined in `/src/byron/classes/selement.py`.
+Method of `SElement`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 

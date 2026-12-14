@@ -1,6 +1,6 @@
 # Population.operators_gen0
 
-Property of `Population`, with a setter, defined in `/src/byron/classes/population.py`.
+Property of `Population`, with a setter, defined in `src/byron/classes/population.py`.
 
 ## Overview
 

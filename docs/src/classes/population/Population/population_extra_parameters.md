@@ -1,6 +1,6 @@
 # Population.population_extra_parameters
 
-Property of `Population`, defined in `/src/byron/classes/population.py`.
+Property of `Population`, defined in `src/byron/classes/population.py`.
 
 ## Overview
 

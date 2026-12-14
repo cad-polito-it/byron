@@ -1,6 +1,6 @@
 # SElement.shannon
 
-Abstract property of `SElement`, defined in `/src/byron/classes/selement.py`.
+Abstract property of `SElement`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 

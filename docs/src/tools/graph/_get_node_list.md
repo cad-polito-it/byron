@@ -1,6 +1,6 @@
 # _get_node_list
 
-Private function, defined in `/src/byron/tools/graph.py`.
+Private function, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 

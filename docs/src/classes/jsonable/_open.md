@@ -1,6 +1,6 @@
 # _open
 
-Private function, defined in `/src/byron/classes/jsonable.py`.
+Private function, defined in `src/byron/classes/jsonable.py`.
 
 ## Overview
 

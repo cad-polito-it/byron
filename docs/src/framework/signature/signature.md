@@ -1,6 +1,6 @@
 # signature
 
-Function, defined in `/src/byron/framework/signature.py`.
+Function, defined in `src/byron/framework/signature.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # ParameterStructuralABC.__init__
 
-Method of `ParameterStructuralABC`, defined in `/src/byron/classes/parameter.py`.
+Method of `ParameterStructuralABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

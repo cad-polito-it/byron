@@ -1,6 +1,6 @@
 # _global_reference
 
-Private function decorated with `@functools.cache`, defined in `/src/byron/framework/parameter_structural_global.py`.
+Private function decorated with `@functools.cache`, defined in `src/byron/framework/parameter_structural_global.py`.
 
 ## Overview
 

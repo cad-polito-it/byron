@@ -1,6 +1,6 @@
 # ParameterABC.from_json
 
-Method of `ParameterABC`, defined in `/src/byron/classes/parameter.py`.
+Method of `ParameterABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

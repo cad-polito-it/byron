@@ -1,6 +1,6 @@
 # save_checkpoint
 
-Function, defined in `/src/byron/ea/checkpoint.py`.
+Function, defined in `src/byron/ea/checkpoint.py`.
 
 ## Overview
 

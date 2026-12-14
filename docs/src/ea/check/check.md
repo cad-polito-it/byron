@@ -1,6 +1,6 @@
 # check
 
-Function, defined in `/src/byron/ea/check.py`.
+Function, defined in `src/byron/ea/check.py`.
 
 ## Overview
 

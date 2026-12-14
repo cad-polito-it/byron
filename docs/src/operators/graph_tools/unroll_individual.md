@@ -1,6 +1,6 @@
 # unroll_individual
 
-Function decorated with `@monitor.failure_rate`, defined in `/src/byron/operators/graph_tools.py`.
+Function decorated with `@monitor.failure_rate`, defined in `src/byron/operators/graph_tools.py`.
 
 ## Overview
 

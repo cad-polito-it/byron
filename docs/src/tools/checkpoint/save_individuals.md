@@ -1,6 +1,6 @@
 # save_individuals
 
-Function, defined in `/src/byron/tools/checkpoint.py`.
+Function, defined in `src/byron/tools/checkpoint.py`.
 
 ## Overview
 

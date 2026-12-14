@@ -1,6 +1,6 @@
 # as_forest
 
-Function, defined in `/src/byron/framework/show_element.py`, exported as `byron.f.as_forest`.
+Function, defined in `src/byron/framework/show_element.py`, exported as `byron.f.as_forest`.
 
 ## Overview
 

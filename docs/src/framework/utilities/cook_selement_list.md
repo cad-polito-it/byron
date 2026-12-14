@@ -1,6 +1,6 @@
 # cook_selement_list
 
-Function, defined in `/src/byron/framework/utilities.py`.
+Function, defined in `src/byron/framework/utilities.py`.
 
 ## Overview
 

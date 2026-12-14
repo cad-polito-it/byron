@@ -1,6 +1,6 @@
 # Node.relabel_to_canonic_form
 
-Static method of `Node`, defined in `/src/byron/classes/node.py`.
+Static method of `Node`, defined in `src/byron/classes/node.py`.
 
 ## Overview
 

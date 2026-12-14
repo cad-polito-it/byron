@@ -1,6 +1,6 @@
 # fitness_function
 
-Decorator, defined in `/src/byron/registry.py`, exported as `byron.fitness_function`.
+Decorator, defined in `src/byron/registry.py`, exported as `byron.fitness_function`.
 
 ## Overview
 

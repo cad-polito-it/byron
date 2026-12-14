@@ -1,6 +1,6 @@
 # _get_first_macro
 
-Private function, defined in `/src/byron/tools/graph.py`.
+Private function, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 

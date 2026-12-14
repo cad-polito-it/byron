@@ -1,6 +1,6 @@
 # random_individual
 
-Initializer (`num_parents=None`), defined in `/src/byron/operators/initializers.py`.
+Initializer (`num_parents=None`), defined in `src/byron/operators/initializers.py`.
 
 ## Overview
 

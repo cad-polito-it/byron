@@ -1,6 +1,6 @@
 # make_shared_parameter
 
-Factory function, defined in `/src/byron/framework/shared.py`.
+Factory function, defined in `src/byron/framework/shared.py`.
 
 ## Overview
 

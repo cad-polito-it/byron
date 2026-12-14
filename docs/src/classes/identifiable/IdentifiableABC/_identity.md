@@ -1,6 +1,6 @@
 # IdentifiableABC._identity
 
-Abstract property of `IdentifiableABC`, defined in `/src/byron/classes/identifiable.py`.
+Abstract property of `IdentifiableABC`, defined in `src/byron/classes/identifiable.py`.
 
 ## Overview
 

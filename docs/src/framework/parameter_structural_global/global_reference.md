@@ -1,6 +1,6 @@
 # global_reference
 
-Factory function, defined in `/src/byron/framework/parameter_structural_global.py`.
+Factory function, defined in `src/byron/framework/parameter_structural_global.py`.
 
 ## Overview
 

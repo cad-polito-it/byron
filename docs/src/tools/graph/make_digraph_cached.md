@@ -1,6 +1,6 @@
 # make_digraph_cached
 
-Function decorated with `@lru_cache(1024)`, defined in `/src/byron/tools/graph.py`.
+Function decorated with `@lru_cache(1024)`, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 

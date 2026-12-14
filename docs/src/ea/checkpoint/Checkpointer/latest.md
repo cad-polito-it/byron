@@ -1,6 +1,6 @@
 # Checkpointer.latest
 
-Property of `Checkpointer`, defined in `/src/byron/ea/checkpoint.py`.
+Property of `Checkpointer`, defined in `src/byron/ea/checkpoint.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # hesitant_log
 
-Function, defined in `/src/byron/user_messages/messaging.py`, installed as `logger.hesitant_log`.
+Function, defined in `src/byron/user_messages/messaging.py`, installed as `logger.hesitant_log`.
 
 ## Overview
 

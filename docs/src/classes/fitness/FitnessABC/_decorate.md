@@ -1,6 +1,6 @@
 # FitnessABC._decorate
 
-Private method of `FitnessABC`, defined in `/src/byron/classes/fitness.py`.
+Private method of `FitnessABC`, defined in `src/byron/classes/fitness.py`.
 
 ## Overview
 

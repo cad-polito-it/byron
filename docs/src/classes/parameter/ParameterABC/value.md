@@ -1,6 +1,6 @@
 # ParameterABC.value
 
-Property of `ParameterABC`, with a setter, defined in `/src/byron/classes/parameter.py`.
+Property of `ParameterABC`, with a setter, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

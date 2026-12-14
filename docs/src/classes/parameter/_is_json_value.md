@@ -1,6 +1,6 @@
 # _is_json_value
 
-Private function, defined in `/src/byron/classes/parameter.py`.
+Private function, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

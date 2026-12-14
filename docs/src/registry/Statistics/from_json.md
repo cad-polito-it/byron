@@ -1,6 +1,6 @@
 # Statistics.from_json
 
-Method of `Statistics`, defined in `/src/byron/registry.py`.
+Method of `Statistics`, defined in `src/byron/registry.py`.
 
 ## Overview
 

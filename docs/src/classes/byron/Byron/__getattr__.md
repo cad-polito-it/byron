@@ -1,6 +1,6 @@
 # Byron.__getattr__
 
-Method of `Byron`, defined in `/src/byron/classes/byron.py`.
+Method of `Byron`, defined in `src/byron/classes/byron.py`.
 
 ## Overview
 

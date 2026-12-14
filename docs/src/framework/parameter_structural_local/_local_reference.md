@@ -1,6 +1,6 @@
 # _local_reference
 
-Private function decorated with `@functools.cache`, defined in `/src/byron/framework/parameter_structural_local.py`.
+Private function decorated with `@functools.cache`, defined in `src/byron/framework/parameter_structural_local.py`.
 
 ## Overview
 

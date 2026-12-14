@@ -1,6 +1,6 @@
 # FrameABC.run_paranoia_checks
 
-Method of `FrameABC`, defined in `/src/byron/classes/frame.py`.
+Method of `FrameABC`, defined in `src/byron/classes/frame.py`.
 
 ## Overview
 

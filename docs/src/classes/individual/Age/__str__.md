@@ -1,6 +1,6 @@
 # Age.__str__
 
-Method of `Age`, defined in `/src/byron/classes/individual.py`.
+Method of `Age`, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 

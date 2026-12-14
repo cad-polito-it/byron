@@ -1,6 +1,6 @@
 # ParameterABC.generate_new_key
 
-Static method of `ParameterABC`, defined in `/src/byron/classes/parameter.py`.
+Static method of `ParameterABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # Estimator._compute_confidence_interval
 
-Private method of `Estimator`, defined in `/src/byron/ea/estimator.py`.
+Private method of `Estimator`, defined in `src/byron/ea/estimator.py`.
 
 ## Overview
 

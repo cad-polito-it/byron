@@ -1,6 +1,6 @@
 # Individual._dump_node_recursive
 
-Private static method of `Individual`, defined in `/src/byron/classes/individual.py`.
+Private static method of `Individual`, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 

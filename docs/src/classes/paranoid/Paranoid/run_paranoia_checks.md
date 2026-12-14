@@ -1,6 +1,6 @@
 # Paranoid.run_paranoia_checks
 
-Method of `Paranoid`, defined in `/src/byron/classes/paranoid.py`.
+Method of `Paranoid`, defined in `src/byron/classes/paranoid.py`.
 
 ## Overview
 

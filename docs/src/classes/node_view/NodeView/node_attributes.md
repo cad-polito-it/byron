@@ -1,6 +1,6 @@
 # NodeView.node_attributes
 
-Cached property of `NodeView`, defined in `/src/byron/classes/node_view.py`.
+Cached property of `NodeView`, defined in `src/byron/classes/node_view.py`.
 
 ## Overview
 

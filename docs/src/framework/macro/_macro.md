@@ -1,6 +1,6 @@
 # _macro
 
-Private function decorated with `@functools.cache`, defined in `/src/byron/framework/macro.py`.
+Private function decorated with `@functools.cache`, defined in `src/byron/framework/macro.py`.
 
 ## Overview
 

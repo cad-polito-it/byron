@@ -1,6 +1,6 @@
 # provide_tags
 
-Function, defined in `/src/byron/tools/providers.py`.
+Function, defined in `src/byron/tools/providers.py`.
 
 ## Overview
 

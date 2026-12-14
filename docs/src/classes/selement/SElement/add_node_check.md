@@ -1,6 +1,6 @@
 # SElement.add_node_check
 
-Class method of `SElement`, defined in `/src/byron/classes/selement.py`.
+Class method of `SElement`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 

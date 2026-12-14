@@ -1,6 +1,6 @@
 # Info.valid
 
-Property of `Info`, defined in `/src/byron/classes/readymade_macros.py`.
+Property of `Info`, defined in `src/byron/classes/readymade_macros.py`.
 
 ## Overview
 

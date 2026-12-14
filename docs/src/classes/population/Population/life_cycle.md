@@ -1,6 +1,6 @@
 # Population.life_cycle
 
-Method of `Population`, defined in `/src/byron/classes/population.py`.
+Method of `Population`, defined in `src/byron/classes/population.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # calculate_delta_entropy
 
-Function, defined in `/src/byron/tools/entropy.py`.
+Function, defined in `src/byron/tools/entropy.py`.
 
 ## Overview
 

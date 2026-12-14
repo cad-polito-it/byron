@@ -1,6 +1,6 @@
 # SysInfo.show
 
-Method of `SysInfo`, defined in `/src/byron/sys.py`.
+Method of `SysInfo`, defined in `src/byron/sys.py`.
 
 ## Overview
 

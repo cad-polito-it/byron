@@ -1,6 +1,6 @@
 # Vector.cheeck_comparable
 
-Method of `Vector`, defined in `/src/byron/fitness/basic.py`.
+Method of `Vector`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

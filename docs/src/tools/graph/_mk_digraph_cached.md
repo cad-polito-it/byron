@@ -1,6 +1,6 @@
 # _mk_digraph_cached
 
-Private function decorated with `@lru_cache(1024)`, defined in `/src/byron/tools/graph.py`.
+Private function decorated with `@lru_cache(1024)`, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 

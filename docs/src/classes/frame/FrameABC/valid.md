@@ -1,6 +1,6 @@
 # FrameABC.valid
 
-Property of `FrameABC`, defined in `/src/byron/classes/frame.py`.
+Property of `FrameABC`, defined in `src/byron/classes/frame.py`.
 
 ## Overview
 

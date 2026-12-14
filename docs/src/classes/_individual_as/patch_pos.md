@@ -1,6 +1,6 @@
 # patch_pos
 
-Function, defined in `/src/byron/classes/_individual_as.py`.
+Function, defined in `src/byron/classes/_individual_as.py`.
 
 ## Overview
 

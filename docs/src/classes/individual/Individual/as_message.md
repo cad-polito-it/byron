@@ -1,6 +1,6 @@
 # Individual.as_message
 
-Property of `Individual`, defined in `/src/byron/classes/individual.py`.
+Property of `Individual`, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 

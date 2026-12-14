@@ -1,6 +1,6 @@
 # _new_best
 
-Private function, defined in `/src/byron/ea/simple_ea.py`.
+Private function, defined in `src/byron/ea/simple_ea.py`.
 
 ## Overview
 

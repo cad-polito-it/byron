@@ -1,6 +1,6 @@
 # Jsonable.save_status
 
-Class method of `Jsonable`, defined in `/src/byron/classes/jsonable.py`.
+Class method of `Jsonable`, defined in `src/byron/classes/jsonable.py`.
 
 ## Overview
 

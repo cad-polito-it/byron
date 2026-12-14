@@ -1,6 +1,6 @@
 # Estimator.from_json
 
-Method of `Estimator`, defined in `/src/byron/ea/estimator.py`.
+Method of `Estimator`, defined in `src/byron/ea/estimator.py`.
 
 ## Overview
 

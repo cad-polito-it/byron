@@ -1,6 +1,6 @@
 # discard_useless_components
 
-Function, defined in `/src/byron/tools/graph.py`.
+Function, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 

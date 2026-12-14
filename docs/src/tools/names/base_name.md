@@ -1,6 +1,6 @@
 # base_name
 
-Function, defined in `/src/byron/tools/names.py`.
+Function, defined in `src/byron/tools/names.py`.
 
 ## Overview
 

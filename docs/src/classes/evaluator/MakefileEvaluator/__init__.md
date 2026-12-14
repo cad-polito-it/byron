@@ -1,6 +1,6 @@
 # MakefileEvaluator.__init__
 
-Method of `MakefileEvaluator`, defined in `/src/byron/classes/evaluator.py`.
+Method of `MakefileEvaluator`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 

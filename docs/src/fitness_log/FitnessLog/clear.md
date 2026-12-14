@@ -1,6 +1,6 @@
 # FitnessLog.clear
 
-Method of `FitnessLog`, defined in `/src/byron/fitness_log.py`.
+Method of `FitnessLog`, defined in `src/byron/fitness_log.py`.
 
 ## Overview
 

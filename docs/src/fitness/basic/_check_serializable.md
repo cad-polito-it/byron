@@ -1,6 +1,6 @@
 # _check_serializable
 
-Private function, defined in `/src/byron/fitness/basic.py`.
+Private function, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 

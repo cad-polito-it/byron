@@ -1,6 +1,6 @@
 # SElement._is_valid_debug
 
-Private method of `SElement`, defined in `/src/byron/classes/selement.py`.
+Private method of `SElement`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 

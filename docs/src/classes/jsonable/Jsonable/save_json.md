@@ -1,6 +1,6 @@
 # Jsonable.save_json
 
-Method of `Jsonable`, defined in `/src/byron/classes/jsonable.py`.
+Method of `Jsonable`, defined in `src/byron/classes/jsonable.py`.
 
 ## Overview
 

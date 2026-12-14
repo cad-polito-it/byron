@@ -1,6 +1,6 @@
 # FrameABC.successors
 
-Abstract property of `FrameABC`, defined in `/src/byron/classes/frame.py`.
+Abstract property of `FrameABC`, defined in `src/byron/classes/frame.py`.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # ParameterStructuralABC.is_fastened
 
-Property of `ParameterStructuralABC`, defined in `/src/byron/classes/parameter.py`.
+Property of `ParameterStructuralABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 

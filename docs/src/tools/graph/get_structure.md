@@ -1,6 +1,6 @@
 # get_structure
 
-Function, defined in `/src/byron/tools/graph.py`.
+Function, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 

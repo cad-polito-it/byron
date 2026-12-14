@@ -1,6 +1,6 @@
 # Float.to_json
 
-Method of `Float`, defined in `/src/byron/fitness/basic.py`.
+Method of `Float`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 
