@@ -1,6 +1,6 @@
 # Byron terminology
 
-This note explains the terms used in Byron's code, documentation and examples. Examples refer to the scripts in `../examples`; factories are called through the `byron.f` alias (`byron.framework`).
+This note explains the terms used in Byron's code, documentation and examples. Examples refer to the scripts in `examples`; factories are called through the `byron.f` alias (`byron.framework`).
 
 ## The big picture
 
@@ -18,13 +18,13 @@ core = byron.f.bunch(op, size=(10, 50 + 1))
 top_frame = byron.f.sequence([prologue, core, epilogue])
 ```
 
-Here `op` is a macro class, `core` a frame class and `top_frame` the top frame (`../examples/gcc/library_x86_64.py`).
+Here `op` is a macro class, `core` a frame class and `top_frame` the top frame (`examples/gcc/library_x86_64.py`).
 
 ## Syntactic elements
 
-**Syntactic element (SElement).** The common ancestor of macros and frames (`classes/selement.py`). Each class created by a factory gets a unique ID (`BYRON_CLASS_ID`) and a readable name (`BYRON_CLASS_NAME`, such as `User#3` or `MacroBunch#2`). An SElement class compares equal to its ID or its custom name, so a frame can be referred to by a string.
+**Syntactic element (SElement).** The common ancestor of macros and frames (`src/byron/classes/selement.py`). Each class created by a factory gets a unique ID (`BYRON_CLASS_ID`) and a readable name (`BYRON_CLASS_NAME`, such as `User#3` or `MacroBunch#2`). An SElement class compares equal to its ID or its custom name, so a frame can be referred to by a string.
 
-**Name.** A frame factory accepts `name='...'`, which becomes the custom ID of the class (e.g. `name='function'` in `../examples/golang/golang.py`). A macro can't take `name=` because every keyword argument of `macro()` is a parameter, so macros are named with `baptize()`: `main_prologue.baptize('prologue')`.
+**Name.** A frame factory accepts `name='...'`, which becomes the custom ID of the class (e.g. `name='function'` in `examples/golang/golang.py`). A macro can't take `name=` because every keyword argument of `macro()` is a parameter, so macros are named with `baptize()`: `main_prologue.baptize('prologue')`.
 
 ## Macros
 
@@ -40,7 +40,7 @@ Here `op` is a macro class, `core` a frame class and `top_frame` the top frame (
 
 ## Frames
 
-**Frame.** A container that groups other elements (`classes/frame.py`). A frame produces no text of its own, except for the optional `_text_before_frame`/`_text_after_frame`. In the genotype a frame is a node of type `FRAME`, and its children are the nodes of the elements it contains. All frame factories accept `name`, `max_instances` and `extra_parameters`.
+**Frame.** A container that groups other elements (`src/byron/classes/frame.py`). A frame produces no text of its own, except for the optional `_text_before_frame`/`_text_after_frame`. In the genotype a frame is a node of type `FRAME`, and its children are the nodes of the elements it contains. All frame factories accept `name`, `max_instances` and `extra_parameters`.
 
 **Sequence.** `byron.f.sequence([a, b, c])`: a frame containing the given elements, always all of them and always in that order. A string in the list becomes a constant macro. The default name is `FrameSequence#`, or `SingleFrame#` when the list has one element. Most top frames are sequences, e.g. `sequence([prologue, core, epilogue])`.
 
@@ -62,13 +62,13 @@ term = byron.f.alternative([var, num])
 expr = byron.f.bnf([[term], [op, SELF, SELF]])  # <expr> ::= <term> | <op> <expr> <expr>
 ```
 
-**max_instances.** The maximum number of nodes of that frame class in one individual. `../examples/golang/golang.py` sets `max_instances=1` on the top frame so that it appears only once. Only a check enforces it: the generator does not avoid exceeding the limit, so individuals that exceed it are built and then discarded.
+**max_instances.** The maximum number of nodes of that frame class in one individual. `examples/golang/golang.py` sets `max_instances=1` on the top frame so that it appears only once. Only a check enforces it: the generator does not avoid exceeding the limit, so individuals that exceed it are built and then discarded.
 
-**force_parent.** `macro.force_parent(frame)` makes macros of that class appear, in the phenotype, under the given frame, even when they were created elsewhere. In `../examples/golang/golang.py` it keeps the variable declarations created by global references next to the default ones.
+**force_parent.** `macro.force_parent(frame)` makes macros of that class appear, in the phenotype, under the given frame, even when they were created elsewhere. In `examples/golang/golang.py` it keeps the variable declarations created by global references next to the default ones.
 
 ## Parameters
 
-**Parameter.** A variable element of a macro (`classes/parameter.py`). A parameter has a value, and it can be mutated: the mutation strength decides how far the new value may be from the old one. Ranges are half-open: `integer_parameter(0, 256)` goes from 0 to 255.
+**Parameter.** A variable element of a macro (`src/byron/classes/parameter.py`). A parameter has a value, and it can be mutated: the mutation strength decides how far the new value may be from the old one. Ranges are half-open: `integer_parameter(0, 256)` goes from 0 to 255.
 
 - `integer_parameter(min_, max_)`: an integer in `[min_, max_)`.
 - `float_parameter(min_, max_)`: a float in `[min_, max_)`.
@@ -78,15 +78,15 @@ expr = byron.f.bnf([[term], [op, SELF, SELF]])  # <expr> ::= <term> | <op> <expr
 
 **Structural parameter.** A parameter whose value is another node of the individual, rendered as that node's name (e.g. `n12`). It creates a `LINK` edge in the genotype. Branches, jumps and calls use structural parameters.
 
-**Local reference.** `byron.f.local_reference(backward=True, loop=True, forward=True)`: a reference to a sibling node, i.e. another child of the same frame, such as an instruction in the same bunch. The three flags allow targets before the node, the node itself and targets after it. `local_reference(backward=True, loop=False, forward=True)` is a branch that can't jump to itself (`../examples/mips/library_mips.py`).
+**Local reference.** `byron.f.local_reference(backward=True, loop=True, forward=True)`: a reference to a sibling node, i.e. another child of the same frame, such as an instruction in the same bunch. The three flags allow targets before the node, the node itself and targets after it. `local_reference(backward=True, loop=False, forward=True)` is a branch that can't jump to itself (`examples/mips/library_mips.py`).
 
 **Global reference.** `byron.f.global_reference(target_frame, creative_zeal=0, first_macro=False)`: a reference to any macro, anywhere in the individual, that lies inside a frame of type `target_frame` (a class or its name).
 
-- `first_macro=True` restricts the targets to the first macro of each instance of the frame, e.g. the entry point of a function (`sub=global_reference(subs, first_macro=True)` in `../examples/golang/golang.py`).
+- `first_macro=True` restricts the targets to the first macro of each instance of the frame, e.g. the entry point of a function (`sub=global_reference(subs, first_macro=True)` in `examples/golang/golang.py`).
 - `creative_zeal` lets the reference create a new target instead of picking an existing one. An integer `N` adds `N` "creation slots" to the candidate targets; a float `p` forces a creation with probability `p`. A creation adds a macro to a macro bunch inside the target frame if one can grow; otherwise it builds a new instance of the target frame, e.g. a new function, attached to node 0.
 - Macros with the extra parameter `_invalid_target=True` are never chosen as targets.
 
-**Shared parameter.** `byron.f.make_shared_parameter(parameter)`: a parameter whose value is shared by all its occurrences. Currently the value is shared by every individual in the process, not within one individual: see known bug H3 in `../extras/known-bugs.md`.
+**Shared parameter.** `byron.f.make_shared_parameter(parameter)`: a parameter whose value is shared by all its occurrences. Currently the value is shared by every individual in the process, not within one individual: see known bug H3 in `extras/known-bugs.md`.
 
 ## Checks
 
@@ -102,10 +102,10 @@ Checks are not the paranoia checks: they decide whether an individual is valid, 
 
 ## Extra parameters and options
 
-**Extra parameter.** A value used when writing the phenotype, not evolved. Its name starts with an underscore. It can be given as a keyword argument of `macro()` (e.g. `_label=''`) or through `extra_parameters={...}` on a frame, and it applies to the element and to everything below it in the structure tree. Defaults live in `DEFAULT_EXTRA_PARAMETERS` (`global_symbols.py`); they can be changed for the whole run with `byron.f.set_global_parameter('_comment', '//')`, or per population with `population_extra_parameters` in the EAs.
+**Extra parameter.** A value used when writing the phenotype, not evolved. Its name starts with an underscore. It can be given as a keyword argument of `macro()` (e.g. `_label=''`) or through `extra_parameters={...}` on a frame, and it applies to the element and to everything below it in the structure tree. Defaults live in `DEFAULT_EXTRA_PARAMETERS` (`src/byron/global_symbols.py`); they can be changed for the whole run with `byron.f.set_global_parameter('_comment', '//')`, or per population with `population_extra_parameters` in the EAs.
 
 - `_comment`: the comment token of the target language (default `;`).
-- `_label`: the text written before a node that is the target of a reference (default `'{_node}:\n'`). Set it to `''` when the macro writes its own label, as the subroutine prologues in `../examples/mips` and `examples/riscv` do with `{_node}:`.
+- `_label`: the text written before a node that is the target of a reference (default `'{_node}:\n'`). Set it to `''` when the macro writes its own label, as the subroutine prologues in `examples/mips` and `examples/riscv` do with `{_node}:`.
 - `_text_before_macro`, `_text_after_macro` (default a newline), `_text_before_frame`, `_text_after_frame`, `_text_before_node`, `_text_after_node`: text written around each element. For example, `_text_after_macro=''` writes an expression on one line.
 - `_invalid_target`: excludes a macro from global references.
 
@@ -115,7 +115,7 @@ Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for label
 
 ## Individuals
 
-**Individual.** A candidate solution (`classes/individual.py`). Its genotype, the **genome**, is a networkx `MultiDiGraph`.
+**Individual.** A candidate solution (`src/byron/classes/individual.py`). Its genotype, the **genome**, is a networkx `MultiDiGraph`.
 
 **Node.** A vertex of the genome, holding one instance of a macro or frame. Nodes have unique integer IDs written as `n<number>`. **Node 0** (`NODE_ZERO`) holds `MacroZero` and is the root.
 
@@ -127,12 +127,12 @@ Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for label
 
 ## Evolution
 
-**Genetic operator.** A function decorated with `@byron.genetic_operator(num_parents=...)` (`registry.py`). An **initializer** (`num_parents=None`) builds random individuals from the top frame; a **mutation** (`num_parents=1`) changes one parent with a given **strength**; a **crossover** (`num_parents≥2`) combines parents. An operator that returns nothing, or raises `ByronOperatorFailure`, aborts. The built-in operators are described in `../extras/algorithms/operators/operators.md`.
+**Genetic operator.** A function decorated with `@byron.genetic_operator(num_parents=...)` (`src/byron/registry.py`). An **initializer** (`num_parents=None`) builds random individuals from the top frame; a **mutation** (`num_parents=1`) changes one parent with a given **strength**; a **crossover** (`num_parents≥2`) combines parents. An operator that returns nothing, or raises `ByronOperatorFailure`, aborts. The built-in operators are described in `extras/algorithms/operators/operators.md`.
 
-**Fitness.** The value that measures the quality of an individual, built by a function decorated with `@byron.fitness_function` (`fitness/`). Scalar fitnesses are maximized; `Vector` and `Lexicographic` combine several values, and the classes in `fitness/reverse.py` turn maximization into minimization.
+**Fitness.** The value that measures the quality of an individual, built by a function decorated with `@byron.fitness_function` (`src/byron/fitness/`). Scalar fitnesses are maximized; `Vector` and `Lexicographic` combine several values, and `reverse_fitness` (`src/byron/fitness/reverse.py`) turns a fitness class into its minimization counterpart.
 
-**Evaluator.** The object that computes the fitness from the phenotype: `PythonEvaluator` calls a Python function; `MakefileEvaluator`, `ScriptEvaluator` and `ParallelScriptEvaluator` run external tools, such as a compiler and the compiled program (`../examples/gcc`, `examples/riscv`, `examples/shell-evaluators`).
+**Evaluator.** The object that computes the fitness from the phenotype: `PythonEvaluator` calls a Python function; `MakefileEvaluator`, `ScriptEvaluator` and `ParallelScriptEvaluator` run external tools, such as a compiler and the compiled program (`examples/gcc`, `examples/riscv`, `examples/shell-evaluators`).
 
-**Population.** The set of individuals the EA works on (`classes/population.py`). The EAs (`simple_ea`, `vanilla_ea`, `topk_tournament_ea`) differ in how they select parents, apply operators and keep survivors; `mu` is the population size and `lambda_` the number of offspring per generation.
+**Population.** The set of individuals the EA works on (`src/byron/classes/population.py`). The EAs (`simple_ea`, `vanilla_ea`, `topk_tournament_ea`) differ in how they select parents, apply operators and keep survivors; `mu` is the population size and `lambda_` the number of offspring per generation.
 
-**Paranoia mode.** The heavy consistency checks Byron runs while `assert` is active, i.e. unless Python is started with `-O` (`paranoia.md`). These are internal consistency tests on Byron itself, not the framework checks.
+**Paranoia mode.** The heavy consistency checks Byron runs while `assert` is active, i.e. unless Python is started with `-O` (`docs/paranoia.md`). These are internal consistency tests on Byron itself, not the framework checks.
