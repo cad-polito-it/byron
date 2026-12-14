@@ -121,7 +121,11 @@ Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for label
 
 **Edges.** `FRAMEWORK` edges connect each frame to its children; together they form the **structure tree**, which must be an arborescence rooted at node 0. When global references create new frame instances, the structure becomes a **forest** of trees hanging from node 0. `LINK` edges connect a structural parameter to its target node.
 
-**Path.** The sequence of frames from node 0 to a node (`_path`, `_typepath`, `path_string`). Global references use it to tell whether a macro lies inside the target frame.
+**Path.** The path of a node is the sequence of the nodes met going down the structure tree (`FRAMEWORK` edges only) from node 0 to the node, both included. `NodeView.path` holds it as node views, `path_string` writes their ids without node 0 (`n1.n3.n7`), and the `_path` tag holds the element instances of those nodes. The path follows the structure tree, not the phenotype: a subtree moved by `force_parent` keeps its path from node 0.
+
+**TypePath.** The TypePath of a node is the tuple of the classes of the syntactic elements along its path, e.g. `(MacroZero, Program, Body, Instr)`; the `_typepath` tag of the node holds it. Since it holds classes, not nodes, the same TypePath describes nodes of different individuals of the same grammar. Global references use TypePaths to tell whether a macro lies inside the target frame.
+
+**Absolute and partial TypePaths.** A TypePath that starts from node 0, i.e. with `MacroZero`, is **absolute**; any other tuple of elements is a **partial TypePath**. A node **matches** a partial TypePath if its elements appear, consecutive and in the same order, in the TypePath of the node, before the node itself: the node lies strictly under a node of the last element, whose closest ancestors are, in order, the other elements. Thus the empty partial TypePath matches every node; `(Body,)` matches every node under a `Body`, but not the `Body` nodes; and `(Function, Body)` matches every node under a `Body` that is a child of a `Function`, but not under a `Body` nested deeper in a `Function`. A partial TypePath that starts with `MacroZero` can match only from node 0. The nodes of two individuals that match the same partial TypePath are, for instance, those a crossover can exchange.
 
 **Phenotype.** The text of the individual: its nodes written in structure-tree order, each macro rendered with its parameter values and surrounded by the extra parameters. `individual.dump()` produces it, and the evaluator receives it.
 
