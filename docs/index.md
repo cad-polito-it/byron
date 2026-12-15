@@ -10,7 +10,7 @@ Byron, formerly known as [MicroGP](https://github.com/microgp) v4, was made poss
 
 **⚠️ Byron is currently in [alpha](https://en.wikipedia.org/wiki/Software_release_life_cycle#Alpha) and under active development**
 
-The Python package is available on [PyPi](https://pypi.org/project/byron/), the source code is on [GitHub](https://github.com/cad-polito-it/byron).
+The Python package is available on [PyPi](https://pypi.org/project/byron/), the source code is on [GitHub](https://github.com/cad-polito-it/byron). The [function notes](src/) describe every function and method of the package.
 
 ### Contacts
 

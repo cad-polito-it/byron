@@ -28,7 +28,7 @@ Here `op` is a macro class, `core` a frame class and `top_frame` the top frame (
 
 ## Macros
 
-**Macro.** The atomic element of the constraints: a fragment of text, possibly with **parameters** in curly braces, rendered with `str.format()` (`byron.f.macro`). The format mini-language works, so `{val:#x}` prints an integer in hexadecimal. Literal braces are doubled (`'func f() uint64 {{'`), or the macro is created with `safe_format=True`, which leaves unknown `{placeholders}` alone (useful for JSON).
+**Macro.** The atomic element of the constraints: a fragment of text, possibly with **parameters** in curly braces, rendered with `str.format()` (`byron.f.macro`). The format mini-language works, so `{val:#x}` prints an integer in hexadecimal. Literal braces are doubled ({% raw %}`'func f() uint64 {{'`{% endraw %}), or the macro is created with `safe_format=True`, which leaves unknown `{placeholders}` alone (useful for JSON).
 
 - A macro without parameters is a constant piece of text; its default name is `Text#`. Prologues and epilogues are typical examples.
 - A macro with parameters has the default name `User#`.

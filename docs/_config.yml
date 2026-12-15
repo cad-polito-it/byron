@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / October 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 title: Byron
 #description: [An evolutionary source code fuzzer]
@@ -31,3 +32,10 @@ remote_theme: pages-themes/cayman@v0.2.0
 
 plugins:
 - jekyll-remote-theme
+
+# Jekyll skips the names that start with '_': publish those of the notes in
+# src/ (each pattern matches the name of a file or folder, not its path)
+include:
+  - "_*.md"
+  - "__init__"
+  - "_individual_as"

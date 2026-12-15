@@ -1,5 +1,5 @@
 # ValueBag.__str__
-
+{% raw %}
 Method of `ValueBag`, defined in `src/byron/classes/value_bag.py`.
 
 ## Overview
@@ -15,3 +15,4 @@ return '{{' + join(repr(k) + ': ' + repr(self[k]) for k in sorted(all keys), ', 
 ## Steps
 
 1. Sort all the keys and return their `repr` with the `repr` of their values, between `{{` and `}}`.
+{% endraw %}
