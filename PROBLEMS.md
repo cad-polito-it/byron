@@ -3,20 +3,12 @@
 - **Scope:** `src/byron` at commit `4e5f1e2` (branch `exp/squillero`), checked on 2026-11-11 with Python 3.15 and the dependencies locked in `uv.lock`. Every module of the package was read, and each item was reproduced with a small script unless it says "by reading the code". Unless noted otherwise, a problem occurs both with and without `-O`.
 - **Relation to `extras/known-bugs.md`:** that list (commit `52ae016`) was re-verified item by item. Only `ea/vanilla_ea.py` changed since then, so all 34 items are still present and keep their IDs (C1–C3, H1–H4, M1–M11, L1–L16). Items added by this review are marked **(new)**. Line numbers refer to the current source and are links.
 - **Severity:** **Critical** crashes or corrupts a run of the main EAs with default settings or documented options on common grammars. **High**: a documented feature is unusable or silently wrong. **Medium**: wrong behavior in specific situations, usually with a workaround. **Low**: minor defects, dead code, misleading documentation, cosmetic or performance issues.
-- **Totals:** 3 critical + 4 high + 16 medium + 31 low = 54 items. H2, M10 and M11, about the old checkpoints, were later resolved by the JSON checkpoints and removed.
+- **Totals:** 0 critical + 4 high + 14 medium + 30 low = 48 items. Resolved and removed later: H2, M10 and M11, by the JSON checkpoints; C1, C2, C3, M1, M4 and L25, by the fixes of December 2026.
 - **Test suite:** `uv run pytest` passes (153 passed, 33 skipped) because the affected code is either not exercised or exercised only by disabled or `avoidable` tests; see section 5 of `ANALYSIS.md`.
 
 ## Critical
 
-### C1. Crossovers delete and copy nodes outside the chosen subtree
-
-**Where:** [crossovers.py:198](src/byron/operators/crossovers.py#L198), [:206](src/byron/operators/crossovers.py#L206), [:225](src/byron/operators/crossovers.py#L225) (`bunch_onepoint_crossover`) and [:304](src/byron/operators/crossovers.py#L304), [:308](src/byron/operators/crossovers.py#L308), [:328](src/byron/operators/crossovers.py#L328) (`subtree_crossover`).
-
-**What happens:** Both operators collect "the subtree" with `nx.dfs_preorder_nodes` on the whole genome, which also follows `LINK` edges. Removing a subtree therefore also deletes the targets of its references (for example sibling instructions that should have been kept), and copying a subtree from the second parent also copies whatever its references point to. Copied `LINK` edges are added without their keys, so the references they belonged to come out unset. Neither `NetworkXError` nor the paranoia `AssertionError` of `set_successors_order` ([graph.py:92](src/byron/tools/graph.py#L92)) is a `ByronOperatorFailure`, so they escape the operator and stop the EA.
-
-**Evidence:** on `sequence([bunch([macro('add {r}', r=integer_parameter(0, 8)), macro('jmp {t}', t=local_reference())], size=(6, 20))])`, 100 calls of `bunch_onepoint_crossover` gave 30 `AssertionError`, 41 `NetworkXError`, 29 aborts, and no offspring; 100 calls of `subtree_crossover` gave 100 aborts. On the same grammar without the jump, `bunch_onepoint_crossover` produced 21 offspring (the other 79 calls violated the size range) and `subtree_crossover` 100. All registered crossovers are used by default, so any run on a grammar with references crashes within the first generations. The crossover test was disabled in commit `ec29652`; `test/stress/test_large_individuals.py::test_crossover[bunch_onepoint_crossover-*]` fails under `--all`.
-
-**Fix:** see `PLAN.md`: collect subtrees on the structure tree only, copy parameters with fresh keys and rebuild their edges, and retarget or abort on references that cross the subtree boundary.
+None at the moment.
 
 ## High
 
@@ -69,14 +61,6 @@
 **What happens:** Each parameter contributes `hash((node, value))`. Node ids are unique across individuals, so identical individuals never share parameter symbols: a population of 10 clones of one individual has entropy 3.476 while the single individual has 2.197 (reproduced). Parameters whose names contain `_` are skipped by the `k.isalnum()` filter. This affects the logged 𝐻 value and `entropy=True` in `simple_ea` and `topk_tournament_ea`.
 
 **Fix:** hash the node's path in the structure tree instead of the node id, and select parameters with `isinstance(value, ParameterABC)`.
-
-### M4. Uniform crossover leaves array parameters inconsistent
-
-**Where:** [crossovers.py:116](src/byron/operators/crossovers.py#L116) and [parameter.py:204-211](src/byron/framework/parameter.py#L204-L211).
-
-**What happens:** `parameter_uniform_crossover` assigns `param._value` directly. Array parameters keep their old `_raw_value`, so the next partial mutation rebuilds the value from the first parent's symbols. For structural parameters the assignment has no effect but still counts as a crossover, so the offspring equals the first parent. Parameters are matched by type, not by macro parameter name, so two integer parameters with different meanings in the same macro can swap values (by reading the code).
-
-**Fix:** copy values through the `value` setter, keep `_raw_value` consistent with `value`, match by `(macro class, name)`, and skip structural parameters.
 
 ### M5. `array_parameter` with string symbols and a separator is always invalid
 
@@ -271,10 +255,6 @@ In [evaluator.py:81](src/byron/classes/evaluator.py#L81), [:141](src/byron/class
 ### L24. Reports and snapshots ignore the caller's configuration **(new)**
 
 [simple_ea.py:333-334](src/byron/ea/simple_ea.py#L333-L334), [topk_tournament_ea.py:333-334](src/byron/ea/topk_tournament_ea.py#L333-L334) and [check.py](src/byron/ea/check.py) report the statistics of the built-in operators found by `get_operators()`, not of the `operators=[...]` actually used. [population.py:58](src/byron/classes/population.py#L58) snapshots `DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS` at construction, so `f.set_global_parameter()` called after the `Population` exists has no effect on its dumps, while `NodeView.safe_dump` reads the live defaults.
-
-### L25. `parameter_uniform_crossover` interprets the mutation strength as a swap probability **(new)**
-
-[crossovers.py:49-63](src/byron/operators/crossovers.py#L49-L63), [:111](src/byron/operators/crossovers.py#L111), [simple_ea.py:275-276](src/byron/ea/simple_ea.py#L275-L276). The EAs pass the `Estimator` temperature (0.85 by default, 1 while exploring) as `strength`, which this operator uses as the probability of taking each value from parent 2: with strength 1 the offspring carries all of parent 2's values on parent 1's structure, with 0.85 most of them.
 
 ### L26. Plot helpers write files silently **(new)**
 

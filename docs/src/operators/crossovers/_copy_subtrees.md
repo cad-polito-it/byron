@@ -1,0 +1,33 @@
+# _copy_subtrees
+
+Private function, defined in `src/byron/operators/crossovers.py`.
+
+## Overview
+
+Copies some subtrees of a donor genome `G2` into a genome `G1`, and returns their new roots, not linked to any node. New nodes are created in preorder, so their ids keep the phenotype order of the donor. Each node gets a new instance of its selement, its `_type`, and deep copies of its plain parameters. Structural parameters are rebuilt as new instances (a deep copy would also copy the donor genome they are fastened to), fastened to the new nodes, and pointed to the copy of their target if it was copied too; otherwise they are left unset, for `_repair_references`. Derived tags, such as `_path`, are not copied: they are recomputed when needed.
+
+## Pseudocode
+
+```text
+old ← the nodes of the subtrees of roots in G2, in preorder               # (1)
+mapping ← {n: Node() for n in old}                                         # (1)
+for each n in old:                                                         # (2)
+    add mapping[n] to G1                                                  # (2)
+    for each (key, value) of n:                                           # (3)
+        _selement → new instance;  structural → new instance, remember    # (3)
+        _type or plain parameter → deep copy;  anything else → skip       # (3)
+for each n in old, for each child c of n:                                  # (4)
+    add a FRAMEWORK edge mapping[n] → mapping[c]                          # (4)
+for each rebuilt reference (node, p, old target):                          # (5)
+    p.fasten(node);  if old target in mapping: p.value ← mapping[target]  # (5)
+return [mapping[r] for r in roots]                                         # (6)
+```
+
+## Steps
+
+1. List the nodes to copy, and give each a new id, in preorder.
+2. Create the new nodes.
+3. Copy the attributes: a new selement instance, deep copies of `_type` and of the plain parameters, and new instances of the structural parameters, remembering their old targets.
+4. Copy the `FRAMEWORK` edges between copied nodes, with key 0.
+5. Fasten the rebuilt references to their nodes, and keep the targets that were copied.
+6. Return the new roots.

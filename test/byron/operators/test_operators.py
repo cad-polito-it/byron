@@ -28,7 +28,7 @@
 
 Every operator discovered by `byron.sys.get_operators()` is run on a small
 grammar without structural references (crossovers with references are
-covered by the known-bugs tests, see C1). The offspring must be valid and
+covered by `test/byron/operators/test_crossovers.py`). The offspring must be valid and
 consistent, and the parents must be left untouched.
 """
 

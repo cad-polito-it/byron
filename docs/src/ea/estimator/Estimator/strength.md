@@ -29,5 +29,5 @@ return 1                                                                    # (8
 4. If the best has not improved, switch to exploration.
 5. If it improved and entropy is used, switch to exploitation only if the entropy reaches `ln(n · (1 − temperature))`; a temperature of 1 or more makes the logarithm fail (known bug M8). The entropy does not measure diversity (known bug M3).
 6. If it improved and entropy is not used, record the new best and exploit.
-7. Return the current temperature, which `parameter_uniform_crossover` also reads as a swap probability (PROBLEMS.md L25).
+7. Return the current temperature, which `parameter_uniform_crossover` halves into its swap probability.
 8. Below `_near`, return 1.

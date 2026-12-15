@@ -66,7 +66,7 @@ def make_grammar(text: str = 'add {c} {r:.3f} {k}') -> type:
 
 
 def make_plain_grammar() -> type:
-    """A grammar without references, where every operator works (see C1)."""
+    """A grammar without references."""
     num = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
     bits = byron.f.macro('bits {b}', b=byron.f.array_parameter('01', 8))
     sub = byron.f.sequence([byron.f.bunch([bits, num], size=(1, 4))])
@@ -92,10 +92,10 @@ def phenotypes(population: Population) -> list[str]:
 
 @pytest.fixture(scope='module')
 def run() -> tuple[type, Population]:
-    """A short run on the grammar with references, without crossovers (C1)."""
+    """A short run on the grammar with references, with every operator."""
     byron.logger.setLevel(logging.WARNING)
     top_frame = make_grammar()
-    operators = [op for op in byron.sys.get_operators() if op.num_parents != 2]
+    operators = byron.sys.get_operators()
     reset_operator_statistics()
     byron.rrandom.seed(42)
     population = byron.ea.simple_ea(

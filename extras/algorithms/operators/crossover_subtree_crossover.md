@@ -4,40 +4,38 @@ Crossover (`num_parents=2`), defined in `src/byron/operators/crossovers.py`.
 
 ## Overview
 
-Recombines two individuals by swapping a whole subtree, as in genetic programming: a frame of the first parent is replaced by a copy of a frame of the same type taken from the second parent. Bunches and `NODE_ZERO` are excluded, since bunches are handled by `bunch_onepoint_crossover`. `strength` is ignored.
+Recombines two individuals by swapping a subtree, as in genetic programming: the subtree of a frame of the first parent is replaced, in the same position among its siblings, by a copy of the subtree of a frame of the same type of the second parent. Bunches are left to `bunch_onepoint_crossover`, and the top frame is never chosen, since replacing it would just copy the second parent. Only the structure tree is spliced. References inside the copied subtree keep their targets; afterwards, every reference of the offspring without a legal target, e.g. a call to the replaced frame, gets a new one. `strength` is ignored.
 
 ## Pseudocode
 
 `fail` raises `ByronOperatorFailure`.
 
 ```text
-offspring ← clone(parent1);  G1 ← offspring.genome;  G2 ← parent2.genome       # (1)
-F1, F2 ← frame nodes of G1, G2, except NODE_ZERO and bunches, grouped by type  # (2)
-common ← keys(F1) ∩ keys(F2)                                                   # (3)
-if common = ∅: fail                                                            # (3)
-T ← choice(common)                                                             # (4)
-n1 ← choice(F1[T]);  n2 ← choice(F2[T])                                        # (4)
-u ← source of the FRAMEWORK edge entering n1                                   # (5)
-if u is undefined: fail                                                        # (5)
-remove dfs_preorder(G1, n1) from G1                                            # (6) follows LINK edges (C1)
-copy dfs_preorder(G2, n2) into G1 with new node ids                            # (7) follows LINK edges (C1)
-add FRAMEWORK edge u → copy(n2)                                                # (8) becomes the last child of u
-fasten the structural parameters in subtree(copy(n2))                          # (9)
-if offspring is not valid: fail                                                # (10)
-return [offspring]                                                             # (11)
+offspring ← clone(parent1);  G1 ← offspring.genome;  G2 ← parent2.genome        # (1)
+F1, F2 ← _nodes_by_type(G1, _is_inner_frame), _nodes_by_type(G2, _is_inner_frame)  # (2)
+common ← [T in F1 if T in F2]                                                   # (3)
+if common = []: fail                                                            # (3)
+T ← choice(common);  n1 ← choice(F1[T]);  n2 ← choice(F2[T])                    # (4)
+if _content(G1, [n1]) = _content(G2, [n2]): fail                                # (5)
+u ← get_predecessor(n1);  S ← _children(G1, u);  i ← index of n1 in S           # (6)
+remove _subtree(G1, n1) from G1                                                 # (7)
+r ← _copy_subtrees(G2, [n2], G1);  add a FRAMEWORK edge u → r                    # (8)
+M ← _renumber(G1, S[i+1:])                                                      # (9)
+set_successors_order(u, S[:i] + [r] + [M[s] for s in S[i+1:]])                  # (9)
+_repair_references(G1)                                                          # (10)
+return [offspring]                                                              # (11)
 ```
 
 ## Steps
 
 1. Clone `parent1` into the offspring; the parents are never modified.
-2. In each parent, map every frame type to the list of its nodes, excluding `NODE_ZERO` and bunches (`MacroBunch`, `FrameBunch`). Sequences and alternatives, including the top frame itself, are eligible.
-3. Compute the frame types present in both parents. If there are none, abort with `ByronOperatorFailure`.
-4. Pick one common frame type at random, then one node of that type in the offspring (the subtree to replace) and one in `parent2` (the subtree to graft).
-5. Find the parent of the node to replace along its incoming `FRAMEWORK` edge. If there is none, abort with `ByronOperatorFailure`.
-6. Remove from the offspring the node to replace, together with all the nodes reached depth-first from it. The visit runs on the whole genome, so it also follows `LINK` edges and may delete nodes outside the subtree (known bug C1).
-7. Copy the donor node, together with all the nodes reached depth-first from it in `parent2` (again following `LINK` edges, known bug C1): every copied node gets a new `Node` id, deep copies of its parameters and other attributes, and a fresh instance of its selement class. The edges between copied nodes are copied with their attributes, but not their keys.
-8. Link the root of the copy to the parent found in step 5 with a `FRAMEWORK` edge. The edge is added after the existing ones, so the graft becomes the last child of that parent: the position of the replaced subtree among its siblings is not restored.
-9. Fasten every structural parameter in the grafted subtree, so that each reference is bound to the node that now owns it.
-10. If the offspring is not valid, abort with `ByronOperatorFailure`.
-11. Return the offspring as a one-element list.
-12. The `@genetic_operator` wrapper records the lineage of the offspring and removes any genome component not connected to `NODE_ZERO`.
+2. In each parent, map every frame type to the list of its nodes, excluding bunches and the top frame (`_is_inner_frame`). The frames that global references create under `NODE_ZERO` are eligible.
+3. Keep the frame types present in both parents, in the order of `parent1`. If there are none, abort.
+4. Pick a common type, then a frame of that type in each parent.
+5. If the two subtrees are identical, abort: the offspring would equal `parent1`.
+6. Find the parent of the chosen frame, its children in phenotype order, and the position of the frame among them.
+7. Remove the subtree of the frame, following `FRAMEWORK` edges only.
+8. Copy the donor subtree with `_copy_subtrees` and attach it to the same parent.
+9. The phenotype lists children by node id, and the copy has the highest ids: renumber the following siblings, so that the copy takes the place of the removed subtree, and align the order of the edges.
+10. Give a new target to every reference without a legal one, in the whole offspring; this aborts if a reference has none.
+11. Return the offspring as a one-element list. The `@genetic_operator` wrapper then drops it if it is not valid, records its lineage, and removes the genome components not connected to `NODE_ZERO`.

@@ -23,12 +23,18 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / June 2026 / Angione (FA)
+# v1.1 / December 2026 / Claude Code (CC)
 
 """Tests for crossover operators."""
+
+import inspect
 
 import pytest
 
 import byron
+from byron.classes.parameter import ParameterStructuralABC
+from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS
+from byron.operators import crossovers
 from byron.operators.crossovers import (
     bunch_onepoint_crossover,
     parameter_uniform_crossover,
@@ -116,18 +122,21 @@ class TestParameterUniformCrossover:
 
     def test_crossover_preserves_structure(self, simple_top_frame):
         """Test that crossover preserves individual structure."""
-        parent1 = create_individual(simple_top_frame)
-        parent2 = create_individual(simple_top_frame)
+        # an abort returns an empty list: try a few pairs of parents
+        byron.rrandom.seed(1)
+        result = list()
+        for _ in range(20):
+            result = parameter_uniform_crossover(
+                create_individual(simple_top_frame), create_individual(simple_top_frame)
+            )
+            if result:
+                break
+        assert result
+        offspring = result[0]
 
-        try:
-            result = parameter_uniform_crossover(parent1, parent2)
-            offspring = result[0]
-
-            # Check that offspring has valid structure
-            assert offspring.valid
-            assert len(offspring.genome.nodes) > 0
-        except ByronOperatorFailure:
-            pass
+        # Check that offspring has valid structure
+        assert offspring.valid
+        assert len(offspring.genome.nodes) > 0
 
     def test_crossover_with_strength_zero(self, simple_top_frame):
         """Test that strength=0 means no crossover from parent2."""
@@ -387,3 +396,149 @@ class TestCrossoverEdgeCases:
             assert isinstance(result, list)
         except ByronOperatorFailure:
             pass
+
+
+# ============================================================================
+# Regression tests for the fixed defects (C1, M4, L25 and others)
+# ============================================================================
+
+
+def lines(individual) -> list[str]:
+    """The phenotype, without the header and the empty lines."""
+    text = individual.dump(DEFAULT_EXTRA_PARAMETERS).split('\n', 1)[1]
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
+def references(individual) -> list[ParameterStructuralABC]:
+    """The structural parameters of an individual."""
+    G = individual.genome
+    return [p for n in G for p in G.nodes[n].values() if isinstance(p, ParameterStructuralABC)]
+
+
+@pytest.fixture
+def jump_frame():
+    """A bunch of instructions with local jumps, between two fixed macros."""
+    add = byron.f.macro('add {r}', r=byron.f.integer_parameter(0, 8))
+    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
+    body = byron.f.bunch([add, jmp], size=(2, 12))
+    return byron.f.sequence([byron.f.macro('prologue'), body, byron.f.macro('epilogue')])
+
+
+class TestFixedDefects:
+    """Each test reproduces a defect of the old operators."""
+
+    def test_bunch_crossover_with_jumps(self, jump_frame):
+        """C1: references are repaired, nothing outside the bunch is touched."""
+        byron.rrandom.seed(5)
+        parents = [create_individual(jump_frame) for _ in range(10)]
+        offspring = list()
+        for k in range(40):
+            p1, p2 = parents[k % 10], parents[(k + 3) % 10]
+            for o in bunch_onepoint_crossover(p1, p2):
+                offspring.append(o)
+                text = lines(o)
+                assert text[0] == 'prologue' and text[-1] == 'epilogue'
+                assert all(r.value is not None and r.value in r.potential_targets for r in references(o))
+        assert len(offspring) > 20
+
+    def test_bunch_crossover_is_prefix_plus_suffix(self, jump_frame):
+        """The offspring is the head of parent1, then the tail of parent2."""
+        add = byron.f.macro('i{x}', x=byron.f.integer_parameter(0, 1_000_000))
+        top = byron.f.sequence([byron.f.bunch([add], size=(1, 8))])
+        byron.rrandom.seed(6)
+        first_of_parent2 = 0
+        for _ in range(100):
+            p1, p2 = create_individual(top), create_individual(top)
+            a, b = lines(p1), lines(p2)
+            for o in bunch_onepoint_crossover(p1, p2):
+                o = lines(o)
+                assert any(o == a[:i] + b[j:] for i in range(len(a) + 1) for j in range(len(b) + 1))
+                assert o != a and o != b
+                first_of_parent2 += b[0] in o and b[0] not in a
+        assert first_of_parent2  # the whole tail of parent2 may be taken
+
+    def test_draw_cuts(self):
+        """The cuts respect the size, and never give back a parent."""
+        byron.rrandom.seed(7)
+        seen = set()
+        for _ in range(2000):
+            cut1, cut2 = crossovers._draw_cuts(3, 4, 2, 5)
+            assert 2 <= cut1 + (4 - cut2) <= 5
+            assert (cut1, cut2) not in {(3, 4), (0, 0)}
+            seen.add((cut1, cut2))
+        legal = {(a, b) for a in range(4) for b in range(5) if 2 <= a + 4 - b <= 5} - {(3, 4), (0, 0)}
+        assert seen == legal
+        with pytest.raises(ByronOperatorFailure):
+            crossovers._draw_cuts(1, 1, 5, 9)
+
+    def test_subtree_crossover_keeps_the_position(self):
+        """The new subtree takes the place of the old one, not the last one."""
+        pro = byron.f.alternative([byron.f.macro('pro A'), byron.f.macro('pro B')])
+        mid = byron.f.macro('mid {x}', x=byron.f.integer_parameter(0, 1000))
+        top = byron.f.sequence([pro, mid, byron.f.macro('epilogue')])
+        byron.rrandom.seed(8)
+        offspring = 0
+        for _ in range(100):
+            p1, p2 = create_individual(top), create_individual(top)
+            for o in subtree_crossover(p1, p2):
+                offspring += 1
+                assert lines(o)[0].startswith('pro') and lines(o)[-1] == 'epilogue'
+                assert lines(o) != lines(p2)  # the top frame is never swapped
+        assert offspring
+
+    def test_subtree_crossover_with_jumps_and_calls(self):
+        """C1: references inside, out of, and into the new subtree are legal."""
+        add = byron.f.macro('add {r}', r=byron.f.integer_parameter(0, 8))
+        jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
+        procedure = byron.f.sequence([byron.f.bunch([add, jmp], size=(2, 6)), byron.f.macro('ret')], name='Proc')
+        call = byron.f.macro('call {p}', p=byron.f.global_reference(procedure, creative_zeal=1, first_macro=True))
+        top = byron.f.sequence([procedure, byron.f.bunch([add, call], size=(2, 6))])
+        byron.rrandom.seed(9)
+        raw = inspect.unwrap(subtree_crossover)
+        produced = 0
+        for _ in range(60):
+            p1, p2 = create_individual(top), create_individual(top)
+            try:
+                (o,) = raw(p1, p2)
+            except ByronOperatorFailure:
+                continue
+            produced += 1
+            assert o.valid
+            assert all(r.value is not None and r.value in o.genome for r in references(o))
+        assert produced > 10
+
+    def test_copied_references_do_not_copy_the_donor(self, jump_frame):
+        """A copied reference is fastened to the offspring, not to the donor."""
+        byron.rrandom.seed(10)
+        p1, p2 = create_individual(jump_frame), create_individual(jump_frame)
+        for _ in range(20):
+            for o in bunch_onepoint_crossover(p1, p2):
+                assert all(r.graph is o.genome for r in references(o))
+
+    def test_uniform_crossover_updates_arrays(self):
+        """M4: an array keeps its symbols in line with the copied value."""
+        top = byron.f.sequence([byron.f.macro('{v}', v=byron.f.array_parameter('01', 16))])
+        byron.rrandom.seed(11)
+        p1, p2 = create_individual(top), create_individual(top)
+        (o,) = parameter_uniform_crossover(p1, p2, strength=2.0)  # take every value
+        G = o.genome
+        param = next(p for n in G for p in G.nodes[n].values() if isinstance(p, byron.C.ParameterArrayABC))
+        assert param.value == lines(p2)[0]
+        assert ''.join(param._raw_value) == param.value
+
+    def test_uniform_crossover_needs_a_change(self):
+        """A crossover that copies only equal values aborts."""
+        top = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1))])
+        byron.rrandom.seed(12)
+        p1 = create_individual(top)
+        assert parameter_uniform_crossover(p1, p1, strength=2.0) == []
+
+    def test_uniform_crossover_strength(self):
+        """L25: the default strength is a classic uniform crossover."""
+        top = byron.f.sequence(
+            [byron.f.bunch([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))], size=(40, 41))]
+        )
+        byron.rrandom.seed(13)
+        p1, p2 = create_individual(top), create_individual(top)
+        taken = [sum(x in lines(p2) for x in lines(o)) for o in parameter_uniform_crossover(p1, p2)]
+        assert taken and 5 < taken[0] < 35  # about half of the 40 values

@@ -87,10 +87,20 @@ def jumps() -> list[Individual]:
     return [random_individual(top_frame=top_frame)[0] for _ in range(10)]
 
 
+@pytest.fixture(scope='module')
+def procedures() -> list[Individual]:
+    """Random programs made of procedures, each with local jumps."""
+    add = byron.f.macro('add {r}', r=byron.f.integer_parameter(0, 8))
+    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
+    procedure = byron.f.sequence([byron.f.bunch([add, jmp], size=(3, 8)), byron.f.macro('ret')])
+    top_frame = byron.f.sequence([procedure, procedure, procedure])
+    byron.rrandom.seed(3)
+    return [random_individual(top_frame=top_frame)[0] for _ in range(10)]
+
+
 # =[ Critical ]===============================================================
 
 
-@known_bug('C1')
 def test_c1_bunch_onepoint_crossover_with_references(jumps: list[Individual]) -> None:
     errors, offspring = [], []
     for k in range(20):
@@ -102,12 +112,12 @@ def test_c1_bunch_onepoint_crossover_with_references(jumps: list[Individual]) ->
     assert offspring
 
 
-@known_bug('C1')
-def test_c1_subtree_crossover_with_references(jumps: list[Individual]) -> None:
+def test_c1_subtree_crossover_with_references(procedures: list[Individual]) -> None:
     offspring = []
     for k in range(20):
-        offspring += crossovers.subtree_crossover(jumps[k % 10], jumps[(k + 1) % 10])
+        offspring += crossovers.subtree_crossover(procedures[k % 10], procedures[(k + 1) % 10])
     assert offspring
+    assert all(i.valid for i in offspring)
 
 
 def test_c2_simple_ea_without_target_fitness(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:

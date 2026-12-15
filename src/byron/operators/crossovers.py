@@ -23,6 +23,17 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / June 2026 / Angione (FA)
+# v2 / December 2026 / Claude Code (CC)
+
+"""Recombination operators: offspring that mix two parents.
+
+The structural crossovers splice subtrees of the structure tree, i.e., they
+follow `FRAMEWORK` edges only. A copied subtree gets fresh nodes, numbered in
+preorder, so its phenotype keeps the order of the donor; its structural
+parameters are rebuilt, and keep their targets inside the copied part. Then
+every reference of the offspring whose target is missing, or is no longer a
+legal one, gets a new target through the `mutate` of its parameter.
+"""
 
 # NOTE: not sorted on purpose. `byron.sys.get_operators()` lists operators in
 # import order, and that order drives the random choices of the EAs: sorting
@@ -33,15 +44,16 @@ __all__ = [  # noqa: RUF022
     'subtree_crossover',
 ]
 
+from collections.abc import Sequence
 from copy import deepcopy
+from typing import Any
 
 import networkx as nx
-from networkx import dfs_preorder_nodes
 
 from byron.classes import *
 from byron.classes.frame import FrameBunch, MacroBunch
 from byron.global_symbols import *
-from byron.operators.graph_tools import *
+from byron.operators.ea_tools import group_parameters_on_macro
 from byron.randy import rrandom
 from byron.registry import *
 from byron.tools.graph import *
@@ -49,199 +61,122 @@ from byron.user_messages import *
 
 
 @genetic_operator(num_parents=2)
-def parameter_uniform_crossover(parent1: Individual, parent2: Individual, strength: float = 0.5) -> list[Individual]:
+def parameter_uniform_crossover(parent1: Individual, parent2: Individual, strength: float = 1.0) -> list[Individual]:
     """Uniform crossover of parameters between two individuals.
 
-    For each parameter of the offspring, a clone of `parent1`, the value is
-    copied from a compatible parameter of `parent2` with probability
-    `strength`.
+    The offspring is a clone of `parent1`. Each of its parameters takes,
+    with probability `strength / 2`, the value of a parameter of the same
+    type in a macro of the same type of `parent2`: with the default strength,
+    a classic uniform crossover. Structural parameters are left to the
+    structural crossovers, and shared parameters have the same value in
+    every individual.
 
     Parameters
     ----------
     parent1 : Individual
-        First parent individual
+        The parent that gives the structure.
     parent2 : Individual
-        Second parent individual
+        The parent that gives some values.
     strength : float
-        Probability of choosing parameter value from parent2 (0.0-1.0)
-        Default 0.5 means equal probability from each parent.
+        Twice the probability of taking each value from `parent2`.
 
     Returns
     -------
     list[Individual]
-        A list containing one offspring individual
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If no value changed.
     """
+    # Claude [15-dec-2026]: fix M4 and L25, copy through the setters, skip
+    # structural and shared parameters, count only real changes
     offspring = parent1.clone
+    G = offspring.genome
+    donors = group_parameters_on_macro([parent2])
+    probability = strength / 2
 
-    # Get parameters grouped by macro type from both parents
-    from byron.operators.ea_tools import group_parameters_on_macro
-
-    params1 = group_parameters_on_macro([parent1])
-    params2 = group_parameters_on_macro([parent2])
-
-    # Find common macro types between parents
-    common_macros = set(params1.keys()) & set(params2.keys())
-
-    if not common_macros:
-        raise ByronOperatorFailure("No common macro types between parents")
-
-    crossover_happened = False
-
-    # For each parameter in offspring, potentially swap with parent2's value
-    for node in offspring.genome.nodes:
-        selement = offspring.genome.nodes[node].get('_selement')
-        if selement is None:
+    changed = False
+    for node in G.nodes:
+        pool = donors.get(type(G.nodes[node]['_selement']), dict()).get(parent2)
+        if not pool:
             continue
-
-        macro_class = selement.__class__
-        if macro_class not in common_macros:
-            continue
-
-        # Get parent2's parameters for this macro type
-        if parent2 not in params2.get(macro_class, {}):
-            continue
-        p2_params = params2[macro_class][parent2]
-
-        if not p2_params:
-            continue
-
-        # For each parameter in this node, maybe swap with one from parent2
-        for key, param in list(offspring.genome.nodes[node].items()):
-            if not isinstance(param, ParameterABC):
+        for key, param in list(G.nodes[node].items()):
+            if key.startswith('_') or not isinstance(param, ParameterABC):
                 continue
-            if key.startswith('_'):
+            if isinstance(param, (ParameterStructuralABC, ParameterSharedABC)):
                 continue
-
-            if rrandom.random_float(0, 1) < strength:
-                # Find a compatible parameter from parent2
-                compatible = [p for p in p2_params if type(p) == type(param)]
+            if rrandom.random_float(0, 1) < probability:
+                compatible = [p for p in pool if type(p) is type(param)]
                 if compatible:
-                    donor_param = rrandom.choice(compatible)
-                    param._value = deepcopy(donor_param.value)
-                    crossover_happened = True
+                    changed |= _copy_value(param, rrandom.choice(compatible))
 
-    if not crossover_happened:
-        raise ByronOperatorFailure("No crossover occurred")
-
+    if not changed:
+        raise ByronOperatorFailure("No parameter changed")
     return [offspring]
 
 
 @genetic_operator(num_parents=2)
 def bunch_onepoint_crossover(parent1: Individual, parent2: Individual, strength: float = 1.0) -> list[Individual]:
-    """One-point crossover within bunch structures.
+    """One-point crossover of two bunches of the same type.
 
-    Finds matching bunch nodes (same type) in both parents and swaps
-    a portion of their children at a random crossover point.
+    The offspring is a clone of `parent1` in which a bunch keeps its first
+    children, and takes the last children of a bunch of the same type of
+    `parent2`. The two cut points are drawn uniformly among those that
+    respect the size of the bunch, and that change it: the offspring is
+    neither `parent1`, nor `parent1` with the whole bunch of `parent2`.
 
     Parameters
     ----------
     parent1 : Individual
-        First parent individual
+        The parent that gives the structure and the head of the bunch.
     parent2 : Individual
-        Second parent individual
+        The parent that gives the tail of the bunch.
     strength : float
-        Controls crossover probability (unused, kept for API consistency)
+        Unused, kept for API consistency.
 
     Returns
     -------
     list[Individual]
-        A list containing one offspring individual
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If the parents share no bunch type, if no cut respects the size of
+        the bunch, if the new tail equals the old one, or if a reference
+        cannot get a new target.
     """
+    # Claude [15-dec-2026]: fix C1, splice the structure tree only, choose
+    # the cuts among the legal ones, and repair the references
     offspring = parent1.clone
     G1 = offspring.genome
     G2 = parent2.genome
 
-    # Find bunch nodes in both parents grouped by type
-    def get_bunch_nodes(G: nx.MultiDiGraph) -> dict[type, list[int]]:
-        """Maps each bunch type in `G` to the list of its nodes."""
-        bunches: dict[type, list[int]] = {}
-        for n in G.nodes:
-            selement = G.nodes[n].get('_selement')
-            if selement and isinstance(selement, (MacroBunch, FrameBunch)):
-                macro_class = selement.__class__
-                if macro_class not in bunches:
-                    bunches[macro_class] = []
-                bunches[macro_class].append(n)
-        return bunches
-
-    bunches1 = get_bunch_nodes(G1)
-    bunches2 = get_bunch_nodes(G2)
-
-    # Find common bunch types
-    # Claude [13-dec-2026]: fix, a set of classes iterated in a different order
-    # in each process (class ids contain a UUID): keep the order of parent1
-    common_types = [t for t in bunches1 if t in bunches2]
+    bunches1 = _nodes_by_type(G1, _is_bunch)
+    bunches2 = _nodes_by_type(G2, _is_bunch)
+    common_types = [t for t in bunches1 if t in bunches2]  # in the order of parent1
     if not common_types:
         raise ByronOperatorFailure("No common bunch types between parents")
-
-    # Choose a random bunch type and nodes
     bunch_type = rrandom.choice(common_types)
     node1 = rrandom.choice(bunches1[bunch_type])
     node2 = rrandom.choice(bunches2[bunch_type])
+    children1 = _children(G1, node1)
+    children2 = _children(G2, node2)
 
-    # Get children of each bunch
-    children1 = list(get_successors(NodeReference(G1, node1)))
-    children2 = list(get_successors(NodeReference(G2, node2)))
+    # offspring = children1[:cut1] + children2[cut2:], within the size
+    cut1, cut2 = _draw_cuts(len(children1), len(children2), bunch_type.SIZE[0], bunch_type.SIZE[1] - 1)
+    old_tail, new_tail = children1[cut1:], children2[cut2:]
+    if _content(G1, old_tail) == _content(G2, new_tail):
+        raise ByronOperatorFailure("The new tail of the bunch equals the old one")
 
-    if len(children1) < 2 or len(children2) < 2:
-        raise ByronOperatorFailure("Bunches too small for crossover")
-
-    # Choose crossover points
-    point1 = rrandom.random_int(1, len(children1))
-    point2 = rrandom.random_int(1, len(children2))
-
-    # Get size constraints
-    size_min = G1.nodes[node1]['_selement'].SIZE[0]
-    size_max = G1.nodes[node1]['_selement'].SIZE[1] - 1
-
-    # Calculate new size
-    new_size = point1 + (len(children2) - point2)
-    if new_size < size_min or new_size > size_max:
-        raise ByronOperatorFailure("Crossover would violate size constraints")
-
-    # Remove children after crossover point from offspring
-    for child in children1[point1:]:
-        # Remove entire subtree
-        subtree = list(dfs_preorder_nodes(G1, child))
-        G1.remove_nodes_from(subtree)
-
-    # Copy children from parent2 after its crossover point
-    node_mapping = {}  # Track all copied nodes across all children
-
-    for child2 in children2[point2:]:
-        # Deep copy the subtree from parent2
-        subtree2_nodes = list(dfs_preorder_nodes(G2, child2))
-
-        for old_node in subtree2_nodes:
-            new_node = Node()
-            node_mapping[old_node] = new_node
-            G1.add_node(new_node)
-            # Copy node attributes
-            for key, value in G2.nodes[old_node].items():
-                if isinstance(value, ParameterABC):
-                    G1.nodes[new_node][key] = deepcopy(value)
-                elif key == '_selement':
-                    G1.nodes[new_node][key] = value.__class__()
-                else:
-                    G1.nodes[new_node][key] = deepcopy(value)
-
-        # Add edges within the copied subtree
-        for old_node in subtree2_nodes:
-            for _, v, data in G2.out_edges(old_node, data=True):
-                if v in node_mapping:
-                    G1.add_edge(node_mapping[old_node], node_mapping[v], **deepcopy(data))
-
-        # Connect to parent bunch
-        G1.add_edge(node1, node_mapping[child2], _type=FRAMEWORK)
-
-    # Update successors order
-    new_children = children1[:point1] + [node_mapping[c] for c in children2[point2:] if c in node_mapping]
-    if new_children:
-        set_successors_order(NodeReference(G1, node1), new_children)
-
-    # Re-fasten parameters
-    fasten_subtree_parameters(NodeReference(G1, node1))
-
+    G1.remove_nodes_from([n for c in old_tail for n in _subtree(G1, c)])
+    new_children = _copy_subtrees(G2, new_tail, G1)
+    for child in new_children:
+        G1.add_edge(node1, child, _type=FRAMEWORK)
+    set_successors_order(NodeReference(G1, node1), children1[:cut1] + new_children)
+    _repair_references(G1)
     return [offspring]
 
 
@@ -249,102 +184,272 @@ def bunch_onepoint_crossover(parent1: Individual, parent2: Individual, strength:
 def subtree_crossover(parent1: Individual, parent2: Individual, strength: float = 1.0) -> list[Individual]:
     """Subtree crossover between two individuals.
 
-    Finds matching frame nodes (same type) in both parents and replaces
-    a subtree in parent1 with a subtree from parent2.
+    The offspring is a clone of `parent1` in which the subtree of a frame is
+    replaced, in the same position, by the subtree of a frame of the same
+    type of `parent2`. Bunches are left to `bunch_onepoint_crossover`, and
+    the top frame is never chosen, since replacing it would just copy
+    `parent2`.
 
     Parameters
     ----------
     parent1 : Individual
-        First parent individual
+        The parent that gives the structure.
     parent2 : Individual
-        Second parent individual
+        The parent that gives the new subtree.
     strength : float
-        Controls selection bias (unused, kept for API consistency)
+        Unused, kept for API consistency.
 
     Returns
     -------
     list[Individual]
-        A list containing one offspring individual
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If the parents share no frame type, if the two subtrees are
+        identical, or if a reference cannot get a new target.
     """
+    # Claude [15-dec-2026]: fix C1, splice the structure tree only, keep the
+    # position of the subtree, skip the top frame, and repair the references
     offspring = parent1.clone
     G1 = offspring.genome
     G2 = parent2.genome
 
-    # Find frame nodes (not MacroZero) in both parents grouped by type
-    def get_frame_nodes(G: nx.MultiDiGraph) -> dict[type, list[int]]:
-        """Maps each non-bunch frame type in `G` to the list of its nodes."""
-        frames: dict[type, list[int]] = {}
-        for n in G.nodes:
-            if n == NODE_ZERO:
-                continue
-            selement = G.nodes[n].get('_selement')
-            if selement and isinstance(selement, FrameABC) and not isinstance(selement, (MacroBunch, FrameBunch)):
-                frame_class = selement.__class__
-                if frame_class not in frames:
-                    frames[frame_class] = []
-                frames[frame_class].append(n)
-        return frames
-
-    frames1 = get_frame_nodes(G1)
-    frames2 = get_frame_nodes(G2)
-
-    # Find common frame types
-    # Claude [13-dec-2026]: fix, a set of classes iterated in a different order
-    # in each process (class ids contain a UUID): keep the order of parent1
-    common_types = [t for t in frames1 if t in frames2]
+    frames1 = _nodes_by_type(G1, _is_inner_frame)
+    frames2 = _nodes_by_type(G2, _is_inner_frame)
+    common_types = [t for t in frames1 if t in frames2]  # in the order of parent1
     if not common_types:
         raise ByronOperatorFailure("No common frame types between parents")
-
-    # Choose a random frame type and nodes
     frame_type = rrandom.choice(common_types)
     node1 = rrandom.choice(frames1[frame_type])
     node2 = rrandom.choice(frames2[frame_type])
+    if _content(G1, [node1]) == _content(G2, [node2]):
+        raise ByronOperatorFailure("The two subtrees are identical")
 
-    # Get parent of node1 in offspring
-    parent_node = None
-    for u, v, data in G1.in_edges(node1, data=True):
-        if data.get('_type') == FRAMEWORK:
-            parent_node = u
-            break
+    parent = get_predecessor(NodeReference(G1, node1))
+    siblings = _children(G1, parent)
+    position = siblings.index(node1)
+    G1.remove_nodes_from(_subtree(G1, node1))
+    (new_root,) = _copy_subtrees(G2, [node2], G1)
+    G1.add_edge(parent, new_root, _type=FRAMEWORK)
 
-    if parent_node is None:
-        raise ByronOperatorFailure("Cannot find parent node")
-
-    # Remove the subtree at node1
-    subtree1_nodes = list(dfs_preorder_nodes(G1, node1))
-    G1.remove_nodes_from(subtree1_nodes)
-
-    # Copy the subtree from parent2 starting at node2
-    subtree2_nodes = list(dfs_preorder_nodes(G2, node2))
-    node_mapping = {}
-
-    for old_node in subtree2_nodes:
-        new_node = Node()
-        node_mapping[old_node] = new_node
-        G1.add_node(new_node)
-        # Copy node attributes
-        for key, value in G2.nodes[old_node].items():
-            if isinstance(value, ParameterABC):
-                G1.nodes[new_node][key] = deepcopy(value)
-            elif key == '_selement':
-                G1.nodes[new_node][key] = value.__class__()
-            else:
-                G1.nodes[new_node][key] = deepcopy(value)
-
-    # Add edges within the copied subtree
-    for old_node in subtree2_nodes:
-        for _, v, data in G2.out_edges(old_node, data=True):
-            if v in node_mapping:
-                G1.add_edge(node_mapping[old_node], node_mapping[v], **deepcopy(data))
-
-    # Connect to parent
-    G1.add_edge(parent_node, node_mapping[node2], _type=FRAMEWORK)
-
-    # Re-fasten parameters
-    fasten_subtree_parameters(NodeReference(G1, node_mapping[node2]))
-
-    # Validate
-    if not offspring.valid:
-        raise ByronOperatorFailure("Crossover produced invalid individual")
-
+    # the phenotype follows node ids: the following siblings get new, higher
+    # ones, so that the new subtree takes the place of the old one
+    renumbered = _renumber(G1, siblings[position + 1 :])
+    order = siblings[:position] + [new_root] + [renumbered[s] for s in siblings[position + 1 :]]
+    set_successors_order(NodeReference(G1, parent), order)
+    _repair_references(G1)
     return [offspring]
+
+
+# =[ PRIVATE FUNCTIONS ]======================================================
+
+
+def _is_bunch(G: nx.MultiDiGraph, node: int) -> bool:
+    """Tells whether a node is a bunch of macros or frames."""
+    return isinstance(G.nodes[node]['_selement'], (MacroBunch, FrameBunch))
+
+
+def _is_inner_frame(G: nx.MultiDiGraph, node: int) -> bool:
+    """Tells whether a node is a frame, other than a bunch or the top frame."""
+    selement = G.nodes[node]['_selement']
+    if node == NODE_ZERO or not isinstance(selement, FrameABC) or isinstance(selement, (MacroBunch, FrameBunch)):
+        return False
+    is_top = get_predecessor(NodeReference(G, node)) == NODE_ZERO and type(selement) is G.graph['top_frame']
+    return not is_top
+
+
+def _nodes_by_type(G: nx.MultiDiGraph, accept: Any) -> dict[type, list[int]]:
+    """Maps the type of each accepted node to the list of its nodes.
+
+    Types appear in the order of the nodes, never in the order of a set:
+    class ids hold a UUID, so that order would differ between processes.
+    """
+    nodes: dict[type, list[int]] = dict()
+    for node in G.nodes:
+        if accept(G, node):
+            nodes.setdefault(type(G.nodes[node]['_selement']), list()).append(node)
+    return nodes
+
+
+def _children(G: nx.MultiDiGraph, node: int) -> list[int]:
+    """The children of a node in the structure tree, in phenotype order.
+
+    The phenotype lists the children by node id (see `get_structure`).
+    """
+    return sorted(get_successors(NodeReference(G, node)))
+
+
+def _subtree(G: nx.MultiDiGraph, root: int) -> list[int]:
+    """The nodes of a subtree of the structure tree, in preorder.
+
+    Only `FRAMEWORK` edges are followed, never the `LINK` edges of the
+    structural parameters.
+    """
+    nodes, stack = list(), [root]
+    while stack:
+        node = stack.pop()
+        nodes.append(node)
+        stack.extend(reversed(_children(G, node)))
+    return nodes
+
+
+def _content(G: nx.MultiDiGraph, roots: Sequence[int]) -> list[tuple]:
+    """What some subtrees hold, to tell whether two lists are identical.
+
+    For each node, in preorder: its type, its number of children, and its
+    parameters; a reference is described by the position of its target among
+    the nodes, or as external.
+    """
+    nodes = [n for r in roots for n in _subtree(G, r)]
+    position = {n: i for i, n in enumerate(nodes)}
+    content = list()
+    for node in nodes:
+        parameters = list()
+        for key, param in sorted((k, p) for k, p in G.nodes[node].items() if isinstance(p, ParameterABC)):
+            if isinstance(param, ParameterStructuralABC):
+                parameters.append((key, position.get(param.value, 'external')))
+            else:
+                parameters.append((key, repr(param.value)))
+        content.append((type(G.nodes[node]['_selement']), len(_children(G, node)), parameters))
+    return content
+
+
+def _copy_subtrees(G2: nx.MultiDiGraph, roots: Sequence[int], G1: nx.MultiDiGraph) -> list[int]:
+    """Copies some subtrees of `G2` into `G1`, and returns their new roots.
+
+    New nodes are created in preorder, so their ids keep the phenotype order
+    of the donor. Elements and plain parameters are copied; structural
+    parameters are rebuilt, fastened to the new nodes, and point to the copy
+    of their target if it was copied too, otherwise they are left unset.
+    Derived tags, such as `_path`, are not copied. The new roots are not
+    linked to any node.
+    """
+    old_nodes = [n for r in roots for n in _subtree(G2, r)]
+    mapping = {old: Node() for old in old_nodes}
+    references = list()
+    for old in old_nodes:
+        new = mapping[old]
+        G1.add_node(new)
+        for key, value in G2.nodes[old].items():
+            if key == '_selement':
+                G1.nodes[new][key] = value.__class__()
+            elif isinstance(value, ParameterStructuralABC):
+                # a deep copy would also copy the whole donor genome
+                param = value.__class__()
+                G1.nodes[new][key] = param
+                references.append((new, param, value.value))
+            elif key == '_type' or isinstance(value, ParameterABC):
+                G1.nodes[new][key] = deepcopy(value)
+    for old in old_nodes:
+        for child in _children(G2, old):
+            G1.add_edge(mapping[old], mapping[child], _type=FRAMEWORK)
+    for node, param, target in references:
+        param.fasten(NodeReference(G1, node))
+        if target in mapping:
+            param.value = mapping[target]
+    return [mapping[r] for r in roots]
+
+
+def _renumber(G: nx.MultiDiGraph, roots: Sequence[int]) -> dict[int, int]:
+    """Gives new, higher ids to some subtrees, in order.
+
+    The `LINK` edges follow the nodes, and the structural parameters of the
+    renumbered nodes are fastened again, as `Node.reset_labels` does.
+
+    Returns
+    -------
+    dict[int, int]
+        The new id of each renumbered node.
+    """
+    mapping = {n: Node() for r in roots for n in _subtree(G, r)}
+    nx.relabel_nodes(G, mapping, copy=False)
+    for node in mapping.values():
+        for param in G.nodes[node].values():
+            if isinstance(param, ParameterStructuralABC):
+                param.fasten(NodeReference(G, node))
+    return mapping
+
+
+def _has_legal_target(param: ParameterStructuralABC) -> bool:
+    """Tells whether a structural parameter points to a legal target."""
+    target = param.value
+    if target is None or target not in param.graph:
+        return False
+    if hasattr(param, 'potential_targets'):  # local references
+        return target in param.potential_targets
+    if hasattr(param, 'get_potential_targets'):  # global references
+        return target in param.get_potential_targets(get_structure(param.graph))
+    return True
+
+
+def _repair_references(G: nx.MultiDiGraph) -> None:
+    """Gives a new target to every reference without a legal one.
+
+    After a splice, a reference may have lost its target (removed, or not
+    copied), or point to a node that is no longer legal (e.g., no longer a
+    sibling). Such references are mutated, which picks a new legal target;
+    a global reference may create a new frame for it.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If a reference has no legal target.
+    """
+    G.graph[ATTRIBUTE_PROVIDERS] = set()  # the node tags are stale
+    references = [(n, p) for n, p in get_node_parameters(G) if isinstance(p, ParameterStructuralABC)]
+    for node, param in references:
+        # a global reference may have removed a detached component
+        if node in G and not _has_legal_target(param):
+            param.mutate(1.0)
+
+
+def _copy_value(param: ParameterABC, donor: ParameterABC) -> bool:
+    """Copies the value of a parameter into another, through its setter.
+
+    An array parameter also takes the list of symbols of the donor, so that
+    its next partial mutation starts from the new value.
+
+    Returns
+    -------
+    bool
+        Whether the value changed.
+    """
+    if param.value == donor.value:
+        return False
+    if isinstance(param, ParameterArrayABC):
+        param._raw_value = deepcopy(donor._raw_value)
+    param.value = deepcopy(donor.value)
+    return True
+
+
+def _draw_cuts(length1: int, length2: int, size_min: int, size_max: int) -> tuple[int, int]:
+    """Draws the cut points of a one-point crossover of two lists.
+
+    The result keeps `cut1` items of the first list and the items of the
+    second from `cut2` on. The cuts are drawn uniformly among those that give
+    a length between `size_min` and `size_max`, both included, except the two
+    that would give one of the parents: the whole first list, or the whole
+    second one.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If no cut is possible.
+    """
+    choices = list()  # (cut1, first cut2, number of cut2)
+    for cut1 in range(length1 + 1):
+        first = max(0, length2 + cut1 - size_max, 1 if cut1 == 0 else 0)
+        last = min(length2, length2 + cut1 - size_min, length2 - 1 if cut1 == length1 else length2)
+        if first <= last:
+            choices.append((cut1, first, last - first + 1))
+    total = sum(n for _, _, n in choices)
+    if not total:
+        raise ByronOperatorFailure("No cut respects the size of the bunch")
+    k = rrandom.random_int(0, total)
+    for cut1, first, n in choices:
+        if k < n:
+            return cut1, first + k
+        k -= n
+    raise AssertionError(f"{PARANOIA_SYSTEM_ERROR}: Cut not found")

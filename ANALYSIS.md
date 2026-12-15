@@ -15,7 +15,7 @@ Byron is a Python library for evolutionary source-code fuzzing and program gener
 
 The repository follows a conventional modern Python layout: maintained implementation code lives under `src/byron`, tests live under `test`, and documentation and usage material are kept outside the package. Packaging, dependencies, test configuration, type checking, formatting, and release metadata are centralized in `pyproject.toml`.
 
-The architecture is coherent, but a review of the source found 34 defects, recorded in `extras/known-bugs.md`. Three of them break common runs: crossovers crash on grammars with structural references, `simple_ea` and `topk_tournament_ea` crash when no target fitness is given, and any run using `lifespan` crashes.
+The architecture is coherent, but a review of the source found the defects recorded in `extras/known-bugs.md`. The three that broke common runs (crossovers on grammars with structural references, `simple_ea` and `topk_tournament_ea` without a target fitness, and any run using `lifespan`) have since been fixed.
 
 ## 2. Repository layout
 
@@ -83,7 +83,6 @@ Generated and local artifacts such as `.venv`, Python caches, coverage output, `
 The quality tools currently report the following:
 
 - in the default suite, 152 tests passed and 33 were skipped; `test_onemax` could not run in the restricted environment used for this analysis, because joblib cannot query process semaphores there;
-- with `--all`, `test/stress/test_large_individuals.py::test_crossover[bunch_onepoint_crossover-100]` fails because of the crossover defect described in section 10;
 - mypy, as configured, stops with `Cannot find module "byron"`, because `[tool.mypy]` lists the module without a search path; run on `src/byron`, it reports 194 errors in 38 files;
 - Ruff 0.17.2 reports 675 findings on `src`, `test`, and `examples`: 259 comment or docstring lines longer than 80 characters, and the rest from rule families enabled by Ruff's default selection.
 
@@ -212,7 +211,7 @@ Mutation/crossover
 
 An individual is technically a graph rooted at `NODE_ZERO`. `FRAMEWORK` edges form the generated program hierarchy and must form a tree, while `LINK` edges, keyed by the parameter that owns them, store the targets of structural parameters. This supports non-tree relationships such as local variables, global variables, loops, and subroutines while retaining a tree-like structural view for traversal and rendering.
 
-The graph model is the main architectural decision in Byron. It enables structural constraints and typed references, but it also means that cloning, canonical relabeling, validation, serialization, and variation must preserve both graph topology and semantic metadata. Several defects listed in section 10 come from code that traverses the whole multigraph where only the structure tree was intended.
+The graph model is the main architectural decision in Byron. It enables structural constraints and typed references, but it also means that cloning, canonical relabeling, validation, serialization, and variation must preserve both graph topology and semantic metadata. Some defects came from code that traversed the whole multigraph where only the structure tree was intended, as the crossovers did before they were fixed.
 
 ## 6. Public API and compatibility layer
 
@@ -261,7 +260,7 @@ Testing covers:
 
 `test/conftest.py` adds an `--all` option for tests marked `avoidable` (the stress tests and the external evaluator run), allowing the default suite to omit tests that are expensive or intentionally optional. CI runs only the default suite. Coverage configuration includes both `src/*` and `test/*`.
 
-Ten test files are inactive: nine whose names start with `_test_` (in `ea`, `framework`, `tools`, and `user_messages`) and a disabled crossover test (`disabled-test_crossovers.py`). As a result, crossovers and global references are exercised only by the avoidable stress tests, shared parameters are not tested at all, and the tests in `test_topk_tournament_ea.py` reach their target fitness before the first generation, so they never exercise parent selection. The repository also contains `extras/test_old`, which should be treated as historical material rather than the authoritative test suite.
+Nine test files are inactive, all with names that start with `_test_` (in `ea`, `framework`, `tools`, and `user_messages`). Shared parameters are not tested at all, and the tests in `test_topk_tournament_ea.py` reach their target fitness before the first generation, so they never exercise parent selection. The repository also contains `extras/test_old`, which should be treated as historical material rather than the authoritative test suite.
 
 ## 8. Examples, tutorials, and documentation
 
@@ -275,7 +274,7 @@ Ten test files are inactive: nine whose names start with `_test_` (in `ea`, `fra
 - checkpoint and multi-session evolution examples;
 - a notebook accompanying the Byron paper, and a placeholder for the PSB2 benchmark suite (README only).
 
-These examples are important architectural consumers because they exercise the public API from outside the package and demonstrate external-process evaluation. Some of them are affected by known defects: `examples/classics/knapsack.py` crashes at startup because it sets no target fitness, and its `lifespan=2` would trigger the lifespan defect next; the checkpoint examples depend on serialization that does not work with the declared dependencies.
+These examples are important architectural consumers because they exercise the public API from outside the package and demonstrate external-process evaluation.
 
 ### Tutorials
 
@@ -306,11 +305,8 @@ The documentation is conceptually aligned with the implementation, especially ar
 
 ## 10. Known defects
 
-`extras/known-bugs.md` lists 34 defects ordered by severity (3 critical, 4 high, 11 medium, 16 low), each with its location, a reproduction, and a suggested fix. The most important are:
+`extras/known-bugs.md` lists 28 defects ordered by severity (3 high, 9 medium, 16 low), each with its location, a reproduction, and a suggested fix. The most important are:
 
-- **Crossovers on grammars with structural references (critical).** `bunch_onepoint_crossover` and `subtree_crossover` collect subtrees by traversing the whole multigraph, including `LINK` edges, so they delete and copy nodes outside the selected subtree and lose the keys of copied references. On a grammar with local jumps, most calls raise exceptions that stop the run.
-- **Missing target fitness (critical).** `simple_ea` and `topk_tournament_ea` crash during initialization when `target_fitness` is not given, because the estimator multiplies it by the temperature.
-- **Lifespan (critical).** Offspring keep weak references to their parents, and elders are removed before offspring are evaluated, so the fitness setter fails with `ReferenceError`.
 - **Recursive grammars (high).** Frames are unrolled recursively without a depth limit; recursive BNF grammars regularly exceed the Python recursion limit.
 - **Shared parameters (high).** Their value is shared by every individual in the process.
 - **Operator discovery (high).** Operators registered by the user are ignored unless passed explicitly.
@@ -348,4 +344,4 @@ For graph or structural changes, start with `Individual`, `NodeReference`, `tool
 
 Byron is structured as a reusable research library rather than a conventional web service or standalone application. Its central abstraction is a typed, mutable, graph-backed individual generated from a declarative grammar and optimized by registered evolutionary operators. The repository supports that model consistently across implementation, tests, examples, documentation, and CI.
 
-The primary complexity lies in preserving graph invariants and semantic references while individuals are cloned, mutated, crossed over, evaluated, serialized, and canonically relabeled. The package boundaries are generally well aligned with those responsibilities, making the project extensible. However, the defects listed in section 10 sit exactly at these boundaries, and the code that would expose them (crossovers, checkpoints, shared parameters, recursive grammars) is the least covered by active tests. Fixing the critical defects, re-enabling the disabled tests, and running the avoidable tests in CI would give the most value. Changes to core graph or import behavior have broad impact and should be validated with both the focused unit tests and at least one end-to-end example.
+The primary complexity lies in preserving graph invariants and semantic references while individuals are cloned, mutated, crossed over, evaluated, serialized, and canonically relabeled. The package boundaries are generally well aligned with those responsibilities, making the project extensible. However, the defects listed in section 10 sit exactly at these boundaries, and the code that would expose them (shared parameters, recursive grammars) is the least covered by active tests. Running the avoidable tests in CI would give the most value. Changes to core graph or import behavior have broad impact and should be validated with both the focused unit tests and at least one end-to-end example.

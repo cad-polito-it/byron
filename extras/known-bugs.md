@@ -11,17 +11,7 @@ Severity levels:
 
 ## Critical
 
-### C1. Crossovers delete and copy nodes outside the chosen subtree
-
-**Where:** `src/byron/operators/crossovers.py` lines 198, 206, 225 (in `bunch_onepoint_crossover`) and 304, 308, 328 (in `subtree_crossover`).
-
-**What happens:** Both operators collect "the subtree" with `nx.dfs_preorder_nodes` on the whole genome, which also follows `LINK` edges. Removing a subtree therefore also deletes the targets of its structural references, such as sibling instructions that should have been kept. Copying a subtree from the second parent also copies whatever its references point to. Copied `LINK` edges lose their keys, so the references they belonged to come out unset.
-
-On a bunch of instructions with local jumps, 297 of 400 calls to `bunch_onepoint_crossover` raised `NetworkXError` ("node … is not in the digraph") or the paranoia `AssertionError` in `set_successors_order` (`src/byron/tools/graph.py:92`), and only 2 produced a valid offspring. Neither exception is `ByronOperatorFailure`, so it escapes the operator and stops `simple_ea`, with or without `-O`. On the same grammar, `subtree_crossover` never produced a valid offspring (400 aborts). On a grammar with global references, it produced 13 valid offspring out of 400. All registered crossovers are used by default, so any run on an assembly-like grammar with jumps crashes within the first generations. The crossover test was disabled in commit `ec29652`.
-
-**Reproduce:** run `simple_ea` on `sequence([bunch([macro('add {r}', r=...), macro('jmp {t}', t=local_reference())], size=(6, 20))])`.
-
-**Fix:** collect subtrees on the structure tree only (`FRAMEWORK` edges, for example through `get_structure`), copy edges with their keys (`out_edges(..., keys=True, data=True)`), and remap or drop references that leave the copied subtree.
+None at the moment.
 
 ## High
 
@@ -66,14 +56,6 @@ On a bunch of instructions with local jumps, 297 of 400 calls to `bunch_onepoint
 **What happens:** Each parameter contributes `hash((node, value))`. Node ids are unique across individuals, so identical individuals never share parameter symbols: ten clones of one individual have an entropy of 1.962 instead of 1.386 (the entropy of a single individual). Parameters whose names contain `_` are skipped because of the `k.isalnum()` filter. This affects the logged 𝐻 value and `entropy=True` in `simple_ea` and `topk_tournament_ea`.
 
 **Fix:** hash the node's path in the structure tree instead of the node id, and select parameters with `isinstance(value, ParameterABC)`.
-
-### M4. Uniform crossover leaves array parameters inconsistent
-
-**Where:** `src/byron/operators/crossovers.py:116` and `src/byron/framework/parameter.py:204-211`.
-
-**What happens:** `parameter_uniform_crossover` assigns `param._value` directly. Array parameters keep their old `_raw_value`, so the next partial mutation rebuilds the value from the first parent's symbols. In the probe, an all-`1` value received from the second parent became all-`0` after `mutate(strength=0.01)`. For structural parameters, the assignment has no effect but still counts as a crossover, so the offspring equals the first parent.
-
-**Fix:** copy values through the `value` setter, keep `_raw_value` consistent with `value`, and skip structural parameters.
 
 ### M5. `array_parameter` with string symbols and a separator is always invalid
 

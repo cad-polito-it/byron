@@ -1,0 +1,28 @@
+# _content
+
+Private function, defined in `src/byron/operators/crossovers.py`.
+
+## Overview
+
+Describes what some subtrees hold, to tell whether the part a crossover removes equals the part it copies, in which case the offspring would equal a parent. For each node, in preorder: the type of its selement, its number of children, and its parameters, sorted by name. A plain parameter is described by the `repr` of its value; a reference by the position of its target among the nodes of the subtrees, or as external.
+
+## Pseudocode
+
+```text
+nodes ← the nodes of the subtrees of roots, in preorder                    # (1)
+position ← {n: index of n in nodes}                                        # (1)
+for each node n in nodes:                                                  # (2)
+    for each parameter (key, p) of n, sorted by key:                      # (3)
+        describe p by position[p.value] (or 'external') if structural,    # (3)
+        otherwise by repr(p.value)                                        # (3)
+    describe n by (type of selement, number of children, parameters)      # (4)
+return the descriptions                                                    # (5)
+```
+
+## Steps
+
+1. List the nodes of all the subtrees, and number them.
+2. Visit each node.
+3. Describe its parameters: a reference by the relative position of its target, so that two copies of the same subtree compare equal; any other parameter by its value.
+4. Describe the node.
+5. Return the list of descriptions.

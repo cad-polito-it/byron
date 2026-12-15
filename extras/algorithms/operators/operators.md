@@ -34,19 +34,15 @@ All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` 
 
 ## parameter_uniform_crossover
 
-*Crossover* (`crossovers.py`). Clones `parent1`, and for each parameter of a macro type that also appears in `parent2`, with probability `strength` copies the value of a random parameter of the same class taken from the same macro type in `parent2`. Fails if no common macro type exists or no value was copied. The default `strength` is 0.5. Array parameters that receive a value are left inconsistent (known bug M4).
+*Crossover* (`crossovers.py`). Clones `parent1`, and for each parameter of a macro type that also appears in `parent2`, with probability `strength / 2` copies, through the setter, the value of a random parameter of the same class taken from the same macro type in `parent2`; array parameters also take the donor's symbols. Structural and shared parameters are skipped. With the default `strength` of 1 it is a classic uniform crossover. Fails if no value changed.
 
 ## bunch_onepoint_crossover
 
-*Crossover* (`crossovers.py`). Picks a bunch type (`MacroBunch` or `FrameBunch`) present in both parents and one node of that type in each, then keeps the children of `parent1`'s bunch before a random cut point and appends deep copies of the subtrees of `parent2`'s children after another cut point. Fails if a bunch has fewer than 2 children or the new size violates `SIZE`; `strength` is unused. The subtrees are visited along `LINK` edges too, so with references it can delete or copy nodes outside the bunch (known bug C1).
+*Crossover* (`crossovers.py`). Picks a bunch type (`MacroBunch` or `FrameBunch`) present in both parents and one node of that type in each, then keeps the children of `parent1`'s bunch before a cut point and appends copies of the subtrees of `parent2`'s children from another cut point on. The cuts are drawn uniformly among those that respect `SIZE` and change the bunch. Only `FRAMEWORK` edges are followed; references inside the copied tail keep their targets, and every reference without a legal target is then retargeted. Fails if no common bunch type exists, if no cut is legal, if the new tail equals the old one, or if a reference has no legal target; `strength` is unused.
 
 ## subtree_crossover
 
-*Crossover* (`crossovers.py`). Picks a frame type (not a bunch, not `NODE_ZERO`) present in both parents and one node of that type in each, removes that subtree from the clone of `parent1`, and grafts a deep copy of `parent2`'s subtree under the same parent. Fails if no common frame type exists or the result is not valid; `strength` is unused. Like `bunch_onepoint_crossover`, it visits the subtrees along `LINK` edges too (known bug C1).
-
-# Helpers
-
-"Used by" lists the operators that call the helper directly or through other helpers. Helpers in `byron.tools.graph` are included because the operators reach them via `from byron.operators.graph_tools import *` or `from byron.tools.graph import *`.
+*Crossover* (`crossovers.py`). Picks a frame type (not a bunch, not the top frame) present in both parents and one node of that type in each, and replaces that subtree of the clone of `parent1` with a copy of `parent2`'s, in the same position among its siblings. Only `FRAMEWORK` edges are followed; references inside the copied subtree keep their targets, and every reference without a legal target is then retargeted. Fails if no common frame type exists, if the two subtrees are identical, or if a reference has no legal target; `strength` is unused.
 
 ## unroll_individual
 
@@ -90,47 +86,59 @@ Used by: `random_individual`, `add_macro_to_bunch` (via `_recursive_unroll`).
 
 Used by: `parameter_uniform_crossover`.
 
-## get_bunch_nodes
+## _nodes_by_type, _is_bunch, _is_inner_frame
 
-`crossovers.py`, nested in `bunch_onepoint_crossover`. Maps each `MacroBunch`/`FrameBunch` class found in a genome to the list of its nodes.
+`crossovers.py`, private. `_nodes_by_type` maps each type of the nodes accepted by a predicate to the list of its nodes, in node order; `_is_bunch` accepts bunches, `_is_inner_frame` frames other than bunches and the top frame.
 
-Used by: `bunch_onepoint_crossover`.
+Used by: `bunch_onepoint_crossover` (`_is_bunch`), `subtree_crossover` (`_is_inner_frame`).
 
-## get_frame_nodes
+## _children, _subtree, _content
 
-`crossovers.py`, nested in `subtree_crossover`. Maps each frame class found in a genome (bunches and `NODE_ZERO` excluded) to the list of its nodes.
+`crossovers.py`, private. `_children` lists the children of a node in phenotype order (by id), `_subtree` the nodes of a subtree in preorder along `FRAMEWORK` edges only, and `_content` describes subtrees to tell whether two are identical.
 
-Used by: `subtree_crossover`.
+Used by: `bunch_onepoint_crossover`, `subtree_crossover`.
+
+## _copy_subtrees, _renumber, _repair_references, _has_legal_target
+
+`crossovers.py`, private. `_copy_subtrees` copies subtrees of the donor with new ids in preorder, rebuilding the references and keeping the targets that were copied; `_renumber` gives new, higher ids to subtrees, so they follow a new sibling in the phenotype; `_repair_references` mutates every reference without a legal target, as told by `_has_legal_target`.
+
+Used by: `bunch_onepoint_crossover`, `subtree_crossover` (`_renumber` only by the latter).
+
+## _copy_value, _draw_cuts
+
+`crossovers.py`, private. `_copy_value` copies the value of a parameter through its setter, with the symbols of an array, and reports a change; `_draw_cuts` draws the two cut points of a one-point crossover among the legal ones.
+
+Used by: `parameter_uniform_crossover` (`_copy_value`), `bunch_onepoint_crossover` (`_draw_cuts`).
 
 ## fasten_subtree_parameters
 
 `byron.tools.graph` (re-exported by `graph_tools.py`). Calls `fasten` on every structural parameter in the subtree rooted at the given node, binding the reference to its own node.
 
-Used by: `random_individual`, `add_macro_to_bunch` (via `unroll_selement`), `bunch_onepoint_crossover`, `subtree_crossover`.
+Used by: `random_individual`, `add_macro_to_bunch` (via `unroll_selement`).
 
 ## get_node_parameters
 
 `byron.tools.graph`. Returns the `(node, parameter)` pairs of all nodes of the genome, or only of the nodes reached by a depth-first visit of the structure tree from `root`.
 
-Used by: `random_individual`, `add_macro_to_bunch`, `bunch_onepoint_crossover`, `subtree_crossover` (via `initialize_subtree` and `fasten_subtree_parameters`).
+Used by: `random_individual`, `add_macro_to_bunch` (via `initialize_subtree` and `fasten_subtree_parameters`), `bunch_onepoint_crossover`, `subtree_crossover` (via `_repair_references`).
 
 ## get_structure
 
 `byron.tools.graph`. Returns the framework of a genome as a (cached) `DiGraph` that keeps only the `FRAMEWORK` edges.
 
-Used by: `random_individual`, `add_macro_to_bunch`, `bunch_onepoint_crossover`, `subtree_crossover` (via `get_node_parameters`).
+Used by: `random_individual`, `add_macro_to_bunch`, `bunch_onepoint_crossover`, `subtree_crossover` (via `get_node_parameters` and `_has_legal_target`).
 
 ## get_successors
 
 `byron.tools.graph`. Returns the children of a node along `FRAMEWORK` edges, in edge order.
 
-Used by: `add_macro_to_bunch`, `shuffle_macrobunch`, `shuffle_subsections`, `bunch_onepoint_crossover`.
+Used by: `add_macro_to_bunch`, `shuffle_macrobunch`, `shuffle_subsections`, `bunch_onepoint_crossover`, `subtree_crossover` (via `_children`).
 
 ## set_successors_order
 
 `byron.tools.graph`. Reorders the children of a node by removing and re-adding its `FRAMEWORK` edges in the given order, asserting that the new order holds exactly the current children.
 
-Used by: `add_macro_to_bunch`, `shuffle_macrobunch`, `shuffle_subsections`, `bunch_onepoint_crossover`.
+Used by: `add_macro_to_bunch`, `shuffle_macrobunch`, `shuffle_subsections`, `bunch_onepoint_crossover`, `subtree_crossover`.
 
 ## _swap_random_pairs
 
