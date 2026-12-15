@@ -4,7 +4,7 @@ Function, defined in `src/byron/ea/topk_tournament_ea.py`.
 
 ## Overview
 
-The same self-adaptive (μ + λ) algorithm as `simple_ea`, but parents are chosen with top-k tournaments: each tournament draws `tournament_size` individuals and returns the best `max_selectable`. One tournament is run per parent, the winners are concatenated, and only the first `num_parents` are kept. With the defaults (`tournament_size=2`, `max_selectable=2`) a tournament returns both candidates, so there is no selection pressure, and a crossover discards its second tournament (PROBLEMS.md M15). It shares the crashes of `simple_ea` without `target_fitness` (known bug C2) and with `lifespan` (known bug C3), and calls the cost function with the wrong arguments (known bug M7).
+The same self-adaptive (μ + λ) algorithm as `simple_ea`, but parents are chosen with top-k tournaments: each tournament draws `tournament_size` individuals and returns the best `max_selectable`. One tournament is run per parent, the winners are concatenated, and only the first `num_parents` are kept. With the defaults (`tournament_size=2`, `max_selectable=2`) a tournament returns both candidates, so there is no selection pressure, and a crossover discards its second tournament (PROBLEMS.md M15). It calls the cost function with the wrong arguments (known bug M7).
 
 ## Pseudocode
 

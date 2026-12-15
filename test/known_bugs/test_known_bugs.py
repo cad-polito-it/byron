@@ -110,14 +110,12 @@ def test_c1_subtree_crossover_with_references(jumps: list[Individual]) -> None:
     assert offspring
 
 
-@known_bug('C2', raises=TypeError)
 def test_c2_simple_ea_without_target_fitness(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     byron.rrandom.seed(42)
     population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2)
     assert population.generation == 2
 
 
-@known_bug('C3', raises=ReferenceError)
 def test_c3_simple_ea_with_lifespan(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     byron.rrandom.seed(42)
     byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, target_fitness=16.0, lifespan=1)

@@ -284,13 +284,17 @@ class Individual(Paranoid, Jsonable):
         """Sets the fitness of the individual and updates operator stats"""
         assert self._check_fitness(value)
         self._fitness = value
-        if any(value >> i.fitness for i in self._lineage.parents) and any(
-            value >> i.fitness or not value.is_distinguishable(i.fitness) for i in self.lineage.parents
-        ):
+        # Claude [15-dec-2026]: fix C3, the parents are weak proxies, and those
+        # removed from the population (e.g., by lifespan) are skipped
+        parents = list()
+        for parent in self._lineage.parents:
+            try:
+                parents.append(parent.fitness)
+            except ReferenceError:
+                pass
+        if any(value >> f for f in parents) and any(value >> f or not value.is_distinguishable(f) for f in parents):
             self._lineage.operator.stats.successes += 1
-        elif any(value << i.fitness for i in self.lineage.parents) and any(
-            value << i.fitness or not value.is_distinguishable(i.fitness) for i in self.lineage.parents
-        ):
+        elif any(value << f for f in parents) and any(value << f or not value.is_distinguishable(f) for f in parents):
             self._lineage.operator.stats.failures += 1
         logger.debug("Individual: Fitness of %s/%s is %s", self, self.lineage, value)
 

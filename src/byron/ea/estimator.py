@@ -81,8 +81,8 @@ class Estimator(Jsonable):
         self._max_t = temperature
         self._best = None
 
-        fitness_class = fitness.__class__
-        self._near = fitness_class(fitness * temperature)
+        # Claude [15-dec-2026]: fix C2, no target fitness means no "near" mark
+        self._near = None if fitness is None else fitness.__class__(fitness * temperature)
 
     def to_json(self) -> dict:
         """The internal state, as JSON-able data, to resume a run."""

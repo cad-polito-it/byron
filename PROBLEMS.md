@@ -18,22 +18,6 @@
 
 **Fix:** see `PLAN.md`: collect subtrees on the structure tree only, copy parameters with fresh keys and rebuild their edges, and retarget or abort on references that cross the subtree boundary.
 
-### C2. `simple_ea` and `topk_tournament_ea` crash without `target_fitness`
-
-**Where:** [estimator.py:82-83](src/byron/ea/estimator.py#L82-L83).
-
-**What happens:** `Estimator.__init__` computes `fitness.__class__(fitness * temperature)`. With the default `target_fitness=None` this raises `TypeError: unsupported operand type(s) for *: 'NoneType' and 'float'` before generation 0. `examples/classics/knapsack.py` fails this way.
-
-**Fix:** set `_near = None` when no target is given; `strength()` already handles `None`.
-
-### C3. `lifespan` makes the EAs crash with `ReferenceError`
-
-**Where:** the fitness setter in [individual.py:266-273](src/byron/classes/individual.py#L266-L273), [registry.py:180](src/byron/registry.py#L180), [simple_ea.py:285](src/byron/ea/simple_ea.py#L285), [topk_tournament_ea.py:295](src/byron/ea/topk_tournament_ea.py#L295).
-
-**What happens:** The lineage stores parents as `weakref.proxy` objects. The EAs call `population.life_cycle()` after creating the offspring but before evaluating them, so parents that age out are freed. When the evaluator assigns the offspring's fitness, the setter reads `parent.fitness` through the dead proxy: `ReferenceError: weakly-referenced object no longer exists`. Reproduced with `simple_ea(..., lifespan=1)`; `examples/classics/knapsack.py` uses `lifespan=2`.
-
-**Fix:** skip dead parents in the setter (catch `ReferenceError`, as `Lineage.__str__` and `describe()` do), or remove the elders after the evaluation.
-
 ## High
 
 ### H1. Recursive BNF grammars overflow the Python stack

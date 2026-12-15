@@ -27,7 +27,7 @@
 """Smoke tests for `simple_ea`.
 
 The run without `target_fitness` and the reproducibility of consecutive runs
-are covered by the known-bugs tests (C2, M12).
+are covered by `test/known_bugs/test_known_bugs.py`.
 """
 
 import pytest

@@ -4,7 +4,7 @@ Function, defined in `src/byron/ea/simple_ea.py`.
 
 ## Overview
 
-A self-adaptive (μ + λ) evolutionary algorithm. It creates `mu` individuals, then at each generation creates `lambda_` offspring, each with an operator chosen by the `Estimator` (which also sets the strength), adds them to the population, evaluates and sorts it, and keeps the best `mu`. Parents are picked with a tournament of size 1, i.e., uniformly: the selective pressure comes only from the truncation. It stops at `max_generation`, when the best reaches `target_fitness`, or when `stopper` says so. It saves a JSON checkpoint at each generation and can resume from one. Without `target_fitness` it crashes before generation 0 (known bug C2); with `lifespan` it may crash when parents die before their offspring are evaluated (known bug C3).
+A self-adaptive (μ + λ) evolutionary algorithm. It creates `mu` individuals, then at each generation creates `lambda_` offspring, each with an operator chosen by the `Estimator` (which also sets the strength), adds them to the population, evaluates and sorts it, and keeps the best `mu`. Parents are picked with a tournament of size 1, i.e., uniformly: the selective pressure comes only from the truncation. It stops at `max_generation`, when the best reaches `target_fitness`, or when `stopper` says so. It saves a JSON checkpoint at each generation and can resume from one.
 
 ## Pseudocode
 

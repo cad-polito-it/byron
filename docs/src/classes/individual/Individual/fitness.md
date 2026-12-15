@@ -4,7 +4,7 @@ Property of `Individual`, with a setter, defined in `src/byron/classes/individua
 
 ## Overview
 
-The fitness of the individual. It can be set only once, normally by the evaluator. Setting it also updates the statistics of the operator that created the individual: a success if the new fitness is better than a parent, a failure if it is worse. The `Estimator` uses these counts to choose the operators.
+The fitness of the individual. It can be set only once, normally by the evaluator. Setting it also updates the statistics of the operator that created the individual: a success if the new fitness is better than a parent, a failure if it is worse. Parents are weak proxies, and those already removed from the population, e.g. by `lifespan`, are skipped. The `Estimator` uses these counts to choose the operators.
 
 ## Pseudocode
 
@@ -15,14 +15,14 @@ get:
 set(value):
     assert self._check_fitness(value)                                               # (2)
     self._fitness ← value                                                           # (3)
-    P ← self._lineage.parents                                                       # (4)
-    if any(value ≫ p.fitness for p in P)                                            # (4)
-       and any(value ≫ p.fitness or not value.is_distinguishable(p.fitness) for p in P):  # (4)
-        self._lineage.operator.stats.successes += 1                                 # (4)
-    else if any(value ≪ p.fitness for p in P)                                       # (5)
-       and any(value ≪ p.fitness or not value.is_distinguishable(p.fitness) for p in P):  # (5)
-        self._lineage.operator.stats.failures += 1                                  # (5)
-    log debug                                                                       # (6)
+    F ← [p.fitness for each parent p still alive]                                   # (4)
+    if any(value ≫ f for f in F)                                                    # (5)
+       and any(value ≫ f or not value.is_distinguishable(f) for f in F):            # (5)
+        self._lineage.operator.stats.successes += 1                                 # (5)
+    else if any(value ≪ f for f in F)                                               # (6)
+       and any(value ≪ f or not value.is_distinguishable(f) for f in F):            # (6)
+        self._lineage.operator.stats.failures += 1                                  # (6)
+    log debug                                                                       # (7)
 ```
 
 ## Steps
@@ -30,6 +30,7 @@ set(value):
 1. The getter checks, in paranoia mode, that the fitness is set (`AssertionError` otherwise); without paranoia it returns `None` for an unevaluated individual.
 2. The setter checks, in paranoia mode, the type of the value and that no fitness was set before.
 3. Store the fitness.
-4. Compare it with the fitness of each parent, using the dominance operator `>>` of the fitness class. If it dominates at least one parent, count a success for the operator. The second condition is implied by the first, so success means "better than at least one parent", which over-rewards crossovers (PROBLEMS.md M13).
-5. Otherwise, if it is dominated by at least one parent, count a failure. If neither, nothing is counted.
-6. Log the fitness at DEBUG level. The setter fails with `AttributeError` when there is no lineage or no operator, e.g., for individuals built by hand or clones (known bug M9), and with `ReferenceError` when a parent has been garbage-collected, e.g., with `lifespan` (known bug C3).
+4. Collect the fitness of each parent that still exists: the lineage holds the parents as `weakref.proxy` objects, and reading a parent that was garbage-collected, e.g. removed by `lifespan` before its offspring were evaluated, raises `ReferenceError`, which skips it.
+5. Compare the new fitness with those of the parents, using the dominance operator `>>` of the fitness class. If it dominates at least one parent, count a success for the operator. The second condition is implied by the first, so success means "better than at least one parent", which over-rewards crossovers (PROBLEMS.md M13).
+6. Otherwise, if it is dominated by at least one parent, count a failure. If neither, or if no parent is left, nothing is counted.
+7. Log the fitness at DEBUG level. The setter fails with `AttributeError` when there is no lineage or no operator, e.g., for individuals built by hand or clones (known bug M9).

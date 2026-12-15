@@ -185,7 +185,7 @@ These **extra parameters** start from `DEFAULT_EXTRA_PARAMETERS` and `DEFAULT_OP
 | `genome` (or `G`) | The `MultiDiGraph`. |
 | `top_frame` | The top frame class, from the graph attributes. |
 | `fitness` | A `FitnessABC`, set once by the evaluator; `finalized` tells whether it is set. |
-| `lineage` | A `Lineage(operator, parents)`: the operator that created the individual, and its parents as `weakref.proxy` objects (see known bug C3). |
+| `lineage` | A `Lineage(operator, parents)`: the operator that created the individual, and its parents as `weakref.proxy` objects, which may die before the offspring is evaluated. |
 | `age` | An `Age(birth, apparent_age)`. |
 | `valid` | Whether all the node checks pass (see below). |
 | `nodes`, `macros`, `frames`, `parameters` | Views of the genome. |

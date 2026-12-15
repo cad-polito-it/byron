@@ -4,7 +4,7 @@ Method of `Estimator`, defined in `src/byron/ea/estimator.py`.
 
 ## Overview
 
-Sets up the adaptive choice of operators and of the mutation strength used by `simple_ea`. Operator choice is a successive-elimination bandit: each operator has upper and lower confidence bounds on its reward, computed from its global statistics; strength is a "temperature" that decreases while the best fitness improves near the target. `fitness` is the target fitness: with the default `None` the constructor fails (known bug C2), and `_near` assumes a positive target to be maximized (known bug M8).
+Sets up the adaptive choice of operators and of the mutation strength used by `simple_ea`. Operator choice is a successive-elimination bandit: each operator has upper and lower confidence bounds on its reward, computed from its global statistics; strength is a "temperature" that decreases while the best fitness improves near the target. `fitness` is the target fitness: with the default `None` exploitation never starts, and `_near` assumes a positive target to be maximized (known bug M8).
 
 ## Pseudocode
 
@@ -18,7 +18,7 @@ self._probabilities ← [(name, 1 / number of operators) for each operator]   # 
 self._exploit ← False                                                        # (5)
 assert temperature > 0;  self._temperature ← self._max_t ← temperature       # (5)
 self._best ← None                                                            # (5)
-self._near ← class(fitness)(fitness · temperature)                           # (6)
+self._near ← None if fitness is None else class(fitness)(fitness · temperature)  # (6)
 ```
 
 ## Steps
@@ -28,4 +28,4 @@ self._near ← class(fitness)(fitness · temperature)                           
 3. Store the two rewards: for an offspring better than a parent (0.7) and for any valid offspring (0.3).
 4. Start with a uniform probability over all the operators.
 5. Start in exploration mode, with the given temperature, also remembered as the maximum, and no best fitness.
-6. Compute `_near`, the fitness above which exploitation may start: the target scaled by the temperature, converted back to the target's class. A `None` target raises `TypeError`, and a `Vector` target becomes a list first (known bug L10).
+6. Compute `_near`, the fitness above which exploitation may start: the target scaled by the temperature, converted back to the target's class. Without a target, `_near` is `None`, and `strength` always returns 1. A `Vector` target becomes a list first (known bug L10).

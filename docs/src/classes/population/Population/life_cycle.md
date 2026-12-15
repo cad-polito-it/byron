@@ -4,7 +4,7 @@ Method of `Population`, defined in `src/byron/classes/population.py`.
 
 ## Overview
 
-Ages the population by `step` and removes the individuals older than `lifespan`, sparing the first `top_n`. The EAs call it after creating the offspring but before evaluating them, so dead parents make the fitness setter fail (known bug C3).
+Ages the population by `step` and removes the individuals older than `lifespan`, sparing the first `top_n`. The EAs call it after creating the offspring but before evaluating them, so some offspring are evaluated after their parents are gone; the fitness setter skips them.
 
 ## Pseudocode
 
