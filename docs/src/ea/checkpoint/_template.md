@@ -1,6 +1,6 @@
 # _template
 
-Function, defined in `src/byron/ea/checkpoint.py`.
+Private function, defined in `src/byron/ea/checkpoint.py`.
 
 ## Overview
 
