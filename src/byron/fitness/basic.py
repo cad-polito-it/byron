@@ -26,6 +26,7 @@
 
 __all__ = ["Float", "Integer", "Lexicographic", "Scalar", "Vector", "fitness_from_json", "make_fitness"]
 
+import numbers
 from collections.abc import Sequence
 from math import isclose
 from typing import Any
@@ -181,18 +182,32 @@ class Lexicographic(Vector):
         super().__init__(fitness_values)
 
 
-def make_fitness(data: Any):
-    if isinstance(data, int):
-        return Integer(data)
-    elif isinstance(data, float):
-        return Scalar(data)
-    elif isinstance(data, Sequence):
-        # logger.warning(f"{data}")
+def make_fitness(data: Any) -> FitnessABC:
+    """Converts the value returned by a fitness function into a fitness.
+
+    An integer becomes an `Integer`, a real number a `Scalar`, a sequence of
+    them a `Lexicographic`. NumPy scalars and arrays are converted to Python
+    numbers and lists first.
+
+    Raises
+    ------
+    TypeError
+        If the value is of any other type, strings included.
+    """
+    # Claude [15-dec-2026]: fix M1, accept any integer or real number and
+    # NumPy values, reject strings, and always raise a clear TypeError
+    if hasattr(data, 'tolist') and not isinstance(data, (int, float)):
+        data = data.tolist()
+    if isinstance(data, numbers.Integral):
+        return Integer(int(data))
+    if isinstance(data, numbers.Real):
+        return Scalar(float(data))
+    if isinstance(data, Sequence) and not isinstance(data, (str, bytes)):
         return Lexicographic(data)
-    else:
-        assert isinstance(data, Sequence) or isinstance(data, int) or isinstance(data, float), (
-            f"TypeError: Can't convert {data!r} ({type()}) to Fitness"
-        )
+    raise TypeError(
+        f"Can't convert {data!r} ({type(data).__name__}) to a fitness: expected an integer, a real number,"
+        + " or a sequence of them — check the value returned by the fitness function"
+    )
 
 
 def fitness_from_json(data: dict | None) -> FitnessABC | None:

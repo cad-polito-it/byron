@@ -124,12 +124,10 @@ def test_c3_simple_ea_with_lifespan(onemax_frame: type, evaluator: byron.evaluat
 # =[ Medium ]=================================================================
 
 
-@known_bug('M1', raises=TypeError)
 def test_m1_numpy_fitness() -> None:
     assert make_fitness(np.int64(3)) == make_fitness(3)
 
 
-@known_bug('M1')
 def test_m1_string_fitness_is_rejected() -> None:
     with pytest.raises(TypeError):
         make_fitness('12')

@@ -51,14 +51,6 @@ On a bunch of instructions with local jumps, 297 of 400 calls to `bunch_onepoint
 
 ## Medium
 
-### M1. Fitness values of unsupported types fail with a misleading error
-
-**Where:** `make_fitness` in `src/byron/fitness/basic.py:161-172`.
-
-**What happens:** Only `int`, `float` and `Sequence` values are accepted. A fitness function that returns a `numpy.int64`, a NumPy array or any other type reaches the `else` branch, whose message calls `type()` without an argument, so the user sees `TypeError: type() takes 1 or 3 arguments`. With `-O` the function returns `None`, which is stored as the fitness. Strings are sequences, so `"12"` silently becomes `Lexicographic((1.0, 2.0))`.
-
-**Fix:** accept `numbers.Integral` and `numbers.Real` (and arrays through `tolist()`), reject `str`, and raise an explicit `TypeError` that names `type(data)`.
-
 ### M2. Mixed fitness types crash the stopping condition
 
 **Where:** `src/byron/ea/simple_ea.py:221-224` (the same code is in `topk_tournament_ea.py` and `vanilla_ea.py`), `src/byron/classes/fitness.py:75-79` and `src/byron/fitness/reverse.py:45`.

@@ -54,14 +54,6 @@
 
 ## Medium
 
-### M1. Fitness values of unsupported types fail with a misleading error
-
-**Where:** `make_fitness` in [basic.py:161-172](src/byron/fitness/basic.py#L161-L172).
-
-**What happens:** Only `int`, `float`, and `Sequence` values are accepted. A fitness function returning a `numpy.int64`, a NumPy array, or any other type reaches the `else` branch, whose message calls `type()` without an argument: the user sees `TypeError: type() takes 1 or 3 arguments` (reproduced). With `-O` the function returns `None`, which is stored as the fitness (reproduced). Strings are sequences, so `'12'` silently becomes `Lexicographic((1.0, 2.0))`.
-
-**Fix:** accept `numbers.Integral` and `numbers.Real` (and arrays through `tolist()`), reject `str`, and raise a `TypeError` that names `type(data)`.
-
 ### M2. Mixed fitness types crash the stopping condition
 
 **Where:** [simple_ea.py:221-224](src/byron/ea/simple_ea.py#L221-L224) (the same code is in `topk_tournament_ea.py` and `vanilla_ea.py`), [fitness.py:75-79](src/byron/classes/fitness.py#L75-L79), [basic.py:84-94](src/byron/fitness/basic.py#L84-L94), [reverse.py:45](src/byron/fitness/reverse.py#L45).
