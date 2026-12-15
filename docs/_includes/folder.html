@@ -1,0 +1,71 @@
+<!--
+###################################|###|####################################
+#   _____                          |   |                                   #
+#  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
+#  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#        |_____|                    \|/                                    #
+#################################### ' #####################################
+
+# Copyright 2023-26 Giovanni Squillero and Alberto Tonda
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at:
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+# WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+#
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# =[ HISTORY ]===============================================================
+# =[ HISTORY ]===============================================================
+# v1 / December 2026 / Claude Code (CC)
+
+# The page of src/ lists its top-level folders, one per module or package
+# of byron. The page of a top-level folder lists all the notes below it,
+# with a section for each folder (a module, a class, or a subpackage): the
+# deeper folders have no page of their own. Each section has the dotted
+# name of its folder as id, for the breadcrumb of the notes.
+-->
+{% assign here = page.dir -%}
+{%- assign here_size = here | size -%}
+{%- assign below = '' | split: '' -%}
+{%- for p in site.pages -%}
+{%- assign head = p.dir | slice: 0, here_size -%}
+{%- if head == here and p.name != 'index.md' -%}{%- assign below = below | push: p -%}{%- endif -%}
+{%- endfor -%}
+
+{%- if here == '/src/' -%}
+{%- comment -%} the top-level folders {%- endcomment -%}
+{%- assign tops = '' | split: '' -%}
+{%- for p in below -%}
+{%- assign top = p.dir | remove_first: '/src/' | split: '/' | first -%}
+{%- if top -%}{%- assign tops = tops | push: top -%}{%- endif -%}
+{%- endfor -%}
+{%- assign tops = tops | uniq | sort -%}
+<ul>
+{%- for top in tops -%}<li><a href="{{ '/src/' | append: top | append: '/' | relative_url }}"><code>byron.{{ top }}</code></a></li>{%- endfor -%}
+</ul>
+
+{%- else -%}
+{%- comment -%} a section for each folder below this one {%- endcomment -%}
+{%- assign groups = below | group_by: 'dir' | sort: 'name' -%}
+{%- for group in groups -%}
+{%- assign parts = group.name | remove_first: '/src/' | split: '/' -%}
+{%- assign dotted = 'byron' -%}
+{%- for part in parts -%}{%- assign dotted = dotted | append: '.' | append: part -%}{%- endfor -%}
+{%- assign last = parts | last -%}
+{%- assign initial = last | slice: 0 -%}
+{%- assign initial_upcase = initial | upcase -%}
+{%- if initial == initial_upcase and initial != '_' -%}{%- assign kind = 'class' -%}{%- else -%}{%- assign kind = 'module' -%}{%- endif -%}
+{%- assign notes = group.items | sort: 'name' -%}
+<h2 id="{{ dotted }}"><code>{{ dotted }}</code> ({{ kind }})</h2><ul>
+{%- for note in notes -%}<li><a href="{{ note.url | relative_url }}"><code>{{ note.name | remove: '.md' }}</code></a></li>{%- endfor -%}
+</ul>
+{%- endfor -%}
+{%- endif -%}

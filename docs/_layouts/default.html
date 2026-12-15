@@ -24,6 +24,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / October 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 -->
 
 <!DOCTYPE html>
@@ -59,6 +60,8 @@
     </header>
 
     <main id="content" class="main-content" role="main">
+      {%- assign top_dir = page.dir | slice: 0, 5 -%}
+      {%- if top_dir == '/src/' and page.dir != '/src/' -%}{% include breadcrumb.html %}{%- endif %}
       {{ content }}
 
       <!--
