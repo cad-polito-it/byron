@@ -44,12 +44,6 @@ class Randy(Jsonable):
 
     __slots__ = ['_calls', '_generator', '_saved_state']
 
-    def __getstate__(self):
-        return self.state
-
-    def __setstate__(self, state):
-        self.state = state
-
     def __init__(self, seed: Any = 42) -> None:
         self._generator = random.Random(seed)
         self._calls = 0
@@ -101,6 +95,7 @@ class Randy(Jsonable):
             )
         )
         self._generator = random.Random(seed)
+        self._calls = 0  # Claude [15-dec-2026]: restart the counter, as __init__ does
         # with open(Randy.LOG_FILENAME, 'a') as fout:
         #    fout.write(f"New seed: {self}\n")
         assert self._save_state()

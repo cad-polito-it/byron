@@ -147,14 +147,6 @@ On a bunch of instructions with local jumps, 297 of 400 calls to `bunch_onepoint
 
 **Fix:** skip the statistics when there is no lineage, and never record initializer arguments as parents.
 
-### M10. Resumed runs are not reproducible
-
-**Where:** `src/byron/randy/main.py:32-36, 52-59` and `src/byron/tools/checkpoint.py`.
-
-**What happens:** Checkpoints do not include the random generator, so a run resumed in a new process restarts `rrandom` from seed 42. `Randy` cannot be pickled or deep-copied anyway: `__setstate__` assigns `state` before `_generator` exists (`AttributeError: 'Randy' object has no attribute '_generator'`).
-
-**Fix:** create the generator in `__setstate__` before restoring its state, and save `rrandom.state` in checkpoints.
-
 ### M11. `load_population()` returns a tuple, but the documentation uses it as a population
 
 **Where:** `src/byron/tools/checkpoint.py:96`, the docstrings in `src/byron/ea/simple_ea.py:174` and `src/byron/ea/topk_tournament_ea.py:180`, `docs/checkpoint_quick_reference.md` and `docs/checkpoint_workflow.md`.
