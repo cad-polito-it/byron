@@ -38,7 +38,6 @@ from time import perf_counter_ns, process_time_ns
 from byron.classes.evaluator import *
 from byron.classes.fitness import FitnessABC
 from byron.classes.frame import *
-from byron.classes.individual import Individual
 from byron.classes.population import Population
 from byron.fitness import make_fitness
 from byron.global_symbols import *
@@ -105,7 +104,7 @@ def simple_ea(
     checkpoint_file: str | Path | bool | None = True,
     resume: bool | str | Path = False,
     checkpoint_callback: Callable[[Population, int], None] | None = None,
-    tournament_cost_function: Callable[[Individual], float] | None = None,
+    tournament_size: float = 2,
 ) -> Population:
     r"""A configurable self-adaptive evolutionary algorithm
 
@@ -152,6 +151,10 @@ def simple_ea(
         checkpoint to resume from.
     checkpoint_callback
         Custom callback function(population, generation) called after each generation.
+    tournament_size
+        The number of contenders in the tournament that selects each parent;
+        a fractional part is the probability of one more.
+
     Returns
     -------
     Population
@@ -253,13 +256,13 @@ def simple_ea(
             op = ext.take()
             parents = list()
             for _ in range(op.num_parents):
-                byron_logger.info(
-                    "SimpleEA: Selecting parent using tournament selection with tournament_size=1"
-                    + " and tournament_cost_function=%s ┈ %s",
-                    tournament_cost_function,
+                byron_logger.debug(
+                    "SimpleEA: Selecting parent using tournament selection with tournament_size=%s ┈ %s",
+                    tournament_size,
                     _elapsed(start, process=True),
                 )
-                parents.append(tournament_selection(population, 1, tournament_cost_function))
+                # Claude [15-dec-2026]: fix, size 1 was a random pick
+                parents.append(tournament_selection(population, tournament_size))
             if 'strength' in signature(op).parameters:
                 new_individuals += op(*parents, strength=strength)
             else:

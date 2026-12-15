@@ -23,7 +23,7 @@ Both scripts work in their own folder, whatever the current directory: `multi_se
 
 All in `byron.ea`:
 
-- `simple_ea(..., checkpoint_file=..., resume=...)`, and the same for `vanilla_ea` and `topk_tournament_ea`: automatic checkpoints, and resuming.
+- `simple_ea(..., checkpoint_file=..., resume=...)`, and the same for `vanilla_ea`: automatic checkpoints, and resuming.
 - `save_checkpoint(population, filename)` and `load_checkpoint(filename, top_frame)`: the full status of a run, by hand.
 - `save_individuals(population, filename, top_n=..., indices=...)` and `load_individuals(filename, top_frame)`: some individuals only, without the state of the run.
 

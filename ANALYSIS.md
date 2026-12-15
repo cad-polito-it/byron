@@ -15,7 +15,7 @@ Byron is a Python library for evolutionary source-code fuzzing and program gener
 
 The repository follows a conventional modern Python layout: maintained implementation code lives under `src/byron`, tests live under `test`, and documentation and usage material are kept outside the package. Packaging, dependencies, test configuration, type checking, formatting, and release metadata are centralized in `pyproject.toml`.
 
-The architecture is coherent, but a review of the source found the defects recorded in `extras/known-bugs.md`. The three that broke common runs (crossovers on grammars with structural references, `simple_ea` and `topk_tournament_ea` without a target fitness, and any run using `lifespan`) have since been fixed.
+The architecture is coherent, but a review of the source found the defects recorded in `extras/known-bugs.md`. The three that broke common runs (crossovers on grammars with structural references, `simple_ea` without a target fitness, and any run using `lifespan`) have since been fixed.
 
 ## 2. Repository layout
 
@@ -137,7 +137,6 @@ The `genetic_operator` decorator in `registry.py` gives operators a common contr
 The EA layer contains:
 
 - `simple_ea` (with the deprecated alias `adaptive_ea`), a (μ+λ) algorithm with self-adaptive operator selection;
-- `topk_tournament_ea`, the same loop with top-k tournament parent selection;
 - `vanilla_ea`, a minimal (μ+λ) algorithm with uniform operator choice;
 - tournament, cost-based, and top-k tournament selection;
 - `Estimator`, which chooses operators with a successive elimination scheme based on confidence bounds of their rewards, and adapts mutation strength through a temperature;
@@ -153,7 +152,7 @@ The execution pattern of `simple_ea` is:
 6. optionally save checkpoints or call a user callback;
 7. stop at the generation limit, the target fitness, or a custom stopping condition.
 
-Selection pressure therefore comes from (μ+λ) truncation rather than from parent selection, except in `topk_tournament_ea`. The algorithms rely on the population's fitness ordering and the `FitnessABC` comparison protocol rather than hard-coding a single scalar optimization direction.
+Selection pressure comes from (μ+λ) truncation and from the parent tournaments (two contenders by default). The algorithms rely on the population's fitness ordering and the `FitnessABC` comparison protocol rather than hard-coding a single scalar optimization direction.
 
 ### 4.5 Fitness and evaluation
 
@@ -260,7 +259,7 @@ Testing covers:
 
 `test/conftest.py` adds an `--all` option for tests marked `avoidable` (the stress tests and the external evaluator run), allowing the default suite to omit tests that are expensive or intentionally optional. CI runs only the default suite. Coverage configuration includes both `src/*` and `test/*`.
 
-Nine test files are inactive, all with names that start with `_test_` (in `ea`, `framework`, `tools`, and `user_messages`). Shared parameters are not tested at all, and the tests in `test_topk_tournament_ea.py` reach their target fitness before the first generation, so they never exercise parent selection. The repository also contains `extras/test_old`, which should be treated as historical material rather than the authoritative test suite.
+Nine test files are inactive, all with names that start with `_test_` (in `ea`, `framework`, `tools`, and `user_messages`). Shared parameters are not tested at all. The repository also contains `extras/test_old`, which should be treated as historical material rather than the authoritative test suite.
 
 ## 8. Examples, tutorials, and documentation
 

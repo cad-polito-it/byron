@@ -43,7 +43,7 @@ None at the moment.
 
 ### M2. Mixed fitness types crash the stopping condition
 
-**Where:** `src/byron/ea/simple_ea.py:221-224` (the same code is in `topk_tournament_ea.py` and `vanilla_ea.py`), `src/byron/classes/fitness.py:75-79` and `src/byron/fitness/reverse.py:45`.
+**Where:** `src/byron/ea/simple_ea.py:221-224` (the same code is in `vanilla_ea.py`), `src/byron/classes/fitness.py:75-79` and `src/byron/fitness/reverse.py:45`.
 
 **What happens:** A numeric `target_fitness` is converted with `make_fitness`. An `int` target becomes `Integer`, while a fitness function returning `float` produces `Scalar`, so the first comparison fails the "Different Fitness types" check. A reversed (minimization) fitness compared with a plain number fails the same check. With `-O`, the comparison reaches `super(T, other)` with an object of the wrong type and raises `TypeError`.
 
@@ -53,7 +53,7 @@ None at the moment.
 
 **Where:** `as_message` in `src/byron/classes/individual.py:277-283`, and `src/byron/tools/entropy.py`.
 
-**What happens:** Each parameter contributes `hash((node, value))`. Node ids are unique across individuals, so identical individuals never share parameter symbols: ten clones of one individual have an entropy of 1.962 instead of 1.386 (the entropy of a single individual). Parameters whose names contain `_` are skipped because of the `k.isalnum()` filter. This affects the logged 𝐻 value and `entropy=True` in `simple_ea` and `topk_tournament_ea`.
+**What happens:** Each parameter contributes `hash((node, value))`. Node ids are unique across individuals, so identical individuals never share parameter symbols: ten clones of one individual have an entropy of 1.962 instead of 1.386 (the entropy of a single individual). Parameters whose names contain `_` are skipped because of the `k.isalnum()` filter. This affects the logged 𝐻 value and `entropy=True` in `simple_ea`.
 
 **Fix:** hash the node's path in the structure tree instead of the node id, and select parameters with `isinstance(value, ParameterABC)`.
 
@@ -72,14 +72,6 @@ None at the moment.
 **What happens:** Both evaluators call `subprocess.run(..., check=True)`, so a program that fails to build or run, or a timeout, raises from the worker and ends the evolution. Unlike `ParallelScriptEvaluator`, they offer no `default_result`. `ScriptEvaluator` checks the number of output lines with an `assert`, so with `-O` a mismatch surfaces later as an `AttributeError` or `TypeError`; it also leaves its phenotype files behind when the script fails. This is based on reading the code.
 
 **Fix:** support `default_result`, replace the `assert` with an explicit error, and delete the files in a `finally` block.
-
-### M7. `topk_tournament_ea` calls the cost function with the wrong arguments
-
-**Where:** `src/byron/ea/selection.py:57-59`.
-
-**What happens:** `top_k_tournament_selection` calls `tournament_cost_function(candidates, max_selectable)` and expects a sorted list back. `topk_tournament_ea` documents, and `simple_ea` uses, a per-individual `Callable[[Individual], float]`. Passing such a function raises `TypeError: <lambda>() takes 1 positional argument but 2 were given`. `test/test_topk_tournament_ea.py` misses this because its target fitness is reached before the first generation, so the selection never runs.
-
-**Fix:** sort the candidates with `key=tournament_cost_function`, as `tournament_selection` does, and make the test run at least one generation.
 
 ### M8. `Estimator` assumptions break valid configurations
 
@@ -115,21 +107,9 @@ None at the moment.
 
 ## Low
 
-### L1. Top-k selection can pick the same individual twice
-
-`src/byron/ea/selection.py:56-66`. Candidates are drawn with replacement, so `with_replacement=False` does not guarantee distinct winners (reproduced). `with_replacement=True` has no effect, because `max_selectable` never exceeds the number of candidates.
-
-### L2. Fractional tournament sizes fail
-
-`src/byron/ea/selection.py:84-107`. `tournament_selection` supports a fractional extra candidate (`tournament_size % 1`) but calls `range(tournament_size)`, so a size of `1.5` raises `TypeError`. `tournament_selection_with_cost` is unreachable, because the first branch of `tournament_selection` already handles cost functions.
-
 ### L3. `vanilla_ea` patches `SElement` globally
 
 `src/byron/ea/vanilla_ea.py:104` replaces `SElement.is_valid` with its debug version for the rest of the process, which also affects later runs of the other EAs.
-
-### L4. `simple_ea` and `topk_tournament_ea` flood the log
-
-`src/byron/ea/simple_ea.py:268-273` and `src/byron/ea/topk_tournament_ea.py:268-281` log an INFO message for every parent selection (two in `topk_tournament_ea`). In a 10-generation run, these were 279 of 412 log lines.
 
 ### L5. Removing individuals from a population is slow
 

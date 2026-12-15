@@ -4,7 +4,7 @@ Byron saves the whole status of a run at the end of each generation, so that the
 
 ## How it works
 
-At the end of each generation, every EA (`vanilla_ea`, `simple_ea` and `topk_tournament_ea`) saves the full status of the run in a new file, `checkpoint_{generation}.json`: `checkpoint_1.json`, `checkpoint_2.json`, and so on. Once the checkpoint of a generation is saved, the one of the previous generation is deleted, so the disk always holds exactly one checkpoint, the latest; if saving fails, the previous checkpoint is kept.
+At the end of each generation, every EA (`vanilla_ea` and `simple_ea`) saves the full status of the run in a new file, `checkpoint_{generation}.json`: `checkpoint_1.json`, `checkpoint_2.json`, and so on. Once the checkpoint of a generation is saved, the one of the previous generation is deleted, so the disk always holds exactly one checkpoint, the latest; if saving fails, the previous checkpoint is kept.
 
 ```python
 top_frame = my_grammar()  # build the grammar, as usual
@@ -65,7 +65,7 @@ population = byron.ea.simple_ea(top_frame, evaluator, max_generation=50, populat
 
 ### Milestones from a callback
 
-`simple_ea` and `topk_tournament_ea` call `checkpoint_callback(population, generation)` after saving the checkpoint of each generation. Use names that do not match `checkpoint_file`, or the files would be taken for checkpoints of the run.
+`simple_ea` calls `checkpoint_callback(population, generation)` after saving the checkpoint of each generation. Use names that do not match `checkpoint_file`, or the files would be taken for checkpoints of the run.
 
 ```python
 def milestone(population, generation):

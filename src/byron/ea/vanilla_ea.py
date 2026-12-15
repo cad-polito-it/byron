@@ -83,6 +83,7 @@ def vanilla_ea(
     population: Population | None = None,
     checkpoint_file: str | Path | bool | None = True,
     resume: bool | str | Path = False,
+    tournament_size: float = 2,
 ) -> Population:
     r"""A simple evolutionary algorithm
 
@@ -107,6 +108,9 @@ def vanilla_ea(
     resume
         True to resume from the latest checkpoint, or the name of the
         checkpoint to resume from.
+    tournament_size
+        The number of contenders in the tournament that selects each parent;
+        a fractional part is the probability of one more.
 
     Returns
     -------
@@ -166,7 +170,8 @@ def vanilla_ea(
             op = rrandom.choice(ops)
             parents = list()
             for _ in range(op.num_parents):
-                parent = tournament_selection(population, 1)
+                # Claude [15-dec-2026]: fix, size 1 was a random pick
+                parent = tournament_selection(population, tournament_size)
                 parents.append(parent)
             new_individuals += op(*parents)
 

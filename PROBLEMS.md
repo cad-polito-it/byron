@@ -3,7 +3,7 @@
 - **Scope:** `src/byron` at commit `4e5f1e2` (branch `exp/squillero`), checked on 2026-11-11 with Python 3.15 and the dependencies locked in `uv.lock`. Every module of the package was read, and each item was reproduced with a small script unless it says "by reading the code". Unless noted otherwise, a problem occurs both with and without `-O`.
 - **Relation to `extras/known-bugs.md`:** that list (commit `52ae016`) was re-verified item by item. Only `ea/vanilla_ea.py` changed since then, so all 34 items are still present and keep their IDs (C1–C3, H1–H4, M1–M11, L1–L16). Items added by this review are marked **(new)**. Line numbers refer to the current source and are links.
 - **Severity:** **Critical** crashes or corrupts a run of the main EAs with default settings or documented options on common grammars. **High**: a documented feature is unusable or silently wrong. **Medium**: wrong behavior in specific situations, usually with a workaround. **Low**: minor defects, dead code, misleading documentation, cosmetic or performance issues.
-- **Totals:** 0 critical + 4 high + 14 medium + 30 low = 48 items. Resolved and removed later: H2, M10 and M11, by the JSON checkpoints; C1, C2, C3, M1, M4 and L25, by the fixes of December 2026.
+- **Totals:** 0 critical + 4 high + 12 medium + 27 low = 43 items. Resolved and removed later: H2, M10 and M11, by the JSON checkpoints; C1, C2, C3, M1, M4, L2, L4 and L25, by the fixes of December 2026; M7, L1 and M15, by removing the tournament cost functions and `topk_tournament_ea`.
 - **Test suite:** `uv run pytest` passes (153 passed, 33 skipped) because the affected code is either not exercised or exercised only by disabled or `avoidable` tests; see section 5 of `ANALYSIS.md`.
 
 ## Critical
@@ -48,7 +48,7 @@ None at the moment.
 
 ### M2. Mixed fitness types crash the stopping condition
 
-**Where:** [simple_ea.py:221-224](src/byron/ea/simple_ea.py#L221-L224) (the same code is in `topk_tournament_ea.py` and `vanilla_ea.py`), [fitness.py:75-79](src/byron/classes/fitness.py#L75-L79), [basic.py:84-94](src/byron/fitness/basic.py#L84-L94), [reverse.py:45](src/byron/fitness/reverse.py#L45).
+**Where:** [simple_ea.py:221-224](src/byron/ea/simple_ea.py#L221-L224) (the same code is in `vanilla_ea.py`), [fitness.py:75-79](src/byron/classes/fitness.py#L75-L79), [basic.py:84-94](src/byron/fitness/basic.py#L84-L94), [reverse.py:45](src/byron/fitness/reverse.py#L45).
 
 **What happens:** A numeric `target_fitness` is converted with `make_fitness`: an `int` target becomes `Integer` while a fitness function returning `float` produces `Scalar`, so the first comparison fails the "Different Fitness types" check (reproduced: `AssertionError: ... Different Fitness types: Scalar and Integer`). A reversed (minimization) fitness compared with a plain number, or a `Scalar` with custom tolerances compared with one made by `make_fitness`, fails the same way. With `-O`, the comparison reaches `super(T, other)` with an object of the wrong type and raises `TypeError`.
 
@@ -58,7 +58,7 @@ None at the moment.
 
 **Where:** `as_message` in [individual.py:277-283](src/byron/classes/individual.py#L277-L283), and [entropy.py](src/byron/tools/entropy.py).
 
-**What happens:** Each parameter contributes `hash((node, value))`. Node ids are unique across individuals, so identical individuals never share parameter symbols: a population of 10 clones of one individual has entropy 3.476 while the single individual has 2.197 (reproduced). Parameters whose names contain `_` are skipped by the `k.isalnum()` filter. This affects the logged 𝐻 value and `entropy=True` in `simple_ea` and `topk_tournament_ea`.
+**What happens:** Each parameter contributes `hash((node, value))`. Node ids are unique across individuals, so identical individuals never share parameter symbols: a population of 10 clones of one individual has entropy 3.476 while the single individual has 2.197 (reproduced). Parameters whose names contain `_` are skipped by the `k.isalnum()` filter. This affects the logged 𝐻 value and `entropy=True` in `simple_ea`.
 
 **Fix:** hash the node's path in the structure tree instead of the node id, and select parameters with `isinstance(value, ParameterABC)`.
 
@@ -77,14 +77,6 @@ None at the moment.
 **What happens:** Both evaluators call `subprocess.run(..., check=True)`, so a program that fails to build or run, or a timeout, raises from the worker and ends the evolution. Unlike `ParallelScriptEvaluator`, they offer no `default_result`. `ScriptEvaluator` checks the number of output lines with an `assert`, so with `-O` a mismatch surfaces later as an `AttributeError` or `TypeError`; it also leaves its phenotype files behind when the script fails (by reading the code).
 
 **Fix:** support `default_result`, replace the `assert` with an explicit error, and delete the files in a `finally` block.
-
-### M7. `topk_tournament_ea` calls the cost function with the wrong arguments
-
-**Where:** [selection.py:57-59](src/byron/ea/selection.py#L57-L59).
-
-**What happens:** `top_k_tournament_selection` calls `tournament_cost_function(candidates, max_selectable)` and expects a sorted list back, while `topk_tournament_ea` documents, and `simple_ea` uses, a per-individual `Callable[[Individual], float]`. Passing such a function raises `TypeError: <lambda>() takes 1 positional argument but 2 were given` (reproduced). `test/test_topk_tournament_ea.py` misses this because its target fitness is reached before the first generation, so selection never runs.
-
-**Fix:** sort the candidates with `key=tournament_cost_function`, as `tournament_selection` does, and make the test run at least one generation.
 
 ### M8. `Estimator` assumptions break valid configurations
 
@@ -126,14 +118,6 @@ None at the moment.
 
 **Fix:** treat `strength=None` as 1.0, reject `a == b` with a clear error before touching the state, and save the state in a `finally` block.
 
-### M15. `topk_tournament_ea` applies no selection pressure with its defaults and discards half of its tournaments **(new)**
-
-**Where:** [topk_tournament_ea.py:113-114](src/byron/ea/topk_tournament_ea.py#L113-L114), [:267-283](src/byron/ea/topk_tournament_ea.py#L267-L283), [selection.py:56-66](src/byron/ea/selection.py#L56-L66).
-
-**What happens:** The defaults are `tournament_size=2` and `max_selectable=2`, so every tournament returns both of its candidates: parents are drawn uniformly (reproduced: the worst of six individuals was a parent in 108 of 300 selections, as expected for uniform sampling). For a crossover the loop runs one tournament per parent, extends the list with `max_selectable` winners each time, and then keeps only the first `num_parents`, so the second tournament is run, logged, and thrown away; the two parents come from one tournament and can be the same individual (L1). For a mutation, one tournament of two is run to use one winner.
-
-**Fix:** run a single tournament selecting `num_parents` winners, and make the defaults `tournament_size > max_selectable`.
-
 ### M16. The type of a `MakefileEvaluator` fitness depends on the program's output text **(new)**
 
 **Where:** [evaluator.py:426](src/byron/classes/evaluator.py#L426).
@@ -160,21 +144,9 @@ None at the moment.
 
 ## Low
 
-### L1. Top-k selection can pick the same individual twice
-
-[selection.py:56-66](src/byron/ea/selection.py#L56-L66). Candidates are drawn with replacement, so `with_replacement=False` does not guarantee distinct winners (reproduced: 83 of 200 selections of two winners out of three individuals returned the same individual twice). `with_replacement=True` has no effect, because `max_selectable` never exceeds the number of candidates.
-
-### L2. Fractional tournament sizes fail
-
-[selection.py:84-107](src/byron/ea/selection.py#L84-L107). `tournament_selection` supports a fractional extra candidate (`tournament_size % 1`) but calls `range(tournament_size)`, so a size of `1.5` raises `TypeError` (reproduced). `tournament_selection_with_cost` is unreachable, because the first branch of `tournament_selection` already handles cost functions.
-
 ### L3. `vanilla_ea` patches `SElement` globally
 
 [vanilla_ea.py:104](src/byron/ea/vanilla_ea.py#L104) replaces `SElement.is_valid` with its debug version for the rest of the process, which also affects later runs of the other EAs.
-
-### L4. `simple_ea` and `topk_tournament_ea` flood the log
-
-[simple_ea.py:268-273](src/byron/ea/simple_ea.py#L268-L273) and [topk_tournament_ea.py:268-281](src/byron/ea/topk_tournament_ea.py#L268-L281) log an INFO message for every parent selection (two in `topk_tournament_ea`). In a 10-generation run these were 279 of 412 log lines.
 
 ### L5. Removing individuals from a population is slow
 
@@ -254,7 +226,7 @@ In [evaluator.py:81](src/byron/classes/evaluator.py#L81), [:141](src/byron/class
 
 ### L24. Reports and snapshots ignore the caller's configuration **(new)**
 
-[simple_ea.py:333-334](src/byron/ea/simple_ea.py#L333-L334), [topk_tournament_ea.py:333-334](src/byron/ea/topk_tournament_ea.py#L333-L334) and [check.py](src/byron/ea/check.py) report the statistics of the built-in operators found by `get_operators()`, not of the `operators=[...]` actually used. [population.py:58](src/byron/classes/population.py#L58) snapshots `DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS` at construction, so `f.set_global_parameter()` called after the `Population` exists has no effect on its dumps, while `NodeView.safe_dump` reads the live defaults.
+[simple_ea.py:333-334](src/byron/ea/simple_ea.py#L333-L334) and [check.py](src/byron/ea/check.py) report the statistics of the built-in operators found by `get_operators()`, not of the `operators=[...]` actually used. [population.py:58](src/byron/classes/population.py#L58) snapshots `DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS` at construction, so `f.set_global_parameter()` called after the `Population` exists has no effect on its dumps, while `NodeView.safe_dump` reads the live defaults.
 
 ### L26. Plot helpers write files silently **(new)**
 
@@ -270,7 +242,7 @@ In [evaluator.py:81](src/byron/classes/evaluator.py#L81), [:141](src/byron/class
 
 ### L29. Documentation and naming nits **(new)**
 
-The `bnf()` example ([bnf.py:95-96](src/byron/framework/bnf.py#L95-L96)) passes `parameters=`, which the signature calls `extra_parameters`. The `Lexicographic` docstring ([basic.py:140-152](src/byron/fitness/basic.py#L140-L152)) shows an `sgx.fitness.Vector(..., fitness_type=...)` API that does not exist. `README.md` links the retired `squillero/style` guides instead of `programmer-zendo`. `StopperABC` ([ea_stopper.py:32-38](src/byron/classes/ea_stopper.py#L32-L38)) decorates a class with `@abc.abstractmethod` and spells `popoluation`. `framework/show_element-unknown.py` is a stale copy whose name cannot be imported; `ea/common.py` and `classes/dump.py` are empty; `FRAME_IS_BNF` is `'bunch'` ([global_symbols.py:144](src/byron/global_symbols.py#L144)); `__copyright__` says 2023-24 ([:76](src/byron/global_symbols.py#L76)); the test file is named `test_fittnes.py`. The half-open-range hint for `2**n + 1` ranges ([parameter.py:102-108](src/byron/framework/parameter.py#L102-L108)) reports `max_` instead of `max_ - 1`; `syntax_warning_hint` ([messaging.py:85-91](src/byron/user_messages/messaging.py#L85-L91)) says hints need DEBUG while it checks INFO; `Individual.valid` has an unreachable `return True` ([individual.py:181](src/byron/classes/individual.py#L181)); `DebugInfo.cwd` names a temporary directory that was already deleted ([evaluator.py:642-648](src/byron/classes/evaluator.py#L642-L648)); `check_valid_length` has dead `return False` statements ([checks.py:94](src/byron/user_messages/checks.py#L94), [:98](src/byron/user_messages/checks.py#L98)); `topk_tournament_ea.py` puts `__all__` before its module docstring, so the docstring is a bare string.
+The `bnf()` example ([bnf.py:95-96](src/byron/framework/bnf.py#L95-L96)) passes `parameters=`, which the signature calls `extra_parameters`. The `Lexicographic` docstring ([basic.py:140-152](src/byron/fitness/basic.py#L140-L152)) shows an `sgx.fitness.Vector(..., fitness_type=...)` API that does not exist. `README.md` links the retired `squillero/style` guides instead of `programmer-zendo`. `StopperABC` ([ea_stopper.py:32-38](src/byron/classes/ea_stopper.py#L32-L38)) decorates a class with `@abc.abstractmethod` and spells `popoluation`. `framework/show_element-unknown.py` is a stale copy whose name cannot be imported; `ea/common.py` and `classes/dump.py` are empty; `FRAME_IS_BNF` is `'bunch'` ([global_symbols.py:144](src/byron/global_symbols.py#L144)); `__copyright__` says 2023-24 ([:76](src/byron/global_symbols.py#L76)); the test file is named `test_fittnes.py`. The half-open-range hint for `2**n + 1` ranges ([parameter.py:102-108](src/byron/framework/parameter.py#L102-L108)) reports `max_` instead of `max_ - 1`; `syntax_warning_hint` ([messaging.py:85-91](src/byron/user_messages/messaging.py#L85-L91)) says hints need DEBUG while it checks INFO; `Individual.valid` has an unreachable `return True` ([individual.py:181](src/byron/classes/individual.py#L181)); `DebugInfo.cwd` names a temporary directory that was already deleted ([evaluator.py:642-648](src/byron/classes/evaluator.py#L642-L648)); `check_valid_length` has dead `return False` statements ([checks.py:94](src/byron/user_messages/checks.py#L94), [:98](src/byron/user_messages/checks.py#L98)).
 
 ### L30. Performance hot spots **(new)**
 

@@ -4,7 +4,7 @@ Function, defined in `src/byron/ea/simple_ea.py`.
 
 ## Overview
 
-A self-adaptive (μ + λ) evolutionary algorithm. It creates `mu` individuals, then at each generation creates `lambda_` offspring, each with an operator chosen by the `Estimator` (which also sets the strength), adds them to the population, evaluates and sorts it, and keeps the best `mu`. Parents are picked with a tournament of size 1, i.e., uniformly: the selective pressure comes only from the truncation. It stops at `max_generation`, when the best reaches `target_fitness`, or when `stopper` says so. It saves a JSON checkpoint at each generation and can resume from one.
+A self-adaptive (μ + λ) evolutionary algorithm. It creates `mu` individuals, then at each generation creates `lambda_` offspring, each with an operator chosen by the `Estimator` (which also sets the strength), adds them to the population, evaluates and sorts it, and keeps the best `mu`. Each parent is picked with a tournament of `tournament_size` contenders (2 by default), compared by fitness. It stops at `max_generation`, when the best reaches `target_fitness`, or when `stopper` says so. It saves a JSON checkpoint at each generation and can resume from one.
 
 ## Pseudocode
 
@@ -29,7 +29,7 @@ while no stopping condition holds:                                              
     s ← E.strength(entropy);  offspring ← []                                            # (8)
     repeat lambda_ times:                                                               # (9)
         op ← E.take()                                                                   # (9)
-        parents ← [tournament_selection(population, 1, tournament_cost_function) for 1 … op.num_parents]  # (9)
+        parents ← [tournament_selection(population, tournament_size) for 1 … op.num_parents]  # (9)
         offspring += op(*parents, strength = s) if op takes strength else op(*parents)  # (9)
     if offspring = ∅: log warning                                                       # (10)
     if lifespan is not None: population.life_cycle(lifespan, 1, top_n)                  # (11)
@@ -50,7 +50,7 @@ log statistics of get_operators();  return population                           
 6. For a new run, call random initializers until there are at least `mu` individuals, add them (generation 0), evaluate, sort, log the best, save a checkpoint (with the estimator state in `ea_state`), and call `checkpoint_callback`, logging its errors.
 7. When resuming, the best is the first individual of the loaded population.
 8. At each generation, ask the estimator for the strength, which may also switch between exploration and exploitation.
-9. Create `lambda_` batches of offspring: choose an operator, draw its parents uniformly (a tournament of size 1, with the optional cost function), and call it with the strength if it accepts one. A parent selection is logged at INFO level each time (known bug L4). An operator may return no offspring.
+9. Create `lambda_` batches of offspring: choose an operator, select each of its parents with a tournament of `tournament_size` contenders, and call it with the strength if it accepts one. A parent selection is logged at INFO level each time (known bug L4). An operator may return no offspring.
 10. Warn if no offspring at all was created.
 11. With `lifespan`, age the population and remove the individuals older than `lifespan`, sparing the first `top_n`.
 12. Add the offspring (a new generation), evaluate the unevaluated individuals, sort, and truncate to `mu`.

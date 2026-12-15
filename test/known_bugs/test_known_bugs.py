@@ -39,7 +39,7 @@ from conftest import reset_operator_statistics
 import byron
 from byron.classes.individual import Individual
 from byron.classes.population import Population
-from byron.ea.selection import top_k_tournament_selection, tournament_selection
+from byron.ea.selection import tournament_selection
 from byron.fitness import make_fitness
 from byron.fitness.basic import Vector
 from byron.operators import crossovers
@@ -149,21 +149,6 @@ def test_m5_array_parameter_with_separator() -> None:
     assert parameter.is_correct('0 1 0 1')
 
 
-@known_bug('M7', raises=TypeError)
-def test_m7_topk_tournament_cost_function(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
-    # An unreachable target, so that the selection actually runs
-    byron.rrandom.seed(42)
-    byron.ea.topk_tournament_ea(
-        onemax_frame,
-        evaluator,
-        mu=5,
-        lambda_=5,
-        max_generation=2,
-        target_fitness=99.0,
-        tournament_cost_function=lambda individual: 0.0,
-    )
-
-
 @known_bug('M12')
 def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     # The first runs usually agree: the statistics drift with each run, and
@@ -183,14 +168,6 @@ def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: by
 # =[ Low ]====================================================================
 
 
-@known_bug('L1')
-def test_l1_top_k_selection_without_replacement(population: Population) -> None:
-    for _ in range(20):
-        winners = top_k_tournament_selection(population, tournament_size=5, max_selectable=5)
-        assert len({id(w) for w in winners}) == len(winners)
-
-
-@known_bug('L2', raises=TypeError)
 def test_l2_fractional_tournament_size(population: Population) -> None:
     assert tournament_selection(population, tournament_size=1.5) in population.individuals
 

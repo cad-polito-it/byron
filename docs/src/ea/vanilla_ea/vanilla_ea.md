@@ -4,7 +4,7 @@ Function, defined in `src/byron/ea/vanilla_ea.py`.
 
 ## Overview
 
-A plain (μ + λ) evolutionary algorithm: `mu` random individuals, then at each generation `lambda_` operator calls, each with an operator chosen uniformly among the built-in ones and parents chosen uniformly (tournaments of size 1), with the default strength; offspring are added, the population is evaluated, sorted and truncated to `mu`. It stops at `max_generation` or when the best reaches `max_fitness`. It saves a JSON checkpoint at each generation and can resume from one. It replaces `SElement.is_valid` with its debug version for the whole process (known bug L3).
+A plain (μ + λ) evolutionary algorithm: `mu` random individuals, then at each generation `lambda_` operator calls, each with an operator chosen uniformly among the built-in ones and parents chosen with tournaments of `tournament_size` contenders (2 by default), with the default strength; offspring are added, the population is evaluated, sorted and truncated to `mu`. It stops at `max_generation` or when the best reaches `max_fitness`. It saves a JSON checkpoint at each generation and can resume from one. It replaces `SElement.is_valid` with its debug version for the whole process (known bug L3).
 
 ## Pseudocode
 
@@ -26,7 +26,7 @@ while no stopping condition holds:                                              
     offspring ← []                                                               # (7)
     repeat lambda_ times:                                                        # (7)
         op ← choice(ops)                                                         # (7)
-        offspring += op(*[tournament_selection(population, 1) for 1 … op.num_parents])  # (7)
+        offspring += op(*[tournament_selection(population, tournament_size) for 1 … op.num_parents])  # (7)
     if offspring = ∅: log warning                                                # (8)
     population += offspring;  evaluator(population);  population.sort()          # (8)
     population.individuals[mu:] ← []                                             # (8)
@@ -44,7 +44,7 @@ log completion and best;  return population                                     
 4. For a new run, create the population, call random initializers until there are at least `mu` individuals, add them, evaluate, sort, log the best and save a checkpoint.
 5. When resuming, the best is the first individual of the loaded population.
 6. Build the stopping conditions: the generation limit (required, since `None` would fail the comparison), and the target fitness, converted with `make_fitness` if needed (known bug M2).
-7. Create the offspring: `lambda_` times, choose an operator uniformly and call it on uniformly drawn parents, with its default strength.
+7. Create the offspring: `lambda_` times, choose an operator uniformly and call it on parents selected by tournaments, with its default strength.
 8. Warn if there are no offspring, then add them, evaluate, sort and truncate to `mu`.
 9. Log the new best if it dominates the previous one.
 10. Save the checkpoint and log the end of the generation with the entropy, at most once per second (five in a notebook).

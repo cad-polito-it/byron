@@ -46,7 +46,7 @@ from byron.fitness.reverse import reverse_fitness
 from byron.global_symbols import DEFAULT_OPTIONS, LINK
 from byron.user_messages import ByronError
 
-EAS = ['vanilla_ea', 'simple_ea', 'topk_tournament_ea']
+EAS = ['vanilla_ea', 'simple_ea']
 
 
 def make_grammar(text: str = 'add {c} {r:.3f} {k}') -> type:
@@ -316,7 +316,7 @@ def test_random_engine_is_fully_restored(name: str, run: tuple[type, Population]
     assert draws() == expected
 
 
-@pytest.mark.parametrize('name', ['simple_ea', 'topk_tournament_ea'])
+@pytest.mark.parametrize('name', ['simple_ea'])
 def test_each_checkpoint_holds_the_live_random_state(name: str, tmp_path: Path) -> None:
     """At each generation, the saved state is the state of the engine."""
     template = tmp_path / 'checkpoint_{generation}.json'
@@ -400,7 +400,7 @@ def test_default_checkpoint(name: str, tmp_path: Path, monkeypatch: pytest.Monke
     assert json.loads((tmp_path / 'checkpoint_3.json').read_text())['generation'] == 3
 
 
-@pytest.mark.parametrize('name', ['simple_ea', 'topk_tournament_ea'])
+@pytest.mark.parametrize('name', ['simple_ea'])
 def test_previous_checkpoint_is_deleted_after_saving(name: str, tmp_path: Path) -> None:
     """At the end of each generation, only the checkpoint just saved is left."""
     seen = list()
@@ -561,7 +561,7 @@ def test_estimator_state_round_trip(run: tuple[type, Population]) -> None:
     assert [copy.take() for _ in range(5)] == expected == [operators[0]] * 5
 
 
-@pytest.mark.parametrize('name', ['simple_ea', 'topk_tournament_ea'])
+@pytest.mark.parametrize('name', ['simple_ea'])
 def test_checkpoint_holds_the_estimator(name: str, tmp_path: Path) -> None:
     byron.rrandom.seed(42)
     path = tmp_path / 'checkpoint.json'

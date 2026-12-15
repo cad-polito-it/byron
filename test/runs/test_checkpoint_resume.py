@@ -73,7 +73,7 @@ def run(script: Path, *args: str) -> str:
 @pytest.mark.avoidable
 # not strict: about one run in five differs, only across processes
 @pytest.mark.xfail(strict=False, reason="known bug M13 (see extras/known-bugs.md)")
-@pytest.mark.parametrize('name', ['vanilla_ea', 'simple_ea', 'topk_tournament_ea'])
+@pytest.mark.parametrize('name', ['vanilla_ea', 'simple_ea'])
 def test_resume_in_a_new_process(name: str, tmp_path: Path) -> None:
     """A run saved at generation 5 and resumed elsewhere ends as before."""
     script = tmp_path / 'evolve.py'
