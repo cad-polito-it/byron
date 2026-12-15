@@ -143,9 +143,6 @@ venv.bak/
 # Writerside (temp)
 /Writerside
 
-# Pickle files
-*.pkl
-
 # Claude Code
 .claude
 CLAUDE.md
@@ -157,6 +154,9 @@ CLAUDE.md
 # direnv
 /.envrc
 
-# Byron checkpoints (see byron.ea.Checkpointer)
+# Byron checkpoints (see byron.ea.Checkpointer) and Jsonable files
+checkpoint_*.json
+checkpoint_*.json.gz
 byron-status*.json
 byron-status*.json.gz
+/examples/checkpoints/output/

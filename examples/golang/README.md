@@ -24,11 +24,11 @@ Byron evolves Go programs. Each individual defines `evolved_function() uint64`; 
 ```shell
 uv run python onemax-go.py                      # or: make run
 uv run python onemax-go.py -g 20 --mu 20 -s 7   # 20 generations, 20 individuals, seed 7
-uv run python onemax-go.py --resume              # resume from results/byron-status.json
+uv run python onemax-go.py --resume              # resume from the latest results/checkpoint_*.json
 uv run python onemax-go.py --help
 ```
 
-The script works in its own folder, whatever the current directory. It stops after `--generations` generations (100 by default) or when an individual reaches 64, and saves the final population in `--output` (`results/` by default): the Go source of each individual and, with matplotlib, two drawings of its genome. At each generation, it also saves a checkpoint there, `byron-status.json`; if the checkpoint already exists, the run stops at once: use `--resume` to continue that run (or `--resume FILE` for another checkpoint), or remove the file to start over. A program that does not compile, panics or runs for more than 300 seconds gets a fitness of -1.
+The script works in its own folder, whatever the current directory. It stops after `--generations` generations (100 by default) or when an individual reaches 64, and saves the final population in `--output` (`results/` by default): the Go source of each individual and, with matplotlib, two drawings of its genome. At each generation, it also saves a checkpoint there, `checkpoint_{generation}.json` (e.g. `checkpoint_7.json`), and deletes the one of the previous generation; if a checkpoint already exists, the run stops at once: use `--resume` to continue that run (or `--resume FILE` for another checkpoint), or remove the file to start over. A program that does not compile, panics or runs for more than 300 seconds gets a fitness of -1.
 
 ## The grammar
 

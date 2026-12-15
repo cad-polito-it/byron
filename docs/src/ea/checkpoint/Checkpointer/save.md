@@ -4,13 +4,13 @@ Method of `Checkpointer`, defined in `src/byron/ea/checkpoint.py`.
 
 ## Overview
 
-Saves the checkpoint of the current generation and deletes the previous one if it had a different name. A failure produces an error message and a warning, and the run goes on without the checkpoint.
+Saves the checkpoint of the current generation and, only once it is saved, deletes the previous one if it had a different name: with the default `checkpoint_{generation}.json`, saving `checkpoint_8.json` deletes `checkpoint_7.json`. A failure produces an error message and a warning, and the run goes on without the checkpoint.
 
 ## Pseudocode
 
 ```text
 if template is None: return                                          # (1)
-f ← Path(template.format(generation = population.generation))      # (2)
+f ← _numbered(template, population.generation)                     # (2)
 try: population.save_json(f);  log debug                            # (3)
 on any exception e: log error;  runtime_warning;  return             # (4)
 if previous is not None and previous ≠ f: delete previous            # (5)

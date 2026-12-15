@@ -49,14 +49,6 @@ On a bunch of instructions with local jumps, 297 of 400 calls to `bunch_onepoint
 
 **Fix:** unroll iteratively or with a depth/size budget, and raise `ByronOperatorFailure` when the budget is exceeded.
 
-### H2. Checkpoints cannot be saved with the declared dependencies
-
-**Where:** `src/byron/tools/checkpoint.py:37-46, 83`, and the `_save_checkpoint` helpers in `src/byron/ea/simple_ea.py:198-204` and `src/byron/ea/topk_tournament_ea.py`.
-
-**What happens:** Frames, macros and parameters are classes created inside factory functions, which the standard `pickle` cannot serialize (`PicklingError: Can't pickle local object Frame❬SingleFrame#10❭`). The module uses `dill` when it is installed, but `dill` is not a dependency, and `dill` 0.4.1 fails on Python 3.15 (`'code' object has no attribute 'co_lnotab'`). Saving works with `dill` on Python 3.14. The EAs catch the exception and only log an error, so a run that was asked to save checkpoints continues without any. Reversed (minimization) fitness classes cannot be pickled either (`reverse_fitness.<locals>.T`).
-
-**Fix:** declare a suitable serializer, or implement `__reduce__` for the generated classes (rebuilding them from their factory arguments), and stop swallowing checkpoint failures.
-
 ### H3. Shared parameters are shared by every individual in the process
 
 **Where:** `src/byron/framework/shared.py:37-69`.
@@ -146,14 +138,6 @@ On a bunch of instructions with local jumps, 297 of 400 calls to `bunch_onepoint
 **What happens:** The fitness setter updates operator statistics through `self._lineage`. An individual built by hand has no lineage (`AttributeError: 'NoneType' object has no attribute 'parents'`). Calling an initializer positionally, as in `random_individual(top_frame)`, records the frame class as a parent (`AttributeError: type object 'T' has no attribute 'fitness'`). The EAs call initializers with `top_frame=`, which avoids the second case.
 
 **Fix:** skip the statistics when there is no lineage, and never record initializer arguments as parents.
-
-### M11. `load_population()` returns a tuple, but the documentation uses it as a population
-
-**Where:** `src/byron/tools/checkpoint.py:96`, the docstrings in `src/byron/ea/simple_ea.py:174` and `src/byron/ea/topk_tournament_ea.py:180`, `docs/checkpoint_quick_reference.md` and `docs/checkpoint_workflow.md`.
-
-**What happens:** `load_population()` returns `(population, generation)`. Passing the result to `simple_ea(population=...)`, as documented, raises `AttributeError: 'tuple' object has no attribute 'generation'`.
-
-**Fix:** return only the population (its generation is available as `population.generation`), or update every example.
 
 ### M12. Consecutive runs in the same process are not reproducible
 

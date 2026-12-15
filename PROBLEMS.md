@@ -3,7 +3,7 @@
 - **Scope:** `src/byron` at commit `4e5f1e2` (branch `exp/squillero`), checked on 2026-11-11 with Python 3.15 and the dependencies locked in `uv.lock`. Every module of the package was read, and each item was reproduced with a small script unless it says "by reading the code". Unless noted otherwise, a problem occurs both with and without `-O`.
 - **Relation to `extras/known-bugs.md`:** that list (commit `52ae016`) was re-verified item by item. Only `ea/vanilla_ea.py` changed since then, so all 34 items are still present and keep their IDs (C1–C3, H1–H4, M1–M11, L1–L16). Items added by this review are marked **(new)**. Line numbers refer to the current source and are links.
 - **Severity:** **Critical** crashes or corrupts a run of the main EAs with default settings or documented options on common grammars. **High**: a documented feature is unusable or silently wrong. **Medium**: wrong behavior in specific situations, usually with a workaround. **Low**: minor defects, dead code, misleading documentation, cosmetic or performance issues.
-- **Totals:** 3 critical + 5 high + 18 medium + 31 low = 57 items.
+- **Totals:** 3 critical + 4 high + 16 medium + 31 low = 54 items. H2, M10 and M11, about the old checkpoints, were later resolved by the JSON checkpoints and removed.
 - **Test suite:** `uv run pytest` passes (153 passed, 33 skipped) because the affected code is either not exercised or exercised only by disabled or `avoidable` tests; see section 5 of `ANALYSIS.md`.
 
 ## Critical
@@ -43,14 +43,6 @@
 **What happens:** Frames are unrolled recursively with no limit on depth or size. With the grammar from the `bnf()` docstring (`bnf([[term], [op, SELF, SELF]])`), generating 40 individuals raised one `RecursionError` and produced individuals of up to 25,779 nodes (median 12). The error is not a `ByronOperatorFailure`, so it propagates out of `random_individual` and out of the EA.
 
 **Fix:** unroll iteratively or with a depth and size budget, and raise `ByronOperatorFailure` when the budget is exceeded.
-
-### H2. Checkpoints cannot be saved with the declared dependencies
-
-**Where:** [checkpoint.py:37-46](src/byron/tools/checkpoint.py#L37-L46), [:83](src/byron/tools/checkpoint.py#L83), and the `_save_checkpoint` helpers in [simple_ea.py:198-204](src/byron/ea/simple_ea.py#L198-L204) and [topk_tournament_ea.py:201-210](src/byron/ea/topk_tournament_ea.py#L201-L210).
-
-**What happens:** Frames, macros, and parameters are classes created inside factory functions, which the standard `pickle` cannot serialize: `PicklingError: Can't pickle local object Frame❬SingleFrame#1❭` (reproduced on a one-individual population). The module uses `dill` when installed, but `dill` is not a dependency, is not in the environment, and its current release fails on Python 3.15. The EAs catch the exception and only log an error, so a run that was asked to save checkpoints silently continues without any. Reversed fitness classes (`reverse_fitness.<locals>.T`) cannot be pickled either.
-
-**Fix:** declare a serializer, or implement `__reduce__` for the generated classes (rebuilding them from their factory arguments), and stop swallowing checkpoint failures.
 
 ### H3. Shared parameters are shared by every individual in the process
 
@@ -149,22 +141,6 @@
 **What happens:** The fitness setter updates operator statistics through `self._lineage`. An individual built by hand has no lineage (`AttributeError: 'NoneType' object has no attribute 'parents'`). Calling an initializer positionally, as in `random_individual(top_frame)`, records the frame class as a parent (`AttributeError: type object 'T' has no attribute 'fitness'`). A clone has `Lineage(None, (parent,))`, so setting its fitness fails with `AttributeError: 'NoneType' object has no attribute 'stats'` and `str(clone.lineage)` fails with `'NoneType' object has no attribute '__name__'` (all four reproduced). The EAs call initializers with `top_frame=`, which avoids the second case.
 
 **Fix:** skip the statistics when there is no lineage or no operator, and never record initializer arguments as parents.
-
-### M10. Resumed runs are not reproducible
-
-**Where:** [randy/main.py:32-36](src/byron/randy/main.py#L32-L36), [:52-59](src/byron/randy/main.py#L52-L59), and [checkpoint.py](src/byron/tools/checkpoint.py).
-
-**What happens:** Checkpoints do not include the random generator, so a run resumed in a new process restarts `rrandom` from seed 42. `Randy` cannot be pickled or deep-copied anyway: `__setstate__` assigns `state` before `_generator` exists (`AttributeError: 'Randy' object has no attribute '_generator'`, reproduced for both `pickle.loads` and `copy.deepcopy`).
-
-**Fix:** create the generator in `__setstate__` before restoring its state, and save `rrandom.state` in checkpoints.
-
-### M11. `load_population()` returns a tuple, but the documentation uses it as a population
-
-**Where:** [checkpoint.py:96](src/byron/tools/checkpoint.py#L96), the docstrings in [simple_ea.py:174](src/byron/ea/simple_ea.py#L174) and [topk_tournament_ea.py:180](src/byron/ea/topk_tournament_ea.py#L180), [docs/checkpointing.md:70](docs/checkpointing.md#L70), [docs/checkpoint_workflow.md:101](docs/checkpoint_workflow.md#L101), [docs/checkpoint_quick_reference.md](docs/checkpoint_quick_reference.md).
-
-**What happens:** `load_population()` returns `(population, generation)`. Passing the result to `simple_ea(population=...)`, as documented, raises `AttributeError: 'tuple' object has no attribute 'generation'`. The guides disagree among themselves: `docs/multi_session_evolution.md:98` unpacks the tuple.
-
-**Fix:** return only the population (its generation is available as `population.generation`), or update every example.
 
 ### M12. `Population.sort()` hangs on mutually non-dominated fitness values **(new)**
 

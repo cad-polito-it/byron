@@ -69,7 +69,7 @@ def main(args: argparse.Namespace) -> None:
         mu=args.mu,
         lambda_=args.lambda_,
         target_fitness=MAX_FITNESS,
-        checkpoint_file=output / 'byron-status.json',
+        checkpoint_file=output / 'checkpoint_{generation}.json',
         resume=args.resume or False,
     )
 

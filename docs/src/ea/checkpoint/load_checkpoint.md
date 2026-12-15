@@ -4,12 +4,16 @@ Function, defined in `src/byron/ea/checkpoint.py`.
 
 ## Overview
 
-Loads a JSON checkpoint into a new population of the given top frame, to resume a run. The grammar must be built again, by the same code, before loading; if it differs, `Population.from_json` warns and drops the individuals that cannot be rebuilt. With `restore_state=False`, the random generator and the operator statistics are not restored, but the global counters still move past the loaded ids.
+Loads a JSON checkpoint into a new population of the given top frame, to resume a run. A name with `{generation}`, and the default name, select the existing file with the highest generation. The grammar must be built again, by the same code, before loading; if it differs, `Population.from_json` warns and drops the individuals that cannot be rebuilt. With `restore_state=False`, the random generator and the operator statistics are not restored, but the global counters still move past the loaded ids.
 
 ## Pseudocode
 
 ```text
-filename ← filename or Population.DEFAULT_FILENAME                         # (1)
+template ← _template(filename)                                             # (1)
+if '{generation}' in template:                                             # (1)
+    filename ← Checkpointer(template).latest                               # (1)
+    if filename is None: raise ByronError                                  # (1)
+else: filename ← Path(template)                                            # (1)
 P ← Population(top_frame)                                                  # (2)
 if restore_state: P.load_json(filename)                                    # (3)
 else:                                                                      # (4)
@@ -22,7 +26,7 @@ return P                                                                   # (5)
 
 ## Steps
 
-1. Default the file name to `byron-status.json`.
+1. Resolve the file name: without a name, the global option `$checkpoint_file`, or `checkpoint_{generation}.json` if it is `None`; a name with `{generation}` stands for the existing file with the highest generation (found by `Checkpointer.latest`), and a `ByronError` is raised if there is none.
 2. Create an empty population for the top frame.
 3. With `restore_state`, load everything through `Jsonable.load_json`.
 4. Otherwise, read the data and replace its `state` with just the saved counters, so that the generator and the statistics are left as they are; then restore the population.

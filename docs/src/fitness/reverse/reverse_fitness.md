@@ -4,7 +4,7 @@ Function decorated with `@functools.cache`, defined in `src/byron/fitness/revers
 
 ## Overview
 
-Returns a version of a fitness class with the order reversed, turning maximization into minimization: in the new class, a value is fitter than another if it would be less fit in the original class. Equality, dominance (which defaults to fitness) and arithmetic are inherited. The class is cached, so the same class is returned for the same argument. The generated class, defined locally, cannot be pickled (known bug H2), and comparing it with a plain number fails (known bug M2).
+Returns a version of a fitness class with the order reversed, turning maximization into minimization: in the new class, a value is fitter than another if it would be less fit in the original class. Equality, dominance (which defaults to fitness) and arithmetic are inherited. The class is cached, so the same class is returned for the same argument. Its values are saved in checkpoints through `to_json`. Comparing a value of the generated class with a plain number fails (known bug M2).
 
 ## Pseudocode
 

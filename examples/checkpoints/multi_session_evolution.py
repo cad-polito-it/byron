@@ -24,195 +24,113 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / June 2026 / Angione (FA)
+# v2 / December 2026 / Claude Code (CC)
 
+"""Runs one evolution across several sessions, through its checkpoints.
+
+Each time the script runs, it evolves the population for a few more
+generations: the first time from scratch, then resuming the checkpoint the
+previous session left. At the end of each generation the EA saves the whole
+status of the run in `checkpoints/checkpoint_{generation}.json`, and deletes
+the file of the previous generation once the new one is saved, so the folder
+always holds exactly one checkpoint: the latest.
+
+    uv run python multi_session_evolution.py          # one more session
+    uv run python multi_session_evolution.py --status # the latest checkpoint
+    uv run python multi_session_evolution.py --reset  # delete it, to start over
+
+A resumed run goes on exactly as an uninterrupted run would have.
 """
-Real Multi-Session Evolution: Load and Continue
 
-This example shows how to actually USE a saved checkpoint to continue evolution.
-You can run this script multiple times, and each time it will continue from where
-it left off!
-"""
-
+import argparse
+import logging
 from pathlib import Path
 
 import byron
-from byron.tools.checkpoint import load_population, save_population
 
-NUM_BITS = 50
-CHECKPOINT_FILE = Path('multi_session_checkpoint.pkl')
+NUM_BITS = 32
+CHECKPOINTS = Path(__file__).resolve().parent / 'checkpoints'
+TEMPLATE = CHECKPOINTS / 'checkpoint_{generation}.json'
 
 
 @byron.fitness_function
-def fitness(phenotype: str) -> int:
-    """OneMax: count the number of '1's"""
-    return phenotype.count('1')
+def fitness(genotype: str) -> int:
+    """Vanilla 1-max."""
+    return genotype.count('1')
 
 
-def get_problem_definition():
-    """Returns the problem definition - must be consistent across sessions!"""
+def grammar() -> type:
+    """Builds the grammar; it must be the same in every session."""
     macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS))
-    top_frame = byron.f.sequence([macro])
-    evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
-    return top_frame, evaluator
+    return byron.f.sequence([macro])
 
 
-def run_session(generations_per_session=10):
-    """Run one session - either starting fresh or continuing from checkpoint"""
+def latest_generation(top_frame: type) -> int | None:
+    """The generation of the latest checkpoint, or None if there is none."""
+    if not any(CHECKPOINTS.glob('checkpoint_*.json')):
+        return None
+    # restore_state=False leaves the random generator alone
+    return byron.ea.load_checkpoint(TEMPLATE, top_frame, restore_state=False).generation
 
-    top_frame, evaluator = get_problem_definition()
 
-    # Check if we have a checkpoint
-    if CHECKPOINT_FILE.exists():
-        print("\n" + "=" * 60)
-        print("📂 CHECKPOINT FOUND - CONTINUING EVOLUTION")
-        print("=" * 60)
-
-        # Load previous population
-        old_pop = load_population(CHECKPOINT_FILE)
-
-        print(f"✓ Loaded from generation {old_pop.generation}")
-        print(f"✓ Best fitness so far: {old_pop[0].fitness}")
-        print(f"✓ Population size: {len(old_pop)}")
-
-        # Display best individual
-        print(f"\nBest individual so far:")
-        print(f"  Fitness: {old_pop[0].fitness}")
-        print(f"  Age: {old_pop[0].age}")
-        print(f"  Phenotype sample: {old_pop.dump_individual(0)[:50]}...")
-
-        starting_gen = old_pop.generation
-        total_gens = starting_gen + generations_per_session
-
-        print(f"\n🔄 Continuing for {generations_per_session} more generations")
-        print(f"   Target: generation {total_gens}")
-
+def run_session(generations: int) -> None:
+    """Runs a few more generations, resuming the previous session if any."""
+    top_frame = grammar()
+    start = latest_generation(top_frame)
+    if start is None:
+        print(f"No checkpoint in {CHECKPOINTS}: starting a new run")
+        byron.rrandom.seed(42)
+        start = 0
     else:
-        print("\n" + "=" * 60)
-        print("🆕 NO CHECKPOINT - STARTING FRESH EVOLUTION")
-        print("=" * 60)
-
-        starting_gen = 0
-        total_gens = generations_per_session
-
-        print(f"Starting new evolution for {generations_per_session} generations")
-
-    # Track improvements across sessions
-    session_callback_data = {'improvements': 0, 'starting_gen': starting_gen}
-
-    def session_callback(pop, gen):
-        """Track progress during this session"""
-        # Show progress every 5 generations
-        if gen % 5 == 0 and gen > 0:
-            actual_gen = starting_gen + gen
-            print(f"  Gen {actual_gen}: Best = {pop[0].fitness}, Entropy = {pop.entropy:.3f}")
-
-    # Run evolution
-    print(f"\n▶️  Running evolution...")
+        print(f"Resuming from generation {start}")
+    evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
     population = byron.ea.simple_ea(
         top_frame,
         evaluator,
+        max_generation=start + generations,
         mu=20,
-        lambda_=40,
-        max_generation=generations_per_session,
-        checkpoint_every=5,
-        checkpoint_file=CHECKPOINT_FILE,
-        checkpoint_callback=session_callback,
-        target_fitness=byron.fitness.make_fitness(NUM_BITS),
+        lambda_=10,
+        target_fitness=NUM_BITS,
+        checkpoint_file=TEMPLATE,
+        resume=start > 0,
     )
-
-    # Show session summary
-    actual_final_gen = starting_gen + population.generation
-    print(f"\n" + "=" * 60)
-    print(f"✓ SESSION COMPLETE")
-    print("=" * 60)
-    print(f"Actual generation: {actual_final_gen}")
-    print(f"Best fitness: {population[0].fitness}")
-    print(f"Checkpoint saved: {CHECKPOINT_FILE}")
-
-    if CHECKPOINT_FILE.exists():
-        print(f"\n💡 To continue evolution, run this script again!")
-        print(f"   Each run adds {generations_per_session} more generations.")
-
-    return population
+    print(f"Generation {population.generation}: best fitness {population[0].fitness}")
+    print(f"Checkpoint: {[f.name for f in CHECKPOINTS.glob('checkpoint_*.json')]}")
 
 
-def show_checkpoint_history():
-    """Show evolution history from checkpoint"""
-    print("\n" + "=" * 60)
-    print("📊 CHECKPOINT HISTORY")
-    print("=" * 60)
-
-    if not CHECKPOINT_FILE.exists():
-        print("No checkpoint file found yet.")
+def show_status() -> None:
+    """Describes the latest checkpoint, without running anything."""
+    top_frame = grammar()
+    if latest_generation(top_frame) is None:
+        print(f"No checkpoint in {CHECKPOINTS}")
         return
-
-    pop = load_population(CHECKPOINT_FILE)
-    print(f"\nCurrent State:")
-    print(f"  Generation: {pop.generation}")
-    print(f"  Population size: {len(pop)}")
-    print(f"  Best fitness: {pop[0].fitness}")
-    print(f"  Average fitness: {sum(pop[i].fitness for i in range(len(pop))) / len(pop):.2f}")
-    print(f"  Entropy: {pop.entropy:.4f}")
-
-    print(f"\nTop 5 individuals:")
-    for i in range(min(5, len(pop))):
-        ind = pop[i]
-        print(f"  #{i + 1}: {ind.fitness} (age: {ind.age})")
+    population = byron.ea.load_checkpoint(TEMPLATE, top_frame, restore_state=False)
+    print(f"Generation {population.generation}, {len(population)} individuals")
+    for _, individual in list(population)[:5]:
+        print(f"  {individual.describe(include_fitness=True, include_structure=False, include_age=True)}")
 
 
-def main():
-    """Main entry point"""
-    byron.welcome()
-
-    print("\n" + "=" * 60)
-    print("MULTI-SESSION EVOLUTION DEMO")
-    print("=" * 60)
-    print("\nThis script demonstrates REAL checkpoint continuation:")
-    print("• Run it once: starts fresh evolution (10 generations)")
-    print("• Run it again: loads checkpoint and continues (10 more)")
-    print("• Keep running: keeps adding generations!")
-    print()
-
-    import sys
-
-    # Check command line arguments
-    if len(sys.argv) > 1:
-        if sys.argv[1] == '--reset':
-            if CHECKPOINT_FILE.exists():
-                CHECKPOINT_FILE.unlink()
-                print("✓ Checkpoint deleted. Starting fresh next run.\n")
-            else:
-                print("No checkpoint to delete.\n")
-            return
-        elif sys.argv[1] == '--status':
-            show_checkpoint_history()
-            return
-        elif sys.argv[1] == '--help':
-            print("Usage:")
-            print("  python multi_session_evolution.py          # Run one session")
-            print("  python multi_session_evolution.py --reset  # Delete checkpoint")
-            print("  python multi_session_evolution.py --status # Show checkpoint info")
-            return
-
-    # Run one session
-    try:
-        population = run_session(generations_per_session=10)
-        show_checkpoint_history()
-
-        print("\n" + "=" * 60)
-        print("✓ Run complete!")
-        print("=" * 60)
-        print("\nNext steps:")
-        print("• Run again to continue evolution")
-        print("• Use --status to see current state")
-        print("• Use --reset to start over")
-
-    except KeyboardInterrupt:
-        print("\n\n⚠️  Interrupted by user")
-        if CHECKPOINT_FILE.exists():
-            print(f"✓ Progress saved in {CHECKPOINT_FILE}")
-            print("✓ Run again to continue from where you left off")
+def reset() -> None:
+    """Deletes the checkpoints, so that the next session starts over."""
+    for file in CHECKPOINTS.glob('checkpoint_*.json'):
+        file.unlink()
+        print(f"Deleted {file}")
 
 
-if __name__ == "__main__":
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('-g', '--generations', type=int, default=10, help="generations per session (default: 10)")
+    parser.add_argument('--status', action='store_true', help="describe the latest checkpoint")
+    parser.add_argument('--reset', action='store_true', help="delete the checkpoints")
+    args = parser.parse_args()
+    byron.logger.setLevel(logging.WARNING)
+    if args.reset:
+        reset()
+    elif args.status:
+        show_status()
+    else:
+        run_session(args.generations)
+
+
+if __name__ == '__main__':
     main()

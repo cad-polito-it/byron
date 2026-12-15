@@ -16,6 +16,6 @@ self._ea ← ea;  self._previous ← None                                       
 
 ## Steps
 
-1. Replace `True` with the global option, `byron-status.json` by default.
+1. Replace `True` with the global option, `checkpoint_{generation}.json` by default.
 2. Store the name as a string template, or `None` to disable checkpoints.
 3. Store the EA name, and start with no previous checkpoint.

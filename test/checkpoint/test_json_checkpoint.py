@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / December 2026 / Claude Code (CC)
 
-"""Tests for the checkpoints (`byron.ea.save_checkpoint`, `Checkpointer`)."""
+"""Tests for the checkpoints (`byron.ea.checkpoint`)."""
 
 import gzip
 import json
@@ -40,7 +40,7 @@ from byron.classes.individual import Individual
 from byron.classes.jsonable import SerializationError
 from byron.classes.node import Node
 from byron.classes.population import POPULATION_FORMAT, Population
-from byron.ea.checkpoint import load_checkpoint, save_checkpoint
+from byron.ea.checkpoint import load_checkpoint, load_individuals, save_checkpoint, save_individuals
 from byron.fitness.basic import Float, Integer, Lexicographic, Scalar, Vector, fitness_from_json
 from byron.fitness.reverse import reverse_fitness
 from byron.global_symbols import DEFAULT_OPTIONS, LINK
@@ -248,6 +248,106 @@ def test_state_is_not_restored_on_request(run: tuple[type, Population], tmp_path
     assert [byron.rrandom.random_float() for _ in range(5)] == expected
 
 
+def draws(n: int = 10) -> list:
+    """A sample of every kind of draw of `rrandom`, uniform and Gaussian."""
+    r = byron.rrandom
+    sample = list()
+    for _ in range(n):
+        items = list(range(8))
+        r.shuffle(items)
+        sample += [
+            r.random_float(),
+            r.random_float(-1, 1, loc=0.2, strength=0.5),
+            r.random_int(0, 100),
+            r.random_int(0, 100, loc=50, strength=0.3),
+            r.choice('abcdefgh'),
+            r.choice('abcdefgh', loc=3, strength=0.4),
+            r.boolean(),
+            r.boolean(p_true=0.3),
+            r.weighted_choice('abc', [0.2, 0.3, 0.5]),
+            items,
+        ]
+    return sample
+
+
+def scramble() -> None:
+    """Moves `rrandom` to a state with a Gaussian value cached.
+
+    `random.Random.gauss` computes two values at a time and caches the second
+    one in the state: a restored generator must keep it, or the next Gaussian
+    draw would differ.
+    """
+    byron.rrandom.seed(1234)
+    draws(3)
+    while byron.rrandom.state[0][2] is None:
+        byron.rrandom.random_float(loc=0.5, strength=0.5)
+
+
+def live_state() -> dict:
+    """The state of `rrandom`, as it reads back from a JSON file."""
+    return json.loads(json.dumps(byron.rrandom.to_json()))
+
+
+def test_saving_leaves_the_random_engine_alone(run: tuple[type, Population], tmp_path: Path) -> None:
+    """Saving draws no random number, so it cannot change the run."""
+    _, population = run
+    scramble()
+    before = byron.rrandom.state
+    save_checkpoint(population, tmp_path / 'checkpoint_{generation}.json')
+    save_checkpoint(population, tmp_path / 'checkpoint.json.gz', phenotypes=False)
+    save_individuals(population, tmp_path / 'best.json', top_n=3)
+    save_individuals(population, tmp_path / 'some.json', indices=[2, 0], phenotypes=False)
+    assert byron.rrandom.state == before
+
+
+@pytest.mark.parametrize('name', ['checkpoint.json', 'checkpoint.json.gz'])
+def test_random_engine_is_fully_restored(name: str, run: tuple[type, Population], tmp_path: Path) -> None:
+    """The saved state is exact; the restored engine draws the same values."""
+    top_frame, population = run
+    scramble()
+    before = byron.rrandom.state
+    save_checkpoint(population, tmp_path / name)
+    expected = draws()
+
+    byron.rrandom.seed(0)
+    draws(2)
+    load_checkpoint(tmp_path / name, top_frame)
+    assert byron.rrandom.state == before  # generator, cached Gaussian value and calls
+    assert draws() == expected
+
+
+@pytest.mark.parametrize('name', ['simple_ea', 'topk_tournament_ea'])
+def test_each_checkpoint_holds_the_live_random_state(name: str, tmp_path: Path) -> None:
+    """At each generation, the saved state is the state of the engine."""
+    template = tmp_path / 'checkpoint_{generation}.json'
+    checked = list()
+
+    def check(population: Population, generation: int) -> None:
+        saved = json.loads((tmp_path / f'checkpoint_{generation}.json').read_text())
+        checked.append(saved['state']['rrandom'] == live_state())
+
+    byron.rrandom.seed(42)
+    run_ea(name, make_plain_grammar(), 5, checkpoint_file=template, checkpoint_callback=check)
+    assert len(checked) == 6 and all(checked)  # generations 0 to 5
+
+
+@pytest.mark.parametrize('name', EAS)
+def test_checkpoints_do_not_change_the_run(name: str, tmp_path: Path) -> None:
+    """A run that saves checkpoints is identical to one that does not.
+
+    The runs leave the random engine in the same state, call counter included.
+    """
+    top_frame = make_plain_grammar()
+    results = list()
+    for checkpoint_file in [None, tmp_path / 'checkpoint_{generation}.json']:
+        reset_operator_statistics()
+        byron.rrandom.seed(42)
+        population = run_ea(name, top_frame, 6, checkpoint_file=checkpoint_file)
+        results.append((phenotypes(population), [i.fitness for i in population.individuals], byron.rrandom.state))
+    assert results[0] == results[1]
+    assert [f.name for f in tmp_path.iterdir()] == ['checkpoint_6.json']
+
+
 def run_ea(name: str, top_frame: type, generations: int, *, stop_at: int | None = None, **kwargs: object) -> Population:
     """Runs an EA on a grammar for some generations.
 
@@ -291,13 +391,28 @@ def test_resumed_run_equals_uninterrupted_run(name: str, tmp_path: Path) -> None
 
 @pytest.mark.parametrize('name', EAS)
 def test_default_checkpoint(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """By default, one checkpoint, replaced at each generation."""
+    """By default, a file per generation, and only the latest is kept."""
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setitem(DEFAULT_OPTIONS, '$checkpoint_file', 'byron-status.json')
+    monkeypatch.setitem(DEFAULT_OPTIONS, '$checkpoint_file', 'checkpoint_{generation}.json')
     byron.rrandom.seed(42)
     run_ea(name, make_plain_grammar(), 3)
-    assert [f.name for f in tmp_path.iterdir()] == ['byron-status.json']
-    assert json.loads((tmp_path / 'byron-status.json').read_text())['generation'] == 3
+    assert [f.name for f in tmp_path.iterdir()] == ['checkpoint_3.json']
+    assert json.loads((tmp_path / 'checkpoint_3.json').read_text())['generation'] == 3
+
+
+@pytest.mark.parametrize('name', ['simple_ea', 'topk_tournament_ea'])
+def test_previous_checkpoint_is_deleted_after_saving(name: str, tmp_path: Path) -> None:
+    """At the end of each generation, only the checkpoint just saved is left."""
+    seen = list()
+    byron.rrandom.seed(42)
+    run_ea(
+        name,
+        make_plain_grammar(),
+        4,
+        checkpoint_file=tmp_path / 'checkpoint_{generation}.json',
+        checkpoint_callback=lambda p, g: seen.append((g, sorted(f.name for f in tmp_path.iterdir()))),
+    )
+    assert seen and all(files == [f'checkpoint_{g}.json'] for g, files in seen)
 
 
 @pytest.mark.parametrize('name', EAS)
@@ -348,7 +463,7 @@ def test_resume_from_a_given_checkpoint(name: str, tmp_path: Path) -> None:
 @pytest.mark.parametrize('name', EAS)
 def test_no_checkpoint(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setitem(DEFAULT_OPTIONS, '$checkpoint_file', 'byron-status.json')
+    monkeypatch.setitem(DEFAULT_OPTIONS, '$checkpoint_file', 'checkpoint_{generation}.json')
     byron.rrandom.seed(42)
     run_ea(name, make_plain_grammar(), 2, checkpoint_file=None)
     assert list(tmp_path.iterdir()) == []
@@ -370,8 +485,52 @@ def test_save_and_load_with_the_default_name(
     top_frame, population = run
     monkeypatch.chdir(tmp_path)
     save_checkpoint(population)
-    assert (tmp_path / 'byron-status.json').exists()
+    assert [f.name for f in tmp_path.iterdir()] == [f'checkpoint_{population.generation}.json']
     assert phenotypes(load_checkpoint(None, top_frame)) == phenotypes(population)
+
+
+def test_load_the_latest_numbered_checkpoint(run: tuple[type, Population], tmp_path: Path) -> None:
+    top_frame, population = run
+    save_checkpoint(population, tmp_path / 'run_{generation}.json')
+    (tmp_path / 'run_1.json').write_text('{}')  # an older generation, never read
+    loaded = load_checkpoint(tmp_path / 'run_{generation}.json', top_frame)
+    assert loaded.generation == population.generation
+
+
+def test_load_needs_a_numbered_checkpoint(run: tuple[type, Population], tmp_path: Path) -> None:
+    with pytest.raises(ByronError, match='No checkpoint to load'):
+        load_checkpoint(tmp_path / 'run_{generation}.json', run[0])
+
+
+def test_save_and_load_the_best_individuals(run: tuple[type, Population], tmp_path: Path) -> None:
+    top_frame, population = run
+    save_individuals(population, tmp_path / 'best.json', top_n=3)
+    data = json.loads((tmp_path / 'best.json').read_text())
+    assert [d['id'] for d in data['individuals']] == [i.id for i in population.individuals[:3]]
+    assert set(data['state']) == {'counters'} and data['ea_state'] == {}  # not the state of the run
+    loaded = load_individuals(tmp_path / 'best.json', top_frame)
+    assert [i.id for i in loaded] == [i.id for i in population.individuals[:3]]
+    assert [i.fitness for i in loaded] == [i.fitness for i in population.individuals[:3]]
+    assert all(i.valid for i in loaded)
+
+
+def test_save_individuals_by_index(run: tuple[type, Population], tmp_path: Path) -> None:
+    top_frame, population = run
+    save_individuals(population, tmp_path / 'some.json.gz', indices=[4, 0, 4], top_n=1, phenotypes=False)
+    with gzip.open(tmp_path / 'some.json.gz', 'rt') as file:
+        assert all('phenotype' not in d for d in json.load(file)['individuals'])
+    loaded = load_individuals(tmp_path / 'some.json.gz', top_frame)
+    assert [i.id for i in loaded] == [population[4].id, population[0].id]  # in order, once
+
+
+def test_load_individuals_leaves_the_state_alone(run: tuple[type, Population], tmp_path: Path) -> None:
+    top_frame, population = run
+    save_checkpoint(population, tmp_path / 'checkpoint.json')
+    byron.rrandom.seed(7)
+    expected = [byron.rrandom.random_float() for _ in range(5)]
+    byron.rrandom.seed(7)
+    assert len(load_individuals(tmp_path / 'checkpoint.json', top_frame)) == len(population)
+    assert [byron.rrandom.random_float() for _ in range(5)] == expected
 
 
 def test_estimator_state_round_trip(run: tuple[type, Population]) -> None:

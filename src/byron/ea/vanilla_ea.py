@@ -100,10 +100,10 @@ def vanilla_ea(
         A population to evolve; if None, a new one is created
     checkpoint_file
         The checkpoint saved at each generation: True for the global option
-        '$checkpoint_file' ('byron-status.json'); None or False for none. If
-        the name contains '{generation}', each checkpoint is a new file and
-        the previous one is deleted. The run stops at once if the checkpoint
-        already exists and `resume` is False.
+        '$checkpoint_file' ('checkpoint_{generation}.json'); None or False for
+        none. If the name contains '{generation}', each checkpoint is a new
+        file, and the previous one is deleted once it is saved. The run stops
+        at once if the checkpoint already exists and `resume` is False.
     resume
         True to resume from the latest checkpoint, or the name of the
         checkpoint to resume from.

@@ -44,12 +44,12 @@ from byron import fitness_ as fitness  # noqa: F401
 from byron import framework as f  # noqa: F401
 from byron import operators as op  # noqa: F401
 from byron.classes.node import NODE_ZERO  # noqa: F401
+from byron.ea import checkpoint  # noqa: F401
 from byron.fitness_log import *  # noqa: F403
 from byron.global_symbols import *  # noqa: F403
 from byron.randy import rrandom  # noqa: F401
 from byron.registry import *  # noqa: F403
 from byron.sys import SYSINFO as sysinfo  # noqa: F401
-from byron.tools import checkpoint  # noqa: F401
 from byron.tools.graph import fasten_subtree_parameters  # noqa: F401
 from byron.tools.providers import *  # noqa: F403
 from byron.user_messages.messaging import logger  # noqa: F401

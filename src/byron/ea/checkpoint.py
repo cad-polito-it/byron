@@ -26,26 +26,51 @@
 
 """Checkpoints: saving the status of a run, and loading it to resume.
 
-A checkpoint is a `Population` saved with `save_json` (see `byron.classes.jsonable`):
-the individuals, the grammar, and the state of the run. The EAs save and load
-it through `Checkpointer`; `save_checkpoint` and `load_checkpoint` do the
-same, with a couple of options.
+A checkpoint is a `Population` saved with `save_json` (see
+`byron.classes.jsonable`): the individuals, the grammar, and the state of the
+run. The EAs save and load it through `Checkpointer`; `save_checkpoint` and
+`load_checkpoint` do the same, with a couple of options. `save_individuals`
+and `load_individuals` save and load only some individuals, without the state
+of the run, in the same format.
 
-By default, the EAs save a checkpoint at each generation, replacing the
-previous one, in the file named by the global option `$checkpoint_file`
-(`byron-status.json`). A run does not start if the checkpoint already exists:
-pass `resume` to resume it, or remove the file to start over.
+By default, the EAs save a checkpoint at the end of each generation, in a new
+file named by the global option `$checkpoint_file`,
+`checkpoint_{generation}.json` (e.g. `checkpoint_7.json`), and delete the file
+of the previous generation once the new one is saved, so that only the latest
+is on disk. A run does not start if a checkpoint already exists: pass `resume`
+to resume it, or remove the file to start over.
 """
 
-__all__ = ['Checkpointer', 'load_checkpoint', 'save_checkpoint']
+__all__ = ['Checkpointer', 'load_checkpoint', 'load_individuals', 'save_checkpoint', 'save_individuals']
 
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
+from byron.classes.individual import Individual
 from byron.classes.population import Population
 from byron.global_symbols import DEFAULT_OPTIONS
 from byron.user_messages import *
 from byron.user_messages import logger as byron_logger
+
+DEFAULT_CHECKPOINT_FILE = 'checkpoint_{generation}.json'
+
+
+def _template(filename: str | Path | None) -> str:
+    """The name of a checkpoint, the global option if None."""
+    if filename is None:
+        return str(DEFAULT_OPTIONS.get('$checkpoint_file') or DEFAULT_CHECKPOINT_FILE)
+    return str(filename)
+
+
+def _numbered(template: str, generation: int) -> Path:
+    """The name of the checkpoint of a generation."""
+    return Path(template.replace('{generation}', str(generation)))
+
+
+def _strip_phenotypes(data: dict) -> None:
+    """Removes the phenotype of each individual from serialized data."""
+    data['individuals'] = [{k: v for k, v in i.items() if k != 'phenotype'} for i in data['individuals']]
 
 
 def save_checkpoint(population: Population, filename: str | Path | None = None, *, phenotypes: bool = True) -> None:
@@ -56,8 +81,10 @@ def save_checkpoint(population: Population, filename: str | Path | None = None, 
     population : Population
         The population to save.
     filename : str or Path or None
-        The name of the file, compressed if it ends with `.gz`;
-        `Population.DEFAULT_FILENAME` if None.
+        The name of the file, compressed if it ends with `.gz`; `{generation}`
+        in it is replaced by the generation of the population. If None, the
+        global option `$checkpoint_file`, or `checkpoint_{generation}.json`
+        when that is None.
     phenotypes : bool
         Whether to save the phenotype of each individual too, for the reader.
 
@@ -66,12 +93,12 @@ def save_checkpoint(population: Population, filename: str | Path | None = None, 
     SerializationError
         If part of the population cannot be serialized.
     """
-    filename = population.DEFAULT_FILENAME if filename is None else filename
+    filename = _numbered(_template(filename), population.generation)
     if phenotypes:
         population.save_json(filename)
     else:
         data = population.to_json()
-        data['individuals'] = [{k: v for k, v in i.items() if k != 'phenotype'} for i in data['individuals']]
+        _strip_phenotypes(data)
         population.save_status(filename, data)
     byron_logger.info(
         "Checkpoint: Saved population (gen %s, %s individuals) to %s", population.generation, len(population), filename
@@ -82,12 +109,15 @@ def load_checkpoint(filename: str | Path | None, top_frame: type, *, restore_sta
     """Loads the status of a population, to resume its run.
 
     The grammar must be built again, by the same code, before loading; see
-    `Population.deserialize` for what happens if it differs.
+    `Population.from_json` for what happens if it differs.
 
     Parameters
     ----------
     filename : str or Path or None
-        The name of the file; `Population.DEFAULT_FILENAME` if None.
+        The name of the file. If it contains `{generation}`, the existing file
+        with the highest generation. If None, the latest checkpoint named by
+        the global option `$checkpoint_file`, or `checkpoint_{generation}.json`
+        when that is None.
     top_frame : type
         The top frame of the current grammar.
     restore_state : bool
@@ -101,10 +131,15 @@ def load_checkpoint(filename: str | Path | None, top_frame: type, *, restore_sta
 
     Raises
     ------
+    ByronError
+        If there is no checkpoint with a numbered name.
     SerializationError
         If the file does not hold a serialized population.
     """
-    filename = Population.DEFAULT_FILENAME if filename is None else filename
+    template = _template(filename)
+    filename = Checkpointer(template, 'Checkpoint').latest if '{generation}' in template else Path(template)
+    if filename is None:
+        raise ByronError(f"Checkpoint: No checkpoint to load: expected a file named {template}")
     population = Population(top_frame)
     if restore_state:
         population.load_json(filename)
@@ -120,6 +155,100 @@ def load_checkpoint(filename: str | Path | None, top_frame: type, *, restore_sta
         filename,
     )
     return population
+
+
+def save_individuals(
+    population: Population,
+    filename: str | Path,
+    *,
+    indices: Sequence[int] | None = None,
+    top_n: int | None = None,
+    phenotypes: bool = True,
+) -> None:
+    """Saves some individuals of a population, without the state of the run.
+
+    The file has the format of a checkpoint, with the grammar, the generation
+    and the extra parameters of the population, but neither the random
+    generator, nor the statistics of the operators, nor `ea_state`: it can be
+    read with `load_individuals`, or with `load_checkpoint`, but a run cannot
+    be resumed from it. The parents of a saved individual that are not saved
+    are not recorded.
+
+    Parameters
+    ----------
+    population : Population
+        The population holding the individuals.
+    filename : str or Path
+        The name of the file, compressed if it ends with `.gz`.
+    indices : Sequence[int] or None
+        The positions of the individuals to save, in this order; a repeated
+        individual is saved once.
+    top_n : int or None
+        The number of individuals to save from the top of the population,
+        the fittest when it is sorted, as the EAs return it. Ignored if
+        `indices` is given.
+    phenotypes : bool
+        Whether to save the phenotype of each individual too, for the reader.
+
+    Raises
+    ------
+    IndexError
+        If an index is out of range.
+    SerializationError
+        If part of an individual cannot be serialized.
+    """
+    # Claude [15-dec-2026]: a subset of the population, as a JSON file
+    if indices is not None:
+        selected = [population[i] for i in indices]
+    elif top_n is not None:
+        selected = population.individuals[:top_n]
+    else:
+        selected = population.individuals
+    data = population.to_json()
+    by_id = {d['id']: d for d in data['individuals']}
+    data['individuals'] = [by_id[i] for i in dict.fromkeys(i.id for i in selected)]
+    data['ea_state'] = dict()
+    data['state'] = {'counters': data['state']['counters']}
+    if not phenotypes:
+        _strip_phenotypes(data)
+    population.save_status(filename, data)
+    byron_logger.info(
+        "Checkpoint: Saved %s of %s individuals (gen %s) to %s",
+        len(data['individuals']),
+        len(population),
+        population.generation,
+        filename,
+    )
+
+
+def load_individuals(filename: str | Path, top_frame: type) -> list[Individual]:
+    """Loads the individuals of a file, leaving the state of the run alone.
+
+    The file is one saved by `save_individuals`, or a checkpoint. The grammar
+    must be built again, by the same code, before loading; individuals that
+    cannot be rebuilt with it are dropped with a warning (see
+    `Population.from_json`). The random generator and the statistics of the
+    operators are never touched.
+
+    Parameters
+    ----------
+    filename : str or Path
+        The name of the file.
+    top_frame : type
+        The top frame of the current grammar.
+
+    Returns
+    -------
+    list[Individual]
+        The individuals, in the order they were saved, with their fitness,
+        age and lineage.
+
+    Raises
+    ------
+    SerializationError
+        If the file does not hold serialized individuals.
+    """
+    return load_checkpoint(filename, top_frame, restore_state=False).individuals
 
 
 class Checkpointer:
@@ -194,7 +323,7 @@ class Checkpointer:
         """
         if self._template is None:
             return
-        filename = Path(self._template.format(generation=population.generation))
+        filename = _numbered(self._template, population.generation)
         try:
             population.save_json(filename)
             byron_logger.debug("%s: Checkpoint saved to %s", self._ea, filename)
