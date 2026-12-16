@@ -161,6 +161,7 @@ PARANOIA_VALUE_ERROR = 'ValueError (paranoia check)'
 
 DEFAULT_OPTIONS = {
     '$dump_node_info': False,
+    '$dump_header': True,  # see Individual.dump
     '$checkpoint_file': 'checkpoint_{generation}.json',  # see byron.ea.Checkpointer
 }
 DEFAULT_EXTRA_PARAMETERS = {

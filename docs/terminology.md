@@ -113,7 +113,7 @@ Checks are not the paranoia checks: they decide whether an individual is valid, 
 
 Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for labels and variable names, and `{_byron}` gives information on the system (`version`, `system`, `machine`, `python`, `networkx`).
 
-**Option.** A setting of the dump, with a name starting with `$`, set with `byron.f.set_global_option`. `$dump_node_info=True` adds a comment after each node with its path in the structure tree and its type.
+**Option.** A setting of the dump, with a name starting with `$`, set with `byron.f.set_global_option`. `$dump_node_info=True` adds a comment after each node with its path in the structure tree and its type; `$dump_header=False` drops the header line, `; Automagically written by Byron…`.
 
 ## Individuals
 

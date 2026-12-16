@@ -14,7 +14,7 @@ if todo = ∅: log debug;  return                                               
 for (k, I) in todo:                                                            # (2)
     fitness_calls += 1                                                         # (2)
     files += [filename_format.format(i = I.id)]                                # (2)
-    write cook(population.dump_individual(k)) to the file                      # (2)
+    write _phenotype(population, k) to the file                                # (2)
 r ← run [script, *args, *files], check = True, timeout                         # (3)
 if r is None: raise RuntimeError                                               # (4)
 if not r.stdout: raise RuntimeError                                            # (4)
@@ -29,7 +29,7 @@ delete the files                                                               #
 ## Steps
 
 1. Get the individuals without a fitness; if there are none, log it at DEBUG level and return.
-2. For each, count a fitness call, build its file name from its id, and write its cooked phenotype into the file, in the current directory.
+2. For each, count a fitness call, build its file name from its id, and write its phenotype, as given by `_phenotype`, into the file, in the current directory.
 3. Run the script with its arguments and all the file names, capturing the output as text; a non-zero status raises `CalledProcessError`, a timeout `TimeoutExpired`.
 4. Raise `RuntimeError` if there is no output.
 5. Split the output into non-empty lines; in paranoia mode, check that there is one per individual.

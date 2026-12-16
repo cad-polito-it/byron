@@ -33,7 +33,7 @@ import byron
 from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO
 from byron.classes.readymade_macros import MacroZero
-from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, FRAMEWORK
+from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, DEFAULT_OPTIONS, FRAMEWORK
 from byron.operators.initializers import random_individual
 
 
@@ -105,6 +105,21 @@ def test_global_extra_parameters(individual: Individual) -> None:
 def test_comment_parameter(individual: Individual) -> None:
     header = individual.dump(DEFAULT_EXTRA_PARAMETERS | {'_comment': '#'}).split('\n')[0]
     assert header.startswith('# Automagically written by Byron')
+
+
+def test_partial_extra_parameters(individual: Individual) -> None:
+    """A partial dict overrides the defaults instead of replacing them."""
+    assert individual.dump({'_comment': '#'}).startswith('# Automagically written by Byron')
+
+
+def test_no_header(individual: Individual) -> None:
+    assert individual.dump({'$dump_header': False}).split('\n') == body(individual)
+
+
+def test_no_header_global_option(individual: Individual, monkeypatch: pytest.MonkeyPatch) -> None:
+    lines = body(individual)
+    monkeypatch.setitem(DEFAULT_OPTIONS, '$dump_header', False)
+    assert individual.dump().split('\n') == lines
 
 
 def test_macro_extra_parameters() -> None:

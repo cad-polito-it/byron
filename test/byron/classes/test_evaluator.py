@@ -26,7 +26,10 @@
 
 import pytest
 
+import byron
 from byron.classes.evaluator import EvaluatorABC
+from byron.classes.population import Population
+from byron.operators.initializers import random_individual
 
 
 # Mock classes for testing purposes
@@ -54,17 +57,31 @@ class MockEvaluator(EvaluatorABC):
 # Tests for EvaluatorABC
 
 
+def make_population(extra_parameters: dict | None = None) -> Population:
+    """Returns a population with one individual, dumped as `000⏎⏎  XX ⏎`."""
+    top_frame = byron.f.sequence([byron.f.macro('000'), byron.f.macro(''), byron.f.macro('  XX ')])
+    population = Population(top_frame, extra_parameters)
+    population += random_individual(top_frame)
+    return population
+
+
 def test_evaluator_with_strip_phenotypes_true():
     evaluator = MockEvaluator(strip_phenotypes=True)
-    raw_dump = "; Header\n000\n\nXX\n111\n"
-    expected_cooked = "000\nXX\n111"  # Corrected expected string
-    assert evaluator.cook(raw_dump) == expected_cooked
+    assert evaluator._phenotype(make_population(), 0) == '000\nXX'
 
 
 def test_evaluator_with_strip_phenotypes_false():
     evaluator = MockEvaluator(strip_phenotypes=False)
-    raw_dump = "; Header\n000\n\nXX\n111\n"
-    assert evaluator.cook(raw_dump) == raw_dump
+    population = make_population()
+    assert evaluator._phenotype(population, 0) == population.dump_individual(0)
+
+
+def test_evaluator_with_strip_phenotypes_without_header():
+    """Without the header, stripping keeps the first line of the program."""
+    evaluator = MockEvaluator(strip_phenotypes=True)
+    population = make_population({'$dump_header': False})
+    assert population.dump_individual(0).startswith('000\n')
+    assert evaluator._phenotype(population, 0) == '000\nXX'
 
 
 def test_call_method():  # check the __call__

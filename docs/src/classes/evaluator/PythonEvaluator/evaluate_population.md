@@ -9,7 +9,7 @@ Evaluates the individuals without a fitness by calling the fitness function on t
 ## Pseudocode
 
 ```text
-todo ← [(k, I, cook(population.dump_individual(k))) for (k, I) in population.not_finalized_individuals]  # (1)
+todo ← [(k, I, _phenotype(population, k)) for (k, I) in population.not_finalized_individuals]          # (1)
 if todo = ∅: log debug;  return                                                           # (2)
 if max_workers = 1 or no backend:                                                         # (3)
     for (_, I, P) in todo: fitness_calls += 1;  I.fitness ← f(P)                          # (3)
@@ -24,7 +24,7 @@ else: raise NotImplementedError                                                 
 
 ## Steps
 
-1. Dump the canonic representation of every individual without a fitness, and apply the `cook` function (identity or `strip_phenotypes`).
+1. Get the phenotype of every individual without a fitness with `_phenotype`: the dump of its canonic representation, without the header and with stripped lines if the evaluator was created with `strip_phenotypes`.
 2. If there is nothing to evaluate, log it at DEBUG level and return.
 3. Sequentially, call the function on each phenotype and set the fitness, counting each call.
 4. With threads, map the function over the phenotypes in a pool of `max_workers` threads (a default number if `None`), named after the function, and set the results in order.

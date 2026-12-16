@@ -153,7 +153,7 @@ In `src/byron/operators/mutations.py:233`, `remove_macro_from_bunch` with `stren
 
 ### L15. Inaccurate documentation
 
-In `src/byron/classes/evaluator.py:81, 141`, `strip_phenotypes` is documented to join lines with spaces, but it joins them with newlines, as the tests expect. The `ParallelScriptEvaluator` docstring (line 536) is copied from `MakefileEvaluator` and describes `make` parameters it does not have. `src/byron/framework/__init__.py:32` says that all factories are cached, but `sequence`, `alternative` and `bunch` are not.
+In `src/byron/classes/evaluator.py:80, 138`, `strip_phenotypes` is documented to join lines with spaces, but it joins them with newlines, as the tests expect. The `ParallelScriptEvaluator` docstring (line 553) is copied from `MakefileEvaluator` and describes `make` parameters it does not have. `src/byron/framework/__init__.py:32` says that all factories are cached, but `sequence`, `alternative` and `bunch` are not.
 
 ### L16. Cosmetic defects
 

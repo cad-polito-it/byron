@@ -64,6 +64,8 @@ def set_global_option(key: str, value: Any) -> None:
     for options is ``False``.
 
     *   `$dump_node_info`: Dump after each node a valid *line comment* with some information (useful for debug)
+    *   `$dump_header`: Dump the header line written by node 0,
+        ``; Automagically written by Byron…`` (default ``True``)
     *   `$checkpoint_file`: The checkpoint the EAs save at each generation
         (default ``'checkpoint_{generation}.json'``: a file per generation,
         deleting the previous one); not a boolean, but a file name, or None

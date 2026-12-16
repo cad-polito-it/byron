@@ -606,8 +606,9 @@ class Individual(Paranoid, Jsonable):
                 self.G.remove_nodes_from(ccomp)
 
     def dump(self, extra_parameters: dict | None = None) -> str:
-        if extra_parameters is None:
-            extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS
+        # Claude [16-dec-2026]: fix, a partial dict replaced the defaults and
+        # the dump raised KeyError; now it overrides them
+        extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | (extra_parameters or dict())
 
         # =[Flatten the graph into a list of nodes]==========================
         tree = get_structure(self._genome).copy()
@@ -621,6 +622,10 @@ class Individual(Paranoid, Jsonable):
         frame_list = Individual._recursive_flatten_frames(
             NodeReference(self.genome, NODE_ZERO), tree, extra_parameters, tuple(), list()
         )
+        if not extra_parameters['$dump_header']:
+            # node 0 holds the header, a MacroZero; skipping the node also
+            # skips the text after it
+            frame_list = [(nr, path) for nr, path in frame_list if nr.node != NODE_ZERO]
 
         # =[Build a map of bunch parents to their children for separator logic]=
         bunch_children: dict[int, list[int]] = {}  # parent_node -> [child_nodes in order]

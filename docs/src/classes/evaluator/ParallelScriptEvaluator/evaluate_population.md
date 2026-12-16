@@ -10,7 +10,7 @@ Evaluates the individuals without a fitness in parallel threads, one script run 
 
 ```text
 for (k, I) in population with I not finalized:                                  # (1)
-    indexes += [k];  phenotypes += [cook(population.dump_individual(k))]        # (1)
+    indexes += [k];  phenotypes += [_phenotype(population, k)]                  # (1)
 if indexes = ∅: log debug;  return                                              # (2)
 with ThreadPoolExecutor(max_workers) as pool:                                   # (3)
     for (k, r) in zip(indexes, pool.map(_evaluate, phenotypes)):                # (3)
@@ -25,7 +25,7 @@ with ThreadPoolExecutor(max_workers) as pool:                                   
 
 ## Steps
 
-1. Collect the indexes and the cooked phenotypes of the individuals without a fitness.
+1. Collect the indexes and the phenotypes of the individuals without a fitness, as given by `_phenotype`.
 2. If there are none, log it at DEBUG level and return.
 3. Run `_evaluate` on the phenotypes in a pool of threads; results come back in order. Count each call.
 4. If the script failed and a default result is set, log the failure (at INFO level, with the command and its standard error at DEBUG level) and use the default as output.

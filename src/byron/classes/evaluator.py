@@ -105,7 +105,7 @@ class EvaluatorABC(ABC):
 
     _fitness_calls: int = 0
     _max_workers: int | None = None
-    cook: Callable[[str], str]
+    _strip_phenotypes: bool = False
 
     def __init__(self, strip_phenotypes: bool = False, max_workers: int | None = None):
         r"""
@@ -116,10 +116,7 @@ class EvaluatorABC(ABC):
         max_workers
             Maximum number of concurrent workers (``None`` for a *reasonable* number)
         """
-        if strip_phenotypes:
-            self.cook = lambda g: EvaluatorABC.strip_phenotypes(g)
-        else:
-            self.cook = lambda g: g
+        self._strip_phenotypes = strip_phenotypes
         assert max_workers is None or check_value_range(max_workers, 1)
         self._max_workers = max_workers
 
@@ -153,12 +150,24 @@ class EvaluatorABC(ABC):
 
         is transformed into the string ``'000 XX 111'``
         """
-        lines = list()
-        for l in raw_dump.split('\n')[1:]:
-            if not l.strip():
-                continue
-            lines.append(l.strip())
-        return "\n".join(lines)
+        return EvaluatorABC._strip_lines('\n'.join(raw_dump.split('\n')[1:]))
+
+    @staticmethod
+    def _strip_lines(text: str) -> str:
+        r"""Strips the lines of `text`, dropping the empty ones."""
+        return '\n'.join(line.strip() for line in text.split('\n') if line.strip())
+
+    def _phenotype(self, population: Population, index: int) -> str:
+        r"""Dumps an individual of `population` for the evaluation.
+
+        With `strip_phenotypes`, the individual is dumped without the header
+        and its lines are stripped (see `strip_phenotypes`).
+        """
+        # Claude [16-dec-2026]: dump without the header instead of dropping the
+        # first line, which is part of the program when $dump_header is False
+        if self._strip_phenotypes:
+            return EvaluatorABC._strip_lines(population.dump_individual(index, {'$dump_header': False}))
+        return population.dump_individual(index)
 
 
 class PythonEvaluator(EvaluatorABC):
@@ -250,9 +259,7 @@ class PythonEvaluator(EvaluatorABC):
             raise NotImplementedError
 
     def evaluate_population(self, population: Population) -> None:
-        individuals = [
-            (i, I, self.cook(population.dump_individual(i))) for i, I in population.not_finalized_individuals
-        ]
+        individuals = [(i, I, self._phenotype(population, i)) for i, I in population.not_finalized_individuals]
         if not individuals:
             logger.debug("PythonEvaluator: All individuals in the population have already been finalized")
             return
@@ -419,7 +426,7 @@ class MakefileEvaluator(EvaluatorABC):
         for i, g in population:
             if not g.finalized:
                 indexes.append(i)
-                phenotypes.append(self.cook(population.dump_individual(i)))
+                phenotypes.append(self._phenotype(population, i))
         if not indexes:
             logger.debug("MakefileEvaluator: All individuals in the population have already been finalized")
             return
@@ -511,7 +518,7 @@ class ScriptEvaluator(EvaluatorABC):
             self._fitness_calls += 1
             files.append(self._file_name.format(i=population.individuals[idx].id))
             with open(files[-1], "w") as dump:
-                dump.write(self.cook(population.dump_individual(idx)))
+                dump.write(self._phenotype(population, idx))
 
         result = subprocess.run(
             [self._script_name, *self._script_options, *files],
@@ -667,7 +674,7 @@ class ParallelScriptEvaluator(EvaluatorABC):
         for i, g in population:
             if not g.finalized:
                 indexes.append(i)
-                phenotypes.append(self.cook(population.dump_individual(i)))
+                phenotypes.append(self._phenotype(population, i))
         if not indexes:
             logger.debug("ParallelScriptEvaluator: All individuals in the population have already been finalized")
             return
