@@ -82,15 +82,32 @@ def deprecation_warning(message: str, stacklevel_offset: int = 0) -> bool:
 
 
 def syntax_warning_hint(message: str, stacklevel_offset: int = 0) -> bool:
-    if logger.level <= logging.INFO and not test_mode:
+    """Shows a friendly suggestion about a likely mistake in the grammar.
+
+    Suggestions are `ByronFriendlyWarning`s, shown once per location and
+    never under test; they are meant to be called inside an `assert`, so they
+    are never shown with `-O`. The first one is followed by a note on how to
+    silence them with a warnings filter.
+
+    Returns
+    -------
+    bool
+        Always True, for the `assert`.
+    """
+    # Claude [15-dec-2026]: shown whatever the level of the logger, silenced
+    # with a warnings filter; the note says how
+    if not test_mode:
         warnings.warn(
             f"{_indent_msg(message)}",
             ByronFriendlyWarning,
             stacklevel=BASE_STACKLEVEL + stacklevel_offset,
         )
-        debug_hint = "\n  Friendly suggestions are only shown if code is not optimized and logging level is DEBUG"
+        silence_hint = (
+            "\n  To silence the friendly suggestions:"
+            + " warnings.filterwarnings('ignore', category=byron.ByronFriendlyWarning)"
+        )
         if not notebook_mode:
-            warnings.warn(debug_hint, ByronFriendlyWarning)
+            warnings.warn(silence_hint, ByronFriendlyWarning)
     return True
 
 

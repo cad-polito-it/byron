@@ -24,9 +24,12 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
+import warnings
+
 import pytest
 
 import byron
+from byron.user_messages.messaging import syntax_warning_hint
 
 
 def test_messaging():
@@ -44,3 +47,27 @@ def test_messaging():
 
     with pytest.warns(SyntaxWarning):
         byron.user_messages.syntax_warning("This code may have syntax errors or other issues.")
+
+
+def test_friendly_warnings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hints are ByronFriendlyWarnings, silenced by a warnings filter."""
+    monkeypatch.setattr(byron.user_messages.messaging, 'test_mode', False)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        assert syntax_warning_hint("a hint")
+    hints = [str(w.message) for w in caught if issubclass(w.category, byron.ByronFriendlyWarning)]
+    assert any('a hint' in h for h in hints)
+    assert any("warnings.filterwarnings('ignore', category=byron.ByronFriendlyWarning)" in h for h in hints)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        warnings.filterwarnings('ignore', category=byron.ByronFriendlyWarning)
+        assert syntax_warning_hint("a hint")
+    assert caught == []
+
+
+def test_no_friendly_warnings_under_test() -> None:
+    """The test suite never shows hints."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        assert syntax_warning_hint("a hint")
+    assert caught == []

@@ -52,7 +52,7 @@ from byron.registry import *  # noqa: F403
 from byron.sys import SYSINFO as sysinfo  # noqa: F401
 from byron.tools.graph import fasten_subtree_parameters  # noqa: F401
 from byron.tools.providers import *  # noqa: F403
-from byron.user_messages.messaging import logger  # noqa: F401
+from byron.user_messages.messaging import ByronFriendlyWarning, logger  # noqa: F401
 
 #############################################################################
 # Patch names to ease debugging and visualization
