@@ -50,7 +50,7 @@ log statistics of get_operators();  return population                           
 6. For a new run, call random initializers until there are at least `mu` individuals, add them (generation 0), evaluate, sort, log the best, save a checkpoint (with the estimator state in `ea_state`), and call `checkpoint_callback`, logging its errors.
 7. When resuming, the best is the first individual of the loaded population.
 8. At each generation, ask the estimator for the strength, which may also switch between exploration and exploitation.
-9. Create `lambda_` batches of offspring: choose an operator, select each of its parents with a tournament of `tournament_size` contenders, and call it with the strength if it accepts one. A parent selection is logged at INFO level each time (known bug L4). An operator may return no offspring.
+9. Create `lambda_` batches of offspring: choose an operator, select each of its parents with a tournament of `tournament_size` contenders, and call it with the strength if it accepts one. An operator may return no offspring.
 10. Warn if no offspring at all was created.
 11. With `lifespan`, age the population and remove the individuals older than `lifespan`, sparing the first `top_n`.
 12. Add the offspring (a new generation), evaluate the unevaluated individuals, sort, and truncate to `mu`.

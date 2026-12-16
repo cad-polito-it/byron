@@ -256,11 +256,11 @@ def simple_ea(
             op = ext.take()
             parents = list()
             for _ in range(op.num_parents):
-                byron_logger.debug(
-                    "SimpleEA: Selecting parent using tournament selection with tournament_size=%s ┈ %s",
-                    tournament_size,
-                    _elapsed(start, process=True),
-                )
+                # byron_logger.debug(
+                #     "SimpleEA: Selecting parent using tournament selection with tournament_size=%s ┈ %s",
+                #     tournament_size,
+                #     _elapsed(start, process=True),
+                # )
                 # Claude [15-dec-2026]: fix, size 1 was a random pick
                 parents.append(tournament_selection(population, tournament_size))
             if 'strength' in signature(op).parameters:
