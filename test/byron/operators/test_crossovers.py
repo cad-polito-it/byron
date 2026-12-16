@@ -39,6 +39,7 @@ from byron.operators.crossovers import (
     bunch_onepoint_crossover,
     parameter_uniform_crossover,
     subtree_crossover,
+    swap_selement,
 )
 from byron.operators.initializers import random_individual
 from byron.user_messages import ByronOperatorFailure
@@ -542,3 +543,58 @@ class TestFixedDefects:
         p1, p2 = create_individual(top), create_individual(top)
         taken = [sum(x in lines(p2) for x in lines(o)) for o in parameter_uniform_crossover(p1, p2)]
         assert taken and 5 < taken[0] < 35  # about half of the 40 values
+
+
+# ============================================================================
+# Tests for swap_selement
+# ============================================================================
+
+
+class TestSwapSelement:
+    """Tests for swap_selement operator."""
+
+    def test_swap_exchanges_values(self):
+        """The two offspring exchange the values of one pair of macros."""
+        top = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
+        byron.rrandom.seed(20)
+        p1, p2 = create_individual(top), create_individual(top)
+        o1, o2 = swap_selement(p1, p2)
+        assert lines(o1) == lines(p2) and lines(o2) == lines(p1)
+        assert lines(p1) != lines(p2)  # the parents are untouched
+
+    def test_swap_needs_a_change(self):
+        """A swap of two identical macros aborts."""
+        top = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
+        byron.rrandom.seed(21)
+        p1 = create_individual(top)
+        assert swap_selement(p1, p1) == []
+
+    def test_swap_with_jumps(self, jump_frame):
+        """One macro changes in each offspring, and every jump is legal."""
+        byron.rrandom.seed(22)
+        produced = 0
+        for _ in range(60):
+            p1, p2 = create_individual(jump_frame), create_individual(jump_frame)
+            for o, p in zip(swap_selement(p1, p2), (p1, p2)):
+                produced += 1
+                assert lines(o)[0] == 'prologue' and lines(o)[-1] == 'epilogue'
+                code = [[x for x in lines(i) if not x.endswith(':')] for i in (o, p)]  # no labels
+                assert len(code[0]) == len(code[1])
+                assert all(r.graph is o.genome and r.value in r.potential_targets for r in references(o))
+        assert produced > 40
+
+    def test_swap_copies_the_called_procedures(self):
+        """A swapped call takes a copy of its procedure into the offspring."""
+        body = byron.f.macro('proc {x}', x=byron.f.integer_parameter(0, 1_000_000))
+        procedure = byron.f.sequence([body, byron.f.macro('ret')], name='SwapProc')
+        call = byron.f.macro('call {p}', p=byron.f.global_reference(procedure, creative_zeal=1, first_macro=True))
+        top = byron.f.sequence([call])
+        byron.rrandom.seed(23)
+        for _ in range(20):
+            p1, p2 = create_individual(top), create_individual(top)
+            o1, o2 = swap_selement(p1, p2)
+            for o, donor in ((o1, p2), (o2, p1)):
+                assert [x for x in lines(o) if x.startswith('proc')] == [
+                    x for x in lines(donor) if x.startswith('proc')
+                ]
+                assert all(r.value in o.genome for r in references(o))

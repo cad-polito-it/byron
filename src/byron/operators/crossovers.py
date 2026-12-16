@@ -33,6 +33,9 @@ preorder, so its phenotype keeps the order of the donor; its structural
 parameters are rebuilt, and keep their targets inside the copied part. Then
 every reference of the offspring whose target is missing, or is no longer a
 legal one, gets a new target through the `mutate` of its parameter.
+
+`swap_selement` changes no structure: two macros with the same TypePath
+exchange their parameters, and copy the procedures they call.
 """
 
 # NOTE: not sorted on purpose. `byron.sys.get_operators()` lists operators in
@@ -42,6 +45,7 @@ __all__ = [  # noqa: RUF022
     'parameter_uniform_crossover',
     'bunch_onepoint_crossover',
     'subtree_crossover',
+    'swap_selement',
 ]
 
 from collections.abc import Sequence
@@ -243,6 +247,69 @@ def subtree_crossover(parent1: Individual, parent2: Individual, strength: float 
     return [offspring]
 
 
+@genetic_operator(num_parents=2)
+def swap_selement(parent1: Individual, parent2: Individual, strength: float = 1.0) -> list[Individual]:
+    """Swap of two macros with the same TypePath between two individuals.
+
+    The two offspring are clones of the parents in which a macro of the
+    first and a macro of the second, with exactly the same TypePath from
+    `NODE_ZERO`, exchange their parameters. Since the TypePath ends with the
+    type of the macro, the two macros have the same type: each one stays in
+    its place, so the references to it now reach the other's content.
+
+    The references of a swapped macro follow it. A local reference keeps the
+    offset of its target among the siblings. A global reference whose target
+    lies in another tree under `NODE_ZERO` (e.g., a called procedure), and
+    not in the tree of the top frame, takes a copy of that tree in the other
+    offspring, and points to the copy of its target. Any other reference,
+    and any reference without a legal target afterward, gets a new one.
+
+    Parameters
+    ----------
+    parent1 : Individual
+        The first parent.
+    parent2 : Individual
+        The second parent.
+    strength : float
+        Unused, kept for API consistency.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing the two offspring individuals.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If the parents share no TypePath of a macro with parameters, if the
+        two macros are identical, or if a reference cannot get a new target.
+    """
+    offspring1, offspring2 = parent1.clone, parent2.clone
+    G1 = offspring1.genome
+    G2 = offspring2.genome
+
+    macros1 = _macros_by_typepath(G1)
+    macros2 = _macros_by_typepath(G2)
+    common_paths = [p for p in macros1 if p in macros2]  # in the order of parent1
+    if not common_paths:
+        raise ByronOperatorFailure("No common TypePath of a macro between parents")
+    typepath = rrandom.choice(common_paths)
+    node1 = rrandom.choice(macros1[typepath])
+    node2 = rrandom.choice(macros2[typepath])
+
+    # read both macros before changing either; repair only at the end, since
+    # a global reference may add or remove trees when it gets a new target
+    genes1 = _take_parameters(G1, node1)
+    genes2 = _take_parameters(G2, node2)
+    if _describe_genes(G1, genes1) == _describe_genes(G2, genes2):
+        raise ByronOperatorFailure("The two macros are identical")
+    _give_parameters(G1, node1, genes2, G2)
+    _give_parameters(G2, node2, genes1, G1)
+    _repair_references(G1)
+    _repair_references(G2)
+    return [offspring1, offspring2]
+
+
 # =[ PRIVATE FUNCTIONS ]======================================================
 
 
@@ -422,6 +489,127 @@ def _copy_value(param: ParameterABC, donor: ParameterABC) -> bool:
         param._raw_value = deepcopy(donor._raw_value)
     param.value = deepcopy(donor.value)
     return True
+
+
+def _is_swappable(param: Any) -> bool:
+    """Tells whether a node attribute is a parameter that a swap exchanges.
+
+    Shared parameters have the same value in every individual.
+    """
+    return isinstance(param, ParameterABC) and not isinstance(param, ParameterSharedABC)
+
+
+def _macros_by_typepath(G: nx.MultiDiGraph) -> dict[tuple[type, ...], list[int]]:
+    """Maps each TypePath to the macros with parameters that have it.
+
+    The TypePath of a node lists the types of the elements from `NODE_ZERO`
+    down to the node itself, as the `_typepath` tag does. Macros without
+    swappable parameters are skipped, since swapping them changes nothing.
+    TypePaths appear in the preorder of the structure tree, never in the
+    order of a set (see `_nodes_by_type`).
+    """
+    macros: dict[tuple[type, ...], list[int]] = dict()
+    stack: list[tuple[int, tuple[type, ...]]] = [(NODE_ZERO, ())]
+    while stack:
+        node, path = stack.pop()
+        path = path + (type(G.nodes[node]['_selement']),)
+        is_macro = node != NODE_ZERO and G.nodes[node]['_type'] == MACRO
+        if is_macro and any(_is_swappable(p) for p in G.nodes[node].values()):
+            macros.setdefault(path, list()).append(node)
+        stack.extend((child, path) for child in reversed(_children(G, node)))
+    return macros
+
+
+def _root(G: nx.MultiDiGraph, node: int) -> int:
+    """The tree under `NODE_ZERO` that holds a node, as its root."""
+    while (parent := get_predecessor(NodeReference(G, node))) != NODE_ZERO:
+        node = parent
+    return node
+
+
+def _take_parameters(G: nx.MultiDiGraph, node: int) -> list[tuple[str, Any, tuple]]:
+    """The parameters of a macro, ready to be given to another macro.
+
+    Each item is `(key, parameter, link)`. A plain parameter is copied, and
+    has an empty link. A structural parameter is given by its class, and its
+    link tells how to find its new target: `('offset', k)` for a local
+    reference, whose target is `k` siblings after the macro; `('copy', root,
+    i)` for a global reference whose target is the `i`-th node, in preorder,
+    of another tree than the one of the macro and of the top frame; an empty
+    link when the target is to be chosen anew.
+    """
+    genes = list()
+    for key, param in G.nodes[node].items():
+        if not _is_swappable(param):
+            continue
+        if not isinstance(param, ParameterStructuralABC):
+            genes.append((key, deepcopy(param), ()))
+            continue
+        link, target = (), param.value
+        if target is not None and hasattr(type(param), 'potential_targets'):  # local references
+            siblings = _children(G, get_predecessor(NodeReference(G, node)))
+            if target in siblings:
+                link = ('offset', siblings.index(target) - siblings.index(node))
+        elif target is not None:  # global references
+            root = _root(G, target)
+            is_top = type(G.nodes[root]['_selement']) is G.graph['top_frame']
+            if root != _root(G, node) and not is_top:
+                link = ('copy', root, _subtree(G, root).index(target))
+        genes.append((key, type(param), link))
+    return genes
+
+
+def _describe_genes(G: nx.MultiDiGraph, genes: list[tuple[str, Any, tuple]]) -> list[tuple]:
+    """What the parameters taken from a macro hold, to compare two macros.
+
+    `_content` would describe every reference as external. Here a plain
+    parameter is described by its value, a local reference by its offset, a
+    global reference to be copied by the content of the tree and the position
+    of its target; any other reference is described only by its key, since
+    it will get a new target anyway.
+    """
+    description = list()
+    for key, gene, link in genes:
+        if isinstance(gene, ParameterABC):
+            description.append((key, repr(gene.value)))
+        elif link and link[0] == 'copy':
+            description.append((key, _content(G, [link[1]]), link[2]))
+        else:
+            description.append((key, link))
+    return description
+
+
+def _give_parameters(
+    G: nx.MultiDiGraph, node: int, genes: list[tuple[str, Any, tuple]], donor: nx.MultiDiGraph
+) -> None:
+    """Gives to a macro of `G` the parameters taken from a macro of `donor`.
+
+    The old references of the macro are cut. The trees that the new global
+    references need are copied from `donor` under `NODE_ZERO` of `G`, once
+    each. A reference whose target cannot be found is left unset, for
+    `_repair_references`.
+    """
+    for param in G.nodes[node].values():
+        if _is_swappable(param) and isinstance(param, ParameterStructuralABC):
+            param.value = None  # removes the LINK edge
+    copies: dict[int, int] = dict()
+    for key, gene, link in genes:
+        param = gene() if isinstance(gene, type) else gene
+        G.nodes[node][key] = param
+        if not isinstance(param, ParameterStructuralABC):
+            continue
+        param.fasten(NodeReference(G, node))
+        if link and link[0] == 'offset':
+            siblings = _children(G, get_predecessor(NodeReference(G, node)))
+            position = siblings.index(node) + link[1]
+            if 0 <= position < len(siblings):
+                param.value = siblings[position]
+        elif link and link[0] == 'copy':
+            _, root, index = link
+            if root not in copies:
+                (copies[root],) = _copy_subtrees(donor, [root], G)
+                G.add_edge(NODE_ZERO, copies[root], _type=FRAMEWORK)
+            param.value = _subtree(G, copies[root])[index]
 
 
 def _draw_cuts(length1: int, length2: int, size_min: int, size_max: int) -> tuple[int, int]:

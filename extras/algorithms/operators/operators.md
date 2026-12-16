@@ -44,6 +44,10 @@ All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` 
 
 *Crossover* (`crossovers.py`). Picks a frame type (not a bunch, not the top frame) present in both parents and one node of that type in each, and replaces that subtree of the clone of `parent1` with a copy of `parent2`'s, in the same position among its siblings. Only `FRAMEWORK` edges are followed; references inside the copied subtree keep their targets, and every reference without a legal target is then retargeted. Fails if no common frame type exists, if the two subtrees are identical, or if a reference has no legal target; `strength` is unused.
 
+## swap_selement
+
+*Crossover* (`crossovers.py`). Clones both parents, picks a TypePath (from `NODE_ZERO` down to a macro) present in both and one macro with that TypePath in each, and makes the two macros exchange their parameters, shared ones excluded; the macros keep their places, so references to them reach the new content. A local reference of a swapped macro keeps the offset of its target; a global reference to another tree, e.g. a called procedure, takes a copy of that tree into the other offspring; every reference without a legal target is then retargeted. Returns two offspring. Fails if no common TypePath of a macro with parameters exists, if the two macros are identical, or if a reference has no legal target; `strength` is unused.
+
 ## unroll_individual
 
 `graph_tools.py`. Unrolls a frame type into a new subtree of an individual's genome, attaches it to `NODE_ZERO`, and initializes all its parameters. Returns the root node of the new subtree, or `None` if unrolling failed or the individual is not valid.
