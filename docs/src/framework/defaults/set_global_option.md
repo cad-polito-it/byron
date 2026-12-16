@@ -4,7 +4,7 @@ Function, defined in `src/byron/framework/defaults.py`.
 
 ## Overview
 
-Sets the global default of an option, such as `$dump_node_info` (add a debug comment after each node), `$dump_header` (dump the header line of node 0, true by default) or `$checkpoint_file` (the JSON checkpoint the EAs write at each generation, or `None`). Names start with `$`; options are normally booleans, and a missing one is `False`.
+Sets the global default of an option, such as `$dump_node_info` (add a debug comment after each node), `$dump_header` (dump the header line of node 0, true by default), `$stripped` (dump the bare program, forcing `STRIPPED_PARAMETERS`: no header, no node information, nothing after the macros; a frame may declare it in its own `extra_parameters`, to strip its subtree) or `$checkpoint_file` (the JSON checkpoint the EAs write at each generation, a template of the symbols of `CHECKPOINT_SYMBOLS` such as `{generation}`, or `None`). Names start with `$`; options are normally booleans, and a missing one is `False`.
 
 ## Pseudocode
 

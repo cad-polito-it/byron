@@ -82,7 +82,8 @@ def framework() -> type:
         var2=byron.f.global_reference(variable),
         var3=byron.f.global_reference(variable),
     )
-    # NOTE[GX]: in macro definition "name='prologue'"" would be considered an (illegal) parameter
+    # NOTE[GX]: in macro definition "name='prologue'"" would be considered an
+    # (illegal) parameter
     main_epilogue = byron.f.macro('\treturn {var}\n}}', var=byron.f.global_reference(variable))
     main_prologue.baptize('prologue')
     main_epilogue.baptize('epilogue')
@@ -111,7 +112,8 @@ def framework() -> type:
     )
 
     few_default_vars = byron.f.bunch([variable], size=2)
-    # NOTE[GX]: Force all newly created variables to appear after the few default ones
+    # NOTE[GX]: Force all newly created variables to appear after the few
+    # default ones
     variable.force_parent(few_default_vars)
     code = byron.f.bunch(
         [imath, vmath, vdiv, call],

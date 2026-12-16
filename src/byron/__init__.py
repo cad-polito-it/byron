@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-import logging
+import logging as _std_logging
 
 #############################################################################
 # While debugging, let's use https://github.com/gruns/icecream
@@ -36,7 +36,7 @@ try:
 except ModuleNotFoundError:
     pass
 
-from byron import classes, ea, framework, operators, sys, user_messages  # noqa: F401
+from byron import classes, ea, framework, logging, operators, sys, user_messages  # noqa: F401
 from byron import classes as C  # noqa: F401
 from byron import evaluator_ as evaluator  # noqa: F401
 from byron import fitness_ as fit  # noqa: F401
@@ -84,7 +84,7 @@ def welcome(level=logging.INFO) -> bool:
         for m in lines:
             # stars: ⚝ ⭐// feathers: 🖋
             # user_messages.logger.log(level, f"🖋: {m}")
-            user_messages.logger.log(level, "%s", m)
+            logging.log(level, "%s", m)
         stderr.flush()
         stdout.flush()
         return True
@@ -98,7 +98,7 @@ def welcome(level=logging.INFO) -> bool:
 #############################################################################
 # Warnings
 
-if notebook_mode and logging.getLogger().level <= logging.WARNING and paranoia_mode:
+if notebook_mode and _std_logging.getLogger().level <= logging.WARNING and paranoia_mode:
     assert (
         test_mode
         or not main_process

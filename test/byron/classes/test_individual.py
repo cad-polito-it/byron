@@ -26,6 +26,8 @@
 
 """Tests for `Individual`: structure, cloning and phenotype rendering."""
 
+import re
+
 import networkx as nx
 import pytest
 
@@ -120,6 +122,50 @@ def test_no_header_global_option(individual: Individual, monkeypatch: pytest.Mon
     lines = body(individual)
     monkeypatch.setitem(DEFAULT_OPTIONS, '$dump_header', False)
     assert individual.dump().split('\n') == lines
+
+
+def test_stripped(individual: Individual) -> None:
+    """No header, no node information, nothing after the macros."""
+    lines = body(individual)
+    assert individual.dump({'$stripped': True}) == ''.join(lines)
+    assert individual.dump({'$stripped': True, '$dump_node_info': True}) == ''.join(lines)
+
+
+def test_stripped_global_option(individual: Individual, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The option wins over the defaults the population passes."""
+    lines = body(individual)
+    monkeypatch.setitem(DEFAULT_OPTIONS, '$stripped', True)
+    assert individual.dump() == ''.join(lines)
+    assert individual.dump(DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS) == ''.join(lines)
+
+
+def test_stripped_keeps_the_extra_parameters_of_the_frames() -> None:
+    integer = byron.f.macro('{v}', v=byron.f.integer_parameter(0, 10))
+    top_frame = byron.f.bunch([integer], size=3, extra_parameters={'_text_after_macro': ' '})
+    byron.rrandom.seed(42)
+    individual = random_individual(top_frame=top_frame)[0]
+    assert individual.dump({'$stripped': True}) == ' '.join(body(individual)).strip() + ' '
+
+
+def test_stripped_in_the_top_frame() -> None:
+    """Declared by a frame, it strips its subtree and drops the header."""
+    integer = byron.f.macro('{v}', v=byron.f.integer_parameter(0, 10))
+    top_frame = byron.f.bunch([integer], size=3, extra_parameters={'$stripped': True})
+    byron.rrandom.seed(42)
+    individual = random_individual(top_frame=top_frame)[0]
+    assert re.fullmatch(r'\d{3}', individual.dump())
+    assert individual.dump({'$dump_node_info': True}) == individual.dump()
+    assert byron.f.as_text(individual) == individual.dump()
+
+
+def test_stripped_in_an_inner_frame() -> None:
+    """Only the subtree of the frame is stripped; the header stays."""
+    integer = byron.f.macro('{v}', v=byron.f.integer_parameter(0, 10))
+    inner = byron.f.bunch([integer], size=3, extra_parameters={'$stripped': True})
+    top_frame = byron.f.sequence([byron.f.macro('begin'), inner, byron.f.macro('end')])
+    byron.rrandom.seed(42)
+    lines = body(random_individual(top_frame=top_frame)[0])
+    assert lines[0] == 'begin' and re.fullmatch(r'\d{3}end', lines[1]) and lines[2:] == ['']
 
 
 def test_macro_extra_parameters() -> None:

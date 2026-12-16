@@ -98,14 +98,22 @@ def test_iteration(mock_population):
 
 # def test_not_finalized_individuals(mock_population):
 #     # Make sure MockFitness is used correctly
-#     mock_population._individuals = [MockIndividual(MockFitness()), MockIndividual(MockFitness(1))]
+#     mock_population._individuals = [
+#         MockIndividual(MockFitness()),
+#         MockIndividual(MockFitness(1)),
+#     ]
 #     not_finalized = mock_population.not_finalized_individuals
-#     assert len(not_finalized) == 1  # Update logic in Population class if necessary
+#     assert (
+#         len(not_finalized) == 1
+#     )  # Update logic in Population class if necessary
 
 
 # def test_finalized_individuals(mock_population):
 #     # Ensure fitness objects are of the right type
-#     mock_population._individuals = [MockIndividual(MockFitness(1)), MockIndividual()]
+#     mock_population._individuals = [
+#         MockIndividual(MockFitness(1)),
+#         MockIndividual(),
+#     ]
 #     finalized = mock_population.finalized_individuals
 #     assert len(finalized) == 1
 
@@ -147,17 +155,27 @@ def test_string_representation(mock_population):
 #     ind2 = MockIndividual(fitness=1)
 #     mock_population += [ind1, ind2]
 #     mock_population.sort()
-#     assert mock_population._individuals[0].fitness >= mock_population._individuals[1].fitness
+#     assert (
+#         mock_population._individuals[0].fitness
+#         >= mock_population._individuals[1].fitness
+#     )
 
 
-# # def check_valid_types(obj, *valid_types: type, subclass: bool = False) -> bool:
+# # def check_valid_types(
+# #     obj, *valid_types: type, subclass: bool = False
+# # ) -> bool:
 # #     for valid in valid_types:
-# #         if (not subclass and isinstance(obj, valid)) or (subclass and isinstance(obj, type) and issubclass(obj, valid)):
+# #         if (not subclass and isinstance(obj, valid)) or (
+# #             subclass and isinstance(obj, type) and issubclass(obj, valid)
+# #         ):
 # #             return True
 
 # #     expected_types = " or ".join([f"{v.__name__}" for v in valid_types])
 # #     actual_type = type(obj).__name__
-# #     logger.error(f"TypeError: invalid type {actual_type} for {repr(obj)}: expected {expected_types}")
+# #     logger.error(
+# #         f"TypeError: invalid type {actual_type} for {repr(obj)}:"
+# #         + f" expected {expected_types}"
+# #     )
 # #     raise ByronError(PARANOIA_TYPE_ERROR)
 
 

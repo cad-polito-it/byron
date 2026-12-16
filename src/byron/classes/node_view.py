@@ -40,8 +40,8 @@ from byron.global_symbols import *
 from byron.tools.graph import *
 from byron.user_messages import *
 
-# NOTE[GX]: Rewritten almost from scratch taking advantage of 'dataclasses' (py>=3.7) and
-# '@cached_property' (py>=3.8)
+# NOTE[GX]: Rewritten almost from scratch taking advantage of 'dataclasses'
+# (py>=3.7) and '@cached_property' (py>=3.8)
 
 
 @dataclass(frozen=True, slots=False)

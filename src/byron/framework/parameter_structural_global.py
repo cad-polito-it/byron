@@ -61,7 +61,8 @@ def _global_reference(
 
         def __init__(self):
             super().__init__()
-            # NOTE[GX] if target_frame is a string it works thanks to selement string magic!
+            # NOTE[GX] if target_frame is a string it works thanks to selement
+            # string magic!
             self._target_frame = target_frame
 
         def get_potential_targets(self, T: nx.DiGraph):
@@ -173,7 +174,8 @@ def _global_reference(
                         new_potential_targets.remove(self.value)
                     if new_potential_targets:
                         target = rrandom.choice(new_potential_targets)
-                        # else, we have a problem... we didn't manage to create a suitable target
+                        # else, we have a problem... we didn't manage to create
+                        # a suitable target
 
             if target is None:
                 raise ByronOperatorFailure

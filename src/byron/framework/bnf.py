@@ -40,18 +40,19 @@ def bnf(
 ) -> FrameABC:
     r"""Creates the class for a frame specifying a BNF derivation rule.
 
-    The ``bnf`` specifies a single derivation rule in a Backus normal form [1]_, where
-    the derivation consists of one or more alternative sequences.
+    The ``bnf`` specifies a single derivation rule in a Backus normal form [1]_,
+    where the derivation consists of one or more alternative sequences.
 
     The `production` is a list of lists: the outer list contains the alternative
-    sequences, and each sequence is itself a list of ``FrameABC`` or ``Macro``. The
-    special frame ``SELF`` can be used to denote the symbol being defined and allows
-    recursive definitions.
+    sequences, and each sequence is itself a list of ``FrameABC`` or ``Macro``.
+    The special frame ``SELF`` can be used to denote the symbol being defined
+    and allows recursive definitions.
 
-    The `name` identifies the frame, allowing to refer to it in other portions of the code.
+    The `name` identifies the frame, allowing to refer to it in other portions
+    of the code.
 
-    The `parameters` is a dictionary of parameters that are made available to the frame and
-    to all its successors in the structure tree.
+    The `parameters` is a dictionary of parameters that are made available to
+    the frame and to all its successors in the structure tree.
 
     Note
     ----
@@ -81,7 +82,8 @@ def bnf(
         <num>  ::= 0-999
         <var>  ::= 'x' | 'y' | 'z'
 
-    In byron, `num` and `var` are macros; `term`, a frame; and `expr`, the bnf frame.
+    In byron, `num` and `var` are macros; `term`, a frame; and `expr`, the bnf
+    frame.
 
     >>> var = macro('{v}', v=choice_parameter('xyz'))
     >>> num = macro('{n}', n=integer_parameter(0, 1000))
@@ -89,8 +91,8 @@ def bnf(
     >>> op = macro('{o}', o=choice_parameter('+-*/'))
     >>> expr = bnf([[term], [op, SELF, SELF]])
 
-    To avoid the newline after each macro when dumping the frame, one may specify the
-    parameter ``_text_after_macro``
+    To avoid the newline after each macro when dumping the frame, one may
+    specify the parameter ``_text_after_macro``
 
     >>> expr = bnf([[term], [op, SELF, SELF]],
                    parameters={'_text_after_macro': ''})

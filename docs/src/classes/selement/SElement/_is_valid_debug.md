@@ -4,7 +4,7 @@ Private method of `SElement`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 
-A debugging version of `is_valid`: it runs all the checks, even after a failure, and logs each failing one at DEBUG level. `vanilla_ea` installs it in place of `is_valid` for the whole process (known bug L3).
+A debugging version of `is_valid`: it runs all the checks, even after a failure, and logs each failing one at DEBUG level. Nothing calls it: install it in place of `is_valid` by hand, while debugging a grammar.
 
 ## Pseudocode
 

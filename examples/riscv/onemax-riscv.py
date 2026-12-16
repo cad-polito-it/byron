@@ -39,7 +39,7 @@ def main():
     evaluator = byron.evaluator.MakefileEvaluator(
         'onemax.s', required_files=['main.c'], make_flags=["name=onemax", "-s"], timeout=5
     )
-    final_population = byron.ea.vanilla_ea(
+    final_population = byron.ea.simple_ea(
         top_frame,
         evaluator,
         max_generation=100,

@@ -59,13 +59,14 @@ SHARP_COLORS_PALETTE = [
 def as_forest(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -> None:
     r"""Draws the structure tree of the individual.
 
-    Generate a figure representing the individual using NetworkX's `multipartite_layout` [1]_
-    with layers corresponding to the depth of nodes in the tree structure.
+    Generate a figure representing the individual using NetworkX's
+    `multipartite_layout` [1]_ with layers corresponding to the depth of nodes
+    in the tree structure.
 
     The `figsize` argument is forwarded to pyplot's `figure`.
 
-    If `filename` is not None, instead of displaying it, the figure is saved using pyplot's savefig [2]_.
-    The format is chosen by the extension.
+    If `filename` is not None, instead of displaying it, the figure is saved
+    using pyplot's savefig [2]_. The format is chosen by the extension.
 
     Possible `kwargs`, are passed to pyplot's ``savefig``.
 
@@ -100,14 +101,15 @@ def as_forest(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -
 def as_lgp(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -> None:
     r"""Draws the individual as an LGP genome.
 
-    Generate a figure representing the individual using NetworkX's `multipartite_layout` [1]_ showing only the
-    macros. The representation resembles those of an individual in a Linear Genetic Programming [2]_
+    Generate a figure representing the individual using NetworkX's
+    `multipartite_layout` [1]_ showing only the macros. The representation
+    resembles those of an individual in a Linear Genetic Programming [2]_
     framework, composed of multiple linear segments.
 
     The `figsize` argument is forwarded to pyplot's `figure`.
 
-    If `filename` is not None, instead of displaying it, the figure is saved using pyplot's savefig [3]_.
-    The format is chosen by the extension.
+    If `filename` is not None, instead of displaying it, the figure is saved
+    using pyplot's savefig [3]_. The format is chosen by the extension.
 
     Possible `kwargs`, are passed to pyplot's ``savefig``.
 

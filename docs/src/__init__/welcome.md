@@ -14,7 +14,7 @@ W ← 'This is Byron v' + v + ' "' + __codename__ + '" (' + d + ' @ ' + __date__
 if notebook_mode: print W with rich.Console                                       # (2)
 else:                                                                             # (3)
     flush stderr and stdout                                                       # (3)
-    for line in W: logger.log(level, line)                                        # (3)
+    for line in W: byron.logging.log(level, line)                                 # (3)
     flush stderr and stdout;  return True                                         # (3)
 ```
 

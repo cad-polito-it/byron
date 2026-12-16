@@ -60,7 +60,7 @@ from byron.classes.selement import SElement
 from byron.global_symbols import *
 from byron.user_messages import *
 
-# =[PUBLIC FUNCTIONS]===================================================================================================
+# =[PUBLIC FUNCTIONS]==========================================================
 
 
 def get_successors(ref: NodeReference) -> tuple[int]:
@@ -191,15 +191,16 @@ def get_all_parameters(G: nx.classes.MultiDiGraph, root: int | None = None) -> t
 
 
 def get_node_parameters(G: nx.classes.MultiDiGraph, root: int | None = None) -> list[tuple]:
-    r"""Returns a list of `(node, parameter)` with all parameters of all macro instances
+    r"""Returns the parameters of all macro instances, as `(node, parameter)`.
 
     Parameters
     ----------
     G
         The MultiDiGraph with both the framework tree and the structural links
     root
-        If specified, the function returns only parameters in the node traversed by a depth-first visit of the
-        framework tree starting from `root` (possibly much slower).
+        If specified, the function returns only parameters in the node traversed
+        by a depth-first visit of the framework tree starting from `root`
+        (possibly much slower).
 
     Returns
     -------
@@ -217,7 +218,7 @@ def get_node_parameters(G: nx.classes.MultiDiGraph, root: int | None = None) -> 
     return [(n, p) for n in nodes for p in G.nodes[n].values() if isinstance(p, ParameterABC)]
 
 
-# =[PRIVATE FUNCTIONS]==================================================================================================
+# =[PRIVATE FUNCTIONS]=========================================================
 
 
 def _get_first_macro(root: int, G: nx.MultiDiGraph, T: nx.DiGraph) -> int:
@@ -244,7 +245,8 @@ def fasten_subtree_parameters(node_reference: NodeReference):
 def discard_useless_components(G: nx.MultiDiGraph) -> None:
     """Removes unconnected and unreached components"""
 
-    # generate a MultiDiGraph with the provided edges and unconnect all the tree except the first
+    # generate a MultiDiGraph with the provided edges and unconnect all the tree
+    # except the first
     def multi_di_graph_with_unconnected_zero(edges):
         h = nx.MultiDiGraph()
         h.add_edges_from(edges)
@@ -262,7 +264,8 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
     # remove unconnected nodes
     G.remove_nodes_from(G.nodes - H.nodes)
 
-    # add recursively to the H and H_framework graph the connections to the subroutine subtrees
+    # add recursively to the H and H_framework graph the connections to the
+    # subroutine subtrees
     while len(nodes_to_connect := nx.descendants(H, NODE_ZERO) - nx.descendants(H_framework, NODE_ZERO)) != 0:
         for n in nodes_to_connect:
             if n in H_framework.nodes:

@@ -9,23 +9,23 @@ Evaluates the individuals without a fitness in parallel threads, one script run 
 ## Pseudocode
 
 ```text
-for (k, I) in population with I not finalized:                                  # (1)
-    indexes += [k];  phenotypes += [_phenotype(population, k)]                  # (1)
-if indexes = ∅: log debug;  return                                              # (2)
-with ThreadPoolExecutor(max_workers) as pool:                                   # (3)
-    for (k, r) in zip(indexes, pool.map(_evaluate, phenotypes)):                # (3)
-        fitness_calls += 1                                                      # (3)
-        if r.returncode ≠ 0 and default_result:                                 # (4)
-            log info and debug;  r.stdout ← default_result + '\n'               # (4)
-        else if r.returncode ≠ 0:                                               # (5)
-            log errors;  raise ValueError                                       # (5)
-        v ← [float(t) for t in tokens of r.stdout];  if len(v) = 1: v ← v[0]    # (6)
-        population[k].fitness ← make_fitness(v)                                 # (6)
+for (k, I) in population with I not finalized:                                # (1)
+    indexes += [k];  phenotypes += [cook(population.dump_individual(k))]      # (1)
+if indexes = ∅: log debug;  return                                            # (2)
+with ThreadPoolExecutor(max_workers) as pool:                                 # (3)
+    for (k, r) in zip(indexes, pool.map(_evaluate, phenotypes)):              # (3)
+        fitness_calls += 1                                                    # (3)
+        if r.returncode ≠ 0 and default_result:                               # (4)
+            log info and debug;  r.stdout ← default_result + '\n'             # (4)
+        else if r.returncode ≠ 0:                                             # (5)
+            log errors;  raise ValueError                                     # (5)
+        v ← [float(t) for t in tokens of r.stdout];  if len(v) = 1: v ← v[0]  # (6)
+        population[k].fitness ← make_fitness(v)                               # (6)
 ```
 
 ## Steps
 
-1. Collect the indexes and the phenotypes of the individuals without a fitness, as given by `_phenotype`.
+1. Collect the indexes and the phenotypes of the individuals without a fitness, dumped and cooked as set by `EvaluatorABC.__init__`.
 2. If there are none, log it at DEBUG level and return.
 3. Run `_evaluate` on the phenotypes in a pool of threads; results come back in order. Count each call.
 4. If the script failed and a default result is set, log the failure (at INFO level, with the command and its standard error at DEBUG level) and use the default as output.

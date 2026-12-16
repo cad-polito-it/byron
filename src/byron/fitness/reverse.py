@@ -34,7 +34,7 @@ from byron.user_messages import *
 
 @cache
 def reverse_fitness(fitness_class: type[FitnessABC]) -> type[FitnessABC]:
-    """Reverse fitness class turning a maximization problem into a minimization one."""
+    """Reverses a fitness class, turning maximization into minimization."""
     assert check_valid_type(fitness_class, FitnessABC, subclass=True)
 
     class T(fitness_class):

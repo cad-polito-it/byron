@@ -163,14 +163,18 @@ class Estimator(Jsonable):
     # TODO: Remove use_entropy when entropy will be fully implemented
     def strength(self, use_entropy) -> float:
         self._update()
-        # check fitness but also check entropy to avoid excessive reduction in diversity in the population
+        # check fitness but also check entropy to avoid excessive reduction in
+        # diversity in the population
         if self._near is not None and self._population[0].fitness > self._near:
             if self._best is None:
                 self._best = self._population[0].fitness
             if self._best >= self._population[0].fitness:
                 self._exploit = False
             elif use_entropy:
-                # if every individual in population is different, entropy == log(len(population)) -> with temperature it's possible to tweak how many individuals (in %) need to be different
+                # if every individual in population is different,
+                # entropy == log(len(population)) -> with temperature it's
+                # possible to tweak how many individuals (in %) need to be
+                # different
                 if self._population.entropy >= log(len(self._population) * (1 - self._temperature)):
                     self._best = self._population[0].fitness
                     self._exploit = True

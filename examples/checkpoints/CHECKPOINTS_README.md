@@ -5,7 +5,7 @@ At the end of each generation, the EAs save the full status of the run in `check
 | Script | What it shows |
 |---|---|
 | `multi_session_evolution.py` | One run across several sessions: each execution resumes the latest checkpoint and evolves a few more generations. |
-| `checkpoint_example.py` | Saving and loading by hand: milestones from a callback, the final population, the best individuals, and seeding a new run with them. |
+| `checkpoint_example.py` | Saving and loading by hand: milestones from a callback, the final population, and seeding a new run with its best individuals. |
 
 ## Running
 
@@ -17,14 +17,14 @@ uv run python multi_session_evolution.py --reset   # delete the checkpoints, to 
 uv run python checkpoint_example.py                # writes its files in output/
 ```
 
-Both scripts work in their own folder, whatever the current directory: `multi_session_evolution.py` keeps its checkpoints in `checkpoints/`, where there is always exactly one, the latest; `checkpoint_example.py` writes `best3_{generation}.json`, `best5.json` and `final.json.gz` in `output/`.
+Both scripts work in their own folder, whatever the current directory: `multi_session_evolution.py` keeps its checkpoints in `checkpoints/`, where there is always exactly one, the latest; `checkpoint_example.py` writes `milestone_{generation}.json`, `final.json` and `final.json.gz` in `output/`.
 
 ## The functions
 
 All in `byron.ea`:
 
-- `simple_ea(..., checkpoint_file=..., resume=...)`, and the same for `vanilla_ea`: automatic checkpoints, and resuming.
+- `simple_ea(..., checkpoint_file=..., resume=...)`: automatic checkpoints, and resuming; the name is a template of the symbols of `CHECKPOINT_SYMBOLS`, such as `{generation}` or `{date}`.
 - `save_checkpoint(population, filename)` and `load_checkpoint(filename, top_frame)`: the full status of a run, by hand.
-- `save_individuals(population, filename, top_n=..., indices=...)` and `load_individuals(filename, top_frame)`: some individuals only, without the state of the run.
+- `load_checkpoint(filename, top_frame, restore_state=False)`: a saved population, to take individuals from, leaving the state of the current run alone.
 
 The grammar, the fitness function and the evaluator are never saved: build them again, by the same code, before loading.

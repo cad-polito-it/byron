@@ -79,7 +79,7 @@ def _numeric(*, type_, min_, max_):
 
 
 def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
-    r"""An Int parameter: an integer number in the half-open range [min_, max_)."""
+    r"""An Int parameter: an integer in the half-open range [min_, max_)."""
 
     def check_range():
         if max_ - min_ == 1:
@@ -118,7 +118,7 @@ def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
 
 
 def float_parameter(min_: float, max_: float) -> type[ParameterABC]:
-    r"""A Float parameter: a floating point number in the half-open range [min_, max_)."""
+    r"""A Float parameter: a float in the half-open range [min_, max_)."""
     assert check_valid_type(min_, Number)
     assert check_valid_type(max_, Number)
     return _numeric(type_=float, min_=float(min_), max_=float(max_))

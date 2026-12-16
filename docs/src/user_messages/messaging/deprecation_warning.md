@@ -4,7 +4,7 @@ Function, defined in `src/byron/user_messages/messaging.py`.
 
 ## Overview
 
-Emits a `DeprecationWarning` through the `warnings` module, about the use of a deprecated function, e.g., `adaptive_ea`; Python hides this category by default outside `__main__`. The message is indented; the warning is attributed to the caller of the function that called it, or further up with `stacklevel_offset`. It returns `True`, so it can be used inside `assert`.
+Emits a `DeprecationWarning` through the `warnings` module, about the use of a deprecated function; Python hides this category by default outside `__main__`. The message is indented; the warning is attributed to the caller of the function that called it, or further up with `stacklevel_offset`. It returns `True`, so it can be used inside `assert`.
 
 ## Pseudocode
 

@@ -57,19 +57,33 @@ def main():
     top_frame = byron.f.sequence([macro])
 
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
-    # evaluators.append(byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend='thread_pool'))
-    # evaluators.append(byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend='joblib'))
-    # evaluators.append(byron.evaluator.ScriptEvaluator('./onemax-shell.sh', args=['-f']))
-    # evaluators.append(byron.evaluator.MakefileEvaluator('genome.dat', required_files=['onemax-shell.sh']))
+    # evaluators.append(
+    #     byron.evaluator.PythonEvaluator(
+    #         fitness, strip_phenotypes=True, backend='thread_pool'
+    #     )
+    # )
+    # evaluators.append(
+    #     byron.evaluator.PythonEvaluator(
+    #         fitness, strip_phenotypes=True, backend='joblib'
+    #     )
+    # )
+    # evaluators.append(
+    #     byron.evaluator.ScriptEvaluator('./onemax-shell.sh', args=['-f'])
+    # )
+    # evaluators.append(
+    #     byron.evaluator.MakefileEvaluator(
+    #         'genome.dat', required_files=['onemax-shell.sh']
+    #     )
+    # )
 
     byron.logger.info("main: Using %s", evaluator)
-    population = byron.ea.adaptive_ea(
+    population = byron.ea.simple_ea(
         top_frame,
         evaluator,
         max_generation=5_000,
         lambda_=20,
         mu=30,
-        target_fitness=FITNESS_TYPE(0),
+        max_fitness=FITNESS_TYPE(0),
         stopper=Stopper(),
     )
 

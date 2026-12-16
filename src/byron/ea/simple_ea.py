@@ -25,16 +25,16 @@
 # v1 / August 2023 / Sacchet (MS)
 # v2 / January 2026 / Franout (FA)
 
-__all__ = ['adaptive_ea', 'simple_ea']
+__all__ = ['simple_ea']
 
 
-import logging
 from collections.abc import Callable, Sequence
 from datetime import timedelta
 from inspect import signature
 from pathlib import Path
 from time import perf_counter_ns, process_time_ns
 
+from byron import logging as byron_logging
 from byron.classes.evaluator import *
 from byron.classes.fitness import FitnessABC
 from byron.classes.frame import *
@@ -45,7 +45,6 @@ from byron.operators import *
 from byron.randy import rrandom
 from byron.sys import *
 from byron.user_messages import *
-from byron.user_messages import logger as byron_logger
 
 from .estimator import Estimator
 from .checkpoint import Checkpointer
@@ -69,15 +68,10 @@ def _elapsed(start, *, process: bool = False, steps: int = 0):
     return ' / '.join(data)
 
 
-def adaptive_ea(*args, **kwargs):
-    deprecation_warning("adaptive_ea() is deprecated, use simple_ea() instead.")
-    return simple_ea(*args, **kwargs)
-
-
 def _new_best(population: Population, evaluator: EvaluatorABC) -> None:
-    if not byron_logger.isEnabledFor(logging.INFO):
+    if not byron_logging.is_enabled_for(byron_logging.INFO):
         return
-    byron_logger.info(
+    byron_logging.info(
         "SimpleEA: 🍀 %s [🕓 gen: %s / fcalls: %s]",
         population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=False),
         f'{population.generation:,}',
@@ -91,8 +85,8 @@ def simple_ea(
     mu: int = 10,
     lambda_: int = 20,
     max_generation: int = 100,
-    target_fitness: FitnessABC | None = None,
-    top_n: int = 0,
+    max_fitness: FitnessABC | float | Sequence[float] | None = None,
+    num_heroes: int = 0,
     lifespan: int = None,
     operators: list[Callable] = None,
     rewards: Sequence[float] = (0.7, 0.3),
@@ -120,37 +114,44 @@ def simple_ea(
         The size of the offspring
     max_generation
         Maximum number of generations allowed
-    target_fitness
-        Fitness target
-    top_n
-        The size of champions population
+    max_fitness
+        The fitness that stops the run when the best individual reaches or
+        dominates it; a number or a sequence is converted with `make_fitness`
+    num_heroes
+        The number of best individuals spared by aging, see `lifespan`
     lifespan
         The number of generations an individual survives
     operators
         Which operators you want to use
     rewards
-        List of rewards for creating an individual fitter than parents [0] and for a successfully created individual [1]
+        List of rewards for creating an individual fitter than parents [0] and
+        for a successfully created individual [1]
     temperature
         An all-round value to tune exploration vs exploitation
     entropy
-        Use population entropy parameter to promote diversity in population. Set True only if you understand how population entropy is computed!
+        Use population entropy parameter to promote diversity in population. Set
+        True only if you understand how population entropy is computed!
     population_extra_parameters
         Extra parameters for the population
     population
-        Pre-initialized Population object to evolve. If None, creates a new population.
+        Pre-initialized Population object to evolve. If None, creates a new
+        population.
     stopper
         Custom stopping condition function
     checkpoint_file
         The checkpoint saved at each generation: True for the global option
         '$checkpoint_file' ('checkpoint_{generation}.json'); None, False or ''
-        for none. If the name contains '{generation}', each checkpoint is a new
-        file, and the previous one is deleted once it is saved. The run stops
-        at once if the checkpoint already exists and `resume` is False.
+        for none. The name is a `str.format` template of the symbols of
+        `byron.ea.CHECKPOINT_SYMBOLS`, such as '{generation}' or '{date}';
+        when it changes, each checkpoint is a new file, and the previous one
+        is deleted once it is saved. The run stops at once if a checkpoint
+        already exists and `resume` is False.
     resume
         True to resume from the latest checkpoint, or the name of the
         checkpoint to resume from.
     checkpoint_callback
-        Custom callback function(population, generation) called after each generation.
+        Custom callback function(population, generation) called after each
+        generation.
     tournament_size
         The number of contenders in the tournament that selects each parent;
         a fractional part is the probability of one more.
@@ -162,7 +163,8 @@ def simple_ea(
 
     Examples
     --------
-    >>> # A checkpoint at each generation, in 'run_gen7.json', 'run_gen8.json', ...
+    >>> # A checkpoint at each generation, in 'run_gen7.json', 'run_gen8.json',
+    >>> # ...
     >>> population = simple_ea(
     ...     top_frame, evaluator,
     ...     max_generation=100,
@@ -173,17 +175,21 @@ def simple_ea(
     >>> def my_callback(pop, gen):
     ...     if gen % 20 == 0:
     ...         save_checkpoint(pop, f'milestone_{gen}.json')
-    >>> population = simple_ea(top_frame, evaluator, checkpoint_callback=my_callback)
+    >>> population = simple_ea(
+    ...     top_frame, evaluator, checkpoint_callback=my_callback
+    ... )
 
     >>> # Resume from the latest checkpoint, up to generation 100
-    >>> population = simple_ea(top_frame, evaluator, max_generation=100, resume=True)
+    >>> population = simple_ea(
+    ...     top_frame, evaluator, max_generation=100, resume=True
+    ... )
     """
 
     start = perf_counter_ns(), process_time_ns()
     silent_pause = 1
     if notebook_mode:
         silent_pause = 5
-    byron_logger.info("SimpleEA: 🧬 [b]SimpleEA started[/] ┈ %s", _elapsed(start, process=True))
+    byron_logging.info("SimpleEA: 🧬 [b]SimpleEA started[/] ┈ %s", _elapsed(start, process=True))
 
     # Claude [13-dec-2026]: a checkpoint at each generation, and resuming
     checkpoint = Checkpointer(checkpoint_file, 'SimpleEA')
@@ -200,7 +206,7 @@ def simple_ea(
         is_resuming = False
     else:
         is_resuming = True
-        byron_logger.info("SimpleEA: Resuming from checkpoint at generation %s", population.generation)
+        byron_logging.info("SimpleEA: Resuming from checkpoint at generation %s", population.generation)
 
     # stopping conditions
     stopping_conditions = list()
@@ -209,17 +215,17 @@ def simple_ea(
     if max_generation:
         stopping_conditions.append(lambda: population.generation >= max_generation)
     # TODO: if max_fitness is already a fitness? if minimizing?
-    if target_fitness is not None:
-        if not isinstance(target_fitness, FitnessABC):
-            target_fitness = make_fitness(target_fitness)
-        stopping_conditions.append(lambda: best.fitness == target_fitness or best.fitness >> target_fitness)
+    if max_fitness is not None:
+        if not isinstance(max_fitness, FitnessABC):
+            max_fitness = make_fitness(max_fitness)
+        stopping_conditions.append(lambda: best.fitness == max_fitness or best.fitness >> max_fitness)
 
     if not operators:
         operators = get_operators()
 
     population.operators_gen0 = [op for op in operators if op.num_parents is None]
     population.operators = [op for op in operators if op.num_parents is not None]
-    ext = Estimator(population, max_generation, rewards, population.operators, target_fitness, temperature)
+    ext = Estimator(population, max_generation, rewards, population.operators, max_fitness, temperature)
     if is_resuming and 'estimator' in population.ea_state:
         ext.from_json(population.ea_state['estimator'])
 
@@ -242,75 +248,81 @@ def simple_ea(
             try:
                 checkpoint_callback(population, population.generation)
             except Exception as e:
-                byron_logger.error("SimpleEA: Checkpoint callback error: %s", e)
+                byron_logging.error("SimpleEA: Checkpoint callback error: %s", e)
     else:
         # When resuming, best is already in population[0] after loading
         best = population[0]
-        byron_logger.info("SimpleEA: Resumed with best fitness: %s", best.fitness)
+        byron_logging.info("SimpleEA: Resumed with best fitness: %s", best.fitness)
 
     # begin evolution!
-    while not any(s() for s in stopping_conditions):
-        new_individuals = list()
-        strength = ext.strength(entropy)
-        for _ in range(lambda_):
-            op = ext.take()
-            parents = list()
-            for _ in range(op.num_parents):
-                # byron_logger.debug(
-                #     "SimpleEA: Selecting parent using tournament selection with tournament_size=%s ┈ %s",
-                #     tournament_size,
-                #     _elapsed(start, process=True),
-                # )
-                # Claude [15-dec-2026]: fix, size 1 was a random pick
-                parents.append(tournament_selection(population, tournament_size))
-            if 'strength' in signature(op).parameters:
-                new_individuals += op(*parents, strength=strength)
-            else:
-                new_individuals += op(*parents)
-        if not new_individuals:
-            byron_logger.warning(
-                "SimpleEA: empty offspring (no new individuals) ┈ %s", _elapsed(start, steps=evaluator.fitness_calls)
+    # Claude [16-dec-2026]: a progress bar of the generations, at level INFO;
+    # without max_generation it pulses
+    with byron_logging.start_progress("SimpleEA: Generations", total=max_generation, completed=population.generation):
+        while not any(s() for s in stopping_conditions):
+            new_individuals = list()
+            strength = ext.strength(entropy)
+            for _ in range(lambda_):
+                op = ext.take()
+                parents = list()
+                for _ in range(op.num_parents):
+                    # byron_logging.debug(
+                    #     "SimpleEA: Selecting parent using tournament"
+                    #     + " selection with tournament_size=%s ┈ %s",
+                    #     tournament_size,
+                    #     _elapsed(start, process=True),
+                    # )
+                    # Claude [15-dec-2026]: fix, size 1 was a random pick
+                    parents.append(tournament_selection(population, tournament_size))
+                if 'strength' in signature(op).parameters:
+                    new_individuals += op(*parents, strength=strength)
+                else:
+                    new_individuals += op(*parents)
+            if not new_individuals:
+                byron_logging.warning(
+                    "SimpleEA: empty offspring (no new individuals) ┈ %s",
+                    _elapsed(start, steps=evaluator.fitness_calls),
+                )
+
+            if lifespan is not None:
+                population.life_cycle(lifespan, 1, num_heroes)
+            population += new_individuals
+
+            evaluator(population)
+            population.sort()
+
+            population.individuals[mu:] = []
+
+            if best.fitness << population[0].fitness:
+                best = population[0]
+                _new_best(population, evaluator)
+
+            _save_checkpoint(population)
+
+            # Custom callback
+            if checkpoint_callback:
+                try:
+                    checkpoint_callback(population, population.generation)
+                except Exception as e:
+                    byron_logging.error("SimpleEA: Checkpoint callback error: %s", e)
+
+            byron_logging.progress(completed=population.generation)
+            byron_logging.hesitant_log(
+                silent_pause,
+                LOGGING_INFO,
+                "SimpleEA: End of generation %s (𝐻: %.4f) ┈ %s",
+                population.generation,
+                population.entropy,
+                _elapsed(start, steps=evaluator.fitness_calls),
             )
-
-        if lifespan is not None:
-            population.life_cycle(lifespan, 1, top_n)
-        population += new_individuals
-
-        evaluator(population)
-        population.sort()
-
-        population.individuals[mu:] = []
-
-        if best.fitness << population[0].fitness:
-            best = population[0]
-            _new_best(population, evaluator)
-
-        _save_checkpoint(population)
-
-        # Custom callback
-        if checkpoint_callback:
-            try:
-                checkpoint_callback(population, population.generation)
-            except Exception as e:
-                byron_logger.error("SimpleEA: Checkpoint callback error: %s", e)
-
-        byron_logger.hesitant_log(
-            silent_pause,
-            LOGGING_INFO,
-            "SimpleEA: End of generation %s (𝐻: %.4f) ┈ %s",
-            population.generation,
-            population.entropy,
-            _elapsed(start, steps=evaluator.fitness_calls),
-        )
 
     end = process_time_ns()
 
-    byron_logger.info("SimpleEA: 🍦 [b]SimpleEA completed[/] ┈ %s", _elapsed(start, process=True))
-    byron_logger.info(
+    byron_logging.info("SimpleEA: 🍦 [b]SimpleEA completed[/] ┈ %s", _elapsed(start, process=True))
+    byron_logging.info(
         "SimpleEA: 🏆 %s",
         population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=True),
     )
-    byron_logger.info("SimpleEA: Genetic operators statistics:")
+    byron_logging.info("SimpleEA: Genetic operators statistics:")
     for op in get_operators():
-        byron_logger.info("SimpleEA: * %s: %s", op.__qualname__, op.stats)
+        byron_logging.info("SimpleEA: * %s: %s", op.__qualname__, op.stats)
     return population

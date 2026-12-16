@@ -160,9 +160,16 @@ jr ra
     op_pool_weight = riscv_isa.get_operations_pool_weight()
     assert len(op_pool) == len(op_pool_weight), "The size of the poll must be equal to the size of the weight"
     #
-    # core_sub = byron.framework.bunch(op_pool, size=(1, 5 + 1), weights=op_pool_weight)
+    # core_sub = byron.framework.bunch(
+    #     op_pool, size=(1, 5 + 1), weights=op_pool_weight
+    # )
     # sub = byron.framework.sequence([prologue_sub, core_sub, epilogue_sub])
-    # op_JL_imm = byron.f.macro("jal {label}", label=byron.f.global_reference(sub, creative_zeal=1, first_macro=True))
+    # op_JL_imm = byron.f.macro(
+    #     "jal {label}",
+    #     label=byron.f.global_reference(
+    #         sub, creative_zeal=1, first_macro=True
+    #     ),
+    # )
     # op_JL_reg = byron.f.macro("jalr {reg}")  # Maybe not feasible
 
     core_main = byron.framework.bunch(

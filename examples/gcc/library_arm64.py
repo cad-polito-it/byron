@@ -37,7 +37,9 @@ def define_frame():
     int8 = byron.f.integer_parameter(0, 2**8)
     int16 = byron.f.integer_parameter(0, 2**16)
 
-    # operations_rrr = byron.f.choice_parameter(['add', 'sub', 'and', 'eon', 'eor'])
+    # operations_rrr = byron.f.choice_parameter(
+    #     ['add', 'sub', 'and', 'eon', 'eor']
+    # )
     operations_rrr = byron.f.choice_parameter(['add', 'sub'])
     operations_rri = byron.f.choice_parameter(['add', 'sub'])
     op_rrr = byron.f.macro('{op} {r1}, {r2}, {r3}', op=operations_rrr, r1=register, r2=register, r3=register)

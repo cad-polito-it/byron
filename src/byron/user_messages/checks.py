@@ -29,8 +29,9 @@ __all__ = ["check_no_duplicates", "check_valid_length", "check_valid_type", "che
 from collections.abc import Collection
 from numbers import Number
 
+from byron import logging as byron_logging
+
 from .exception import *
-from .messaging import logger
 
 PARANOIA_TYPE_ERROR = 'TypeError (paranoia check)'
 PARANOIA_VALUE_ERROR = 'ValueError (paranoia check)'
@@ -49,7 +50,7 @@ def check_valid_type(obj, valid: type, subclass: bool = False) -> bool:
         hint = " — did you forget to instantiate the object?"
     else:
         hint = ''
-    logger.error(
+    byron_logging.error(
         "TypeError: invalid type %s for %s: expected %s%s%s",
         type(obj),
         repr(obj),
@@ -65,7 +66,7 @@ def check_valid_types(obj, *valid_types: type, subclass: bool = False) -> bool:
     for valid in valid_types:
         if (not subclass and isinstance(obj, valid)) or (subclass and isinstance(obj, type) and issubclass(obj, valid)):
             return True
-    logger.error(
+    byron_logging.error(
         "TypeError: invalid type %s for %s: expected %s",
         type(obj),
         repr(obj),
@@ -77,10 +78,10 @@ def check_valid_types(obj, *valid_types: type, subclass: bool = False) -> bool:
 def check_value_range(val: Number, min_: Number | None = None, max_: Number | None = None) -> bool:
     """Checks that `val` is in the half-open range [min_, max_)."""
     if min_ is not None and val < min_:
-        logger.error("ValueError: %s < %s (min)", repr(val), repr(min_))
+        byron_logging.error("ValueError: %s < %s (min)", repr(val), repr(min_))
         raise ByronError(PARANOIA_VALUE_ERROR)
     if max_ is not None and val >= max_:
-        logger.error("ValueError: %s >= %s (max)", repr(val), repr(max_))
+        byron_logging.error("ValueError: %s >= %s (max)", repr(val), repr(max_))
         raise ByronError(PARANOIA_VALUE_ERROR)
     return True
 
@@ -88,11 +89,11 @@ def check_value_range(val: Number, min_: Number | None = None, max_: Number | No
 def check_valid_length(obj: Collection, min_length: int | None = None, max_length: int | None = None) -> bool:
     """Checks that `len(obj)` is in the half-open range [min_, max_)."""
     if min_length is not None and len(obj) < min_length:
-        logger.error("ValueError: incorrect length: len(%s) < %s", repr(obj), repr(min_length))
+        byron_logging.error("ValueError: incorrect length: len(%s) < %s", repr(obj), repr(min_length))
         raise ByronError(PARANOIA_VALUE_ERROR)
         return False
     if max_length is not None and len(obj) >= max_length:
-        logger.error("ValueError: incorrect length: len(%s) >= %s", repr(obj), repr(max_length))
+        byron_logging.error("ValueError: incorrect length: len(%s) >= %s", repr(obj), repr(max_length))
         raise ByronError(PARANOIA_VALUE_ERROR)
         return False
     return True
@@ -103,6 +104,6 @@ def check_no_duplicates(obj: Collection) -> bool:
     seq = list(obj)
     if any(i != seq.index(x) for i, x in enumerate(seq)):
         dups = set(x for i, x in enumerate(seq) if i != seq.index(x))
-        logger.error("ValueError: duplicated elements: %s", ", ".join(repr(_) for _ in sorted(dups)))
+        byron_logging.error("ValueError: duplicated elements: %s", ", ".join(repr(_) for _ in sorted(dups)))
         raise ByronError(PARANOIA_VALUE_ERROR)
     return True

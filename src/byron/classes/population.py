@@ -26,11 +26,11 @@
 
 __all__ = ["Population"]
 
-import logging
 from collections.abc import Callable, Iterable, Sequence
 from copy import copy
 from typing import Any
 
+from byron import logging as byron_logging
 from byron.classes.fitness import FitnessABC
 from byron.classes.individual import Individual, Lineage
 from byron.classes.jsonable import Jsonable, SerializationError
@@ -316,9 +316,9 @@ class Population(Iterable, Jsonable):
         raise NotImplementedError
         whole_pop = [self.dump_individual(i) for i in self.individuals]
         result = self._evaluator._evaluate(whole_pop)
-        if logger.level <= logging.DEBUG:
+        if byron_logging.get_level() <= byron_logging.DEBUG:
             for i, f in enumerate(result):
-                logger.debug("evaluate: Individual %2d: %s", i, f)
+                byron_logging.debug("evaluate: Individual %2d: %s", i, f)
         for i, f in zip(self.individuals, result):
             i.fitness = f
 
@@ -339,13 +339,13 @@ class Population(Iterable, Jsonable):
 
         self._individuals = sorted_
 
-    def aging(self, step: int = 1, top_n: int = None):
-        for i in self._individuals[top_n:]:
+    def aging(self, step: int = 1, num_heroes: int = None):
+        for i in self._individuals[num_heroes:]:
             i.aging(step)
 
-    def get_elders(self, lifespan: int, top_n: int = None) -> list[Individual]:
-        return [i for i in self._individuals[top_n:] if i.age.apparent_age > lifespan]
+    def get_elders(self, lifespan: int, num_heroes: int = None) -> list[Individual]:
+        return [i for i in self._individuals[num_heroes:] if i.age.apparent_age > lifespan]
 
-    def life_cycle(self, lifespan: int, step: int = 1, top_n: int = None):
-        self.aging(step, top_n)
-        self -= self.get_elders(lifespan, top_n)
+    def life_cycle(self, lifespan: int, step: int = 1, num_heroes: int = None):
+        self.aging(step, num_heroes)
+        self -= self.get_elders(lifespan, num_heroes)

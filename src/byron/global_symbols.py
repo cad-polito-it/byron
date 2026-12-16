@@ -50,6 +50,7 @@ __all__ = [
     'PARANOIA_TYPE_ERROR',
     'PARANOIA_VALUE_ERROR',
     'SE_DIRECTORY',
+    'STRIPPED_PARAMETERS',
     '__author__',
     '__codename__',
     '__copyright__',
@@ -162,6 +163,7 @@ PARANOIA_VALUE_ERROR = 'ValueError (paranoia check)'
 DEFAULT_OPTIONS = {
     '$dump_node_info': False,
     '$dump_header': True,  # see Individual.dump
+    '$stripped': False,  # see STRIPPED_PARAMETERS
     '$checkpoint_file': 'checkpoint_{generation}.json',  # see byron.ea.Checkpointer
 }
 DEFAULT_EXTRA_PARAMETERS = {
@@ -173,6 +175,15 @@ DEFAULT_EXTRA_PARAMETERS = {
     '_text_after_frame': '',
     '_text_before_node': '',
     '_text_after_node': '',
+}
+
+# what the option $stripped forces in Individual.dump, over the defaults, the
+# population and the caller; declared by a frame or a macro, it applies to its
+# subtree, and the extra parameters it, or an element below, sets still win
+STRIPPED_PARAMETERS = {
+    '$dump_header': False,
+    '$dump_node_info': False,
+    '_text_after_macro': '',
 }
 
 LOG_LAPSES = defaultdict(float)

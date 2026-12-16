@@ -34,16 +34,19 @@ USER_PARAMETER = re.compile(r"[a-z][a-z_0-9]*", re.IGNORECASE)
 
 
 class ValueBag(dict):
-    """A wrapper around a standard dictionary for reading parameters and options.
+    """A wrapper around a dictionary for reading parameters and options.
 
-    A "safe key" is a key that can be safely used as Python identifier (regex: /[a-z_][a-z_0-9]*/).
-    A "reserved key" is a key that starts with '$' and then follows the same rules as safe keys (regex: /$[a-z_0-9]*/).
-    A ValueBag may be accessed almost as a standard dict with string keys, but:
+    A "safe key" is a key that can be safely used as Python identifier (regex:
+    /[a-z_][a-z_0-9]*/). A "reserved key" is a key that starts with '$' and then
+    follows the same rules as safe keys (regex: /$[a-z_0-9]*/). A ValueBag may
+    be accessed almost as a standard dict with string keys, but:
 
     * The object is read-only and hashable
     * All key/values are available using _keys(), _values(), and _items().
-    * Only safe keys are shown in standard dict() methods such as keys(), values(), and items()
-    * Only safe keys appear when using standard iterator (`for k in value_bag`) or parameter expansion (`**value_bag`).
+    * Only safe keys are shown in standard dict() methods such as keys(),
+      values(), and items()
+    * Only safe keys appear when using standard iterator (`for k in value_bag`)
+      or parameter expansion (`**value_bag`).
     * Safe keys can be accessed as attributes (`value_bag.foo`).
     * The default value for missing keys is None
     """

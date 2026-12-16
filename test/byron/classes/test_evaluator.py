@@ -61,27 +61,37 @@ def make_population(extra_parameters: dict | None = None) -> Population:
     """Returns a population with one individual, dumped as `000⏎⏎  XX ⏎`."""
     top_frame = byron.f.sequence([byron.f.macro('000'), byron.f.macro(''), byron.f.macro('  XX ')])
     population = Population(top_frame, extra_parameters)
-    population += random_individual(top_frame)
+    population += random_individual(top_frame=top_frame)
     return population
 
 
+def evaluated_text(population: Population, strip_phenotypes: bool) -> str:
+    """Returns the text a PythonEvaluator passes to the fitness function."""
+    seen = list()
+
+    @byron.fitness_function
+    def fitness(text: str) -> float:
+        seen.append(text)
+        return 0.0
+
+    byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=strip_phenotypes)(population)
+    return seen[0]
+
+
 def test_evaluator_with_strip_phenotypes_true():
-    evaluator = MockEvaluator(strip_phenotypes=True)
-    assert evaluator._phenotype(make_population(), 0) == '000\nXX'
+    assert evaluated_text(make_population(), True) == '000\nXX'
 
 
 def test_evaluator_with_strip_phenotypes_false():
-    evaluator = MockEvaluator(strip_phenotypes=False)
     population = make_population()
-    assert evaluator._phenotype(population, 0) == population.dump_individual(0)
+    assert evaluated_text(population, False) == population.dump_individual(0)
 
 
 def test_evaluator_with_strip_phenotypes_without_header():
     """Without the header, stripping keeps the first line of the program."""
-    evaluator = MockEvaluator(strip_phenotypes=True)
     population = make_population({'$dump_header': False})
     assert population.dump_individual(0).startswith('000\n')
-    assert evaluator._phenotype(population, 0) == '000\nXX'
+    assert evaluated_text(population, True) == '000\nXX'
 
 
 def test_call_method():  # check the __call__
@@ -100,9 +110,39 @@ def test_fitness_calls_increment():  # check fitness calls
 
 
 def test_strip_phenotypes():
-    raw_dump = "; Header\n000\n\nXX\n111\n"
+    raw_dump = "; Automagically written by Byron v0.8 on 16-Dec-2026 at 18:00:00\n000\n\nXX\n111\n"
     expected_result = "000\nXX\n111"
     assert MockEvaluator.strip_phenotypes(raw_dump) == expected_result
+    # without the header, the first line is part of the program
+    assert MockEvaluator.strip_phenotypes("; Header\n000\n") == "; Header\n000"
+
+
+def test_strip_phenotypes_with_stripped_population():
+    """Without the header, strip_phenotypes keeps the first line."""
+    assert make_population({'$stripped': True}).dump_individual(0) == '000  XX '
+    assert evaluated_text(make_population({'$stripped': True}), True) == '000  XX'
+    assert evaluated_text(make_population({'$stripped': True}), False) == '000  XX '
+
+
+def test_tokenize():
+    """The header goes, the tokens are joined by single spaces."""
+    population = make_population()
+    assert population.dump_individual(0).startswith('; Automagically written by Byron v')
+    assert EvaluatorABC.tokenize(population.dump_individual(0)) == '000 XX'
+    assert EvaluatorABC.tokenize('(  1\n\t+\n\nx )\n') == '( 1 + x )'
+
+
+def test_tokenize_keeps_a_first_line_that_is_not_the_header():
+    population = make_population({'$dump_header': False, '_comment': '//'})
+    assert EvaluatorABC.tokenize(population.dump_individual(0)) == '000 XX'
+    assert EvaluatorABC.tokenize('; a comment\n1 + x') == '; a comment 1 + x'
+
+
+@pytest.mark.parametrize('comment', [';', '//', '#'])
+def test_tokenize_removes_any_header(comment: str):
+    population = make_population({'_comment': comment})
+    assert population.dump_individual(0).startswith(f'{comment} Automagically')
+    assert EvaluatorABC.tokenize(population.dump_individual(0)) == '000 XX'
 
 
 def test_not_implemented_evaluate_population():
@@ -132,7 +172,7 @@ def test_fitness_calls_increment_with_fixture(mock_population):
 # todo ask about the fitness implementation
 # # Second part:) Mock fitness function not doing well
 # def mock_fitness_function(phenotype: str) -> FitnessABC:
-#     # Assuming a simple fitness measure based on the length of the phenotype string
+#     # Assuming a simple fitness measure: the length of the phenotype
 #     fitness_value = len(phenotype)
 #     return Scalar(fitness_value)
 
@@ -148,7 +188,11 @@ def test_fitness_calls_increment_with_fixture(mock_population):
 #         self.individuals = individuals
 
 #     def not_finalized_individuals(self):
-#         return [(idx, ind) for idx, ind in enumerate(self.individuals) if ind.fitness is None]
+#         return [
+#             (idx, ind)
+#             for idx, ind in enumerate(self.individuals)
+#             if ind.fitness is None
+#         ]
 
 #     def dump_individual(self, idx):
 #         return self.individuals[idx].phenotype
@@ -156,34 +200,59 @@ def test_fitness_calls_increment_with_fixture(mock_population):
 #         return iter(self.individuals)
 
 # def test_python_evaluator_initialization():
-#     evaluator = PythonEvaluator(mock_fitness_function, backend='thread_pool', strip_phenotypes=True)
+#     evaluator = PythonEvaluator(
+#         mock_fitness_function, backend='thread_pool', strip_phenotypes=True
+#     )
 #     assert evaluator._fitness_function == mock_fitness_function
 #     assert evaluator._backend == 'thread_pool'
 
 # def test_sequential_evaluation():
-#     population = MockPopulation([MockIndividual("abc"), MockIndividual("abcd")])
+#     population = MockPopulation(
+#         [MockIndividual("abc"), MockIndividual("abcd")]
+#     )
 #     evaluator = PythonEvaluator(mock_fitness_function, backend=None)
 #     evaluator(population)
-#     assert all(individual.fitness == len(individual.phenotype) for individual in population.individuals)
+#     assert all(
+#         individual.fitness == len(individual.phenotype)
+#         for individual in population.individuals
+#     )
 
 # def test_thread_pool_evaluation():
-#     population = MockPopulation([MockIndividual("abc"), MockIndividual("abcd")])
-#     evaluator = PythonEvaluator(mock_fitness_function, backend='thread_pool', max_workers=2)
+#     population = MockPopulation(
+#         [MockIndividual("abc"), MockIndividual("abcd")]
+#     )
+#     evaluator = PythonEvaluator(
+#         mock_fitness_function, backend='thread_pool', max_workers=2
+#     )
 #     evaluator(population)
-#     assert all(individual.fitness == len(individual.phenotype) for individual in population.individuals)
+#     assert all(
+#         individual.fitness == len(individual.phenotype)
+#         for individual in population.individuals
+#     )
 
 # def test_joblib_evaluation():
-#     population = MockPopulation([MockIndividual("abc"), MockIndividual("abcd")])
-#     evaluator = PythonEvaluator(mock_fitness_function, backend='joblib', max_workers=2)
+#     population = MockPopulation(
+#         [MockIndividual("abc"), MockIndividual("abcd")]
+#     )
+#     evaluator = PythonEvaluator(
+#         mock_fitness_function, backend='joblib', max_workers=2
+#     )
 #     evaluator(population)
-#     assert all(individual.fitness == len(individual.phenotype) for individual in population.individuals)
+#     assert all(
+#         individual.fitness == len(individual.phenotype)
+#         for individual in population.individuals
+#     )
 
 # def test_fitness_calls_increment():
-#     population = MockPopulation([MockIndividual("abc"), MockIndividual("abcd")])
+#     population = MockPopulation(
+#         [MockIndividual("abc"), MockIndividual("abcd")]
+#     )
 #     evaluator = PythonEvaluator(mock_fitness_function, backend=None)
 #     initial_calls = evaluator.fitness_calls
 #     evaluator(population)
-#     assert evaluator.fitness_calls == initial_calls + len(population.not_finalized_individuals())
+#     assert evaluator.fitness_calls == initial_calls + len(
+#         population.not_finalized_individuals()
+#     )
 
 # def test_invalid_backend():
 #     with pytest.raises(NotImplementedError):

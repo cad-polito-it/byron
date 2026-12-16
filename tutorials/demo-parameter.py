@@ -70,7 +70,10 @@ m_jmp = byron.f.macro("JUMP TO {ref}", ref=byron.f.local_reference())
 zap = byron.f.macro("zap!")
 subs = byron.f.bunch([zap], size=3, name="whazoo")
 
-# m_outer = byron.f.macro("OUTER JUMP TO {ref}", ref=byron.f.global_reference(target_frame=subs, creative_zeal=1))
+# m_outer = byron.f.macro(
+#     "OUTER JUMP TO {ref}",
+#     ref=byron.f.global_reference(target_frame=subs, creative_zeal=1),
+# )
 m_outer = byron.f.macro("OUTER JUMP TO {ref}", ref=byron.f.global_reference(target_frame="whazoo", creative_zeal=1))
 block2 = byron.f.sequence([m_int, m_outer])
 

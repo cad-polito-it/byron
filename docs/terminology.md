@@ -113,7 +113,7 @@ Checks are not the paranoia checks: they decide whether an individual is valid, 
 
 Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for labels and variable names, and `{_byron}` gives information on the system (`version`, `system`, `machine`, `python`, `networkx`).
 
-**Option.** A setting of the dump, with a name starting with `$`, set with `byron.f.set_global_option`. `$dump_node_info=True` adds a comment after each node with its path in the structure tree and its type; `$dump_header=False` drops the header line, `; Automagically written by Byron…`.
+**Option.** A setting of the dump, with a name starting with `$`, set with `byron.f.set_global_option`. `$dump_node_info=True` adds a comment after each node with its path in the structure tree and its type; `$dump_header=False` drops the header line, `; Automagically written by Byron…`; `$stripped=True` dumps the bare program, with no header, no node information and nothing after the macros (`STRIPPED_PARAMETERS`); a frame may declare it in its `extra_parameters`, to strip its subtree.
 
 ## Individuals
 
@@ -139,6 +139,6 @@ Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for label
 
 **Evaluator.** The object that computes the fitness from the phenotype: `PythonEvaluator` calls a Python function; `MakefileEvaluator`, `ScriptEvaluator` and `ParallelScriptEvaluator` run external tools, such as a compiler and the compiled program (`examples/gcc`, `examples/riscv`, `examples/shell-evaluators`).
 
-**Population.** The set of individuals the EA works on (`src/byron/classes/population.py`). The EAs (`simple_ea`, `vanilla_ea`) differ in how they select parents, apply operators and keep survivors; `mu` is the population size and `lambda_` the number of offspring per generation.
+**Population.** The set of individuals the EA works on (`src/byron/classes/population.py`). The EA, `simple_ea`, selects the parents, applies the operators and keeps the survivors; `mu` is the population size and `lambda_` the number of offspring per generation.
 
 **Paranoia mode.** The heavy consistency checks Byron runs while `assert` is active, i.e. unless Python is started with `-O` (`docs/paranoia.md`). These are internal consistency tests on Byron itself, not the framework checks.

@@ -4,7 +4,7 @@ Byron saves the whole status of a run at the end of each generation, so that the
 
 ## How it works
 
-At the end of each generation, every EA (`vanilla_ea` and `simple_ea`) saves the full status of the run in a new file, `checkpoint_{generation}.json`: `checkpoint_1.json`, `checkpoint_2.json`, and so on. Once the checkpoint of a generation is saved, the one of the previous generation is deleted, so the disk always holds exactly one checkpoint, the latest; if saving fails, the previous checkpoint is kept.
+At the end of each generation, `simple_ea` saves the full status of the run in a new file, `checkpoint_{generation}.json`: `checkpoint_1.json`, `checkpoint_2.json`, and so on. Once the checkpoint of a generation is saved, the one of the previous generation is deleted, so the disk always holds exactly one checkpoint, the latest; if saving fails, the previous checkpoint is kept.
 
 ```python
 top_frame = my_grammar()  # build the grammar, as usual
@@ -21,10 +21,34 @@ A run does not start if a checkpoint already exists: it stops at once with an er
 
 ## Options
 
-- `checkpoint_file` names the checkpoints. `{generation}` in the name is replaced by the generation, and the file of the previous generation is deleted once the new one is saved; a name without `{generation}` is simply replaced at each generation. A name that ends with `.gz` is compressed with gzip. `None`, `False` or `''` saves no checkpoints.
-- `resume=True` resumes from the latest checkpoint, the one with the highest generation; `resume='some/file.json'` resumes from the given one.
+- `checkpoint_file` names the checkpoints. The name is a `str.format` template filled with the symbols below, e.g. `{generation}`, the generation; when the name of a checkpoint differs from the previous one, the previous file is deleted once the new one is saved, while a name without symbols is simply replaced at each generation. A name that ends with `.gz` is compressed with gzip. `None`, `False` or `''` saves no checkpoints. A malformed name, or an unknown symbol, stops the run at once with an error.
+- `resume=True` resumes from the latest checkpoint: among the files that match the name, the one with the highest generation if the name contains `{generation}`, and then the most recently modified; `resume='some/file.json'` resumes from the given one.
 - The default name is the global option `$checkpoint_file`, `checkpoint_{generation}.json` in the current directory. `byron.f.set_global_option('$checkpoint_file', 'runs/exp1_{generation}.json.gz')` changes it for every run; `byron.f.set_global_option('$checkpoint_file', None)` turns checkpoints off by default (the test suite does so).
 - A checkpoint that cannot be saved produces a warning, and the run goes on. Files are written to a temporary file first, and renamed only when complete, so a failure never leaves a truncated checkpoint, nor replaces a good one.
+
+### Symbols in the name
+
+The name of a checkpoint is a [`str.format`](https://docs.python.org/3/library/string.html#formatstrings) template; the symbols are filled in when the file is saved, and listed in `byron.ea.CHECKPOINT_SYMBOLS`:
+
+| Symbol | Value | Example |
+| --- | --- | --- |
+| `generation` | the generation of the population | `7` |
+| `size` | the number of individuals | `30` |
+| `now` | the current `datetime`, for any format, e.g. `{now:%Y%m%d}` | `20261216` |
+| `date` | today's date | `2026-12-16` |
+| `time` | the current time, without colons | `13-05-59` |
+| `datetime` | both | `2026-12-16_13-05-59` |
+| `timestamp` | the Unix time, in seconds | `1797422759` |
+| `pid` | the id of the process | `4242` |
+| `host` | the network name of the computer | `lab-07` |
+| `version` | the version of Byron | `0.8a1.dev68` |
+
+Format specifications work as usual: `run_{generation:04d}.json` gives `run_0007.json`. Write {% raw %}`{{` and `}}`{% endraw %} for a literal brace.
+
+```python
+# e.g. runs/exp1_lab-07_0007.json
+population = byron.ea.simple_ea(top_frame, evaluator, checkpoint_file='runs/exp1_{host}_{generation:04d}.json')
+```
 
 ## What is saved
 
@@ -41,23 +65,23 @@ Classes and functions are never saved: the grammar, the fitness function and the
 
 All the functions are in `byron.ea` (module `byron.ea.checkpoint`, also available as `byron.checkpoint`).
 
-- `byron.ea.save_checkpoint(population, filename=None, *, phenotypes=True)` saves a checkpoint at any time. `{generation}` in the name is replaced by the generation of the population; without a name, it uses `$checkpoint_file`. `phenotypes=False` leaves out the phenotypes, making the file smaller.
-- `byron.ea.load_checkpoint(filename, top_frame, *, restore_state=True)` loads a checkpoint into a new `Population`. A name with `{generation}`, or `None`, loads the latest one. With `restore_state=False`, it leaves the random generator and the statistics of the operators alone, e.g. to inspect a checkpoint in the middle of another run.
-- `byron.ea.save_individuals(population, filename, *, indices=None, top_n=None, phenotypes=True)` saves only some individuals: those at the given `indices`, in that order, or the first `top_n`, the fittest when the population is sorted, as the EAs return it. The file has the format of a checkpoint, but without the state of the run, so a run cannot be resumed from it.
-- `byron.ea.load_individuals(filename, top_frame)` returns the list of individuals of such a file, or of a checkpoint, and never touches the random generator or the statistics of the operators.
+- `byron.ea.save_checkpoint(population, filename=None, *, phenotypes=True)` saves a checkpoint at any time. The symbols in the name are filled in for the population, e.g. `{generation}` with its generation; without a name, it uses `$checkpoint_file`. `phenotypes=False` leaves out the phenotypes, making the file smaller.
+- `byron.ea.load_checkpoint(filename, top_frame, *, restore_state=True)` loads a checkpoint into a new `Population`. A name with symbols, or `None`, loads the latest file it matches. With `restore_state=False`, it leaves the random generator and the statistics of the operators alone, e.g. to inspect a checkpoint in the middle of another run, or to take individuals from it.
+
+A `Population` is `Jsonable` (see below), so a checkpoint is just a population saved to JSON: to keep only some individuals, take them from a population, e.g. `population.individuals[:5]`, the five fittest when it is sorted, as the EAs return it.
 
 ```python
-# the five best individuals, and the whole run, compressed and without phenotypes
-byron.ea.save_individuals(population, 'best5.json', top_n=5)
+# the whole run, compressed and without phenotypes
 byron.ea.save_checkpoint(population, 'final.json.gz', phenotypes=False)
 
 # later: inspect the latest checkpoint of a run, without disturbing anything
 population = byron.ea.load_checkpoint('checkpoint_{generation}.json', top_frame, restore_state=False)
 print(population.generation, population[0].fitness)
 
-# seed a new run with the best individuals of an old one
+# seed a new run with the five best individuals of an old one
+old = byron.ea.load_checkpoint('final.json.gz', top_frame, restore_state=False)
 seed = byron.C.Population(top_frame)
-seed += byron.ea.load_individuals('best5.json', top_frame)
+seed += old.individuals[:5]
 population = byron.ea.simple_ea(top_frame, evaluator, max_generation=50, population=seed)
 ```
 
@@ -70,7 +94,7 @@ population = byron.ea.simple_ea(top_frame, evaluator, max_generation=50, populat
 ```python
 def milestone(population, generation):
     if generation % 50 == 0:
-        byron.ea.save_individuals(population, f'best10_{generation}.json', top_n=10)
+        byron.ea.save_checkpoint(population, f'milestone_{generation}.json')
 
 
 population = byron.ea.simple_ea(top_frame, evaluator, max_generation=500, checkpoint_callback=milestone)

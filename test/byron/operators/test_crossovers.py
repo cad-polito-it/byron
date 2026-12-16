@@ -112,14 +112,16 @@ class TestParameterUniformCrossover:
         parent1 = create_individual(simple_top_frame)
         parent2 = create_individual(simple_top_frame)
 
-        # The genetic_operator decorator catches ByronOperatorFailure and returns []
+        # The genetic_operator decorator catches ByronOperatorFailure and
+        # returns []
         result = parameter_uniform_crossover(parent1, parent2)
         assert isinstance(result, list)
         if len(result) > 0:
             # Crossover succeeded - check offspring is valid
             assert len(result) == 1
             assert isinstance(result[0], byron.classes.Individual)
-        # Empty list is acceptable - means crossover failed (no common macros, etc.)
+        # Empty list is acceptable - means crossover failed (no common macros,
+        # etc.)
 
     def test_crossover_preserves_structure(self, simple_top_frame):
         """Test that crossover preserves individual structure."""
@@ -145,7 +147,8 @@ class TestParameterUniformCrossover:
         parent2 = create_individual(simple_top_frame)
 
         # With strength=0, should return empty list because no crossover occurs
-        # (the @genetic_operator decorator catches ByronOperatorFailure and returns [])
+        # (the @genetic_operator decorator catches ByronOperatorFailure and
+        # returns [])
         result = parameter_uniform_crossover(parent1, parent2, strength=0.0)
         assert result == []
 
@@ -239,8 +242,9 @@ class TestBunchOnepointCrossover:
         parent1 = create_individual(simple_top_frame)
         parent2 = create_individual(simple_top_frame)
 
-        # Should return empty list when no bunch nodes exist
-        # (the @genetic_operator decorator catches ByronOperatorFailure and returns [])
+        # Should return empty list when no bunch nodes exist (the
+        # @genetic_operator decorator catches ByronOperatorFailure and returns
+        # [])
         result = bunch_onepoint_crossover(parent1, parent2)
         assert result == []
 

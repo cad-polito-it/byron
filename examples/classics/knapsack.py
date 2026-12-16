@@ -68,12 +68,18 @@ def main():
     top_frame = byron.f.bunch([macro1, macro2, macro3], (1, 181))
 
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
-    # evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend='thread_pool')
-    # evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend='joblib')
+    # evaluator = byron.evaluator.PythonEvaluator(
+    #     fitness, strip_phenotypes=True, backend='thread_pool'
+    # )
+    # evaluator = byron.evaluator.PythonEvaluator(
+    #     fitness, strip_phenotypes=True, backend='joblib'
+    # )
 
     byron.logger.info("main: Using %s", evaluator)
 
-    population = byron.ea.simple_ea(top_frame, evaluator, max_generation=500, lambda_=20, mu=10, top_n=1, lifespan=2)
+    population = byron.ea.simple_ea(
+        top_frame, evaluator, max_generation=500, lambda_=20, mu=10, num_heroes=1, lifespan=2
+    )
 
     byron.sys.log_operators()
 

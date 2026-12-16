@@ -45,13 +45,11 @@ top = byron.f.sequence([byron.f.bunch([bits, num], size=(3, 10)), byron.f.bunch(
 @byron.fitness_function
 def ones(text): return float(text.count('1'))
 evaluator = byron.evaluator.PythonEvaluator(ones)
-target = {'max_fitness': 999.0} if name == 'vanilla_ea' else {'target_fitness': 999.0}
+target = {'max_fitness': 999.0}
 ea = getattr(byron.ea, name)
 byron.rrandom.seed(42)
 if mode == 'full':
     population = ea(top, evaluator, max_generation=10, mu=6, lambda_=4, checkpoint_file=None, **target)
-elif mode == 'save' and name == 'vanilla_ea':
-    population = ea(top, evaluator, max_generation=5, mu=6, lambda_=4, checkpoint_file=path, **target)
 elif mode == 'save':
     stopper = lambda p: p.generation >= 5
     population = ea(top, evaluator, max_generation=10, mu=6, lambda_=4, stopper=stopper, checkpoint_file=path,
@@ -73,7 +71,7 @@ def run(script: Path, *args: str) -> str:
 @pytest.mark.avoidable
 # not strict: about one run in five differs, only across processes
 @pytest.mark.xfail(strict=False, reason="known bug M13 (see extras/known-bugs.md)")
-@pytest.mark.parametrize('name', ['vanilla_ea', 'simple_ea'])
+@pytest.mark.parametrize('name', ['simple_ea'])
 def test_resume_in_a_new_process(name: str, tmp_path: Path) -> None:
     """A run saved at generation 5 and resumed elsewhere ends as before."""
     script = tmp_path / 'evolve.py'

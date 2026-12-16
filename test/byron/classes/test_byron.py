@@ -30,13 +30,19 @@ from byron.classes.byron import Byron
 
 # def test_str_method():
 #     byron = Byron()
-#     expected_str = f'This is Byron v{Byron.__version__} "{Byron.__codename__}"'
-#     assert str(byron) == expected_str, "The __str__ method does not return the expected string."
+#     expected_str = (
+#         f'This is Byron v{Byron.__version__} "{Byron.__codename__}"'
+#     )
+#     assert str(byron) == expected_str, (
+#         "The __str__ method does not return the expected string."
+#     )
 
 # def test_version():
 #     byron = Byron()
 #     expected_version = f'{Byron.__version__} "{Byron.__codename__}"'
-#     assert byron.version == expected_version, "Version attribute does not match."
+#     assert byron.version == expected_version, (
+#         "Version attribute does not match."
+#     )
 
 
 def test_networkx_version():

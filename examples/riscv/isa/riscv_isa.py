@@ -42,7 +42,9 @@ class RiscvIsa:
         self._operations = {}
         for instruction_format, ops in operations.items():
             assert len(ops) > 0, f"{instruction_format} format defined with no instructions"
-            # self._operations[instruction_format] = byron.f.choice_parameter(ops)
+            # self._operations[instruction_format] = byron.f.choice_parameter(
+            #     ops
+            # )
             self._operations[instruction_format] = ops
 
     def get_operations_from_format(

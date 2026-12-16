@@ -4,14 +4,16 @@ Static method of `EvaluatorABC`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 
-Compacts a dump that starts with the header: drops its first line (the header written by `MacroZero`), strips each line, and drops the empty ones. The docstrings say that the lines are joined with spaces into a single line, but they are joined with newlines, as the tests expect (known bug L15). The evaluators do not call it: with the option `strip_phenotypes`, `_phenotype` dumps the individual without the header and calls `_strip_lines`, so that the first line of the program is kept when the option `$dump_header` is false.
+Compacts a dump: drops the header written by `MacroZero`, if the dump starts with it (`_without_header`), strips each line, and drops the empty ones. The docstrings say that the lines are joined with spaces into a single line, but they are joined with newlines, as the tests expect (known bug L15). With the option `strip_phenotypes`, the evaluators use it as `cook` (see `__init__`). Since 16-Dec-2026 it drops the first line only if it is the header: before, it dropped it whatever it was, and the evaluators forced the header on, which a frame that declares `$stripped` would turn off.
 
 ## Pseudocode
 
 ```text
-return _strip_lines(lines of raw_dump but the first, joined with '\n')   # (1)
+text ← _without_header(raw_dump)                                     # (1)
+return '\n'.join(strip(l) for l in lines of text if strip(l))        # (2)
 ```
 
 ## Steps
 
-1. Split the text on newlines, skip the first line, whatever it contains, and strip the rest with `_strip_lines`.
+1. Drop the first line if it is the header of `MacroZero`, recognized by the regular expression `_HEADER`; otherwise, keep it, since it is part of the program (the header is omitted with `$dump_header` false or `$stripped`).
+2. Split the text on newlines, strip each line, drop the empty ones, and join them with newlines.

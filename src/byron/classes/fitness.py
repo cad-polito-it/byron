@@ -44,14 +44,17 @@ class FitnessABC(ABC):
 
     Equalities ('==' and '!=') are based on `is_distinguishable`.
 
-    Single angular-bracket operators ('>', '<', '>=', and '<=') are based on `is_fitter` and may be randomized
-    (i.e., the result may not be reproducible).
+    Single angular-bracket operators ('>', '<', '>=', and '<=') are based on
+    `is_fitter` and may be randomized (i.e., the result may not be
+    reproducible).
 
-    Double angular-bracket operators ('>>' and '<<') are based on `is_dominant` and the result is stable. By default,
-    `is_dominant` is defined as `is_fitter`.
+    Double angular-bracket operators ('>>' and '<<') are based on `is_dominant`
+    and the result is stable. By default, `is_dominant` is defined as
+    `is_fitter`.
 
-    When subclassing, one should only redefine `is_fitter`, and optionally `is_distinguishable` and `is_dominant`;
-    `is_dominant` **must** be changed if `is_fitter` is randomized, making the result not reproducible.
+    When subclassing, one should only redefine `is_fitter`, and optionally
+    `is_distinguishable` and `is_dominant`; `is_dominant` **must** be changed if
+    `is_fitter` is randomized, making the result not reproducible.
 
     Additional sanity checks should be added to `check_comparable`. Subclasses
     may redefine the `decorate` method to change the value appearance.

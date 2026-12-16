@@ -24,7 +24,8 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-"""THE FIRST ONE IS FOR THE DEFINING CLASSES AND THE SECOND ONE IS FOR THE DEFINING METACLASS."""
+"""THE FIRST ONE IS FOR THE DEFINING CLASSES AND THE SECOND ONE IS FOR THE
+DEFINING METACLASS."""
 
 __all__ = ['SElement', 'SElementMeta']
 
@@ -33,6 +34,7 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 from uuid import uuid1 as generate_uuid
 
+from byron import logging as byron_logging
 from byron.global_symbols import *
 from byron.user_messages import *
 
@@ -51,7 +53,8 @@ class SElementMeta(type):
     _counters = defaultdict(int)
     _directory = set()
 
-    # Chaining @classmethod and @property was deprecated in Python 3.11 and completely removed in Python 3.13.
+    # Chaining @classmethod and @property was deprecated in Python 3.11 and
+    # completely removed in Python 3.13.
     @property
     def name(cls):
         return cls.__name__
@@ -66,7 +69,10 @@ class SElementMeta(type):
         return new_cls
 
     def __eq__(cls, other):
-        # print(f"SElementMeta.__eq__:: cls: {cls} ({cls!r}) =?= other: {other} ({other!r})")
+        # print(
+        #     f"SElementMeta.__eq__:: cls: {cls} ({cls!r})"
+        #     + f" =?= other: {other} ({other!r})"
+        # )
         if isinstance(other, str):
             # other is a string, let's do the magic
             return cls.BYRON_CLASS_ID == other
@@ -156,9 +162,10 @@ class SElement(metaclass=SElementMeta):
     the validity of nodes references. Node checks can be added dynamically to
     any SElement class via the @classmethod `add_node_check`.
 
-    All checks, both value- and node- ones, can be later called from an instance with
-    `object.is_valid(node_reference)`. If the class does not implement node checks, the parameter
-    `node_reference` can be omitted or be explicitly ``None``.
+    All checks, both value- and node- ones, can be later called from an instance
+    with `object.is_valid(node_reference)`. If the class does not implement node
+    checks, the parameter `node_reference` can be omitted or be explicitly
+    ``None``.
     """
 
     # these are immutable to avoid any problem with aliasing
@@ -193,7 +200,7 @@ class SElement(metaclass=SElementMeta):
         check_result = True
         for f in self.__class__.NODE_CHECKS:
             if not f(node_ref):
-                logger.debug("is_valid: Failed check on %s: %s", node_ref, f)
+                byron_logging.debug("is_valid: Failed check on %s: %s", node_ref, f)
                 check_result = False
         return check_result
 

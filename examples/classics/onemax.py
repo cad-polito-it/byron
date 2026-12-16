@@ -46,9 +46,7 @@ def main():
     top_frame = byron.f.sequence([macro])
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend=None)
     byron.logger.info("main: Using %s", evaluator)
-    population = byron.ea.simple_ea(
-        top_frame, evaluator, max_generation=500, lambda_=10, mu=100, target_fitness=NUM_BITS
-    )
+    population = byron.ea.simple_ea(top_frame, evaluator, max_generation=500, lambda_=10, mu=100, max_fitness=NUM_BITS)
     print(population)
 
 

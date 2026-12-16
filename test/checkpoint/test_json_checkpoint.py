@@ -29,6 +29,7 @@
 import gzip
 import json
 import logging
+import re
 from pathlib import Path
 
 import pytest
@@ -40,13 +41,13 @@ from byron.classes.individual import Individual
 from byron.classes.jsonable import SerializationError
 from byron.classes.node import Node
 from byron.classes.population import POPULATION_FORMAT, Population
-from byron.ea.checkpoint import load_checkpoint, load_individuals, save_checkpoint, save_individuals
+from byron.ea.checkpoint import load_checkpoint, save_checkpoint
 from byron.fitness.basic import Float, Integer, Lexicographic, Scalar, Vector, fitness_from_json
 from byron.fitness.reverse import reverse_fitness
 from byron.global_symbols import DEFAULT_OPTIONS, LINK
 from byron.user_messages import ByronError
 
-EAS = ['vanilla_ea', 'simple_ea']
+EAS = ['simple_ea']
 
 
 def make_grammar(text: str = 'add {c} {r:.3f} {k}') -> type:
@@ -104,7 +105,7 @@ def run() -> tuple[type, Population]:
         max_generation=3,
         mu=8,
         lambda_=6,
-        target_fitness=[99.0, 0.0],
+        max_fitness=[99.0, 0.0],
         operators=operators,
     )
     return top_frame, population
@@ -295,8 +296,6 @@ def test_saving_leaves_the_random_engine_alone(run: tuple[type, Population], tmp
     before = byron.rrandom.state
     save_checkpoint(population, tmp_path / 'checkpoint_{generation}.json')
     save_checkpoint(population, tmp_path / 'checkpoint.json.gz', phenotypes=False)
-    save_individuals(population, tmp_path / 'best.json', top_n=3)
-    save_individuals(population, tmp_path / 'some.json', indices=[2, 0], phenotypes=False)
     assert byron.rrandom.state == before
 
 
@@ -360,17 +359,13 @@ def run_ea(name: str, top_frame: type, generations: int, *, stop_at: int | None 
     """Runs an EA on a grammar for some generations.
 
     With `stop_at`, the run stops early but keeps `generations` as its
-    horizon, which steers the operator selection of the `Estimator`;
-    `vanilla_ea` has no estimator, so it simply runs fewer generations.
+    horizon, which steers the operator selection of the `Estimator`.
     """
-    target = {'max_fitness': 999.0} if name == 'vanilla_ea' else {'target_fitness': 999.0}
-    if stop_at is not None and name == 'vanilla_ea':
-        generations = stop_at
-    elif stop_at is not None:
+    if stop_at is not None:
         kwargs['stopper'] = lambda p: p.generation >= stop_at
     evaluator = byron.evaluator.PythonEvaluator(ones)
     return getattr(byron.ea, name)(
-        top_frame, evaluator, max_generation=generations, mu=6, lambda_=4, **target, **kwargs
+        top_frame, evaluator, max_generation=generations, mu=6, lambda_=4, max_fitness=999.0, **kwargs
     )
 
 
@@ -510,37 +505,6 @@ def test_load_needs_a_numbered_checkpoint(run: tuple[type, Population], tmp_path
         load_checkpoint(tmp_path / 'run_{generation}.json', run[0])
 
 
-def test_save_and_load_the_best_individuals(run: tuple[type, Population], tmp_path: Path) -> None:
-    top_frame, population = run
-    save_individuals(population, tmp_path / 'best.json', top_n=3)
-    data = json.loads((tmp_path / 'best.json').read_text())
-    assert [d['id'] for d in data['individuals']] == [i.id for i in population.individuals[:3]]
-    assert set(data['state']) == {'counters'} and data['ea_state'] == {}  # not the state of the run
-    loaded = load_individuals(tmp_path / 'best.json', top_frame)
-    assert [i.id for i in loaded] == [i.id for i in population.individuals[:3]]
-    assert [i.fitness for i in loaded] == [i.fitness for i in population.individuals[:3]]
-    assert all(i.valid for i in loaded)
-
-
-def test_save_individuals_by_index(run: tuple[type, Population], tmp_path: Path) -> None:
-    top_frame, population = run
-    save_individuals(population, tmp_path / 'some.json.gz', indices=[4, 0, 4], top_n=1, phenotypes=False)
-    with gzip.open(tmp_path / 'some.json.gz', 'rt') as file:
-        assert all('phenotype' not in d for d in json.load(file)['individuals'])
-    loaded = load_individuals(tmp_path / 'some.json.gz', top_frame)
-    assert [i.id for i in loaded] == [population[4].id, population[0].id]  # in order, once
-
-
-def test_load_individuals_leaves_the_state_alone(run: tuple[type, Population], tmp_path: Path) -> None:
-    top_frame, population = run
-    save_checkpoint(population, tmp_path / 'checkpoint.json')
-    byron.rrandom.seed(7)
-    expected = [byron.rrandom.random_float() for _ in range(5)]
-    byron.rrandom.seed(7)
-    assert len(load_individuals(tmp_path / 'checkpoint.json', top_frame)) == len(population)
-    assert [byron.rrandom.random_float() for _ in range(5)] == expected
-
-
 def test_estimator_state_round_trip(run: tuple[type, Population]) -> None:
     """The state of an estimator survives JSON, and it goes on the same way."""
     top_frame, population = run
@@ -578,3 +542,53 @@ def test_checkpoint_holds_the_estimator(name: str, tmp_path: Path) -> None:
     # the estimator catches up with the generation when the next one starts
     assert state['time'] == 1
     assert {o for o, _ in state['probabilities']} <= {op.__name__ for op in byron.sys.get_operators()}
+
+
+def test_name_symbols(run: tuple[type, Population], tmp_path: Path) -> None:
+    """The name is a `str.format` template of the symbols."""
+    top_frame, population = run
+    save_checkpoint(population, tmp_path / 'run_{date}_{generation:03d}_{size}_{now:%Y}.json')
+    [saved] = tmp_path.iterdir()
+    assert re.fullmatch(
+        rf'run_\d{{4}}-\d\d-\d\d_{population.generation:03d}_{len(population)}_\d{{4}}\.json', saved.name
+    )
+    assert load_checkpoint(tmp_path / 'run_{date}_{generation:03d}_{size}_{now:%Y}.json', top_frame).generation == (
+        population.generation
+    )
+
+
+@pytest.mark.parametrize(
+    ('name', 'problem'), [('ckpt_{gen}.json', 'Unknown symbol {gen}'), ('ckpt_{.json', 'Malformed name')]
+)
+def test_bad_name(name: str, problem: str, run: tuple[type, Population], tmp_path: Path) -> None:
+    with pytest.raises(ByronError, match=re.escape(problem)):
+        byron.ea.Checkpointer(tmp_path / name, 'Test')
+    with pytest.raises(ByronError, match=re.escape(problem)):
+        save_checkpoint(run[1], tmp_path / name)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_latest_matches_all_symbols(tmp_path: Path) -> None:
+    """The highest generation wins, as a number; other names do not match."""
+    for name in ['run_1_9.json', 'run_2_10.json', 'run_3_x.json', 'other_4_99.json']:
+        (tmp_path / name).write_text('{}')
+    checkpointer = byron.ea.Checkpointer(tmp_path / 'run_{pid}_{generation}.json', 'Test')
+    assert checkpointer.latest == tmp_path / 'run_2_10.json'
+
+
+def test_literal_braces(run: tuple[type, Population], tmp_path: Path) -> None:
+    save_checkpoint(run[1], tmp_path / 'ckpt_{{x}}.json')
+    assert [f.name for f in tmp_path.iterdir()] == ['ckpt_{x}.json']
+    assert byron.ea.Checkpointer(tmp_path / 'ckpt_{{x}}.json', 'Test').latest == tmp_path / 'ckpt_{x}.json'
+
+
+def test_resume_with_symbols(tmp_path: Path) -> None:
+    """A run keeps only its latest checkpoint, and resumes from it."""
+    template = tmp_path / 'ckpt_{datetime}_{generation:03d}.json'
+    byron.rrandom.seed(42)
+    run_ea('simple_ea', make_plain_grammar(), 3, checkpoint_file=template)
+    [saved] = tmp_path.iterdir()
+    assert saved.name.endswith('_003.json')
+    resumed = run_ea('simple_ea', make_plain_grammar(), 5, checkpoint_file=template, resume=True)
+    assert resumed.generation == 5
+    assert [f.name[-9:] for f in tmp_path.iterdir()] == ['_005.json']

@@ -72,7 +72,7 @@ class Integer(FitnessABC, int):
 
 
 class Scalar(FitnessABC, float):
-    """A single, floating-point value with approximate equality -- Larger is better."""
+    """A floating-point value with approximate equality -- Larger is better."""
 
     def __new__(cls, *args, **kw):
         return float.__new__(cls, *args, **kw)
@@ -170,8 +170,10 @@ class Lexicographic(Vector):
         f1 = byron.fit.Vector([23, 10], fitness_type=Scalar, abs_tol=.1)
         f2 = byron.fit.Vector([23, 10], fitness_type=Scalar, abs_tol=.001)
 
-        f1 > byron.fit.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.1) is False
-        f2 > byron.fit.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.001) is True
+        # False
+        f1 > byron.fit.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.1)
+        # True
+        f2 > byron.fit.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.001)
 
     """
 

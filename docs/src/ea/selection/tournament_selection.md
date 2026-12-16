@@ -4,7 +4,7 @@ Function, defined in `src/byron/ea/selection.py`.
 
 ## Overview
 
-Selects one individual with a tournament: it draws `tournament_size` contenders at random, with replacement, and returns the fittest. The integer part of the size is the number of contenders, and the fractional part the probability of one more: 2.5 means 2 or 3 contenders with equal odds. Contenders are compared only by fitness; any other criterion belongs to the fitness class. `simple_ea` and `vanilla_ea` use it to select each parent, with a default size of 2.
+Selects one individual with a tournament: it draws `tournament_size` contenders at random, with replacement, and returns the fittest. The integer part of the size is the number of contenders, and the fractional part the probability of one more: 2.5 means 2 or 3 contenders with equal odds. Contenders are compared only by fitness; any other criterion belongs to the fitness class. `simple_ea` uses it to select each parent, with a default size of 2.
 
 ## Pseudocode
 

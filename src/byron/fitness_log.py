@@ -31,7 +31,10 @@ from datetime import datetime
 
 
 class FitnessLog:
-    """A log for tracking fitness evaluations with optional size limit to prevent unbounded memory growth."""
+    """A log of the fitness evaluations, optionally limited in size.
+
+    The limit, `max_size`, prevents unbounded memory growth.
+    """
 
     DEFAULT_MAX_SIZE = 10_000  # Keep last 10k entries by default, None for unlimited
 

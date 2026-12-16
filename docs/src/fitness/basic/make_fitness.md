@@ -4,7 +4,7 @@ Function, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 
-Converts the plain value returned by a fitness function into a fitness object: an integer becomes `Integer`, a real number `Scalar`, a sequence of them `Lexicographic` (of `Scalar`s). NumPy scalars and arrays are converted to Python numbers and lists first. Any other value, strings included, raises a `TypeError` that names its type. `@fitness_function` and the EAs (for `target_fitness`) use it.
+Converts the plain value returned by a fitness function into a fitness object: an integer becomes `Integer`, a real number `Scalar`, a sequence of them `Lexicographic` (of `Scalar`s). NumPy scalars and arrays are converted to Python numbers and lists first. Any other value, strings included, raises a `TypeError` that names its type. `@fitness_function` and the EAs (for `max_fitness`) use it.
 
 ## Pseudocode
 

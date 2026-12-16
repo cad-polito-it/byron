@@ -90,7 +90,7 @@ def run_session(generations: int) -> None:
         max_generation=start + generations,
         mu=20,
         lambda_=10,
-        target_fitness=NUM_BITS,
+        max_fitness=NUM_BITS,
         checkpoint_file=TEMPLATE,
         resume=start > 0,
     )

@@ -34,12 +34,14 @@ __all__ = [
     'user_warning',
 ]
 
-import logging
 import sys
-import time
 import warnings
 
 from byron.global_symbols import *
+
+# Claude [16-dec-2026]: the logger, its handler and hesitant_log moved to
+# byron.logging, which shares the console with the progress bars
+from byron.logging import hesitant_log, logger
 
 BASE_STACKLEVEL = 3
 
@@ -114,64 +116,11 @@ def syntax_warning_hint(message: str, stacklevel_offset: int = 0) -> bool:
 #############################################################################
 # CUSTOMIZATIONS
 
-assert "logger" not in globals(), f"{PARANOIA_SYSTEM_ERROR}: byron logger already initialized"
-logging.basicConfig()  # Initialize logging
-logger = logging.getLogger('byron')
-logger.propagate = False
-
-assert 'logger' in globals(), f"{PARANOIA_SYSTEM_ERROR}: byron logger not initialized"
-
-# Alternative symbols: ⍄ ┊
-
-if notebook_mode:
-    console_handler = logging.StreamHandler()
-    console_formatter = logging.Formatter('%(levelname)s ▷ %(message)s')
-else:
-    from rich import console as rich_console
-    from rich import highlighter as rich_highlighter
-    from rich import logging as rich_logging
-
-    # console_handler = logging.StreamHandler()
-    # console_handler.setFormatter(console_formatter)
-    console_handler = rich_logging.RichHandler(
-        log_time_format='%H:%M:%S',  # '%H:%M:%S.%f'
-        omit_repeated_times=False,
-        show_path=False,
-        markup=True,
-        highlighter=rich_highlighter.NullHighlighter(),
-        keywords=['▷'],
-        console=rich_console.Console(width=120) if debug_mode else None,
-    )
-    console_formatter = logging.Formatter('▷ %(message)s')
-
-    # import os
-    #
-    # from icecream import ic
-    #
-    # ic(os.environ)
-
-console_handler.setFormatter(console_formatter)
-logger.handlers = [console_handler]
-
-if test_mode:
-    logger.setLevel(logging.WARNING)
-elif notebook_mode or __debug__:
-    logger.setLevel(logging.DEBUG)
-else:
-    logger.setLevel(logging.INFO)
-
 # Avoid excessive warnings...
 if not sys.warnoptions:
     warnings.filterwarnings('once', category=ByronPerformanceWarning, module='byron')
     warnings.filterwarnings('once', category=ByronFriendlyWarning, module='byron')
     # warnings.filterwarnings('once', category=SyntaxWarning, module='byron')
-
-
-def hesitant_log(lapse: float, level: int, *args, **kwargs):
-    now = time.time()
-    if now - LOG_LAPSES[level] >= lapse:
-        logger.log(level, *args, **kwargs)
-        LOG_LAPSES[level] = now
 
 
 assert logger.__dict__ and 'hesitant_log' not in logger.__dict__, (

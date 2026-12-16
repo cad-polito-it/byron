@@ -29,9 +29,7 @@
 A checkpoint is a `Population` saved with `save_json` (see
 `byron.classes.jsonable`): the individuals, the grammar, and the state of the
 run. The EAs save and load it through `Checkpointer`; `save_checkpoint` and
-`load_checkpoint` do the same, with a couple of options. `save_individuals`
-and `load_individuals` save and load only some individuals, without the state
-of the run, in the same format.
+`load_checkpoint` do the same, with a couple of options.
 
 By default, the EAs save a checkpoint at the end of each generation, in a new
 file named by the global option `$checkpoint_file`,
@@ -39,33 +37,122 @@ file named by the global option `$checkpoint_file`,
 of the previous generation once the new one is saved, so that only the latest
 is on disk. A run does not start if a checkpoint already exists: pass `resume`
 to resume it, or remove the file to start over.
+
+The name of a checkpoint is a `str.format` template, filled with the symbols
+of `CHECKPOINT_SYMBOLS` when the file is saved: `generation`, the generation
+of the population; `size`, its number of individuals; `now`, the current
+`datetime`, for any format, e.g. `{now:%Y%m%d}`; `date`, `time` and
+`datetime`, the same as `2026-12-16`, `13-05-59` and `2026-12-16_13-05-59`;
+`timestamp`, the Unix time in seconds; `pid`, the process; `host`, the
+computer; `version`, Byron's.
+Format specifications work as usual, e.g. `{generation:04d}`, and `{{` and
+`}}` stand for literal braces.
 """
 
-__all__ = ['Checkpointer', 'load_checkpoint', 'load_individuals', 'save_checkpoint', 'save_individuals']
+__all__ = ['CHECKPOINT_SYMBOLS', 'Checkpointer', 'load_checkpoint', 'save_checkpoint']
 
+import glob
+import os
+import platform
 import re
-from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
+from string import Formatter
 
-from byron.classes.individual import Individual
+from byron import logging as byron_logging
 from byron.classes.population import Population
-from byron.global_symbols import DEFAULT_OPTIONS
+from byron.global_symbols import DEFAULT_OPTIONS, PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR, __version__
 from byron.user_messages import *
-from byron.user_messages import logger as byron_logger
 
 DEFAULT_CHECKPOINT_FILE = 'checkpoint_{generation}.json'
 
+# the symbols of the name of a checkpoint, see `_symbols`
+CHECKPOINT_SYMBOLS = ('generation', 'size', 'now', 'date', 'time', 'datetime', 'timestamp', 'pid', 'host', 'version')
+
 
 def _template(filename: str | Path | None) -> str:
-    """The name of a checkpoint, the global option if None."""
-    if filename is None:
-        return str(DEFAULT_OPTIONS.get('$checkpoint_file') or DEFAULT_CHECKPOINT_FILE)
-    return str(filename)
+    """The name of a checkpoint, the global option if None, once checked."""
+    template = str(DEFAULT_OPTIONS.get('$checkpoint_file') or DEFAULT_CHECKPOINT_FILE if filename is None else filename)
+    _check_template(template)
+    return template
 
 
-def _numbered(template: str, generation: int) -> Path:
-    """The name of the checkpoint of a generation."""
-    return Path(template.replace('{generation}', str(generation)))
+def _symbol(field: str) -> str:
+    """The symbol of a replacement field, e.g. 'now' for 'now.year'."""
+    return re.split(r'[.\[]', field, maxsplit=1)[0]
+
+
+def _fields(template: str) -> list[str]:
+    """The names of the symbols in the name of a checkpoint, in order."""
+    return [_symbol(f) for _, f, _, _ in Formatter().parse(template) if f is not None]
+
+
+def _check_template(template: str) -> None:
+    """Checks that the name of a checkpoint is a template of known symbols.
+
+    Raises
+    ------
+    ByronError
+        If the template is malformed or names an unknown symbol.
+    """
+    try:
+        unknown = [f for f in _fields(template) if f not in CHECKPOINT_SYMBOLS]
+    except ValueError as problem:
+        raise ByronError(
+            f"Checkpoint: Malformed name {template!r}: {problem} — write '{{{{' and '}}}}' for literal braces"
+        ) from None
+    if unknown:
+        raise ByronError(
+            f"Checkpoint: Unknown symbol {{{unknown[0]}}} in the name {template!r}: expected one of "
+            + ', '.join(CHECKPOINT_SYMBOLS)
+            + " — write '{{' and '}}' for literal braces"
+        )
+
+
+def _symbols(population: Population) -> dict[str, object]:
+    """The values of the symbols of a checkpoint name, for a population."""
+    now = datetime.now()
+    symbols = {
+        'generation': population.generation,
+        'size': len(population),
+        'now': now,
+        'date': now.strftime('%Y-%m-%d'),
+        'time': now.strftime('%H-%M-%S'),
+        'datetime': now.strftime('%Y-%m-%d_%H-%M-%S'),
+        'timestamp': int(now.timestamp()),
+        'pid': os.getpid(),
+        'host': platform.node(),
+        'version': __version__,
+    }
+    assert tuple(symbols) == CHECKPOINT_SYMBOLS, f"{PARANOIA_SYSTEM_ERROR}: Symbols out of sync with CHECKPOINT_SYMBOLS"
+    return symbols
+
+
+def _numbered(template: str, population: Population) -> Path:
+    """The name of the checkpoint of a population, its symbols filled in."""
+    # Claude [16-dec-2026]: str.format with all the symbols, not only
+    # {generation}
+    return Path(template.format_map(_symbols(population)))
+
+
+def _patterns(template: str) -> tuple[str, re.Pattern]:
+    """The glob pattern and the regular expression of the files of a name.
+
+    Each symbol matches anything, except the first `{generation}`, which
+    matches its digits, possibly with separators, e.g. `{generation:,}`.
+    """
+    pattern, regex = '', ''
+    for literal, field, _, _ in Formatter().parse(template):
+        pattern += glob.escape(literal)
+        regex += re.escape(literal)
+        if field is None:
+            continue
+        pattern += '*'
+        if _symbol(field) == 'generation' and '(?P<generation>' not in regex:
+            regex += r'\s*(?P<generation>\d[\d,_]*)'
+        else:
+            regex += '.*?'
+    return pattern, re.compile(regex)
 
 
 def _strip_phenotypes(data: dict) -> None:
@@ -81,26 +168,28 @@ def save_checkpoint(population: Population, filename: str | Path | None = None, 
     population : Population
         The population to save.
     filename : str or Path or None
-        The name of the file, compressed if it ends with `.gz`; `{generation}`
-        in it is replaced by the generation of the population. If None, the
-        global option `$checkpoint_file`, or `checkpoint_{generation}.json`
-        when that is None.
+        The name of the file, compressed if it ends with `.gz`: a template
+        filled with the symbols of `CHECKPOINT_SYMBOLS`, such as
+        `{generation}`. If None, the global option `$checkpoint_file`, or
+        `checkpoint_{generation}.json` when that is None.
     phenotypes : bool
         Whether to save the phenotype of each individual too, for the reader.
 
     Raises
     ------
+    ByronError
+        If the name is malformed or names an unknown symbol.
     SerializationError
         If part of the population cannot be serialized.
     """
-    filename = _numbered(_template(filename), population.generation)
+    filename = _numbered(_template(filename), population)
     if phenotypes:
         population.save_json(filename)
     else:
         data = population.to_json()
         _strip_phenotypes(data)
         population.save_status(filename, data)
-    byron_logger.info(
+    byron_logging.info(
         "Checkpoint: Saved population (gen %s, %s individuals) to %s", population.generation, len(population), filename
     )
 
@@ -114,10 +203,11 @@ def load_checkpoint(filename: str | Path | None, top_frame: type, *, restore_sta
     Parameters
     ----------
     filename : str or Path or None
-        The name of the file. If it contains `{generation}`, the existing file
-        with the highest generation. If None, the latest checkpoint named by
-        the global option `$checkpoint_file`, or `checkpoint_{generation}.json`
-        when that is None.
+        The name of the file. If it contains symbols, such as `{generation}`,
+        the latest existing file it matches, see `Checkpointer.latest`. If
+        None, the latest checkpoint named by the global option
+        `$checkpoint_file`, or `checkpoint_{generation}.json` when that is
+        None.
     top_frame : type
         The top frame of the current grammar.
     restore_state : bool
@@ -132,12 +222,13 @@ def load_checkpoint(filename: str | Path | None, top_frame: type, *, restore_sta
     Raises
     ------
     ByronError
-        If there is no checkpoint with a numbered name.
+        If the name is malformed or names an unknown symbol, or if there is
+        no checkpoint matching a name with symbols.
     SerializationError
         If the file does not hold a serialized population.
     """
     template = _template(filename)
-    filename = Checkpointer(template, 'Checkpoint').latest if '{generation}' in template else Path(template)
+    filename = Checkpointer(template, 'Checkpoint').latest if _fields(template) else Path(template)
     if filename is None:
         raise ByronError(f"Checkpoint: No checkpoint to load: expected a file named {template}")
     population = Population(top_frame)
@@ -148,7 +239,7 @@ def load_checkpoint(filename: str | Path | None, top_frame: type, *, restore_sta
         if isinstance(data, dict):
             data['state'] = {'counters': (data.get('state') or dict()).get('counters', dict())}
         population.from_json(data)
-    byron_logger.info(
+    byron_logging.info(
         "Checkpoint: Loaded population (gen %s, %s individuals) from %s",
         population.generation,
         len(population),
@@ -157,105 +248,13 @@ def load_checkpoint(filename: str | Path | None, top_frame: type, *, restore_sta
     return population
 
 
-def save_individuals(
-    population: Population,
-    filename: str | Path,
-    *,
-    indices: Sequence[int] | None = None,
-    top_n: int | None = None,
-    phenotypes: bool = True,
-) -> None:
-    """Saves some individuals of a population, without the state of the run.
-
-    The file has the format of a checkpoint, with the grammar, the generation
-    and the extra parameters of the population, but neither the random
-    generator, nor the statistics of the operators, nor `ea_state`: it can be
-    read with `load_individuals`, or with `load_checkpoint`, but a run cannot
-    be resumed from it. The parents of a saved individual that are not saved
-    are not recorded.
-
-    Parameters
-    ----------
-    population : Population
-        The population holding the individuals.
-    filename : str or Path
-        The name of the file, compressed if it ends with `.gz`.
-    indices : Sequence[int] or None
-        The positions of the individuals to save, in this order; a repeated
-        individual is saved once.
-    top_n : int or None
-        The number of individuals to save from the top of the population,
-        the fittest when it is sorted, as the EAs return it. Ignored if
-        `indices` is given.
-    phenotypes : bool
-        Whether to save the phenotype of each individual too, for the reader.
-
-    Raises
-    ------
-    IndexError
-        If an index is out of range.
-    SerializationError
-        If part of an individual cannot be serialized.
-    """
-    # Claude [15-dec-2026]: a subset of the population, as a JSON file
-    if indices is not None:
-        selected = [population[i] for i in indices]
-    elif top_n is not None:
-        selected = population.individuals[:top_n]
-    else:
-        selected = population.individuals
-    data = population.to_json()
-    by_id = {d['id']: d for d in data['individuals']}
-    data['individuals'] = [by_id[i] for i in dict.fromkeys(i.id for i in selected)]
-    data['ea_state'] = dict()
-    data['state'] = {'counters': data['state']['counters']}
-    if not phenotypes:
-        _strip_phenotypes(data)
-    population.save_status(filename, data)
-    byron_logger.info(
-        "Checkpoint: Saved %s of %s individuals (gen %s) to %s",
-        len(data['individuals']),
-        len(population),
-        population.generation,
-        filename,
-    )
-
-
-def load_individuals(filename: str | Path, top_frame: type) -> list[Individual]:
-    """Loads the individuals of a file, leaving the state of the run alone.
-
-    The file is one saved by `save_individuals`, or a checkpoint. The grammar
-    must be built again, by the same code, before loading; individuals that
-    cannot be rebuilt with it are dropped with a warning (see
-    `Population.from_json`). The random generator and the statistics of the
-    operators are never touched.
-
-    Parameters
-    ----------
-    filename : str or Path
-        The name of the file.
-    top_frame : type
-        The top frame of the current grammar.
-
-    Returns
-    -------
-    list[Individual]
-        The individuals, in the order they were saved, with their fitness,
-        age and lineage.
-
-    Raises
-    ------
-    SerializationError
-        If the file does not hold serialized individuals.
-    """
-    return load_checkpoint(filename, top_frame, restore_state=False).individuals
-
-
 class Checkpointer:
     """The checkpoint of a run: a file saved at each generation.
 
-    The name may contain `{generation}`: then each checkpoint is a new file,
-    and the previous one is deleted; otherwise, the file is replaced.
+    The name is a template filled with the symbols of `CHECKPOINT_SYMBOLS`,
+    such as `{generation}`: when the name of a checkpoint differs from the
+    previous one, the previous file is deleted once the new one is saved;
+    otherwise, the file is replaced.
 
     Parameters
     ----------
@@ -264,28 +263,44 @@ class Checkpointer:
         None, False or '' for no checkpoints.
     ea : str
         The name of the EA, for the messages.
+
+    Raises
+    ------
+    ByronError
+        If the name is malformed or names an unknown symbol.
     """
 
     def __init__(self, checkpoint_file: str | Path | bool | None, ea: str) -> None:
         if checkpoint_file is True:
             checkpoint_file = DEFAULT_OPTIONS.get('$checkpoint_file')
         self._template = str(checkpoint_file) if checkpoint_file else None
+        if self._template is not None:
+            _check_template(self._template)
         self._ea = ea
         self._previous: Path | None = None
 
     @property
     def latest(self) -> Path | None:
-        """The latest checkpoint on disk, or None."""
+        """The latest checkpoint on disk, or None.
+
+        With symbols in the name, the existing file it matches with the
+        highest generation, if the name has `{generation}`, and then the most
+        recently modified.
+        """
         if self._template is None:
             return None
-        if '{generation}' not in self._template:
-            return Path(self._template) if Path(self._template).exists() else None
-        # the file with the highest generation
-        before, after = self._template.split('{generation}', 1)
-        pattern = re.compile(re.escape(Path(before).name) + r'(\d+)' + re.escape(after) + '$')
-        folder = Path(before).parent
-        found = [(int(m[1]), f) for f in folder.glob(Path(before).name + '*') if (m := pattern.match(f.name))]
-        return max(found)[1] if found else None
+        if not _fields(self._template):
+            path = Path(self._template.format())  # '{{' and '}}' are braces
+            return path if path.exists() else None
+        # Claude [16-dec-2026]: match any symbol, not only {generation}
+        pattern, regex = _patterns(self._template)
+        found = list()
+        for name in glob.glob(pattern):
+            if match := regex.fullmatch(name):
+                digits = match.groupdict().get('generation')
+                generation = int(re.sub(r'\D', '', digits)) if digits else -1
+                found.append((generation, os.path.getmtime(name), name))
+        return Path(max(found)[2]) if found else None
 
     def start(self, top_frame: type, population: Population | None, resume: bool | str | Path) -> Population | None:
         """Returns the population to start from, loading it to resume.
@@ -305,7 +320,7 @@ class Checkpointer:
                     + " — run without 'resume' to start over"
                 )
             self._previous = filename
-            byron_logger.info("%s: Resuming from checkpoint %s", self._ea, filename)
+            byron_logging.info("%s: Resuming from checkpoint %s", self._ea, filename)
             population = Population(top_frame)
             population.load_json(filename)
             return population
@@ -323,12 +338,12 @@ class Checkpointer:
         """
         if self._template is None:
             return
-        filename = _numbered(self._template, population.generation)
+        filename = _numbered(self._template, population)
         try:
             population.save_json(filename)
-            byron_logger.debug("%s: Checkpoint saved to %s", self._ea, filename)
+            byron_logging.debug("%s: Checkpoint saved to %s", self._ea, filename)
         except Exception as problem:
-            byron_logger.error("%s: Failed to save checkpoint: %s", self._ea, problem)
+            byron_logging.error("%s: Failed to save checkpoint: %s", self._ea, problem)
             runtime_warning(f"{self._ea}: Failed to save checkpoint: {problem} — the run continues without it")
             return
         if self._previous is not None and self._previous != filename:

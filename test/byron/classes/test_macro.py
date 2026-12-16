@@ -25,10 +25,10 @@
 # v1 / August 2023 / Squillero (GX)
 
 import math
-import random
 
 import pytest
 
+import byron
 from byron.classes.macro import Macro, ValueBag
 from byron.classes.node_view import NodeView
 
@@ -96,7 +96,7 @@ def test_macro_output_regularity_and_randomness():
     m.TEXT = "Random {value}"
     outputs = set()
     for _ in range(100):  # Generate a number of outputs
-        parameters = ValueBag({'value': random.randint(0, 100)})  # Generate random values
+        parameters = ValueBag({'value': byron.rrandom.random_int(0, 101)})  # Generate random values
         outputs.add(m.dump(parameters))
     assert len(outputs) > 1  # Check for multiple unique outputs
 

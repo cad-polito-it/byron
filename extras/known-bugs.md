@@ -43,9 +43,9 @@ None at the moment.
 
 ### M2. Mixed fitness types crash the stopping condition
 
-**Where:** `src/byron/ea/simple_ea.py:221-224` (the same code is in `vanilla_ea.py`), `src/byron/classes/fitness.py:75-79` and `src/byron/fitness/reverse.py:45`.
+**Where:** `src/byron/ea/simple_ea.py:209-212`, `src/byron/classes/fitness.py:75-79` and `src/byron/fitness/reverse.py:45`.
 
-**What happens:** A numeric `target_fitness` is converted with `make_fitness`. An `int` target becomes `Integer`, while a fitness function returning `float` produces `Scalar`, so the first comparison fails the "Different Fitness types" check. A reversed (minimization) fitness compared with a plain number fails the same check. With `-O`, the comparison reaches `super(T, other)` with an object of the wrong type and raises `TypeError`.
+**What happens:** A numeric `max_fitness` is converted with `make_fitness`. An `int` target becomes `Integer`, while a fitness function returning `float` produces `Scalar`, so the first comparison fails the "Different Fitness types" check. A reversed (minimization) fitness compared with a plain number fails the same check. With `-O`, the comparison reaches `super(T, other)` with an object of the wrong type and raises `TypeError`.
 
 **Fix:** convert the target with the type produced by the fitness function, and document how to express targets for reversed fitness.
 
@@ -93,7 +93,7 @@ None at the moment.
 
 **Where:** `src/byron/ea/estimator.py:85-98` and `Statistics` in `src/byron/registry.py`.
 
-**What happens:** The `Estimator` of `simple_ea` chooses the operators from their `stats` (calls, offspring, successes), which are global attributes of the operator functions and are never reset. Each run in the same process therefore starts from the statistics of all the previous ones and, sooner or later, diverges even with the same seed. In the probe, six consecutive 5-generation runs of onemax with `rrandom.seed(42)` matched the first run only for the second one; resetting the statistics before each run made them all identical. A single run per process is reproducible. `test/runs/test_onemax.py` does not notice because `vanilla_ea` does not use the `Estimator`.
+**What happens:** The `Estimator` of `simple_ea` chooses the operators from their `stats` (calls, offspring, successes), which are global attributes of the operator functions and are never reset. Each run in the same process therefore starts from the statistics of all the previous ones and, sooner or later, diverges even with the same seed. In the probe, six consecutive 5-generation runs of onemax with `rrandom.seed(42)` matched the first run only for the second one; resetting the statistics before each run made them all identical. A single run per process is reproducible. `test/runs/test_onemax.py` and `test/runs/test_evaluators.py` reset the statistics before each run.
 
 **Fix:** keep per-run statistics in the `Estimator` (for example, snapshot the counters at the start of the run and use the differences), or reset them when an EA starts.
 
@@ -106,10 +106,6 @@ None at the moment.
 **Fix:** find the remaining source, e.g. by running each operator alone; give the classes deterministic ids, e.g. from a counter instead of `uuid1()`.
 
 ## Low
-
-### L3. `vanilla_ea` patches `SElement` globally
-
-`src/byron/ea/vanilla_ea.py:104` replaces `SElement.is_valid` with its debug version for the rest of the process, which also affects later runs of the other EAs.
 
 ### L5. Removing individuals from a population is slow
 
@@ -153,7 +149,7 @@ In `src/byron/operators/mutations.py:233`, `remove_macro_from_bunch` with `stren
 
 ### L15. Inaccurate documentation
 
-In `src/byron/classes/evaluator.py:80, 138`, `strip_phenotypes` is documented to join lines with spaces, but it joins them with newlines, as the tests expect. The `ParallelScriptEvaluator` docstring (line 553) is copied from `MakefileEvaluator` and describes `make` parameters it does not have. `src/byron/framework/__init__.py:32` says that all factories are cached, but `sequence`, `alternative` and `bunch` are not.
+In `src/byron/classes/evaluator.py:82, 150`, `strip_phenotypes` is documented to join lines with spaces, but it joins them with newlines, as the tests expect. The `ParallelScriptEvaluator` docstring (line 576) is copied from `MakefileEvaluator` and describes `make` parameters it does not have. `src/byron/framework/__init__.py:32` says that all factories are cached, but `sequence`, `alternative` and `bunch` are not.
 
 ### L16. Cosmetic defects
 

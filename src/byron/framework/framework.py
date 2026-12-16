@@ -55,10 +55,11 @@ def alternative(
     The `alternatives` is the collection of different forms, either ``FrameABC``
     or `Macro`. The different forms are atomic and equally probable.
 
-    The `name` identifies the frame, allowing to refer to it in other portions of the code.
+    The `name` identifies the frame, allowing to refer to it in other portions
+    of the code.
 
-    The `parameters` is a dictionary of parameters that are made available to the frame and
-    to all its successors in the structure tree.
+    The `parameters` is a dictionary of parameters that are made available to
+    the frame and to all its successors in the structure tree.
 
     Parameters
     ----------
@@ -86,7 +87,8 @@ def alternative(
         <num>  ::= 0-999
         <var>  ::= 'x' | 'y' | 'z'
 
-    In byron, `num` and `var` are macros; `term`, a frame; and `expr`, the bnf frame.
+    In byron, `num` and `var` are macros; `term`, a frame; and `expr`, the bnf
+    frame.
 
     >>> var = macro('{v}', v=choice_parameter('xyz'))
     >>> num = macro('{n}', n=integer_parameter(0, 1000))

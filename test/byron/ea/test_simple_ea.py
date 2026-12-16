@@ -26,7 +26,7 @@
 
 """Smoke tests for `simple_ea`.
 
-The run without `target_fitness` and the reproducibility of consecutive runs
+The run without `max_fitness` and the reproducibility of consecutive runs
 are covered by `test/known_bugs/test_known_bugs.py`.
 """
 
@@ -62,7 +62,7 @@ def run(top_frame: type, evaluator: byron.evaluator.PythonEvaluator, **kwargs) -
     statistics (the statistics leak from one run to the next, see M12)."""
     reset_operator_statistics()
     byron.rrandom.seed(42)
-    kwargs = {'mu': MU, 'lambda_': 10, 'max_generation': 5, 'target_fitness': float(GENOME_LENGTH)} | kwargs
+    kwargs = {'mu': MU, 'lambda_': 10, 'max_generation': 5, 'max_fitness': float(GENOME_LENGTH)} | kwargs
     return byron.ea.simple_ea(top_frame, evaluator, **kwargs)
 
 
@@ -84,8 +84,32 @@ def test_simple_ea_improves(top_frame: type, evaluator: byron.evaluator.PythonEv
 
 def test_simple_ea_stops_at_target(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     # A target already met by the initial population stops the run at once
-    population = run(top_frame, evaluator, max_generation=50, target_fitness=1.0)
+    population = run(top_frame, evaluator, max_generation=50, max_fitness=1.0)
     assert population.generation == 0
+
+
+def test_simple_ea_progress_bar(
+    top_frame: type, evaluator: byron.evaluator.PythonEvaluator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An INFO bar of the generations, removed at the end of the run."""
+    from byron import logging as byron_logging
+
+    calls = list()
+    start_progress = byron_logging.start_progress
+
+    def spy(*args, **kwargs):
+        calls.append((args, kwargs))
+        return start_progress(*args, **kwargs)
+
+    monkeypatch.setattr(byron_logging, 'start_progress', spy)
+    level = byron_logging.get_level()
+    byron_logging.set_level(byron_logging.INFO)
+    try:
+        run(top_frame, evaluator, max_generation=3)
+    finally:
+        byron_logging.set_level(level)
+    assert calls == [(("SimpleEA: Generations",), {'total': 3, 'completed': 0})]
+    assert not byron_logging._bars and byron_logging._progress is None
 
 
 def test_simple_ea_is_reproducible(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:

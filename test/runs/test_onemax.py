@@ -25,6 +25,7 @@
 # v1 / August 2023 / Squillero (GX)
 
 import pytest
+from conftest import reset_operator_statistics
 
 import byron as byron
 
@@ -44,26 +45,31 @@ def test_onemax():
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
 
     # seed 42
+    reset_operator_statistics()  # the Estimator reads them (known bug M12)
     byron.rrandom.seed(42)
-    reference_population = byron.ea.vanilla_ea(frame, evaluator, mu=10, max_generation=10)
+    reference_population = byron.ea.simple_ea(frame, evaluator, mu=10, max_generation=10)
 
     # seed not 42 (result should be !=)
-    other_population = byron.ea.vanilla_ea(frame, evaluator, mu=10, max_generation=10)
+    reset_operator_statistics()  # the Estimator reads them (known bug M12)
+    other_population = byron.ea.simple_ea(frame, evaluator, mu=10, max_generation=10)
     assert any(r[1].fitness != o[1].fitness for r, o in zip(reference_population, other_population))
 
     # seed 42 again (result should be ==)
+    reset_operator_statistics()  # the Estimator reads them (known bug M12)
     byron.rrandom.seed(42)
-    other_population = byron.ea.vanilla_ea(frame, evaluator, mu=10, max_generation=10)
+    other_population = byron.ea.simple_ea(frame, evaluator, mu=10, max_generation=10)
     assert all(r[1].fitness == o[1].fitness for r, o in zip(reference_population, other_population))
 
     # multi-thread parallel evaluator & seed 42 (result should be ==)
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, max_workers=None, backend='thread_pool')
+    reset_operator_statistics()  # the Estimator reads them (known bug M12)
     byron.rrandom.seed(42)
-    other_population = byron.ea.vanilla_ea(frame, evaluator, mu=10, max_generation=10)
+    other_population = byron.ea.simple_ea(frame, evaluator, mu=10, max_generation=10)
     assert all(r[1].fitness == o[1].fitness for r, o in zip(reference_population, other_population))
 
     # multi-process parallel evaluator & seed 42 (result should be ==)
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, max_workers=None, backend='joblib')
+    reset_operator_statistics()  # the Estimator reads them (known bug M12)
     byron.rrandom.seed(42)
-    other_population = byron.ea.vanilla_ea(frame, evaluator, mu=10, max_generation=10)
+    other_population = byron.ea.simple_ea(frame, evaluator, mu=10, max_generation=10)
     assert all(r[1].fitness == o[1].fitness for r, o in zip(reference_population, other_population))

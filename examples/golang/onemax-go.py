@@ -70,7 +70,7 @@ def main(args: argparse.Namespace) -> None:
         max_generation=args.generations,
         mu=args.mu,
         lambda_=args.lambda_,
-        target_fitness=MAX_FITNESS,
+        max_fitness=MAX_FITNESS,
         checkpoint_file=output / CHECKPOINT,
         resume=args.resume or False,
     )

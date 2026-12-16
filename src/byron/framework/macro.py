@@ -65,22 +65,24 @@ def _macro(
 def macro(text: str, *, safe_format: bool = False, **parameters) -> type[Macro]:
     """Class factory: Returns the class for a specific macro.
 
-    A macro is a fragment of text with variable elements, the `parameters`, appearing
-    in curly brackets, e.g., ``"My name is {surname}, {name} {surname}"``.
+    A macro is a fragment of text with variable elements, the `parameters`,
+    appearing in curly brackets, e.g.,
+    ``"My name is {surname}, {name} {surname}"``.
 
     Parameters are specified as keyword arguments.
 
-    Note: The text and the parameters are eventually parsed by the ``str.format()``, thus
-    the `Format Specification Mini-Language` `[1]`_ may be used.
+    Note: The text and the parameters are eventually parsed by the
+    ``str.format()``, thus the `Format Specification Mini-Language` `[1]`_ may
+    be used.
 
     Parameters
     ----------
     text :
         the text of the macro in f-string format.
     safe_format :
-        if True, use safe substitution that ignores unknown {placeholders} in the text.
-        This is useful when the macro text contains literal braces (e.g., JSON content).
-        Default is False (standard str.format() behavior).
+        if True, use safe substitution that ignores unknown {placeholders} in
+        the text. This is useful when the macro text contains literal braces
+        (e.g., JSON content). Default is False (standard str.format() behavior).
     parameters :
         parameters used in the macro.
 
@@ -90,14 +92,22 @@ def macro(text: str, *, safe_format: bool = False, **parameters) -> type[Macro]:
 
     Examples
     --------
-    Macro that displays the same 8-bit integer in decimal and hexadecimal formats
+    Macro that displays the same 8-bit integer in decimal and hexadecimal
+    formats
 
-    >>> M = macro('Decimal {v} is {v:#x} in hexadecimal', v=integer_parameter(0, 256))
+    >>> M = macro(
+    ...     'Decimal {v} is {v:#x} in hexadecimal', v=integer_parameter(0, 256)
+    ... )
     >>> m = M()
 
-    Macro with JSON content using safe_format to avoid KeyError on literal braces
+    Macro with JSON content using safe_format to avoid KeyError on literal
+    braces
 
-    >>> M = macro('{"kind": "LITERAL", "value": {val}}', safe_format=True, val=integer_parameter(0, 100))
+    >>> M = macro(
+    ...     '{"kind": "LITERAL", "value": {val}}',
+    ...     safe_format=True,
+    ...     val=integer_parameter(0, 100),
+    ... )
 
     References
     ----------

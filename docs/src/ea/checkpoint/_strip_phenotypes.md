@@ -4,7 +4,7 @@ Private function, defined in `src/byron/ea/checkpoint.py`.
 
 ## Overview
 
-Removes, in place, the `phenotype` key of each individual from the data of `Population.to_json`. The phenotypes are there for the reader only, and `from_json` ignores them; dropping them makes the file smaller. Used by `save_checkpoint` and `save_individuals` when `phenotypes=False`.
+Removes, in place, the `phenotype` key of each individual from the data of `Population.to_json`. The phenotypes are there for the reader only, and `from_json` ignores them; dropping them makes the file smaller. Used by `save_checkpoint` when `phenotypes=False`.
 
 ## Pseudocode
 

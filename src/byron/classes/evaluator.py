@@ -33,6 +33,7 @@ __all__ = [
 ]
 
 import os
+import re
 import subprocess
 import tempfile
 from abc import ABC, abstractmethod
@@ -46,12 +47,23 @@ from byron.global_symbols import *
 if joblib_available:
     import joblib
 
+from byron import logging as byron_logging
 from byron.classes.fitness import FitnessABC
 from byron.classes.population import Population
 from byron.fitness import make_fitness
 from byron.global_symbols import *
 from byron.registry import *
 from byron.user_messages import *
+
+# the header written by MacroZero (see its TEXT), whatever the comment token,
+# the version and the date
+_HEADER = re.compile(r'.*Automagically written by Byron v\S+ on \S+ at \S+\s*')
+
+
+def _without_header(raw_dump: str) -> str:
+    """Returns the dump without its first line, if it is the header."""
+    first, _, rest = raw_dump.partition('\n')
+    return rest if _HEADER.fullmatch(first) else raw_dump
 
 
 @dataclass(kw_only=True, slots=True)
@@ -69,9 +81,10 @@ class EvaluatorABC(ABC):
     The `Evaluator` classes evaluate individuals in the population without a
     valid fitness value and update them.
 
-    All *evaluators* implement the function `evaluate_population`, that evaluates all individuals without a valid
-    fitness and updates them. The ``EvaluatorABC`` implements the ``__call__`` method, instances can be used as
-    functions to execute the `evaluate_population`.
+    All *evaluators* implement the function `evaluate_population`, that
+    evaluates all individuals without a valid fitness and updates them. The
+    ``EvaluatorABC`` implements the ``__call__`` method, instances can be used
+    as functions to execute the `evaluate_population`.
 
     >>> evaluator = byron.evaluator.PythonEvaluator(fitness)
     >>> evaluator(population)
@@ -105,7 +118,7 @@ class EvaluatorABC(ABC):
 
     _fitness_calls: int = 0
     _max_workers: int | None = None
-    _strip_phenotypes: bool = False
+    cook: Callable[[str], str]
 
     def __init__(self, strip_phenotypes: bool = False, max_workers: int | None = None):
         r"""
@@ -114,9 +127,13 @@ class EvaluatorABC(ABC):
         strip_phenotypes
             ``True`` to transform into single-line strings
         max_workers
-            Maximum number of concurrent workers (``None`` for a *reasonable* number)
+            Maximum number of concurrent workers (``None`` for a *reasonable*
+            number)
         """
-        self._strip_phenotypes = strip_phenotypes
+        if strip_phenotypes:
+            self.cook = EvaluatorABC.strip_phenotypes
+        else:
+            self.cook = lambda g: g
         assert max_workers is None or check_value_range(max_workers, 1)
         self._max_workers = max_workers
 
@@ -138,9 +155,10 @@ class EvaluatorABC(ABC):
     def strip_phenotypes(raw_dump: str) -> str:
         r"""Transform the phenotype into a one-line string
 
-        Convert the phenotype into a single-line string: the header is removed; leading and trailing spaces in each
-        line are removed; empty lines are ignored; the final newline is removed; newlines are converted into spaces.
-        E.g.:
+        Convert the phenotype into a single-line string: the header written by
+        `MacroZero` is removed, if the dump starts with it; leading and
+        trailing spaces in each line are removed; empty lines are ignored; the
+        final newline is removed; newlines are converted into spaces. E.g.:
 
         | ``; Automagically written by Byron⏎``
         | ``000⏎``
@@ -150,37 +168,41 @@ class EvaluatorABC(ABC):
 
         is transformed into the string ``'000 XX 111'``
         """
-        return EvaluatorABC._strip_lines('\n'.join(raw_dump.split('\n')[1:]))
+        # Claude [16-dec-2026]: drop the first line only if it is the header,
+        # which $dump_header and $stripped may omit
+        return '\n'.join(line.strip() for line in _without_header(raw_dump).split('\n') if line.strip())
 
     @staticmethod
-    def _strip_lines(text: str) -> str:
-        r"""Strips the lines of `text`, dropping the empty ones."""
-        return '\n'.join(line.strip() for line in text.split('\n') if line.strip())
+    def tokenize(raw_dump: str) -> str:
+        r"""Turns a dump into a single line of tokens, separated by one space.
 
-    def _phenotype(self, population: Population, index: int) -> str:
-        r"""Dumps an individual of `population` for the evaluation.
+        The header written by `MacroZero` is removed, if the dump starts with
+        it; the rest is split on white space (spaces, tabs and newlines), and
+        the tokens are joined with single spaces. E.g.:
 
-        With `strip_phenotypes`, the individual is dumped without the header
-        and its lines are stripped (see `strip_phenotypes`).
+        | ``; Automagically written by Byron⏎``
+        | ``(  1⏎``
+        | ``+⏎``
+        | ``x )⏎``
+
+        is transformed into the string ``'( 1 + x )'``
         """
-        # Claude [16-dec-2026]: dump without the header instead of dropping the
-        # first line, which is part of the program when $dump_header is False
-        if self._strip_phenotypes:
-            return EvaluatorABC._strip_lines(population.dump_individual(index, {'$dump_header': False}))
-        return population.dump_individual(index)
+        return ' '.join(_without_header(raw_dump).split())
 
 
 class PythonEvaluator(EvaluatorABC):
     r"""An  `Evaluator` based on a Python function.
 
-    The `PythonEvaluator` uses a Python function to calculate the fitness values of individuals. The phenotype is a
-    string; it is passed as the only argument to the function. The function has been registered as fitness function
-    using the decorator ``@byron.fitness``.
+    The `PythonEvaluator` uses a Python function to calculate the fitness values
+    of individuals. The phenotype is a string; it is passed as the only argument
+    to the function. The function has been registered as fitness function using
+    the decorator ``@byron.fitness``.
 
     `PythonEvaluators` allow a simplistic form of parallelism:
 
-    *   thread-based (builtin): Multiple functions are evaluated in different threads. Threads are lightweight,
-        but due to the GIL [1]_, this method is likely to be useful only if the fitness function accesses external
+    *   thread-based (builtin): Multiple functions are evaluated in different
+        threads. Threads are lightweight, but due to the GIL [1]_, this method
+        is likely to be useful only if the fitness function accesses external
         resources (e.g., files, REST APIs, databases, external tools).
 
     *   process-based (based on `joblib` [2]_): Multiple functions are evaluated
@@ -193,21 +215,27 @@ class PythonEvaluator(EvaluatorABC):
     sequential evaluation, ```thread_pool``` for threads, ``'joblib'`` for
     processes.
 
-    Use option `strip_phenotypes` (see :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype into a
-    single-line string.
+    Use option `strip_phenotypes` (see
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype
+    into a single-line string.
 
-    Use option `max_workers` (see :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number of concurrent
-    threads or processes.
+    Use option `max_workers` (see
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number
+    of concurrent threads or processes.
 
     Examples
     --------
-    Use as many threads as reasonably possible, strip (cleanup) the phenotype before calling the function
+    Use as many threads as reasonably possible, strip (cleanup) the phenotype
+    before calling the function
 
-    >>> byron.evaluator.PythonEvaluator(fitness, backend='thread_pool', strip_phenotypes=True)
+    >>> byron.evaluator.PythonEvaluator(
+    ...     fitness, backend='thread_pool', strip_phenotypes=True
+    ... )
 
     Notes
     -----
-    The fitness function must have been declared with the ``@fitness`` decorator.
+    The fitness function must have been declared with the ``@fitness``
+    decorator.
 
     References
     ----------
@@ -222,14 +250,16 @@ class PythonEvaluator(EvaluatorABC):
         r"""
         Notes
         -----
-        See :py:class:`byron.classes.evaluator.PythonEvaluator` for more information
+        See :py:class:`byron.classes.evaluator.PythonEvaluator` for more
+        information
 
         Parameters
         ----------
         fitness_function
             The Python function for calculating the fitness
         backend
-            Parallelization backend. Possible values are ``None`` or `'thread_pool'` or `'joblib'`
+            Parallelization backend. Possible values are ``None`` or
+            `'thread_pool'` or `'joblib'`
         kwargs
             Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
             (i.e., `strip_phenotypes`, `max_workers`)
@@ -259,9 +289,11 @@ class PythonEvaluator(EvaluatorABC):
             raise NotImplementedError
 
     def evaluate_population(self, population: Population) -> None:
-        individuals = [(i, I, self._phenotype(population, i)) for i, I in population.not_finalized_individuals]
+        individuals = [
+            (i, I, self.cook(population.dump_individual(i))) for i, I in population.not_finalized_individuals
+        ]
         if not individuals:
-            logger.debug("PythonEvaluator: All individuals in the population have already been finalized")
+            byron_logging.debug("PythonEvaluator: All individuals in the population have already been finalized")
             return
 
         if self._max_workers == 1 or not self._backend:
@@ -298,26 +330,33 @@ class MakefileEvaluator(EvaluatorABC):
     gets the result from the standard output; and eventually destroys the
     temporary directory.
 
-    Different individuals are evaluated in parallel by different threads. The GIL [2]_ creates no problem as each
-    thread calls a `subprocess.run` and then waits for its completion.
+    Different individuals are evaluated in parallel by different threads. The
+    GIL [2]_ creates no problem as each thread calls a `subprocess.run` and then
+    waits for its completion.
 
     Most of the parameters can be configured:
 
-    *   `filename`: The name of the phenotype. Usually also the prerequisite of some rule in the Makefile
-    *   `required_files`: Additional files required to make the program that must be added to the temporary
-        directory. The `makefile` is added by default. Files are added creating a symlink [3]_ (**note**: on Windows it
-        may be necessary to give the user additional permission)
+    *   `filename`: The name of the phenotype. Usually also the prerequisite of
+        some rule in the Makefile
+    *   `required_files`: Additional files required to make the program that
+        must be added to the temporary directory. The `makefile` is added by
+        default. Files are added creating a symlink [3]_ (**note**: on Windows
+        it may be necessary to give the user additional permission)
     *   `make_command`: How make should be invoked in the current system
     *   `make_flags`: Flags for make. Default is just ``'-s'`` (be quiet)
     *   `makefile`: Name of the Makefile itself
-    *   `timeout`: Number of seconds to wait for make completion (default: 60, use ``None`` to wait indefinitely)
-    *   `stdout_cleaner`: Callable function to clean the stdout, of the executed program, into an evaluable output if needed
+    *   `timeout`: Number of seconds to wait for make completion (default: 60,
+        use ``None`` to wait indefinitely)
+    *   `stdout_cleaner`: Callable function to clean the stdout, of the executed
+        program, into an evaluable output if needed
 
-    Use option `strip_phenotypes` (see :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype into a
-    single-line string.
+    Use option `strip_phenotypes` (see
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype
+    into a single-line string.
 
-    Use option `max_workers` (see :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number of concurrent
-    threads or processes.
+    Use option `max_workers` (see
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number
+    of concurrent threads or processes.
 
     References
     ----------
@@ -360,7 +399,8 @@ class MakefileEvaluator(EvaluatorABC):
         makefile
             Name of the makefile
         required_files
-            Files that need to be present for the makefile to work in addition to `makefile` and `filename`
+            Files that need to be present for the makefile to work in addition
+            to `makefile` and `filename`
         stdout_cleaner
             Callable function to clean the stdout
         timeout
@@ -426,9 +466,9 @@ class MakefileEvaluator(EvaluatorABC):
         for i, g in population:
             if not g.finalized:
                 indexes.append(i)
-                phenotypes.append(self._phenotype(population, i))
+                phenotypes.append(self.cook(population.dump_individual(i)))
         if not indexes:
-            logger.debug("MakefileEvaluator: All individuals in the population have already been finalized")
+            byron_logging.debug("MakefileEvaluator: All individuals in the population have already been finalized")
             return
 
         with ThreadPoolExecutor(max_workers=self._max_workers, thread_name_prefix="byron$") as pool:
@@ -450,23 +490,29 @@ class MakefileEvaluator(EvaluatorABC):
 class ScriptEvaluator(EvaluatorABC):
     r"""An `Evaluator` calling a shell script.
 
-    The `ScriptEvaluator` allows using an external script as an external evaluator.
-    All individual phenotypes requiring evaluation are dumped in the current directory, then the script
-    is called passing the filenames as arguments.
+    The `ScriptEvaluator` allows using an external script as an external
+    evaluator. All individual phenotypes requiring evaluation are dumped in the
+    current directory, then the script is called passing the filenames as
+    arguments.
 
     *   `script_name`: The name of the script. Must be *executable* by a shell,
         thus it may require the ``+x`` permission on un*x/macos systems, and it
         may require the specification of the path (e.g., ``./fitness.sh``).
-    *   `args`: Arguments required by the script before the filenames of the phenotypes.
-    *   `filename_format`: F-string [1]_ with the filenames of the phenotypes. Variable ``i`` is number of the
-        individual. Default is "phenotype_{i:x}.txt"
-    *   `timeout`: Maximum number of seconds to wait for the script. Use ``None`` to disable timeout.
+    *   `args`: Arguments required by the script before the filenames of the
+        phenotypes.
+    *   `filename_format`: F-string [1]_ with the filenames of the phenotypes.
+        Variable ``i`` is number of the individual. Default is
+        "phenotype_{i:x}.txt"
+    *   `timeout`: Maximum number of seconds to wait for the script. Use
+        ``None`` to disable timeout.
 
-    Use option `strip_phenotypes` (see :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype into a
-    single-line string.
+    Use option `strip_phenotypes` (see
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype
+    into a single-line string.
 
-    Use option `max_workers` (see :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number of concurrent
-    threads or processes.
+    Use option `max_workers` (see
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number
+    of concurrent threads or processes.
 
     References
     ----------
@@ -511,14 +557,14 @@ class ScriptEvaluator(EvaluatorABC):
     def evaluate_population(self, population: Population) -> None:
         individuals = population.not_finalized_individuals
         if not individuals:
-            logger.debug("ScriptEvaluator: All individuals in the population have already been finalized")
+            byron_logging.debug("ScriptEvaluator: All individuals in the population have already been finalized")
             return
         files = list()
         for idx, ind in individuals:
             self._fitness_calls += 1
             files.append(self._file_name.format(i=population.individuals[idx].id))
             with open(files[-1], "w") as dump:
-                dump.write(self._phenotype(population, idx))
+                dump.write(self.cook(population.dump_individual(idx)))
 
         result = subprocess.run(
             [self._script_name, *self._script_options, *files],
@@ -578,11 +624,13 @@ class ParallelScriptEvaluator(EvaluatorABC):
     *   `default_result`: The result used when the script returns a non-zero
         exit status
 
-    Use option `strip_phenotypes` (see :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype into a
-    single-line string.
+    Use option `strip_phenotypes` (see
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype
+    into a single-line string.
 
-    Use option `max_workers` (see :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number of concurrent
-    threads or processes.
+    Use option `max_workers` (see
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number
+    of concurrent threads or processes.
 
     References
     ----------
@@ -674,21 +722,23 @@ class ParallelScriptEvaluator(EvaluatorABC):
         for i, g in population:
             if not g.finalized:
                 indexes.append(i)
-                phenotypes.append(self._phenotype(population, i))
+                phenotypes.append(self.cook(population.dump_individual(i)))
         if not indexes:
-            logger.debug("ParallelScriptEvaluator: All individuals in the population have already been finalized")
+            byron_logging.debug(
+                "ParallelScriptEvaluator: All individuals in the population have already been finalized"
+            )
             return
 
         with ThreadPoolExecutor(max_workers=self._max_workers, thread_name_prefix="byron$") as pool:
             for i, result in zip(indexes, pool.map(self._evaluate, phenotypes)):
                 self._fitness_calls += 1
                 if result.returncode and self._default_result:
-                    logger.info(
+                    byron_logging.info(
                         "ParallelScriptEvaluator: failed to evaluate %s (exit status: [red]%s[/red])",
                         population[i],
                         result.returncode,
                     )
-                    logger.debug(
+                    byron_logging.debug(
                         "ParallelScriptEvaluator: command \"%s\" exit status: %s\n[red]---[/red]\n%s\n[red]---[/red]",
                         result.cmdline,
                         result.returncode,
@@ -696,8 +746,8 @@ class ParallelScriptEvaluator(EvaluatorABC):
                     )
                     result.stdout = self._default_result + '\n'
                 elif result.returncode and not self._default_result:
-                    logger.error("ParallelScriptEvaluator: failed to evaluate %s", population[i])
-                    logger.error(
+                    byron_logging.error("ParallelScriptEvaluator: failed to evaluate %s", population[i])
+                    byron_logging.error(
                         "command \"%s\" exit status: %s\n[red]---[/red]\n%s\n[red]---[/red]",
                         result.cmdline,
                         result.returncode,

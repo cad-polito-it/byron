@@ -171,7 +171,7 @@ class Randy(Jsonable):
         return val
 
     def choice(self, seq: Sequence[Any], loc: int | None = None, strength: float | None = None) -> Any:
-        """Returns a random element from seq by perturbing index loc with a given strength."""
+        """Returns a random element of seq, perturbing index loc by strength."""
         assert loc is None or strength == 1 or 0 <= loc < len(seq), (
             f"ValueError (paranoia check): loc ({loc}) out of range"
         )

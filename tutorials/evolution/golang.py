@@ -31,9 +31,9 @@ def framework():
     byron.f.set_global_parameter('_comment', '//')
     byron.f.set_global_option('$dump_node_info', False)
 
-    # The parameter '{_byron}' can be used to get information on the current system. Available fields are:
-    # 'version', 'system', 'machine', 'python', and 'networkx'
-    # To get all information use the macro 'byron.f.Info'
+    # The parameter '{_byron}' can be used to get information on the current
+    # system. Available fields are: 'version', 'system', 'machine', 'python',
+    # and 'networkx'. To get all information use the macro 'byron.f.Info'
 
     int64 = byron.f.integer_parameter(0, 2**64)
     math_op = byron.f.choice_parameter(['+', '-', '*', '/', '&', '^', '|'])

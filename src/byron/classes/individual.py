@@ -38,6 +38,7 @@ from itertools import chain
 
 import networkx as nx
 
+from byron import logging as byron_logging
 from byron.classes.byron import Byron
 from byron.classes.dump import *
 from byron.classes.fitness import FitnessABC
@@ -98,10 +99,12 @@ class Individual(Paranoid, Jsonable):
     """
     An individual, that is, a genotype and its fitness
 
-    An Individual is a forest stored in a NetworkX MultiDiGraph, each tree representing a chunk of code,
-    plus the framework definition to check its structural correctness.
+    An Individual is a forest stored in a NetworkX MultiDiGraph, each tree
+    representing a chunk of code, plus the framework definition to check its
+    structural correctness.
 
-    All tree root nodes are connected to "Node Zero" -- thus, technically, it is not a forest, but a single tree :$
+    All tree root nodes are connected to "Node Zero" -- thus, technically, it is
+    not a forest, but a single tree :$
 
     Edges of `kind=FRAMEWORK` store the structure, while edges of `kind=LINK`
     store parameters and other references -- thus, technically, the individual
@@ -151,7 +154,13 @@ class Individual(Paranoid, Jsonable):
         self._genome.clear()  # NOTE[GX]: I guess it's useless...
 
     def __str__(self):
-        # return f"𝕚{self._id}" + " | " + str(hash(self.as_message)) + ' | ' + str(self.structure_tree)
+        # return (
+        #     f"𝕚{self._id}"
+        #     + " | "
+        #     + str(hash(self.as_message))
+        #     + ' | '
+        #     + str(self.structure_tree)
+        # )
         # Claude [16-dec-2026]: read _fitness, as the getter asserts it is set
         return f"{'𝐢' if self.finalized else '𝕚'}{self._id} ({self._fitness} / {self.age})"
 
@@ -189,8 +198,12 @@ class Individual(Paranoid, Jsonable):
     @property
     def valid(self) -> bool:
         # for n in self.genome.nodes:
-        #     if not self.genome.nodes[n]['_selement'].is_valid(NodeView(NodeReference(self._genome, n))):
-        #         ic(f"Individual {n} invalid: {self.genome.nodes[n]['_selement']}")
+        #     node_ref = NodeReference(self._genome, n)
+        #     if not self.genome.nodes[n]['_selement'].is_valid(
+        #         NodeView(node_ref)
+        #     ):
+        #         ic(f"Individual {n} invalid: "
+        #            f"{self.genome.nodes[n]['_selement']}")
         #         return False
         return all(
             self.genome.nodes[n]['_selement'].is_valid(NodeView(NodeReference(self._genome, n))) for n in self._genome
@@ -297,7 +310,7 @@ class Individual(Paranoid, Jsonable):
             self._lineage.operator.stats.successes += 1
         elif any(value << f for f in parents) and any(value << f or not value.is_distinguishable(f) for f in parents):
             self._lineage.operator.stats.failures += 1
-        logger.debug("Individual: Fitness of %s/%s is %s", self, self.lineage, value)
+        byron_logging.debug("Individual: Fitness of %s/%s is %s", self, self.lineage, value)
 
     @property
     def as_message(self) -> list[int]:
@@ -609,6 +622,8 @@ class Individual(Paranoid, Jsonable):
         # Claude [16-dec-2026]: fix, a partial dict replaced the defaults and
         # the dump raised KeyError; now it overrides them
         extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | (extra_parameters or dict())
+        if extra_parameters['$stripped']:
+            extra_parameters |= STRIPPED_PARAMETERS
 
         # =[Flatten the graph into a list of nodes]==========================
         tree = get_structure(self._genome).copy()
@@ -622,7 +637,10 @@ class Individual(Paranoid, Jsonable):
         frame_list = Individual._recursive_flatten_frames(
             NodeReference(self.genome, NODE_ZERO), tree, extra_parameters, tuple(), list()
         )
-        if not extra_parameters['$dump_header']:
+        # Claude [16-dec-2026]: the top frame (the first child of node 0) may
+        # declare $stripped or $dump_header in its extra parameters too
+        top_path = frame_list[1][1] if len(frame_list) > 1 else frame_list[0][1]
+        if not Individual._path_parameters(extra_parameters, top_path)['$dump_header']:
             # node 0 holds the header, a MacroZero; skipping the node also
             # skips the text after it
             frame_list = [(nr, path) for nr, path in frame_list if nr.node != NODE_ZERO]
@@ -646,9 +664,7 @@ class Individual(Paranoid, Jsonable):
         # =[Let's dump it]===================================================
         phenotype = ''
         for nr, path in frame_list:
-            local_parameters = copy(extra_parameters)
-            for p in path:
-                local_parameters |= p.EXTRA_PARAMETERS
+            local_parameters = Individual._path_parameters(extra_parameters, path)
             local_parameters |= {'_node': NodeView(nr)}
             local_parameters |= {'_byron': Individual.BYRON}
             local_parameters |= nr.graph.nodes[nr.node]
@@ -695,6 +711,22 @@ class Individual(Paranoid, Jsonable):
         # ===================================================================
 
         return phenotype
+
+    @staticmethod
+    def _path_parameters(extra_parameters: dict, path: tuple) -> dict:
+        """Merges the extra parameters of the elements along a path.
+
+        Later elements win. An element that declares `$stripped` forces the
+        values of `STRIPPED_PARAMETERS` before its own extra parameters, so
+        the values that it, or a later element, sets explicitly still win.
+        """
+        # Claude [16-dec-2026]: $stripped declared by a frame or a macro
+        parameters = copy(extra_parameters)
+        for element in path:
+            if element.EXTRA_PARAMETERS.get('$stripped'):
+                parameters |= STRIPPED_PARAMETERS
+            parameters |= element.EXTRA_PARAMETERS
+        return parameters
 
     @staticmethod
     def _recursive_flatten_frames(

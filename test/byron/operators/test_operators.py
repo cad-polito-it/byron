@@ -27,8 +27,8 @@
 """Contract tests for the built-in genetic operators.
 
 Every operator discovered by `byron.sys.get_operators()` is run on a small
-grammar without structural references (crossovers with references are
-covered by `test/byron/operators/test_crossovers.py`). The offspring must be valid and
+grammar without structural references (crossovers with references are covered by
+`test/byron/operators/test_crossovers.py`). The offspring must be valid and
 consistent, and the parents must be left untouched.
 """
 

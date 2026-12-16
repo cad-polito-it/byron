@@ -41,17 +41,23 @@ def set_global_parameter(key: str, value: Any) -> None:
     locally in `SElements` (`Macros` and `Frames`) using
     ``extra_parameters={'_foo': 'bar'}``.
 
-    *   `_comment`: What is recognized as the beginning of a *line comment* (default ``';'``)
-    *   `_label`: Dumped before the node if the node is the target of some structural parameters
-        (default ``'{_node}:\n'`),
+    *   `_comment`: What is recognized as the beginning of a *line comment*
+        (default ``';'``)
+    *   `_label`: Dumped before the node if the node is the target of some
+        structural parameters (default ``'{_node}:\n'`),
     *   `_text_before_node`: Dumped before all nodes (default ``''``)
     *   `_text_after_node`: Dumped after all nodes (default ``''``)
-    *   `_text_before_macro`: Dumped before a node that encodes a macro (default ``''``)
-    *   `_text_after_macro`: Dumped after a node that encodes a macro (default ``'\n'``)
-    *   `_text_before_frame`: Dumped before a node that encodes a frame (default ``''``)
-    *   `_text_after_frame`: Dumped after a node that encodes a frame (default ``''``)
+    *   `_text_before_macro`: Dumped before a node that encodes a macro (default
+        ``''``)
+    *   `_text_after_macro`: Dumped after a node that encodes a macro (default
+        ``'\n'``)
+    *   `_text_before_frame`: Dumped before a node that encodes a frame (default
+        ``''``)
+    *   `_text_after_frame`: Dumped after a node that encodes a frame (default
+        ``''``)
 
-    See `byron.DEFAULT_EXTRA_PARAMETERS` for the complete list of default parameters.
+    See `byron.DEFAULT_EXTRA_PARAMETERS` for the complete list of default
+    parameters.
     """
     assert re.fullmatch(r'_[a-z_0-9]+', key), f"{PARANOIA_VALUE_ERROR}: Invalid key name {key}"
     DEFAULT_EXTRA_PARAMETERS[key] = value
@@ -63,13 +69,21 @@ def set_global_option(key: str, value: Any) -> None:
     Option names always start with a dollar ``$``. They are boolean. The default
     for options is ``False``.
 
-    *   `$dump_node_info`: Dump after each node a valid *line comment* with some information (useful for debug)
+    *   `$dump_node_info`: Dump after each node a valid *line comment* with some
+        information (useful for debug)
     *   `$dump_header`: Dump the header line written by node 0,
         ``; Automagically written by Byron…`` (default ``True``)
+    *   `$stripped`: Dump the bare program, forcing the values of
+        `byron.STRIPPED_PARAMETERS`: no header, no node information, and
+        nothing after the macros (default ``False``); the extra parameters
+        declared in the frames and macros still win. A frame may also declare
+        it in its own ``extra_parameters``, to strip its subtree (and the
+        header, if it is the top frame)
     *   `$checkpoint_file`: The checkpoint the EAs save at each generation
         (default ``'checkpoint_{generation}.json'``: a file per generation,
-        deleting the previous one); not a boolean, but a file name, or None
-        for no checkpoints
+        deleting the previous one); not a boolean, but a file name, a
+        template of the symbols of `byron.ea.CHECKPOINT_SYMBOLS`, or None for
+        no checkpoints
 
     See `byron.DEFAULT_OPTIONS` for the complete list of default options.
     """

@@ -74,7 +74,7 @@ def evaluator() -> byron.evaluator.PythonEvaluator:
 def population(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> Population:
     """An evaluated population of five individuals."""
     byron.rrandom.seed(42)
-    return byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2, target_fitness=16.0)
+    return byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2, max_fitness=16.0)
 
 
 @pytest.fixture(scope='module')
@@ -120,7 +120,7 @@ def test_c1_subtree_crossover_with_references(procedures: list[Individual]) -> N
     assert all(i.valid for i in offspring)
 
 
-def test_c2_simple_ea_without_target_fitness(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+def test_c2_simple_ea_without_max_fitness(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     byron.rrandom.seed(42)
     population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2)
     assert population.generation == 2
@@ -128,7 +128,7 @@ def test_c2_simple_ea_without_target_fitness(onemax_frame: type, evaluator: byro
 
 def test_c3_simple_ea_with_lifespan(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     byron.rrandom.seed(42)
-    byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, target_fitness=16.0, lifespan=1)
+    byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, max_fitness=16.0, lifespan=1)
 
 
 # =[ Medium ]=================================================================
@@ -158,9 +158,7 @@ def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: by
     phenotypes = []
     for _ in range(6):
         byron.rrandom.seed(42)
-        population = byron.ea.simple_ea(
-            onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, target_fitness=16.0
-        )
+        population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, max_fitness=16.0)
         phenotypes.append([i.dump() for i in population.individuals])
     assert all(p == phenotypes[0] for p in phenotypes)
 

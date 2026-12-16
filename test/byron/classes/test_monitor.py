@@ -73,7 +73,7 @@ def test_conditional_function(condition):
 
 
 def failure_rate(func):
-    """Generate sporadic RuntimeWarning messages if the failure rate is above 90%"""
+    """Generates sporadic RuntimeWarnings if the failure rate is above 90%."""
 
     @wraps(func)
     def wrapper(*args, **kwargs):

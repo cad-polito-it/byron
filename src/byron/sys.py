@@ -39,10 +39,11 @@ from pprint import pformat
 from rich.console import Console
 from rich.table import Table
 
+from byron import logging as byron_logging
+
 # NOTE: get_operators() scans this module globals, star-imports are deliberate
 from byron.global_symbols import *
 from byron.operators import *
-from byron.user_messages import logger
 
 
 class View:
@@ -101,7 +102,10 @@ class SysInfo:
         return View(ops)
 
     def show(self, object):
-        """Gives some information about a byron object. The name (string) can be used"""
+        """Gives some information about a byron object.
+
+        The name (string) can be used instead of the object.
+        """
 
         if isinstance(object, str):
             if object not in inspect.currentframe().f_globals:
@@ -125,10 +129,10 @@ def log_operators():
 
     descr = {None: 'init', 1: 'mut', 2: 'xover'}
 
-    logger.info("[b]GENETIC OPERATORS[/b]")
+    byron_logging.info("[b]GENETIC OPERATORS[/b]")
     for op in all_ops:
         name = f'{op.__name__} ({descr[op.num_parents]})'
-        logger.info("[blue]*[/blue] %s: %s", format(name, '.<50s'), op.stats)
+        byron_logging.info("[blue]*[/blue] %s: %s", format(name, '.<50s'), op.stats)
 
 
 def operators_table(console: Console | None = None) -> Table:
