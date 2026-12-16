@@ -46,7 +46,13 @@ NUM_INDIVIDUALS = 20
 @pytest.mark.skipif(shutil.which('go') is None, reason="needs the Go toolchain")
 @pytest.mark.filterwarnings("ignore:::byron")
 def test_golang_individuals_compile(tmp_path: Path) -> None:
-    """Random individuals of the Go grammar compile, run and print a fitness."""
+    """Random individuals of the Go grammar compile, and run.
+
+    A program either prints a fitness, overflows its stack when a helper
+    function recurses without end, or times out after 1 second: no other
+    failure is expected. In some programs, helper functions call helper
+    functions.
+    """
     spec = importlib.util.spec_from_file_location('golang', EXAMPLE_DIR / 'golang.py')
     golang = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(golang)
@@ -54,13 +60,21 @@ def test_golang_individuals_compile(tmp_path: Path) -> None:
     shutil.copy(EXAMPLE_DIR / 'main.go', tmp_path / 'main.go')
 
     byron.rrandom.seed(42)
+    programs = list()
     for k in range(NUM_INDIVIDUALS):
-        (tmp_path / 'onemax.go').write_text(random_individual(top_frame=top_frame)[0].dump())
-        result = subprocess.run(
-            ['go', 'run', 'onemax.go', 'main.go'], cwd=tmp_path, capture_output=True, text=True, timeout=300
+        programs.append(random_individual(top_frame=top_frame)[0].dump())
+        (tmp_path / 'onemax.go').write_text(programs[-1])
+        build = subprocess.run(
+            ['go', 'build', '-o', 'onemax', 'onemax.go', 'main.go'], cwd=tmp_path, capture_output=True, text=True
         )
-        assert result.returncode == 0, f"individual {k}: {result.stderr}"
-        assert 0 <= int(result.stdout) <= 64
+        assert build.returncode == 0, f"individual {k}: {build.stderr}"
+        result = subprocess.run([tmp_path / 'onemax'], cwd=tmp_path, capture_output=True, text=True, timeout=60)
+        if result.returncode == 0:
+            assert 0 <= int(result.stdout) <= 64
+        else:
+            assert 'stack overflow' in result.stderr or 'timed out' in result.stderr, f"individual {k}: {result.stderr}"
+    # 'foo = nNN(foo)' appears only in helper functions
+    assert any(re.search(r'^\t+foo = n\d+\(foo\)$', p, re.M) for p in programs), "no call between helpers"
 
 
 @pytest.mark.avoidable

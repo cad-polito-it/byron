@@ -43,6 +43,8 @@ import golang
 import byron
 
 MAX_FITNESS = 64.0
+OUTPUT = 'results'
+CHECKPOINT = 'checkpoint_{generation}.json'
 
 
 def main(args: argparse.Namespace) -> None:
@@ -69,7 +71,7 @@ def main(args: argparse.Namespace) -> None:
         mu=args.mu,
         lambda_=args.lambda_,
         target_fitness=MAX_FITNESS,
-        checkpoint_file=output / 'checkpoint_{generation}.json',
+        checkpoint_file=output / CHECKPOINT,
         resume=args.resume or False,
     )
 
@@ -83,21 +85,28 @@ def main(args: argparse.Namespace) -> None:
     byron.logger.info("OneMaxGo: final population saved in '%s'", output)
 
     byron.sys.log_operators()
+    byron.sys.operators_table()
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    # Claude [15-dec-2026]: fix, with -OO the docstring is None
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument('-g', '--generations', type=int, default=100, help="maximum number of generations")
     parser.add_argument('--mu', type=int, default=50, help="population size")
     parser.add_argument('--lambda', dest='lambda_', type=int, default=20, help="offspring per generation")
     parser.add_argument('-s', '--seed', type=int, default=42, help="seed of the random generator")
-    parser.add_argument('-o', '--output', default='results', help="folder for the checkpoint and the final population")
+    parser.add_argument(
+        '-o', '--output', default=OUTPUT, help=f"folder for the checkpoint and the final population (default: {OUTPUT})"
+    )
+    # the checkpoint that --resume would use, with the default output folder
+    latest = byron.ea.Checkpointer(Path(__file__).resolve().parent / OUTPUT / CHECKPOINT, 'OneMaxGo').latest
     parser.add_argument(
         '--resume',
         nargs='?',
         const=True,
         metavar='CHECKPOINT',
-        help="resume from the checkpoint in the output folder, or from the one given",
+        help="resume from the latest checkpoint in the output folder, or from the one given"
+        + (f" ({latest.name})" if latest else ''),
     )
     parser.add_argument(
         '-v', '--verbose', action='store_const', dest='verbose', const=2, default=1, help="log debug messages"

@@ -24,6 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 # v2 / December 2026 / Claude Code (CC)
+# v3 / December 2026 / Claude Code (CC)
 
 import byron
 
@@ -33,8 +34,10 @@ def framework() -> type:
 
     The program declares a few package-level variables, then defines
     `evolved_function`, a sequence of arithmetic and logic operations on
-    them, plus the helper functions it calls. Package-level variables may be
-    left unused, while Go rejects unused local ones.
+    them, plus the helper functions it calls. A helper function works on its
+    argument `foo`, and can call helper functions, itself included.
+    Package-level variables may be left unused, while Go rejects unused local
+    ones.
 
     Returns
     -------
@@ -80,15 +83,25 @@ def framework() -> type:
         var3=byron.f.global_reference(variable),
     )
     # NOTE[GX]: in macro definition "name='prologue'"" would be considered an (illegal) parameter
-    main_epilogue = byron.f.macro('return {var}\n}}', var=byron.f.global_reference(variable))
+    main_epilogue = byron.f.macro('\treturn {var}\n}}', var=byron.f.global_reference(variable))
     main_prologue.baptize('prologue')
     main_epilogue.baptize('epilogue')
 
-    # proc
+    # Claude [16-dec-2026]: helper functions call helper functions
+    # helper functions: 'func nNN(foo uint64) uint64 { ... return foo }'
     subs_prologue = byron.f.macro('func {_node}(foo uint64) uint64 {{', _label='')
     subs_math = byron.f.macro('foo {op}= {num}', op=math_op, num=small_int)
-    subs_epilogue = byron.f.macro('return foo\n}}')
-    subs = byron.f.sequence([subs_prologue, byron.f.bunch([subs_math], size=(2, 10)), subs_epilogue], name='function')
+    # a helper function may call any helper function, itself included, or a
+    # new one; the target is named, as 'function' is not defined yet. A
+    # recursion never ends: the program overflows its stack
+    subs_call = byron.f.macro(
+        'foo = {sub}(foo)', sub=byron.f.global_reference('function', creative_zeal=1, first_macro=True)
+    )
+    subs_epilogue = byron.f.macro('\treturn foo\n}}')
+    subs_body = byron.f.bunch(
+        [subs_math, subs_call], weights=(6, 1), size=(2, 10), extra_parameters={'_text_before_macro': '\t'}
+    )
+    subs = byron.f.sequence([subs_prologue, subs_body, subs_epilogue], name='function')
 
     call = byron.f.macro(
         '{var1} = {sub}({var2})',
@@ -100,5 +113,11 @@ def framework() -> type:
     few_default_vars = byron.f.bunch([variable], size=2)
     # NOTE[GX]: Force all newly created variables to appear after the few default ones
     variable.force_parent(few_default_vars)
-    code = byron.f.bunch([imath, vmath, vdiv, call], weights=(3, 3, 1, 1), size=(2, 20), name='body')
+    code = byron.f.bunch(
+        [imath, vmath, vdiv, call],
+        weights=(3, 3, 1, 1),
+        size=(2, 20),
+        name='body',
+        extra_parameters={'_text_before_macro': '\t'},
+    )
     return byron.f.sequence((header, few_default_vars, main_prologue, code, main_epilogue), max_instances=1)

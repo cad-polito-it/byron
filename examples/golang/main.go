@@ -23,10 +23,17 @@
 
 // =[ HISTORY ]===============================================================
 // v1 / August 2023 / Squillero (GX)
+// v2 / December 2026 / Claude Code (CC)
 
 package main
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+	"os"
+	"runtime/debug"
+	"time"
+)
 
 // div divides a by b, and returns 0 when b is 0 instead of panicking
 func div(a, b uint64) uint64 {
@@ -37,7 +44,25 @@ func div(a, b uint64) uint64 {
 }
 
 func main() {
-	num := evolved_function()
+	// Claude [16-dec-2026]: a recursion that never ends overflows a 1 MiB
+	// stack at once, instead of taking seconds and 1 GB of memory; a program
+	// that runs for more than 1 second times out
+	debug.SetMaxStack(1 << 20)
+	const timeout = time.Second
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	// evolved_function cannot check the context, so it runs in its own
+	// goroutine, and main stops waiting for it when the time is up
+	result := make(chan uint64, 1)
+	go func() { result <- evolved_function() }()
+	var num uint64
+	select {
+	case num = <-result:
+	case <-ctx.Done():
+		fmt.Fprintf(os.Stderr, "evolved_function timed out after %v\n", timeout)
+		os.Exit(1)
+	}
 
 	var bits uint64
 	for num != 0 {

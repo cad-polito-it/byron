@@ -13,7 +13,7 @@ Byron evolves Go programs. Each individual defines `evolved_function() uint64`; 
 | File | Content |
 |---|---|
 | `golang.py` | The grammar (`framework()`): a Go program with package-level variables, `evolved_function`, and the helper functions it calls. |
-| `main.go` | The fixed part of every program: `main`, which prints the fitness, and `div`, a division that returns 0 instead of panicking when the divisor is 0. |
+| `main.go` | The fixed part of every program: `main`, which prints the fitness, and `div`, a division that returns 0 instead of panicking when the divisor is 0. `main` limits the stack to 1 MiB, so that an endless recursion fails at once instead of taking seconds and 1 GB of memory, and stops `evolved_function` when it runs for more than 1 second (`timed out after 1s`). |
 | `onemax-go.py` | The evolution, with `simple_ea` and a `ParallelScriptEvaluator` that runs `go run onemax.go main.go` for each individual. |
 | `onemax-go.ipynb` | The same, step by step: the grammar, a random individual and a short evolution. |
 | `evaluate-all.sh` | An alternative evaluator for `ScriptEvaluator`: it compiles and runs the files given as arguments, with a time limit. |
@@ -28,35 +28,42 @@ uv run python onemax-go.py --resume              # resume from the latest result
 uv run python onemax-go.py --help
 ```
 
-The script works in its own folder, whatever the current directory. It stops after `--generations` generations (100 by default) or when an individual reaches 64, and saves the final population in `--output` (`results/` by default): the Go source of each individual and, with matplotlib, two drawings of its genome. At each generation, it also saves a checkpoint there, `checkpoint_{generation}.json` (e.g. `checkpoint_7.json`), and deletes the one of the previous generation; if a checkpoint already exists, the run stops at once: use `--resume` to continue that run (or `--resume FILE` for another checkpoint), or remove the file to start over. A program that does not compile, panics or runs for more than 300 seconds gets a fitness of -1.
+The script works in its own folder, whatever the current directory. It stops after `--generations` generations (100 by default) or when an individual reaches 64, and saves the final population in `--output` (`results/` by default): the Go source of each individual and, with matplotlib, two drawings of its genome. At each generation, it also saves a checkpoint there, `checkpoint_{generation}.json` (e.g. `checkpoint_7.json`), and deletes the one of the previous generation; if a checkpoint already exists, the run stops at once: use `--resume` to continue that run (or `--resume FILE` for another checkpoint), or remove the file to start over. A program that does not compile, panics, overflows its stack or runs for more than 1 second gets a fitness of -1.
 
 ## The grammar
 
 A random individual looks like this:
 
 ```go
-// Automagically written by Byron v0.8a1 on 13-Dec-2026 at 13:06:50
+// Automagically written by Byron v0.8a1 on 16-Dec-2026 at 07:19:08
 package main
-var n89 uint64
-var n90 uint64
-var n109 uint64
-var n110 uint64
-var n111 uint64
+var n1867 uint64
+var n1868 uint64
 func evolved_function() uint64 {
-n89 = n90 | n89
-n110 += 148
-n109 = div(n90, n110)
-n111 = n113(n110)
-return n89
+	n1868 = n1868 + n1868
+	n1867 = n1876(n1867)
+	n1868 = div(n1867, n1867)
+	return n1867
 }
-func n113(foo uint64) uint64 {
-foo *= 41
-foo += 220
-return foo
+func n1876(foo uint64) uint64 {
+	foo = n1886(foo)
+	foo &= 78
+	foo += 48
+	foo *= 80
+	foo ^= 157
+	foo *= 186
+	return foo
+}
+func n1886(foo uint64) uint64 {
+	foo |= 97
+	foo &= 95
+	foo |= 26
+	return foo
 }
 ```
 
 - The variables are declared at package level, where Go accepts unused variables; it rejects unused local ones. A reference to a variable can create a new one, which is printed after the first two (`force_parent`).
 - The body of `evolved_function` is a bunch of 2 to 19 operations: a variable updated with a constant (`+ * / & ^ |`), a variable set to an operation between two variables (`+ * & ^ |`, or `div`), or a call to a helper function.
-- A call can create a new helper function, which is appended at the end of the program.
+- A helper function updates its argument `foo` with 2 to 9 operations: an update with a constant (`+ * / & ^ |`), or a call to a helper function, one operation in seven on average.
+- A call, in `evolved_function` or in a helper function, can create a new helper function, which is appended at the end of the program. A helper function can call itself, or a helper function that calls it back: such a recursion never ends, and the program fails with a stack overflow. About one random program in three does.
 - Constants are between 1 and 255, and there is no subtraction: a single `|= 2**64 - 1` or `0 - 1` would reach 64 at once. Filling all 64 bits takes the combination of several operations.
