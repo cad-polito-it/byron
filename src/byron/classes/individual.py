@@ -152,7 +152,8 @@ class Individual(Paranoid, Jsonable):
 
     def __str__(self):
         # return f"𝕚{self._id}" + " | " + str(hash(self.as_message)) + ' | ' + str(self.structure_tree)
-        return f"{'𝐢' if self.finalized else '𝕚'}{self._id} ({self.fitness} / {self.age})"
+        # Claude [16-dec-2026]: read _fitness, as the getter asserts it is set
+        return f"{'𝐢' if self.finalized else '𝕚'}{self._id} ({self._fitness} / {self.age})"
 
     def __eq__(self, other) -> bool:
         return (

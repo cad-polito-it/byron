@@ -60,6 +60,13 @@ def test_structure(individual: Individual) -> None:
     assert individual.macros and individual.frames and individual.parameters
 
 
+def test_str(individual: Individual) -> None:
+    """`str()` works before and after the fitness is set, as in log messages."""
+    assert str(individual) == f"𝕚{individual.id} (None / {individual.age})"
+    individual.fitness = byron.fit.make_fitness(3.0)
+    assert str(individual).startswith(f"𝐢{individual.id} (")
+
+
 def test_header(individual: Individual) -> None:
     header = individual.dump().split('\n')[0]
     assert header.startswith(f"; Automagically written by Byron v{byron.__version__}")
