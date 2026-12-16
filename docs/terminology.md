@@ -62,6 +62,8 @@ term = byron.f.alternative([var, num])
 expr = byron.f.bnf([[term], [op, SELF, SELF]])  # <expr> ::= <term> | <op> <expr> <expr>
 ```
 
+A rule like `expr`, with two `SELF` in one alternative, can grow very large and overflow the Python stack: see known bug H1 in `extras/known-bugs.md`.
+
 **max_instances.** The maximum number of nodes of that frame class in one individual. `examples/golang/golang.py` sets `max_instances=1` on the top frame so that it appears only once. Only a check enforces it: the generator does not avoid exceeding the limit, so individuals that exceed it are built and then discarded.
 
 **force_parent.** `macro.force_parent(frame)` makes macros of that class appear, in the phenotype, under the given frame, even when they were created elsewhere. In `examples/golang/golang.py` it keeps the variable declarations created by global references next to the default ones.
