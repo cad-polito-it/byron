@@ -4,7 +4,7 @@ Method of `Checkpointer`, defined in `src/byron/ea/checkpoint.py`.
 
 ## Overview
 
-Sets up the checkpoints of a run. `checkpoint_file` is the file name, which may contain `{generation}` to keep one file per generation (only the latest is kept on disk); `True` means the global option `$checkpoint_file`; `None` or `False` disable checkpoints. `ea` names the EA in the messages.
+Sets up the checkpoints of a run. `checkpoint_file` is the file name, which may contain `{generation}` to keep one file per generation (only the latest is kept on disk); `True` means the global option `$checkpoint_file`; `None`, `False` or `''` disable checkpoints. `ea` names the EA in the messages.
 
 ## Pseudocode
 

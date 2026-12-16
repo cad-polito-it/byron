@@ -331,6 +331,14 @@ def test_each_checkpoint_holds_the_live_random_state(name: str, tmp_path: Path) 
     assert len(checked) == 6 and all(checked)  # generations 0 to 5
 
 
+@pytest.mark.parametrize('checkpoint_file', [None, False, ''])
+def test_no_checkpoints(checkpoint_file: None | bool | str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`None`, `False` and the empty string all turn off the checkpoints."""
+    monkeypatch.chdir(tmp_path)
+    run_ea(EAS[0], make_plain_grammar(), 2, checkpoint_file=checkpoint_file)
+    assert list(tmp_path.iterdir()) == []
+
+
 @pytest.mark.parametrize('name', EAS)
 def test_checkpoints_do_not_change_the_run(name: str, tmp_path: Path) -> None:
     """A run that saves checkpoints is identical to one that does not.

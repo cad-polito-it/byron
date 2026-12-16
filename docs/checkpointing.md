@@ -21,7 +21,7 @@ A run does not start if a checkpoint already exists: it stops at once with an er
 
 ## Options
 
-- `checkpoint_file` names the checkpoints. `{generation}` in the name is replaced by the generation, and the file of the previous generation is deleted once the new one is saved; a name without `{generation}` is simply replaced at each generation. A name that ends with `.gz` is compressed with gzip. `None` or `False` saves no checkpoints.
+- `checkpoint_file` names the checkpoints. `{generation}` in the name is replaced by the generation, and the file of the previous generation is deleted once the new one is saved; a name without `{generation}` is simply replaced at each generation. A name that ends with `.gz` is compressed with gzip. `None`, `False` or `''` saves no checkpoints.
 - `resume=True` resumes from the latest checkpoint, the one with the highest generation; `resume='some/file.json'` resumes from the given one.
 - The default name is the global option `$checkpoint_file`, `checkpoint_{generation}.json` in the current directory. `byron.f.set_global_option('$checkpoint_file', 'runs/exp1_{generation}.json.gz')` changes it for every run; `byron.f.set_global_option('$checkpoint_file', None)` turns checkpoints off by default (the test suite does so).
 - A checkpoint that cannot be saved produces a warning, and the run goes on. Files are written to a temporary file first, and renamed only when complete, so a failure never leaves a truncated checkpoint, nor replaces a good one.

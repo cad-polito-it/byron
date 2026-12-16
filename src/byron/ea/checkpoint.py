@@ -261,7 +261,7 @@ class Checkpointer:
     ----------
     checkpoint_file : str or Path or bool or None
         The name of the file; True for the global option `$checkpoint_file`;
-        None or False for no checkpoints.
+        None, False or '' for no checkpoints.
     ea : str
         The name of the EA, for the messages.
     """
