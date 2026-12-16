@@ -53,6 +53,7 @@
         "jupyter>=1.1.1",
         "pytest>=9.1.1",
         "pytest-emoji>=0.2.0",
+        "sympy>=1.14.0",
         "ty>=1.4.0",
         # use uvx for coverage, ruff, and bumpver
     ]
