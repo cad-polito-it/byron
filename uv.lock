@@ -150,16 +150,15 @@ version = "0.8a1.dev68"
 source = { editable = "." }
 dependencies = [
     { name = "networkx" },
-    { name = "numpy" },
     { name = "rich" },
     { name = "scipy" },
-    { name = "tqdm" },
 ]
 
 [package.optional-dependencies]
 all = [
     { name = "joblib" },
     { name = "matplotlib" },
+    { name = "numpy" },
     { name = "psutil" },
 ]
 
@@ -180,11 +179,10 @@ requires-dist = [
     { name = "joblib", marker = "extra == 'all'", specifier = ">=1.6.0" },
     { name = "matplotlib", marker = "extra == 'all'", specifier = ">=3.11.2" },
     { name = "networkx", specifier = ">=3.7" },
-    { name = "numpy", specifier = ">=2.5.4" },
+    { name = "numpy", marker = "extra == 'all'", specifier = ">=2.5.4" },
     { name = "psutil", marker = "extra == 'all'", specifier = ">=7.2.2" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "scipy", specifier = ">=1.18.1" },
-    { name = "tqdm", specifier = ">=4.70.1" },
 ]
 provides-extras = ["all"]
 
@@ -2168,18 +2166,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/fe/3c/5c3382f601dc623ddde59aba4bb3429cf493782970d1ef2dc1e7fd03734b/tornado-6.6.2-cp315-cp315t-win32.whl", hash = "sha256:3318cfc35e26485cf438f9d0f05fa8a90d312a5434a4d4c5780e757f7e7d1482", size = 543481, upload-time = "2026-12-02T19:31:17.279Z" },
     { url = "https://files.pythonhosted.org/packages/96/9d/a267f6f264f4865721c0e302326dd640d04c5a0cbd7376394c443e2464c2/tornado-6.6.2-cp315-cp315t-win_amd64.whl", hash = "sha256:f0b42d816d789f022a7fddacac5e9c44cc8b6d454044fc49bf486ac0c19fb796", size = 543777, upload-time = "2026-12-02T19:31:18.625Z" },
     { url = "https://files.pythonhosted.org/packages/1e/98/7fda11f54b5c34546dd7c29431ef4b45b4da3025b81ff16cef311d5da9e6/tornado-6.6.2-cp315-cp315t-win_arm64.whl", hash = "sha256:6f2276c99b391103c8e28799523160b9684b55f68b1e4e87520a10f193a4fcef", size = 543990, upload-time = "2026-12-02T19:31:20.077Z" },
-]
-
-[[package]]
-name = "tqdm"
-version = "4.70.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32'" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/0d/ea/b2a5bd54b28a324dae8211928b2d730b6547500342c7e6c6dea08bd0a485/tqdm-4.70.1.tar.gz", hash = "sha256:cefd0eca11b2a37a3aee776544d4f4ae913f02688135b5556b8788dfa474afc4", size = 171846, upload-time = "2026-09-11T07:25:16.601Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a7/03/921a3d3c75785aca9ebfbfcabfbc3a1be12e2ab5265deb026d55a5a3f83e/tqdm-4.70.1-py3-none-any.whl", hash = "sha256:c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73", size = 80199, upload-time = "2026-09-11T07:25:14.599Z" },
 ]
 
 [[package]]

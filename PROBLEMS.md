@@ -180,6 +180,6 @@ The `bnf()` example ([bnf.py:95-96](src/byron/framework/bnf.py#L95-L96)) passes 
 
 By reading the code: every evaluation clones and relabels each new individual (`Population.dump_individual` → `canonic_representation`, [population.py:172](src/byron/classes/population.py#L172)); `_check_instances_number` ([framework.py:275-279](src/byron/framework/framework.py#L275-L279)) scans the whole genome for every node of that class on every validity check, so `max_instances` makes validation quadratic; `get_structure` ([graph.py:247-254](src/byron/tools/graph.py#L247-L254)) sorts all nodes and edges and hashes them on every call before hitting its cache; `Population.sort()` compares every pair of individuals per front; and the operator wrapper validates every offspring twice (`i.valid`, then the paranoia checks in `Population.__iadd__`).
 
-### L31. Three declared runtime dependencies are never imported **(new)**
+### L31. A declared runtime dependency is never imported **(new)**
 
-[pyproject.toml:21-27](pyproject.toml#L21-L27) requires `numpy`, `scipy`, and `tqdm`, but no module under `src/byron` imports them (`rich`, `networkx`, and the optional `joblib`, `matplotlib`, `psutil` are used). They cost install time and widen the dependency surface that Dependabot keeps bumping for nothing.
+[pyproject.toml:37-41](pyproject.toml#L37-L41) requires `scipy`, but no module under `src/byron` imports it (`rich`, `networkx`, and the optional `joblib`, `matplotlib`, `psutil` are used; on 16-Dec-2026 `tqdm` was removed and `numpy` moved to `byron[all]`, although SciPy still installs it). It costs install time and widens the dependency surface that Dependabot keeps bumping for nothing.
