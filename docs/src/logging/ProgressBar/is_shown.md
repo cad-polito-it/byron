@@ -4,14 +4,14 @@ Property of `ProgressBar`, defined in `src/byron/logging.py`.
 
 ## Overview
 
-Checks whether the bar is on the screen: false if its level was below the threshold of the logger when it started.
+Checks whether the bar is shown, drawn in a terminal or logged in a notebook: false if its level was below the threshold of the logger when it started. Since 17-Dec-2026 it is a flag set by `start_progress`, since a bar shown in a notebook has no Rich task.
 
 ## Pseudocode
 
 ```text
-return task_id ≠ None  # (1)
+return _shown  # (1)
 ```
 
 ## Steps
 
-1. Check whether the bar has a Rich task.
+1. Return the flag.

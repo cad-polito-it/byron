@@ -4,7 +4,7 @@ Function, defined in `src/byron/logging.py`.
 
 ## Overview
 
-Shows the total and the amount completed of a bar on its Rich task: a regular bar with a percentage if the total is usable, a pulsing bar otherwise. Does nothing for a hidden bar. The display is redrawn at once, since it has no refresh thread: every call of `progress` thus updates the screen.
+Shows the total and the amount completed of a bar on its Rich task: a regular bar with a percentage if the total is usable, a pulsing bar otherwise. Does nothing for a hidden bar. The display is redrawn at once, without waiting for its refresh thread: every call of `progress` thus updates the screen.
 
 ## Pseudocode
 
@@ -22,4 +22,4 @@ refresh the display                                     # (4)
 1. Return if the bar has no task, i.e., it is hidden.
 2. With a usable total, update both values of the task.
 3. Otherwise update the amount completed and clear the total directly on the task, because `Progress.update` takes a total of None as "unchanged"; Rich then pulses the bar and hides the percentage.
-4. Redraw the display. Without a refresh thread, the spinner and the elapsed time move only when a bar changes.
+4. Redraw the display at once; the refresh thread, four times a second, moves the spinner and the elapsed time and follows the resizing of the terminal.

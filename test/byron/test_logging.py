@@ -237,7 +237,7 @@ def test_progress_level_default(recorder: _Recorder) -> None:
 
 
 def test_progress_refreshes_on_every_change() -> None:
-    """No refresh thread: the display is redrawn when a bar changes."""
+    """The display is redrawn at once when a bar changes."""
     refreshes = list()
     progress_class = byron_logging.Progress
 
@@ -249,7 +249,6 @@ def test_progress_refreshes_on_every_change() -> None:
     byron_logging.Progress = Spy
     try:
         with byron_logging.start_progress("Outer", total=2, level=byron_logging.CRITICAL):
-            assert not byron_logging._progress.live.auto_refresh
             before = len(refreshes)
             byron_logging.progress(completed=1)
             byron_logging.progress(total=4)
@@ -260,18 +259,26 @@ def test_progress_refreshes_on_every_change() -> None:
 
 
 def test_warnings_go_through_the_logger(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Warnings are logged on 'py.warnings', through the handler of Byron."""
-    assert byron_logging._warnings_logger.handlers == byron_logging.logger.handlers  # one console
+    """Warnings are logged on 'py.warnings', on the console of Byron."""
+    handler = byron_logging._warnings_handler
+    assert handler in byron_logging._warnings_logger.handlers
+    assert handler.console is byron_logging._handler.console  # one console
+    assert not handler.markup  # a warning may hold [brackets]
     records = list()
-    monkeypatch.setattr(byron_logging._warnings_logger, 'handlers', [_ListHandler(records)])
+    recorder = _ListHandler(records)
+    recorder.addFilter(byron_logging._strip_warning)
+    monkeypatch.setattr(byron_logging._warnings_logger, 'handlers', [recorder])
     with warnings.catch_warnings():
         warnings.simplefilter('always')
-        warnings.showwarning = byron_logging._show_warning  # catch_warnings restores it
-        warnings.warn("a [bracketed] warning", UserWarning)
-    assert [(r.levelno, r.getMessage().split(' ┈ ')[0]) for r in records] == [
-        (logging.WARNING, "UserWarning: a [bracketed] warning")
-    ]
-    assert records[0].markup is False
+        # pytest records the warnings of a test by replacing showwarning:
+        # put back the function of captureWarnings, which catch_warnings
+        # then restores
+        warnings.showwarning = logging._showwarning  # ty: ignore[unresolved-attribute]
+        warnings.warn("\n  a [bracketed] warning", UserWarning)
+    assert [r.levelno for r in records] == [logging.WARNING]
+    message = records[0].getMessage()
+    assert message == message.strip()
+    assert "UserWarning:" in message and "a [bracketed] warning" in message
 
 
 class _ListHandler(logging.Handler):
@@ -283,3 +290,61 @@ class _ListHandler(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         self.records.append(record)
+
+
+@pytest.fixture
+def notebook(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Runs a test in notebook mode, on a clock set by the test."""
+    clock = [1000.0]
+    monkeypatch.setattr(byron_logging, 'notebook_mode', True)
+    monkeypatch.setattr(byron_logging.time, 'monotonic', lambda: clock[0])
+    return clock
+
+
+def test_notebook_logs_instead_of_drawing(recorder: _Recorder, notebook: list[float]) -> None:
+    """In a notebook, a bar logs when it starts, moves by 10%, and stops."""
+    with byron_logging.start_progress("Gen [x]", total=100) as bar:
+        assert bar.is_shown and bar.task_id is None
+        assert byron_logging._progress is None  # nothing drawn
+        for completed in range(1, 101):
+            byron_logging.progress(completed=completed)
+    messages = [r.getMessage() for r in recorder.records]
+    assert messages[0] == "Gen [x]: started 0/100 (0%) ┈ 0:00:00"
+    assert messages[1] == "Gen [x]: 10/100 (10%) ┈ 0:00:00"
+    assert messages[-2] == "Gen [x]: 100/100 (100%) ┈ 0:00:00"
+    assert messages[-1] == "Gen [x]: ended 100/100 (100%) ┈ 0:00:00"
+    assert len(messages) == 12
+    assert all(r.levelno == logging.INFO and r.markup is False for r in recorder.records)
+
+
+def test_notebook_logs_after_a_minute(recorder: _Recorder, notebook: list[float]) -> None:
+    """Without 10% of progress, or without a total, a bar logs every 60 s."""
+    byron_logging.start_progress("Slow")  # no total
+    byron_logging.progress(completed=1)
+    notebook[0] += 59
+    byron_logging.progress(completed=2)
+    assert len(recorder.records) == 1  # only "started"
+    notebook[0] += 1
+    byron_logging.progress(completed=3)
+    notebook[0] += 1
+    byron_logging.progress(completed=4)
+    byron_logging.stop_progress()
+    assert [r.getMessage() for r in recorder.records] == [
+        "Slow: started 0 ┈ 0:00:00",
+        "Slow: 3 ┈ 0:01:00",
+        "Slow: ended 4 ┈ 0:01:01",
+    ]
+
+
+def test_notebook_hidden_and_nested(recorder: _Recorder, notebook: list[float]) -> None:
+    """Hidden bars log nothing; nested bars end the innermost first."""
+    with byron_logging.start_progress("Outer", total=2):
+        byron_logging.start_progress("Hidden", level=byron_logging.DEBUG)
+        byron_logging.progress(completed=1)
+        byron_logging.start_progress("Inner", total=4)
+    assert [r.getMessage().split(' ┈ ')[0] for r in recorder.records] == [
+        "Outer: started 0/2 (0%)",
+        "Inner: started 0/4 (0%)",
+        "Inner: ended 0/4 (0%)",
+        "Outer: ended 0/2 (0%)",
+    ]
