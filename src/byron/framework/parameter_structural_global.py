@@ -35,7 +35,7 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterFrameABC, ParameterStructuralABC
 from byron.classes.selement import SElement
 from byron.global_symbols import *
-from byron.global_symbols import FRAMEWORK, LINK, PARANOIA_VALUE_ERROR
+from byron.global_symbols import FRAMEWORK, LINK, PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.operators.graph_tools import *
 from byron.randy import rrandom
 from byron.tools.graph import *

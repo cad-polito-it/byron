@@ -30,6 +30,7 @@ from abc import ABC, abstractmethod
 
 # from byron.classes.paranoid import Paranoid
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_TYPE_ERROR
 from byron.user_messages import *
 
 

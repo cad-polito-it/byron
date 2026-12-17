@@ -46,6 +46,7 @@ from networkx import MultiDiGraph, dfs_preorder_nodes
 
 from byron.classes import *
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.operators.graph_tools import *
 from byron.randy import rrandom
 from byron.registry import *

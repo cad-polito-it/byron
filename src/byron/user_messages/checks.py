@@ -30,11 +30,9 @@ from collections.abc import Collection
 from numbers import Number
 
 from byron import logging as byron_logging
+from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 
 from .exception import *
-
-PARANOIA_TYPE_ERROR = 'TypeError (paranoia check)'
-PARANOIA_VALUE_ERROR = 'ValueError (paranoia check)'
 
 
 def check_valid_type(obj, valid: type, subclass: bool = False) -> bool:

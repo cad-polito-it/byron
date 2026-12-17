@@ -41,6 +41,7 @@ from rich.table import Table
 from byron import logging as byron_logging
 from byron import registry
 from byron.classes.ids import IDS
+from byron.global_symbols import PARANOIA_SYSTEM_ERROR
 from byron.randy import rrandom
 
 # NOTE: get_operators() scans this module globals, star-imports are deliberate

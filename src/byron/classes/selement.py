@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING
 from byron import logging as byron_logging
 from byron.classes.ids import IDS
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.user_messages import *
 
 if TYPE_CHECKING:

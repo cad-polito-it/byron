@@ -30,7 +30,7 @@ import re
 from typing import Any
 
 from byron.global_symbols import *
-from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, DEFAULT_OPTIONS
+from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, DEFAULT_OPTIONS, PARANOIA_VALUE_ERROR
 
 
 def set_global_parameter(key: str, value: Any) -> None:

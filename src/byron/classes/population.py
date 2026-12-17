@@ -37,6 +37,7 @@ from byron.classes.jsonable import Jsonable, SerializationError
 from byron.classes.node import NODE_ZERO
 from byron.classes.selement import SElement
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.tools.entropy import *
 from byron.user_messages import *
 

@@ -36,6 +36,7 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.selement import SElement
 from byron.framework.utilities import cook_selement_list
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
 from byron.user_messages import *
 

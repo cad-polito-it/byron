@@ -42,6 +42,7 @@ from byron.classes.individual import Individual, Lineage
 from byron.classes.jsonable import Jsonable
 from byron.fitness_log import *
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_SYSTEM_ERROR, PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.user_messages import *
 
 FAMILYTREE_FILENAME = 'genealogy.db'

@@ -35,6 +35,7 @@ from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_SYSTEM_ERROR
 from byron.tools.graph import *
 
 if matplotlib_available:

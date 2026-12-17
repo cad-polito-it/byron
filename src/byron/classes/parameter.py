@@ -44,6 +44,7 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.paranoid import Paranoid
 from byron.classes.selement import SElement
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.user_messages import *
 
 

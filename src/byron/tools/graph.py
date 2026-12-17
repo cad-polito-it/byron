@@ -58,6 +58,7 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC, ParameterStructuralABC
 from byron.classes.selement import SElement
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR
 from byron.user_messages import *
 
 # =[PUBLIC FUNCTIONS]==========================================================

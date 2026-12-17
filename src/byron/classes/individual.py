@@ -55,6 +55,7 @@ from byron.classes.paranoid import Paranoid
 from byron.classes.readymade_macros import MacroZero
 from byron.classes.value_bag import ValueBag
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.tools.graph import *
 from byron.user_messages import *
 

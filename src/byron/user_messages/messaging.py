@@ -41,6 +41,7 @@ from byron.global_symbols import *
 
 # NOTE[CC]: the logger, its handler and hesitant_log moved to byron.logging,
 # which shares the console with the progress bars (16-dec-2026)
+from byron.global_symbols import PARANOIA_SYSTEM_ERROR
 from byron.logging import hesitant_log, logger
 
 BASE_STACKLEVEL = 3

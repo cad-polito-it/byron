@@ -51,6 +51,7 @@ from byron.classes.fitness import FitnessABC
 from byron.classes.population import Population
 from byron.fitness import make_fitness
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_SYSTEM_ERROR, PARANOIA_TYPE_ERROR
 from byron.registry import *
 from byron.user_messages import *
 

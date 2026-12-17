@@ -40,6 +40,7 @@ from byron.classes.fitness import FitnessABC
 from byron.classes.frame import *
 from byron.classes.population import Population
 from byron.fitness import fitness_like
+from byron.global_symbols import PARANOIA_TYPE_ERROR
 from byron.registry import Statistics
 from byron.global_symbols import *
 from byron.operators import *

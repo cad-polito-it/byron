@@ -57,6 +57,7 @@ import networkx as nx
 from byron.classes import *
 from byron.classes.frame import FrameBunch, MacroBunch
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_SYSTEM_ERROR
 from byron.operators.ea_tools import group_parameters_on_macro
 from byron.randy import rrandom
 from byron.registry import *

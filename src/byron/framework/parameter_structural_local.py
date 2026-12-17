@@ -28,6 +28,7 @@ from functools import cache
 
 from byron.classes.parameter import ParameterStructuralABC
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
 from byron.tools.graph import *
 from byron.user_messages import *

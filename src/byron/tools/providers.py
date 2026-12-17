@@ -29,9 +29,8 @@ __all__ = ['provide_tags']
 import networkx as nx
 
 from byron.classes.node import NODE_ZERO
-from byron.global_symbols import ATTRIBUTE_PROVIDERS
+from byron.global_symbols import ATTRIBUTE_PROVIDERS, PARANOIA_VALUE_ERROR
 from byron.tools.graph import get_structure
-from byron.user_messages.checks import PARANOIA_VALUE_ERROR
 
 
 def calculate_paths(G: nx.MultiDiGraph):

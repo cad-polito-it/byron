@@ -31,6 +31,7 @@ from typing import Any
 
 from byron.classes.jsonable import Jsonable, SerializationError
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.user_messages import *
 
 __all__ = ["Randy"]

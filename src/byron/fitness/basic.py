@@ -34,6 +34,7 @@ from typing import Any
 from byron.classes.fitness import FitnessABC
 from byron.classes.jsonable import SerializationError
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.user_messages import *
 
 

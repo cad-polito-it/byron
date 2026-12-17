@@ -37,6 +37,7 @@ from byron.classes.node_reference import *
 from byron.classes.parameter import *
 from byron.classes.selement import SElement
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.tools.graph import *
 from byron.user_messages.checks import *
 from byron.user_messages.exception import ByronOperatorFailure
