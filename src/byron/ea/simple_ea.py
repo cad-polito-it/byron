@@ -195,7 +195,7 @@ def simple_ea(
     if notebook_mode:
         silent_pause = 5
     byron_logging.info("SimpleEA: 🧬 [b]SimpleEA started[/] ┈ %s", _elapsed(start, process=True))
-    byron_logging.info("SimpleEA: runs in different processes may differ, even with the same seed (known bug M13)")
+    byron_logging.info("SimpleEA: runs in different processes may differ, even with the same seed")
 
     # NOTE[CC]: a checkpoint at each generation, and resuming (13-dec-2026)
     checkpoint = Checkpointer(checkpoint_file, 'SimpleEA')
