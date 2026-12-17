@@ -71,7 +71,7 @@ nosetests.xml
 coverage.xml
 *.cover
 .hypothesis/
-.pytest_cache/
+*_cache/
 *.prof
 
 # Translations
@@ -129,9 +129,6 @@ venv.bak/
 
 # mkdocs documentation
 /site
-
-# mypy
-.mypy_cache/
 
 # MacOS
 .DS_Store
