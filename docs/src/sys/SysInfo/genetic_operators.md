@@ -4,16 +4,14 @@ Property of `SysInfo`, defined in `src/byron/sys.py`.
 
 ## Overview
 
-Meant to show all the genetic operators available in the caller's namespace, as a `View` by name. It reads the globals of `byron.sys`, not the caller's, so it lists only the built-in operators (known bug H4).
+Shows all the genetic operators, built-in and registered, as a `View` by name. Before 17-Dec-2026 it read the globals of `byron.sys`, so it listed only the built-in operators (known bug H4).
 
 ## Pseudocode
 
 ```text
-G ← globals of byron.sys                                              # (1)
-return View({k: v ∈ G | v has _byron_ and v.type = GENETIC_OPERATOR})  # (2)
+return View({o.__name__: o for o in get_operators()})                 # (1)
 ```
 
 ## Steps
 
-1. Read the globals of the module where the method is defined.
-2. Collect the values tagged as genetic operators, by name, and return them as a sorted view.
+1. Collect the operators listed by `get_operators`, by name, and return them as a sorted view.

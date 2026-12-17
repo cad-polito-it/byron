@@ -25,6 +25,7 @@
 # v1 / December 2026 / Claude Code (CC)
 
 import logging
+import warnings
 from collections.abc import Iterator
 
 import pytest
@@ -233,3 +234,52 @@ def test_progress_level_default(recorder: _Recorder) -> None:
     byron_logging.set_level(byron_logging.INFO)
     assert byron_logging.start_progress("info").is_shown
     assert not byron_logging.start_progress("debug", level=byron_logging.DEBUG).is_shown
+
+
+def test_progress_refreshes_on_every_change() -> None:
+    """No refresh thread: the display is redrawn when a bar changes."""
+    refreshes = list()
+    progress_class = byron_logging.Progress
+
+    class Spy(progress_class):
+        def refresh(self) -> None:
+            refreshes.append(len(self.tasks))
+            super().refresh()
+
+    byron_logging.Progress = Spy
+    try:
+        with byron_logging.start_progress("Outer", total=2, level=byron_logging.CRITICAL):
+            assert not byron_logging._progress.live.auto_refresh
+            before = len(refreshes)
+            byron_logging.progress(completed=1)
+            byron_logging.progress(total=4)
+            assert len(refreshes) == before + 2
+    finally:
+        byron_logging.Progress = progress_class
+        byron_logging.reset()
+
+
+def test_warnings_go_through_the_logger(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Warnings are logged on 'py.warnings', through the handler of Byron."""
+    assert byron_logging._warnings_logger.handlers == byron_logging.logger.handlers  # one console
+    records = list()
+    monkeypatch.setattr(byron_logging._warnings_logger, 'handlers', [_ListHandler(records)])
+    with warnings.catch_warnings():
+        warnings.simplefilter('always')
+        warnings.showwarning = byron_logging._show_warning  # catch_warnings restores it
+        warnings.warn("a [bracketed] warning", UserWarning)
+    assert [(r.levelno, r.getMessage().split(' ┈ ')[0]) for r in records] == [
+        (logging.WARNING, "UserWarning: a [bracketed] warning")
+    ]
+    assert records[0].markup is False
+
+
+class _ListHandler(logging.Handler):
+    """Keeps the records it handles."""
+
+    def __init__(self, records: list) -> None:
+        super().__init__()
+        self.records = records
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.records.append(record)

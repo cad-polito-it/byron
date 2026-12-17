@@ -56,8 +56,8 @@ def tournament_selection(
         The contender with the highest fitness.
     """
     assert check_value_range(tournament_size, min_=1)
-    # Claude [15-dec-2026]: fix L2, the integer part of the size is the number
-    # of contenders, the fractional part the odds of one more
+    # NOTE[CC]: fix L2, the integer part of the size is the number of
+    # contenders, the fractional part the odds of one more (15-dec-2026)
     candidates = [rrandom.choice(population.individuals) for _ in range(int(tournament_size))]
     if rrandom.boolean(p_true=tournament_size % 1):
         candidates.append(rrandom.choice(population.individuals))

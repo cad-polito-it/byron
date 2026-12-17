@@ -15,6 +15,7 @@ for each n in old:                                                         # (2)
     add mapping[n] to G1                                                  # (2)
     for each (key, value) of n:                                           # (3)
         _selement → new instance;  structural → new instance, remember    # (3)
+        shared → new instance bound to G1, owner takes the donor's value  # (3)
         _type or plain parameter → deep copy;  anything else → skip       # (3)
 for each n in old, for each child c of n:                                  # (4)
     add a FRAMEWORK edge mapping[n] → mapping[c]                          # (4)
@@ -27,7 +28,7 @@ return [mapping[r] for r in roots]                                         # (6)
 
 1. List the nodes to copy, and give each a new id, in preorder.
 2. Create the new nodes.
-3. Copy the attributes: a new selement instance, deep copies of `_type` and of the plain parameters, and new instances of the structural parameters, remembering their old targets.
+3. Copy the attributes: a new selement instance, deep copies of `_type` and of the plain parameters, and new instances of the structural parameters, remembering their old targets. A shared parameter becomes a new instance bound to `G1`, so it shares the value of its class in `G1`; if `G1` has none yet, the new instance owns it and takes the donor's value (known bug H3, fixed on 17-Dec-2026).
 4. Copy the `FRAMEWORK` edges between copied nodes, with key 0.
 5. Fasten the rebuilt references to their nodes, and keep the targets that were copied.
 6. Return the new roots.

@@ -4,16 +4,16 @@ Function, defined in `src/byron/sys.py`.
 
 ## Overview
 
-Returns the genetic operators found among the globals of the module `byron.sys`, i.e., the built-in operators that it star-imports from `byron.operators`, in import order. The EAs use it when no `operators` are given. Operators decorated in a user script are not in that namespace and are never found (known bug H4). The order matters: the EAs draw from this list, so it affects seeded runs.
+Returns the genetic operators: first the built-in ones, then those registered by `@genetic_operator` elsewhere, e.g. in a user script, in the order of registration. The EAs use it when no `operators` are given, so a user operator is used as soon as it is decorated. The order matters: the EAs draw from this list, so it affects seeded runs; the built-in operators keep the order of their star import, as before 17-Dec-2026, when user operators were never found (known bug H4).
 
 ## Pseudocode
 
 ```text
-G ← globals of the module where get_operators is defined          # (1)
-return [o ∈ values(G) | o has _byron_ and o.type = GENETIC_OPERATOR]  # (2)
+B ← [o ∈ values(globals of byron.sys) | o has _byron_ and o.type = GENETIC_OPERATOR]  # (1)
+return B + [o ∈ values(registry.GENETIC_OPERATORS) | o ∉ B]                          # (2)
 ```
 
 ## Steps
 
-1. Read the globals of the current frame, which are those of `byron.sys`, whoever the caller is.
-2. Return, in insertion order, the values tagged as genetic operators.
+1. Collect the built-in operators: those that `byron.sys` star-imports from `byron.operators`, in insertion order, i.e. in the order of the `__all__` of each module.
+2. Append the other registered operators, in the order of registration. The registry is keyed by module and qualified name, so decorating a function again (e.g., running a notebook cell twice) replaces it instead of adding a second one.

@@ -4,15 +4,14 @@ Static method of `ParameterABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 
-Returns a new parameter key from a process-wide counter. Keys identify parameters and, for structural parameters, the key of their `LINK` edge in the genome multigraph. The counter is not saved in checkpoints (known bug L6).
+Returns a new parameter key from a process-wide counter. Keys identify parameters and, for structural parameters, the key of their `LINK` edge in the genome multigraph. Checkpoints save the counter, and loading one moves it past the saved value and the loaded ids (`Population.to_json`, `Population.from_json`).
 
 ## Pseudocode
 
 ```text
-_LAST_BYRON_PARAMETER += 1        # (1)
-return _LAST_BYRON_PARAMETER      # (1)
+return IDS.next('parameter')      # (1)
 ```
 
 ## Steps
 
-1. Increment the class-wide counter and return its new value; the first key is 1.
+1. Return the next parameter key of the process, from `IDS` (`src/byron/classes/ids.py`); the first one is 1. Before 17-Dec-2026 the counter was a private attribute of `ParameterABC`.

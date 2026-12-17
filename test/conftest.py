@@ -51,6 +51,24 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(skip_avoidable)
 
 
+@pytest.fixture(autouse=True)
+def restore_registry():
+    """Forgets the operators and fitness functions a test registers.
+
+    The EAs use every registered operator (see known bug H4, fixed), so an
+    operator defined inside a test, e.g. one that always aborts, would be
+    used by the runs of the tests that follow.
+    """
+    from byron import registry
+
+    operators, functions = dict(registry.GENETIC_OPERATORS), dict(registry.FITNESS_FUNCTIONS)
+    yield
+    registry.GENETIC_OPERATORS.clear()
+    registry.GENETIC_OPERATORS.update(operators)
+    registry.FITNESS_FUNCTIONS.clear()
+    registry.FITNESS_FUNCTIONS.update(functions)
+
+
 @pytest.fixture(scope='module')
 def individuals():
     _individuals = defaultdict(list)

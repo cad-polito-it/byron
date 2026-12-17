@@ -29,6 +29,7 @@ __all__ = ["reverse_fitness"]
 from functools import cache
 
 from byron.classes.fitness import FitnessABC
+from byron.global_symbols import PARANOIA_TYPE_ERROR
 from byron.user_messages import *
 
 
@@ -40,7 +41,7 @@ def reverse_fitness(fitness_class: type[FitnessABC]) -> type[FitnessABC]:
     class T(fitness_class):
         def is_fitter(self, other: FitnessABC) -> bool:
             assert self.__class__ == other.__class__, (
-                f"TypeError: different types of fitness: '{self.__class__}' and '{other.__class__}'"
+                f"{PARANOIA_TYPE_ERROR}: different types of fitness: '{self.__class__}' and '{other.__class__}'"
             )
             return super(T, other).is_fitter(self)
 

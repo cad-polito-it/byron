@@ -10,7 +10,7 @@ Shows what an element of a grammar produces, as text: for a frame or a macro, a 
 
 ```text
 if element is a parameter class:                                          # (1)
-    F ← macro('{p1.__class__}\n• {p1}\n … • {p8}\n', p1 … p8 = element)    # (1)
+    F ← macro(name of element + '\n• {p1}\n … • {p8}\n', p1 … p8 = element)  # (1)
     node_info ← False;  I ← _generate_random_individual(F, seed)          # (1)
 else if element is an SElement class: I ← _generate_random_individual(element, seed)  # (2)
 else if element is an Individual: I ← element                             # (3)
@@ -26,7 +26,7 @@ return text                                                               # (6)
 
 ## Steps
 
-1. For a parameter class, build a macro that prints the class and eight independent instances of the parameter, and generate it; node information is turned off.
+1. For a parameter class, build a macro that prints the name of the class and eight independent instances of the parameter, and generate it; node information is turned off. The name is written in the text, with its braces doubled, rather than through `{p1.__class__}`: in a dump, a frame parameter is the text of its tree, a `str`.
 2. For a frame or macro class, generate a random individual from it, with seed 42 by default, without changing the state of `rrandom`.
 3. Use an individual as it is; reject anything else with `NotImplementedError`.
 4. Merge the current global defaults and options with `extra_parameters`, and turn on `$dump_node_info` if `node_info` is true.

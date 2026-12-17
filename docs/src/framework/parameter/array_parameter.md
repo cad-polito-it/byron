@@ -4,7 +4,7 @@ Factory function, defined in `src/byron/framework/parameter.py`.
 
 ## Overview
 
-Returns the class of a fixed-length array parameter. With a `range`, the elements are integers in it, joined by `sep` (a space by default); otherwise the elements are drawn from a collection of one-character strings, joined by `sep` (nothing by default). Equal arguments return the same class. With string symbols and a separator, every value is invalid (known bug M5); with a range, the length is not checked (PROBLEMS.md L20).
+Returns the class of a fixed-length array parameter. With a `range`, the elements are integers in it, joined by `sep` (a space by default); otherwise the elements are drawn from a collection of one-character strings, joined by `sep` (nothing by default). Equal arguments return the same class. With string symbols and a separator, the value is checked symbol by symbol (until 17-Dec-2026 every such value was invalid, known bug M5); with a range, the length is not checked (PROBLEMS.md L20).
 
 ## Pseudocode
 

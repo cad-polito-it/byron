@@ -101,7 +101,7 @@ def run() -> tuple[type, Population]:
     byron.rrandom.seed(42)
     population = byron.ea.simple_ea(
         top_frame,
-        byron.evaluator.PythonEvaluator(lexicographic_fitness),
+        byron.evaluator.PythonEvaluator(lexicographic_fitness, strip_phenotypes=True),
         max_generation=3,
         mu=8,
         lambda_=6,
@@ -363,7 +363,8 @@ def run_ea(name: str, top_frame: type, generations: int, *, stop_at: int | None 
     """
     if stop_at is not None:
         kwargs['stopper'] = lambda p: p.generation >= stop_at
-    evaluator = byron.evaluator.PythonEvaluator(ones)
+    # the header holds the time of the dump, which has ones
+    evaluator = byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True)
     return getattr(byron.ea, name)(
         top_frame, evaluator, max_generation=generations, mu=6, lambda_=4, max_fitness=999.0, **kwargs
     )

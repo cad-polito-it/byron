@@ -30,6 +30,7 @@ __all__ = ["Statistics", "fitness_function", "genetic_operator", "get_byron_type
 
 import weakref
 from collections.abc import Callable
+from typing import Any
 from dataclasses import dataclass
 from functools import wraps
 
@@ -45,6 +46,13 @@ from byron.user_messages import *
 
 FAMILYTREE_FILENAME = 'genealogy.db'
 FITNESS_LOG_FILENAME = 'fitness.db'
+
+# NOTE[CC]: fix H4, the decorators register what they decorate, by module and
+# qualified name, so decorating a function again (e.g., running a notebook cell
+# twice) replaces it; see byron.sys.get_operators (17-dec-2026)
+# (Any: the wrappers carry attributes, such as stats, unknown to Callable)
+GENETIC_OPERATORS: dict[tuple[str, str], Any] = dict()
+FITNESS_FUNCTIONS: dict[tuple[str, str], Any] = dict()
 
 
 def _genetic_operator_mutation_proto(parent: Individual, strength=1.0) -> list[Individual] | None:
@@ -132,6 +140,7 @@ def fitness_function(
         # called with args... let's roll again
         return lambda f: fitness_function(f, type_=type_, backend=backend, max_log_size=max_log_size)
     else:
+        FITNESS_FUNCTIONS[(func.__module__, getattr(func, '__qualname__', repr(func)))] = wrapper
         return wrapper
 
 
@@ -189,11 +198,13 @@ def genetic_operator(*, num_parents: int | None = 1):
                     offspring = []
 
             assert all(isinstance(i, Individual) for i in offspring), (
-                f"TypeError: offspring {offspring!r}: expected list['Individual']"
+                f"{PARANOIA_TYPE_ERROR}: offspring {offspring!r}: expected list['Individual']"
             )
             offspring = [i for i in offspring if i.valid]
             for i in offspring:
-                i._lineage = Lineage(wrapper, tuple(weakref.proxy(a) for a in args))
+                # NOTE[CC]: fix M9, only individuals are parents: an initializer
+                # called positionally recorded its top frame (17-dec-2026)
+                i._lineage = Lineage(wrapper, tuple(weakref.proxy(a) for a in args if isinstance(a, Individual)))
                 i.discard_useless_components()
                 # In paranoia mode, check that pruning
                 # the genome did not make the offspring invalid.
@@ -209,6 +220,7 @@ def genetic_operator(*, num_parents: int | None = 1):
         wrapper.num_parents = num_parents
         wrapper.stats = Statistics()
 
+        GENETIC_OPERATORS[(func.__module__, func.__qualname__)] = wrapper
         return wrapper
 
     return decorator

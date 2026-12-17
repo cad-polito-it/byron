@@ -30,13 +30,18 @@ from byron.classes.frame import FrameABC
 from byron.classes.macro import Macro
 from byron.classes.readymade_frames import SELF
 from byron.classes.selement import SElement
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.tools.names import base_name
 
 from .framework import *
 
 
 def bnf(
-    production: list[list[type[SElement | Macro] | str]], name: str | None = None, extra_parameters: dict = None
+    production: list[list[type[SElement | Macro] | str]],
+    name: str | None = None,
+    extra_parameters: dict = None,
+    *,
+    depth_limit: int | None = 20,
 ) -> FrameABC:
     r"""Creates the class for a frame specifying a BNF derivation rule.
 
@@ -66,6 +71,11 @@ def bnf(
         the name of the frame.
     extra_parameters : dict, optional
         dictionary of parameters.
+    depth_limit : int, optional
+        the maximum number of instances of the frame nested in each other;
+        unrolling a deeper one fails with `ByronOperatorFailure`, and the
+        operator is retried or aborted. `None` sets no limit, and a
+        recursive rule may then overflow the Python stack.
 
     Returns
     -------
@@ -102,6 +112,9 @@ def bnf(
     ----------
     .. [1] https://en.wikipedia.org/wiki/Backus%E2%80%93Naur_form
     """
+    assert depth_limit is None or (isinstance(depth_limit, int) and depth_limit >= 1), (
+        f"{PARANOIA_VALUE_ERROR}: invalid depth limit {depth_limit!r}: expected an int >= 1 or None"
+    )
     derivations = list()
     for expression in production:
         frame = sequence(expression)
@@ -109,6 +122,7 @@ def bnf(
         derivations.append(frame)
 
     root = alternative(derivations, extra_parameters=extra_parameters)
+    root.DEPTH_LIMIT = depth_limit  # NOTE[CC]: fix H1, see _recursive_unroll (17-dec-2026)
     if name:
         root._patch_info(custom_class_id=name)
     else:

@@ -39,6 +39,7 @@ from byron.classes.selement import SElement
 from byron.global_symbols import *
 from byron.tools.graph import *
 from byron.user_messages.checks import *
+from byron.user_messages.exception import ByronOperatorFailure
 
 
 @monitor.failure_rate
@@ -125,13 +126,30 @@ def initialize_subtree(node_reference: NodeReference) -> None:
 # NOTE[GX]: I'd love being reasonably generic and efficient in a recursive
 # function, but I can't use `singledispatch` from `functools` because I'm
 # choosing the implementation using the *value* of `top` -- it's a *type*,
-def _recursive_unroll(top: type[SElement], G: nx.classes.MultiDiGraph) -> int:
-    """Unrolls a frame or macro type over the graph, returning its root."""
+def _recursive_unroll(top: type[SElement], G: nx.classes.MultiDiGraph, depths: dict | None = None) -> int:
+    """Unrolls a frame or macro type over the graph, returning its root.
+
+    `depths` counts, for each frame with a `DEPTH_LIMIT` (e.g., a `bnf`),
+    how many instances of it enclose `top`.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If a frame would be nested in itself more than its `DEPTH_LIMIT`.
+    """
 
     if isinstance(top, str):
         top = next(se for se in SE_DIRECTORY if se == top)
+    # NOTE[CC]: fix H1, recursive frames had no limit and could overflow the
+    # Python stack (17-dec-2026)
+    depths = dict(depths or dict())
+    limit = getattr(top, 'DEPTH_LIMIT', None)
+    if limit is not None:
+        depths[top] = depths.get(top, 0) + 1
+        if depths[top] > limit:
+            raise ByronOperatorFailure(f"{top!r} is nested more than {limit} times")
     if issubclass(top, FrameABC):
-        new_node = _unroll_frame(top, G)
+        new_node = _unroll_frame(top, G, depths)
     elif issubclass(top, Macro):
         new_node = _unroll_macro(top, G)
     else:
@@ -140,7 +158,7 @@ def _recursive_unroll(top: type[SElement], G: nx.classes.MultiDiGraph) -> int:
     return new_node
 
 
-def _unroll_frame(frame_class: type[FrameABC], G: nx.classes.MultiDiGraph) -> int:
+def _unroll_frame(frame_class: type[FrameABC], G: nx.classes.MultiDiGraph, depths: dict) -> int:
     """Adds a frame node and recursively unrolls its successors under it."""
     node_id = Node()
     G.add_node(node_id)
@@ -149,7 +167,7 @@ def _unroll_frame(frame_class: type[FrameABC], G: nx.classes.MultiDiGraph) -> in
     G.nodes[node_id]['_type'] = FRAME
     G.nodes[node_id]['_selement'] = frame_instance
     for f in frame_instance.successors:
-        new_node_id = _recursive_unroll(f, G)
+        new_node_id = _recursive_unroll(f, G, depths)
         G.add_edge(node_id, new_node_id, _type=FRAMEWORK)  # Checkout test/paranoia/networkx
 
     return node_id
@@ -165,5 +183,7 @@ def _unroll_macro(macro_class: type[Macro], G: nx.classes.MultiDiGraph) -> int:
     G.nodes[node_id]['_selement'] = macro_instance
     for k, p in macro_instance.parameter_types.items():
         G.nodes[node_id][k] = p()
+        if isinstance(G.nodes[node_id][k], ParameterSharedABC):
+            G.nodes[node_id][k].bind(G)  # NOTE[CC]: fix H3 (17-dec-2026)
 
     return node_id

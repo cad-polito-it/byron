@@ -27,12 +27,13 @@
 __all__ = ['array_parameter', 'choice_parameter', 'counter_parameter', 'float_parameter', 'integer_parameter']
 
 from collections.abc import Collection, Hashable
-from functools import cache
+from functools import cache, lru_cache
 from numbers import Number
 from typing import Any, SupportsInt
 
 from byron.classes.jsonable import SerializationError
 from byron.classes.parameter import *
+from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
 from byron.user_messages import *
 
@@ -52,7 +53,7 @@ def _numeric(*, type_, min_, max_):
             super().__init__()
 
         def run_paranoia_checks(self) -> bool:
-            assert self.is_correct(self.value), f"TypeError: not a {type_} in range {min_}-{max_}"
+            assert self.is_correct(self.value), f"{PARANOIA_TYPE_ERROR}: not a {type_} in range {min_}-{max_}"
             return super().run_paranoia_checks()
 
         def is_correct(self, obj: Any) -> bool:
@@ -124,8 +125,10 @@ def float_parameter(min_: float, max_: float) -> type[ParameterABC]:
     return _numeric(type_=float, min_=float(min_), max_=float(max_))
 
 
-@cache
-def _choice_parameter(alternatives: tuple[Hashable]) -> type[ParameterABC]:
+# NOTE[CC]: fix, @cache gave the class of [1, 2] for [1.0, 2.0]: `types` is in
+# the key, as `typed` does not look inside the tuple (17-dec-2026)
+@lru_cache(maxsize=None, typed=True)
+def _choice_parameter(alternatives: tuple[Hashable], types: tuple[type, ...]) -> type[ParameterABC]:
     class T(ParameterABC):
         __slots__ = []  # Preventing the automatic creation of __dict__
 
@@ -149,7 +152,9 @@ def _choice_parameter(alternatives: tuple[Hashable]) -> type[ParameterABC]:
             return obj in alternatives
 
         def run_paranoia_checks(self) -> bool:
-            assert self.is_correct(self.value), f"ValueError: {self.value} not in alternative list: {alternatives}"
+            assert self.is_correct(self.value), (
+                f"{PARANOIA_VALUE_ERROR}: {self.value} not in alternative list: {alternatives}"
+            )
             return super().run_paranoia_checks()
 
         def mutate(self, strength: float = 1.0) -> None:
@@ -188,7 +193,7 @@ def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterABC]:
         # Yeuch, can't sort it directly
         alternatives_sorted = sorted(alternatives, key=lambda e: str(e))
 
-    return _choice_parameter(tuple(alternatives_sorted))
+    return _choice_parameter(tuple(alternatives_sorted), tuple(type(a) for a in alternatives_sorted))
 
 
 @cache
@@ -205,13 +210,16 @@ def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[Par
             self._raw_value = None
 
         def is_correct(self, obj: Any) -> bool:
-            if len(obj) != length:
+            # NOTE[CC]: fix M5, the separators made it always false
+            # (17-dec-2026)
+            items = obj.split(sep) if sep else obj
+            if len(items) != length:
                 return False
-            return all(e in set(symbols) for e in obj)
+            return all(e in set(symbols) for e in items)
 
         def run_paranoia_checks(self) -> bool:
             # TODO: improve message
-            assert self.is_correct(self.value), f"ValueError: {self.value} not a valid array"
+            assert self.is_correct(self.value), f"{PARANOIA_VALUE_ERROR}: {self.value} not a valid array"
             return super().run_paranoia_checks()
 
         def mutate(self, strength: float = 1.0) -> None:
@@ -245,7 +253,7 @@ def _array_parameter_range(min_: int, max_: int, length: int, sep: str) -> type[
 
         def run_paranoia_checks(self) -> bool:
             # TODO: improve message
-            assert self.is_correct(self.value), f"ValueError: {self.value} not a valid array"
+            assert self.is_correct(self.value), f"{PARANOIA_VALUE_ERROR}: {self.value} not a valid array"
             return super().run_paranoia_checks()
 
         def mutate(self, strength: float = 1.0) -> None:

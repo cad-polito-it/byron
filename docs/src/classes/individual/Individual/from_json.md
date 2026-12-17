@@ -22,6 +22,7 @@ for d in data.nodes:                                                           #
         G.nodes[d.id][name] ← P()                                              # (5)
         if P is structural: structural += [(the parameter, saved value)]       # (5)
         else: the parameter.from_json(saved value)                             # (5)
+        (a shared parameter is bound to G first)                               # (5)
 for d in data.nodes: for c in d.children:                                      # (6)
     if Node(c) ∉ G: raise SerializationError                                   # (6)
     add FRAMEWORK edge d.id → c                                                # (6)
@@ -38,8 +39,8 @@ self._lineage ← Lineage(operator named data.lineage.operator, or None, ())    
 2. Get the elements of the current grammar in signature order.
 3. For each saved node other than `zero`, check that its element number is an integer within range and that the element is a macro or a frame; otherwise raise `SerializationError`.
 4. Add the node with its saved id and a new instance of the element.
-5. For each parameter declared by the element, raise `SerializationError` if the saved node has no value for it; otherwise create a new parameter instance. Non-structural parameters are restored at once; structural ones are set aside, because they need their node fastened and their targets in place.
+5. For each parameter declared by the element, raise `SerializationError` if the saved node has no value for it; otherwise create a new parameter instance. A shared parameter is bound to the genome first (`ParameterSharedABC.bind`), so that the first one owns the value and restores it. Non-structural parameters are restored at once; structural ones are set aside, because they need their node fastened and their targets in place.
 6. Add the `FRAMEWORK` edges from each node to its children, in the saved order, after checking that every child exists.
 7. Fasten all the structural parameters to their nodes, then restore their values, which recreates the `LINK` edges.
-8. Restore the id, the fitness (through `fitness_from_json`) and the age. The individual counter is not advanced, so new ids may collide with restored ones (known bug L6).
+8. Restore the id, the fitness (through `fitness_from_json`) and the age. The individual counter is not advanced here: `Population.from_json` moves it past the loaded ids.
 9. Set the lineage to the built-in operator with the saved name (from `get_operators()`), or `None` if there is none, with no parents.

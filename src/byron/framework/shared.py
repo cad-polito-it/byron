@@ -28,44 +28,98 @@ __all__ = ["make_shared_parameter"]
 
 from typing import Any
 
-from byron.classes.parameter import *
+from networkx import MultiDiGraph
 
-# MAKE KEY (TODO!!!)
-_parameters = set()
+from byron.classes.parameter import *
+from byron.global_symbols import ATTRIBUTE_SHARED
+
+
+class _SharedValue:
+    """The value shared by the instances of a shared parameter.
+
+    It wraps an instance of the parameter, which holds the value, and
+    remembers the owner, the only instance that can change it.
+    """
+
+    __slots__ = ['owner', 'parameter']
+
+    def __init__(self, parameter: ParameterABC) -> None:
+        self.parameter = parameter
+        self.owner = None
 
 
 def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
-    parameter_instance = parameter()
+    """Class factory: Returns the class of a parameter shared in a genome.
+
+    All the instances of the class in a genome have the same value: the
+    first one bound to the genome, the owner, changes it, and the others
+    follow. Each genome has its own value, and a clone gets a copy of it.
+    Instances that are not in a genome share one value too.
+
+    Parameters
+    ----------
+    parameter :
+        The class of the wrapped parameter.
+
+    Returns
+    -------
+    type[ParameterABC]
+        The class of the shared parameter.
+    """
+    # NOTE[CC]: fix H3, the value lived in the closure, shared by every
+    # individual of the process; now each genome keeps its own (17-dec-2026)
+    unbound = _SharedValue(parameter())
 
     class T(ParameterSharedABC):
+        __slots__ = ['_shared']
+
         WRAPPED = parameter
 
         def __init__(self):
-            if parameter_instance.key not in _parameters:
-                self._is_owner = True
-                _parameters.add(parameter_instance.key)
-            else:
-                self._is_owner = False
+            super().__init__()
+            self._shared = None
+
+        def bind(self, genome: MultiDiGraph) -> None:
+            """Binds the instance to the value of its class in a genome.
+
+            The first instance bound to a genome creates the value and owns
+            it; the others only read it.
+            """
+            values = genome.graph.setdefault(ATTRIBUTE_SHARED, dict())
+            if T not in values:
+                values[T] = _SharedValue(parameter())
+            self._shared = values[T]
+            if self._shared.owner is None:
+                self._shared.owner = self
+
+        @property
+        def _value_holder(self) -> _SharedValue:
+            if self._shared is None:
+                # not in a genome: share the value of the unbound instances
+                self._shared = unbound
+                if unbound.owner is None:
+                    unbound.owner = self
+            return self._shared
 
         @property
         def value(self):
-            return parameter_instance.value
+            return self._value_holder.parameter.value
 
         @value.setter
         def value(self, new_value):
-            if self._is_owner:
-                parameter_instance.value = new_value
+            if self.is_owner:
+                self._value_holder.parameter.value = new_value
 
         @property
         def is_owner(self):
-            return self._is_owner
+            return self._value_holder.owner is self
 
         def mutate(self, strength: float = 1.0) -> None:
             if self.is_owner:
-                parameter_instance.mutate(strength)
+                self._value_holder.parameter.mutate(strength)
 
         def is_correct(self, obj: Any) -> bool:
-            return parameter_instance.is_correct(obj)
+            return self._value_holder.parameter.is_correct(obj)
 
-    T._patch_info(name=f"Shared❬{parameter_instance.__class__.__name__}❭")
+    T._patch_info(name=f"Shared❬{unbound.parameter.__class__.__name__}❭")
     return T

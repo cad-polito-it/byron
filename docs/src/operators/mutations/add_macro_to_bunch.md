@@ -20,7 +20,7 @@ m ← unroll(choice(b.POOL), G)                                               # 
 add FRAMEWORK edge b → m                                                    # (6)
 initialize(m)                                                               # (7) mutate(1) on every parameter
 if children ≠ ∅:                                                            # (8)
-    i ← random_int(0, len(children))                                        # (8) i ∈ [0, len), never last (L13)
+    i ← random_int(0, len(children) + 1)                                    # (8) i ∈ [0, len]
     successors(b) ← children[:i] + [m] + children[i:]                       # (8)
 return [offspring]                                                          # (9)
 ```
@@ -34,6 +34,6 @@ return [offspring]                                                          # (9
 5. Unroll that macro type into a new, detached node of the genome (`unroll_selement`): a `MACRO` node with one fresh, uninitialized instance of each of its parameter types, whose structural parameters are fastened to it.
 6. Link the new macro to the bunch with a `FRAMEWORK` edge, which makes it the last child of the bunch.
 7. Give every parameter of the new macro a random initial value by calling `mutate(1)` on it; references choose their targets now, so they can point to the existing nodes of the individual.
-8. If the bunch already had children, draw an index `i` in `[0, len(children))` and reorder the children of the bunch so that the new macro sits at position `i`, before the old child that was there. Because the range is half-open, the new macro is never left in the last position (known bug L13); if the bunch was empty, it simply stays as the only child.
+8. If the bunch already had children, draw an index `i` in `[0, len(children)]` and reorder the children of the bunch so that the new macro sits at position `i`, before the old child that was there, or last if `i = len(children)` (before 17-Dec-2026 the range excluded the last position, known bug L13); if the bunch was empty, it simply stays as the only child. The order is not honored downstream anyway (PROBLEMS.md H5).
 9. Return the offspring as a one-element list.
 10. The `@genetic_operator` wrapper drops the offspring if it is not valid, records its lineage, and removes any genome component not connected to `NODE_ZERO`.

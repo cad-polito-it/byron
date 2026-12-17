@@ -26,22 +26,26 @@
 
 __all__ = ["macro"]
 
-from functools import cache
+from functools import lru_cache
 from typing import Any
 
 from byron.classes.macro import Macro
 from byron.classes.node_view import NodeView
 from byron.classes.parameter import ParameterABC
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 
 # from byron.user_messages import *
 from byron.user_messages import check_valid_type
 
 
-@cache
+# NOTE[CC]: fix, @cache gave the class of _w=1 for _w=1.0: `types` is in the
+# key, as `typed` does not look inside the tuples (17-dec-2026)
+@lru_cache(maxsize=None, typed=True)
 def _macro(
     text: str,
     macro_parameters: tuple[tuple[str, type[ParameterABC]]],
     extra_parameters: tuple[tuple[str, Any]],
+    types: tuple[type, ...],
     safe_format: bool = False,
 ) -> type[Macro]:
     class M(Macro):
@@ -118,13 +122,15 @@ def macro(text: str, *, safe_format: bool = False, **parameters) -> type[Macro]:
     extra_parameters = list()
     for n, p in parameters.items():
         if n[0] != "_":
-            assert Macro.is_name_valid(n), f"ValueError: invalid parameter name: {n!r}"
+            assert Macro.is_name_valid(n), f"{PARANOIA_VALUE_ERROR}: invalid parameter name: {n!r}"
             assert check_valid_type(p, ParameterABC, subclass=True)
             macro_parameters.append((n, p))
         else:
             extra_parameters.append((n, p))
 
-    return _macro(text, tuple(sorted(macro_parameters)), tuple(sorted(extra_parameters)), safe_format)
+    extra_parameters = tuple(sorted(extra_parameters))
+    types = tuple(type(v) for _, v in extra_parameters)
+    return _macro(text, tuple(sorted(macro_parameters)), extra_parameters, types, safe_format)
 
 
 def _check_parameters(node_view: NodeView):

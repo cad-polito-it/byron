@@ -24,13 +24,21 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ['ParameterABC', 'ParameterArrayABC', 'ParameterNumericABC', 'ParameterSharedABC', 'ParameterStructuralABC']
+__all__ = [
+    'ParameterABC',
+    'ParameterArrayABC',
+    'ParameterFrameABC',
+    'ParameterNumericABC',
+    'ParameterSharedABC',
+    'ParameterStructuralABC',
+]
 
 from abc import abstractmethod
 from typing import Any
 
 from networkx.classes import MultiDiGraph
 
+from byron.classes.ids import IDS
 from byron.classes.jsonable import Jsonable, SerializationError
 from byron.classes.node_reference import NodeReference
 from byron.classes.paranoid import Paranoid
@@ -44,12 +52,9 @@ class ParameterABC(SElement, Paranoid, Jsonable):
 
     __slots__ = []  # Preventing the automatic creation of __dict__
 
-    __LAST_BYRON_PARAMETER: int = 0
-
     @staticmethod
-    def generate_new_key():
-        ParameterABC.__LAST_BYRON_PARAMETER += 1
-        return ParameterABC.__LAST_BYRON_PARAMETER
+    def generate_new_key() -> int:
+        return IDS.next('parameter')  # NOTE[CC]: see ids.py (17-dec-2026)
 
     def __init__(self):
         self._key = ParameterABC.generate_new_key()
@@ -121,7 +126,17 @@ class ParameterArrayABC(ParameterABC):
 
 
 class ParameterSharedABC(ParameterABC):
-    pass
+    """Parameter whose value is shared by all its instances in a genome.
+
+    Classes are created by `byron.f.make_shared_parameter`. An instance is
+    bound to a genome with `bind` when it enters it; until then, it shares
+    the value of all the unbound instances of its class.
+    """
+
+    @abstractmethod
+    def bind(self, genome: MultiDiGraph) -> None:
+        """Binds the instance to the value of its class in a genome."""
+        raise NotImplementedError
 
 
 class ParameterStructuralABC(ParameterABC):
@@ -139,7 +154,9 @@ class ParameterStructuralABC(ParameterABC):
         assert check_valid_type(node_reference, NodeReference)
         assert check_valid_type(node_reference.graph, MultiDiGraph)
         assert check_valid_type(node_reference.node, int)
-        assert node_reference.node in node_reference.graph
+        assert node_reference.node in node_reference.graph, (
+            f"{PARANOIA_VALUE_ERROR}: node {node_reference.node} is not in the graph"
+        )
         self._node_reference = node_reference
         old_value = self.value
         if old_value:
@@ -222,6 +239,34 @@ class ParameterStructuralABC(ParameterABC):
         assert check_valid_type(obj, int)
         # TODO: To do?
         return True
+
+
+class ParameterFrameABC(ParameterStructuralABC):
+    """Structural parameter that writes a whole frame in its macro.
+
+    The target of a frame parameter is the root of a tree hung from node
+    zero, an instance of `TARGET_FRAME`. `Individual.dump` leaves such a
+    packed tree out of the phenotype, and writes its text, as a single
+    string, where the macro has the placeholder of the parameter. Outside a
+    dump, the parameter prints the target node, as any structural parameter.
+
+    Classes are created by `byron.f.frame_parameter`.
+
+    Attributes
+    ----------
+    TARGET_FRAME : type | str
+        The frame, or its name.
+    CREATIVE_ZEAL : int | float
+        How eagerly the parameter creates a new tree instead of sharing one.
+    STRIPPED : bool
+        Whether the text of the tree is dumped with the option `$stripped`.
+    """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
+    TARGET_FRAME: type | str
+    CREATIVE_ZEAL: int | float
+    STRIPPED: bool
 
 
 def _is_json_value(value: Any) -> bool:

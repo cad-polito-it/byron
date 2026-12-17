@@ -50,7 +50,7 @@ class TestNumericParameter:
         IntParam = parameter._numeric(type_=int, min_=0, max_=10)
         p = IntParam()
         p._value = 15  #
-        with pytest.raises(AssertionError, match="TypeError: not a <class 'int'> in range 0-10"):
+        with pytest.raises(AssertionError, match=r"TypeError \(paranoia check\): not a <class 'int'> in range 0-10"):
             p.run_paranoia_checks()
 
     @patch('byron.framework.parameter.rrandom')  #
@@ -251,3 +251,16 @@ class TestCounterParameter:
         p2 = CounterParam()
         p2.mutate()
         assert p2.value == 3
+
+
+def test_choice_parameter_tells_types_apart() -> None:
+    """Equal alternatives of different types give different classes.
+
+    The untyped cache returned the class of `[1, 2]` for `[1.0, 2.0]`, and
+    the values were written as `1` instead of `1.0`.
+    """
+    assert byron.f.choice_parameter([1, 2]) is byron.f.choice_parameter([2, 1])
+    assert byron.f.choice_parameter([1, 2]) is not byron.f.choice_parameter([1.0, 2.0])
+    assert byron.f.choice_parameter([0, 1]) is not byron.f.choice_parameter([False, True])
+    assert byron.f.choice_parameter([1.0, 2.0]).ALTERNATIVES == (1.0, 2.0)
+    assert all(isinstance(a, float) for a in byron.f.choice_parameter([1.0, 2.0]).ALTERNATIVES)

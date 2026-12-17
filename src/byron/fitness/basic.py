@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-__all__ = ["Float", "Integer", "Lexicographic", "Scalar", "Vector", "fitness_from_json", "make_fitness"]
+__all__ = ["Float", "Integer", "Lexicographic", "Scalar", "Vector", "fitness_from_json", "fitness_like", "make_fitness"]
 
 import numbers
 from collections.abc import Sequence
@@ -123,7 +123,7 @@ class Vector(FitnessABC):
 
     def cheeck_comparable(self, other: Vector):
         assert len(self._values) == len(other._values), (
-            f"Can't is_fitter Fitness Vectors of different size ({self} vs. {other})"
+            f"{PARANOIA_VALUE_ERROR}: can't compare fitness vectors of different sizes ({self} vs. {other})"
         )
         assert all(v1.check_comparable(v2) for v1, v2 in zip(self, other))
         return True
@@ -156,7 +156,7 @@ class Vector(FitnessABC):
         return hash(self._values)
 
     def __mul__(self, other: float) -> Vector:
-        assert isinstance(other, (int, float)), f"TypeError: Can't multiply Vector by {type(other)}"
+        assert isinstance(other, (int, float)), f"{PARANOIA_TYPE_ERROR}: Can't multiply Vector by {type(other)}"
         scaled_values = [v * other for v in self._values]
         return scaled_values
 
@@ -179,7 +179,7 @@ class Lexicographic(Vector):
 
     def __init__(self, values: Sequence, type_: type[FitnessABC] = Scalar):
         assert check_valid_types(values, Sequence)
-        assert values, f"ValueError: Can't convert empty sequence {values} to Lexicographic Fitness"
+        assert values, f"{PARANOIA_VALUE_ERROR}: Can't convert empty sequence {values} to Lexicographic Fitness"
         fitness_values = [type_(v) for v in values]
         super().__init__(fitness_values)
 
@@ -196,8 +196,8 @@ def make_fitness(data: Any) -> FitnessABC:
     TypeError
         If the value is of any other type, strings included.
     """
-    # Claude [15-dec-2026]: fix M1, accept any integer or real number and
-    # NumPy values, reject strings, and always raise a clear TypeError
+    # NOTE[CC]: fix M1, accept any integer or real number and NumPy values,
+    # reject strings, and always raise a clear TypeError (15-dec-2026)
     if hasattr(data, 'tolist') and not isinstance(data, (int, float)):
         data = data.tolist()
     if isinstance(data, numbers.Integral):
@@ -210,6 +210,41 @@ def make_fitness(data: Any) -> FitnessABC:
         f"Can't convert {data!r} ({type(data).__name__}) to a fitness: expected an integer, a real number,"
         + " or a sequence of them — check the value returned by the fitness function"
     )
+
+
+def fitness_like(value: Any, sample: FitnessABC) -> FitnessABC:
+    """Converts a value into a fitness of the same type as a sample.
+
+    The result can be compared with the sample: a `Scalar` keeps its
+    tolerances, a reversed fitness stays reversed, and the items of a
+    `Vector` are converted like the items of the sample. Used, e.g., to
+    turn the target fitness of an EA into the type the fitness function
+    returns (known bug M2).
+
+    Raises
+    ------
+    TypeError
+        If the value cannot be converted.
+    """
+    # NOTE[CC]: fix M2, a target from make_fitness could be of another type than
+    # the fitness values, e.g. Integer against Scalar (17-dec-2026)
+    cls: Any = type(sample)  # a subclass, whose constructor takes the arguments
+    try:
+        if isinstance(sample, Scalar):
+            result = cls(value, rel_tol=sample._rel_tol, abs_tol=sample._abs_tol)
+        elif isinstance(sample, Lexicographic):
+            result = cls(list(value), type_=type(sample._values[0]))
+        elif isinstance(sample, Vector):
+            result = cls([fitness_like(v, s) for v, s in zip(value, sample._values, strict=True)])
+        else:
+            result = cls(value)
+    except (TypeError, ValueError) as problem:
+        raise TypeError(
+            f"Can't convert {value!r} to a fitness like {sample!r} ({cls.__name__}): {problem}"
+            + " — give a fitness of that type, or a value it can be built from"
+        ) from problem
+    assert result.check_comparable(sample)
+    return result
 
 
 def fitness_from_json(data: dict | None) -> FitnessABC | None:

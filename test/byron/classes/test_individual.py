@@ -86,16 +86,18 @@ def test_clone(individual: Individual) -> None:
     clone = individual.clone
     assert clone is not individual
     assert clone.id != individual.id
-    assert clone.dump() == individual.dump()
+    assert clone.dump({'$dump_header': False}) == individual.dump(
+        {'$dump_header': False}
+    )  # the header holds a timestamp
     assert clone.lineage.operator is None
     assert clone.lineage.parents == (individual,)
     assert not clone.finalized
     # the genomes are independent
-    original = individual.dump()
+    original = individual.dump({'$dump_header': False})
     parameter = next(p for p in clone.parameters if isinstance(p.value, int))
     parameter.value = (parameter.value + 1) % 256
-    assert individual.dump() == original
-    assert clone.dump() != original
+    assert individual.dump({'$dump_header': False}) == original
+    assert clone.dump({'$dump_header': False}) != original
 
 
 def test_global_extra_parameters(individual: Individual) -> None:

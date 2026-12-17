@@ -4,7 +4,7 @@ Method of `ParameterABC`, defined in `src/byron/classes/parameter.py`.
 
 ## Overview
 
-Hashes a parameter by its class, key and value, consistently with `__eq__`. The hash changes when the value changes, so a parameter must not be mutated while it is in a set or used as a key. Shared parameters have no key and cannot be hashed (known bug H3).
+Hashes a parameter by its class, key and value, consistently with `__eq__`. The hash changes when the value changes, so a parameter must not be mutated while it is in a set or used as a key. Shared parameters have a key too, since 17-Dec-2026 (known bug H3).
 
 ## Pseudocode
 

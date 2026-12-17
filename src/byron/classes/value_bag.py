@@ -28,6 +28,7 @@ __all__ = ["USER_PARAMETER", "ValueBag"]
 
 import re
 
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.user_messages import *
 
 USER_PARAMETER = re.compile(r"[a-z][a-z_0-9]*", re.IGNORECASE)
@@ -104,7 +105,7 @@ class ValueBag(dict):
 
     def __getattr__(self, key: str):
         assert check_valid_type(key, str)
-        assert ValueBag.SAFE_KEY.fullmatch(key), f"KeyError (paranoia check): invalid key: {key!r}"
+        assert ValueBag.SAFE_KEY.fullmatch(key), f"{PARANOIA_VALUE_ERROR}: invalid key: {key!r}"
         return self[key]
 
     def __iter__(self):

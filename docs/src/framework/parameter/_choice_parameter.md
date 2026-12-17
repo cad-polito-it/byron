@@ -1,10 +1,10 @@
 # _choice_parameter
 
-Private function decorated with `@functools.cache`, defined in `src/byron/framework/parameter.py`.
+Private function decorated with `@functools.lru_cache(maxsize=None, typed=True)`, defined in `src/byron/framework/parameter.py`.
 
 ## Overview
 
-Creates the class of a parameter whose value is one of a fixed tuple of hashable alternatives. Thanks to the cache, the same tuple returns the same class. The value is saved in checkpoints by its index, since alternatives may be any hashable object.
+Creates the class of a parameter whose value is one of a fixed tuple of hashable alternatives. Thanks to the cache, the same tuple returns the same class. `types`, the types of the alternatives, is used only in the key of the cache, since `typed` does not look inside a tuple: `(1, 2)`, `(1.0, 2.0)` and `(0, 1)` against `(False, True)` are equal tuples, but write different values. Before 17-Dec-2026 an untyped `@functools.cache` returned the first class created for all of them. The value is saved in checkpoints by its index, since alternatives may be any hashable object.
 
 ## Pseudocode
 

@@ -6,7 +6,7 @@ All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` 
 
 ## random_individual
 
-*Initializer* (`initializers.py`, `num_parents=None`). Creates a new empty `Individual` for `top_frame` and unrolls the frame into it, retrying in a loop until the unroll yields a valid individual. Returns a one-element list. It must be called with `top_frame=` as a keyword, or the frame is recorded as a parent (known bug M9).
+*Initializer* (`initializers.py`, `num_parents=None`). Creates a new empty `Individual` for `top_frame` and unrolls the frame into it, retrying in a loop until the unroll yields a valid individual. Returns a one-element list. Only individuals are recorded as parents, so it can also be called positionally (fixed on 17-Dec-2026, known bug M9).
 
 ## generic_parameter_mutation
 
@@ -18,11 +18,11 @@ All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` 
 
 ## add_macro_to_bunch
 
-*Mutation* (`mutations.py`). Picks a random `MacroBunch` that is not yet full (`out_degree < SIZE[1] - 1`), unrolls a random macro type from the bunch's `POOL`, initializes its parameters, and inserts it at a random position among the bunch's successors, never the last one (known bug L13). Fails if no bunch can grow; `strength` is unused.
+*Mutation* (`mutations.py`). Picks a random `MacroBunch` that is not yet full (`out_degree < SIZE[1] - 1`), unrolls a random macro type from the bunch's `POOL`, initializes its parameters, and inserts it at a random position among the bunch's successors, the last one included (fixed on 17-Dec-2026, known bug L13). Fails if no bunch can grow; `strength` is unused.
 
 ## remove_macro_from_bunch
 
-*Mutation* (`mutations.py`). Picks a random `MacroBunch` with more successors than `SIZE[0]`, then removes one macro of its subtree that is not the target of any reference (`in_degree == 1`). Candidates are sorted by how common their macro type is, and `strength < 1` restricts the choice to the least common ones. Fails if no bunch can shrink or it holds no removable macro; with `strength` 0 it raises `ValueError` instead (known bug L14).
+*Mutation* (`mutations.py`). Picks a random `MacroBunch` with more successors than `SIZE[0]`, then removes one of its macros that is not the target of any reference (`in_degree == 1`), never a macro of the tree of a frame parameter (fixed on 17-Dec-2026). Candidates are sorted by how common their macro type is, and `strength < 1` restricts the choice to the least common ones. Fails if no bunch can shrink or it holds no removable macro; with `strength` 0 it raises `ValueError` instead (known bug L14).
 
 ## shuffle_macrobunch
 
@@ -42,11 +42,11 @@ All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` 
 
 ## subtree_crossover
 
-*Crossover* (`crossovers.py`). Picks a frame type (not a bunch, not the top frame) present in both parents and one node of that type in each, and replaces that subtree of the clone of `parent1` with a copy of `parent2`'s, in the same position among its siblings. Only `FRAMEWORK` edges are followed; references inside the copied subtree keep their targets, and every reference without a legal target is then retargeted. Fails if no common frame type exists, if the two subtrees are identical, or if a reference has no legal target; `strength` is unused.
+*Crossover* (`crossovers.py`). Picks a frame type (not a bunch, not the top frame) present in both parents and one node of that type in each, and replaces that subtree of the clone of `parent1` with a copy of `parent2`'s, in the same position among its siblings. Only `FRAMEWORK` edges are followed; references inside the copied subtree keep their targets, references to the replaced frame itself (e.g., frame parameters, when the frame is a packed tree) point to the copy, and every reference without a legal target is then retargeted. Fails if no common frame type exists, if the two subtrees are identical, or if a reference has no legal target; `strength` is unused.
 
 ## swap_selement
 
-*Crossover* (`crossovers.py`). Clones both parents, picks a TypePath (from `NODE_ZERO` down to a macro) present in both and one macro with that TypePath in each, and makes the two macros exchange their parameters, shared ones excluded; the macros keep their places, so references to them reach the new content. A local reference of a swapped macro keeps the offset of its target; a global reference to another tree, e.g. a called procedure, takes a copy of that tree into the other offspring; every reference without a legal target is then retargeted. Returns two offspring. Fails if no common TypePath of a macro with parameters exists, if the two macros are identical, or if a reference has no legal target; `strength` is unused.
+*Crossover* (`crossovers.py`). Clones both parents, picks a TypePath (from `NODE_ZERO` down to a macro) present in both and one macro with that TypePath in each, and makes the two macros exchange their parameters, shared ones excluded; the macros keep their places, so references to them reach the new content. A local reference of a swapped macro keeps the offset of its target; a global reference to another tree, e.g. a called procedure, or a frame parameter, takes a copy of that tree into the other offspring; every reference without a legal target is then retargeted. Returns two offspring. Fails if no common TypePath of a macro with parameters exists, if the two macros are identical, or if a reference has no legal target; `strength` is unused.
 
 ## unroll_individual
 

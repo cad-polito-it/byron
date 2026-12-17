@@ -92,7 +92,7 @@ def _local_reference(
         name=f"LocalReference[{'<' if backward else '≮'}{'=' if self_loop else '≠'}{'>' if forward else '≯'}]"
     )
 
-    assert T not in SE_DIRECTORY, f"ValueError (paranoia check): Can't add {T}"
+    assert T not in SE_DIRECTORY, f"{PARANOIA_VALUE_ERROR}: Can't add {T}: already in SE_DIRECTORY"
     SE_DIRECTORY.add(T)
     return T
 

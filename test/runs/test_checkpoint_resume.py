@@ -44,7 +44,7 @@ sub = byron.f.sequence([byron.f.bunch([bits, num], size=(1, 4))])
 top = byron.f.sequence([byron.f.bunch([bits, num], size=(3, 10)), byron.f.bunch([sub], size=(1, 4))])
 @byron.fitness_function
 def ones(text): return float(text.count('1'))
-evaluator = byron.evaluator.PythonEvaluator(ones)
+evaluator = byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True)
 target = {'max_fitness': 999.0}
 ea = getattr(byron.ea, name)
 byron.rrandom.seed(42)

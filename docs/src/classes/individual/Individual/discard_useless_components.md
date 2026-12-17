@@ -4,20 +4,24 @@ Method of `Individual`, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 
-Prunes the genome: removes every node that is not weakly connected to the body of the individual (the first subtree of `NODE_ZERO`), either through the structure or through references. Subtrees that a global reference hung from `NODE_ZERO` survive only if a `LINK` edge still connects them to the body; isolated nodes are removed too. The genetic operator wrapper calls it on every offspring.
+Prunes the genome: removes every node that the body of the individual (the first subtree of `NODE_ZERO`) does not reach, following `FRAMEWORK` and `LINK` edges forward. Reaching a node keeps the whole tree under `NODE_ZERO` that holds it, so a subroutine reached through a global reference to its first macro, or the tree of a frame parameter, survives, while a tree that nobody references any more is removed, together with isolated nodes. The genetic operator wrapper calls it on every offspring.
 
 ## Pseudocode
 
 ```text
-H ← MultiDiGraph with all nodes and edges of G                       # (1)
-remove NODE_ZERO from H                                              # (2)
-(u, v) ← first edge out of NODE_ZERO in G;  add edge u → v to H      # (2)
-for C in weakly connected components of H:                           # (3)
-    if NODE_ZERO ∉ C: remove the nodes of C from G                   # (3)
+T ← get_structure(G)                                                         # (1)
+root ← {n: r | r child of NODE_ZERO in T, n in the subtree of r}             # (1)
+R ← {NODE_ZERO};  S ← [first child of NODE_ZERO in G]                        # (2)
+while S ≠ ∅:                                                                 # (3)
+    N ← nodes of the subtree of S.pop() in T;  R ← R ∪ N                     # (3)
+    S += {root[v] | u ∈ N, edge u → v in G, v ∈ root} − R                    # (4)
+remove from G every node not in R                                            # (5)
 ```
 
 ## Steps
 
-1. Copy all the nodes and edges of the genome into an auxiliary multigraph, without attributes; adding the nodes explicitly keeps isolated nodes, so that they are pruned too.
-2. Remove `NODE_ZERO` from the copy, which drops all its edges, then put back only its first edge, the one to the body.
-3. Remove from the genome every weakly connected component of the copy that does not contain `NODE_ZERO`. Components are computed on all the edges, so a subtree is kept if any `LINK` edge, in either direction, connects it to the body.
+1. Map every node of every tree hung from `NODE_ZERO` to the root of its tree.
+2. Start from `NODE_ZERO` and the body, the subtree of the first edge out of `NODE_ZERO` in the genome.
+3. Take a tree to visit and mark all the nodes of its subtree, along `FRAMEWORK` edges, as reached.
+4. Follow every edge out of these nodes, `LINK` edges included, and queue the trees that hold their targets, unless they were already reached. Edges are followed forward only: a tree that references a reached one is not reached by that.
+5. Remove every node that was not reached, with its edges. Before 17-Dec-2026 the method kept every component weakly connected to the body, so a tree that nobody referenced survived if one of its own references pointed to a kept tree, e.g., an old tree of a frame parameter that referenced a tree shared with a live one, and was then dumped on its own.

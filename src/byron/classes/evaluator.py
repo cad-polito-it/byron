@@ -40,7 +40,6 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from itertools import zip_longest
 
 from byron.global_symbols import *
 
@@ -71,8 +70,37 @@ class DebugInfo:
     cmdline: str
     stdout: str
     stderr: str
-    returncode: int
+    returncode: int | None  # None if the command timed out
     cwd: str
+
+
+def _run(command: Sequence[str], *, cwd: str | None, timeout: int | None) -> DebugInfo:
+    """Runs an external command and tells what it did.
+
+    A non-zero exit status or a timeout is reported, never raised: the
+    caller decides what a failed evaluation is worth (see `_failure`).
+    """
+    try:
+        result = subprocess.run(
+            list(command), cwd=cwd, shell=False, check=False, text=True, timeout=timeout, capture_output=True
+        )
+        returncode, stdout, stderr = result.returncode, result.stdout or '', result.stderr or ''
+    except subprocess.TimeoutExpired:
+        returncode, stdout, stderr = None, '', f"timed out after {timeout} seconds"
+    return DebugInfo(
+        cmdline=' '.join(command), stdout=stdout, stderr=stderr, returncode=returncode, cwd=cwd or os.getcwd()
+    )
+
+
+def _failure(result: DebugInfo) -> str | None:
+    """Why an external evaluation failed, or `None` if it did not."""
+    if result.returncode is None:
+        return result.stderr
+    if result.returncode:
+        return f"exit status {result.returncode}"
+    if not result.stdout.strip():
+        return "empty standard output"
+    return None
 
 
 class EvaluatorABC(ABC):
@@ -168,8 +196,8 @@ class EvaluatorABC(ABC):
 
         is transformed into the string ``'000 XX 111'``
         """
-        # Claude [16-dec-2026]: drop the first line only if it is the header,
-        # which $dump_header and $stripped may omit
+        # NOTE[CC]: drop the first line only if it is the header, which
+        # $dump_header and $stripped may omit (16-dec-2026)
         return '\n'.join(line.strip() for line in _without_header(raw_dump).split('\n') if line.strip())
 
     @staticmethod
@@ -188,6 +216,25 @@ class EvaluatorABC(ABC):
         is transformed into the string ``'( 1 + x )'``
         """
         return ' '.join(_without_header(raw_dump).split())
+
+    def _fallback(self, what: object, reason: str, result: DebugInfo) -> str:
+        """The result of a failed external evaluation: `default_result`.
+
+        Without a `default_result`, it raises `ValueError` instead, so a
+        failure is never silently turned into a fitness.
+        """
+        # NOTE[CC]: fix M6, one failing evaluation aborted the run (17-dec-2026)
+        default_result = getattr(self, '_default_result', '')
+        details = f"command \"{result.cmdline}\" in {result.cwd}: {reason}\n---\n{result.stderr}\n---"
+        if default_result:
+            byron_logging.info("%s: failed to evaluate %s (%s): using the default result", self, what, reason)
+            byron_logging.debug("%s: %s", self, details)
+            return default_result
+        byron_logging.error("%s: failed to evaluate %s: %s", self, what, details)
+        raise ValueError(
+            f"ValueError: {self} failed to evaluate {what} ({reason}): expected exit status 0 and a result"
+            + " — set 'default_result' to tolerate failing evaluations"
+        )
 
 
 class PythonEvaluator(EvaluatorABC):
@@ -267,7 +314,7 @@ class PythonEvaluator(EvaluatorABC):
 
         super().__init__(**kwargs)
         assert get_byron_type(fitness_function) == FITNESS_FUNCTION, (
-            f"TypeError: {fitness_function} has not be registered as a MicgroGP fitness function"
+            f"{PARANOIA_TYPE_ERROR}: {fitness_function} is not a fitness function: expected a function decorated with @byron.fitness_function"
         )
 
         if not backend or (self._max_workers is not None and self._max_workers < 2):
@@ -349,6 +396,8 @@ class MakefileEvaluator(EvaluatorABC):
         use ``None`` to wait indefinitely)
     *   `stdout_cleaner`: Callable function to clean the stdout, of the executed
         program, into an evaluable output if needed
+    *   `default_result`: The result used when make fails, times out, or
+        writes nothing; without it, a failure raises `ValueError`
 
     Use option `strip_phenotypes` (see
     :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype
@@ -385,6 +434,7 @@ class MakefileEvaluator(EvaluatorABC):
         makefile='Makefile',
         stdout_cleaner: Callable[[str], Sequence[float] | float] | None = None,
         timeout: int | None = 60,
+        default_result: str = '',
         **kwargs,
     ) -> None:
         r"""
@@ -405,6 +455,8 @@ class MakefileEvaluator(EvaluatorABC):
             Callable function to clean the stdout
         timeout
             Seconds to wait for make completion (``None`` indefinitely)
+        default_result
+            Result of an evaluation that fails (``''``: raise instead)
         kwargs
             Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
             (i.e., `strip_phenotypes`, `max_workers`)
@@ -418,6 +470,7 @@ class MakefileEvaluator(EvaluatorABC):
         self._timeout = timeout
         self._byron_base_dir = os.getcwd()
         self._stdout_cleaner = stdout_cleaner
+        self._default_result = default_result
 
         for f in self._required_files:
             if not os.path.exists(f):
@@ -437,28 +490,13 @@ class MakefileEvaluator(EvaluatorABC):
         with tempfile.TemporaryDirectory(prefix="byron_", ignore_cleanup_errors=True) as tmp_dir:
             for f in [self._makefile, *self._required_files]:
                 assert os.path.exists(f), (
-                    f"FileNotFoundError (paranoia check): No such file or directory: '{f}' (cwd was '{self._byron_base_dir}')"
+                    f"{PARANOIA_SYSTEM_ERROR}: No such file or directory: '{f}' (cwd was '{self._byron_base_dir}')"
                 )
                 os.symlink(os.path.join(self._byron_base_dir, f), os.path.join(tmp_dir, f))
             with open(os.path.join(tmp_dir, self._filename), "w") as dump:
                 dump.write(phenotype)
-            result = subprocess.run(
-                [self._make_command, *self._make_flags],
-                cwd=tmp_dir,
-                shell=False,
-                check=True,
-                text=True,
-                timeout=self._timeout,
-                capture_output=True,
-            )
-
-            if result is None or not result.stdout:
-                raise ChildProcessError(
-                    f"MakefileEvaluator:evaluate: Command '{' '.join([self._make_command, *self._make_flags])}'"
-                    + f" in {tmp_dir} returned empty stdout"
-                    + (f" and stderr '{result.stderr}')" if result.stderr else "")
-                )
-        return result
+            # failures are handled by evaluate_population, see _fallback
+            return _run([self._make_command, *self._make_flags], cwd=tmp_dir, timeout=self._timeout)
 
     def evaluate_population(self, population: Population) -> None:
         indexes = list()
@@ -474,17 +512,15 @@ class MakefileEvaluator(EvaluatorABC):
         with ThreadPoolExecutor(max_workers=self._max_workers, thread_name_prefix="byron$") as pool:
             for i, result in zip(indexes, pool.map(self._evaluate, phenotypes)):
                 self._fitness_calls += 1
-                if result is None:
-                    raise RuntimeError("Thread failed (returned None)")
+                reason = _failure(result)
+                stdout = result.stdout if reason is None else self._fallback(population[i], reason, result)
+                if self._stdout_cleaner is None:
+                    value = [float(r) if '.' in r else int(r) for r in stdout.split()]
+                    if len(value) == 1:
+                        value = value[0]
                 else:
-                    if self._stdout_cleaner is None:
-                        value = [float(r) if '.' in r else int(r) for r in result.stdout.split()]
-                        if len(value) == 1:
-                            value = value[0]
-                    else:
-                        value = self._stdout_cleaner(result.stdout)
-                    fitness = make_fitness(value)
-                    population[i].fitness = fitness
+                    value = self._stdout_cleaner(stdout)
+                population[i].fitness = make_fitness(value)
 
 
 class ScriptEvaluator(EvaluatorABC):
@@ -505,6 +541,9 @@ class ScriptEvaluator(EvaluatorABC):
         "phenotype_{i:x}.txt"
     *   `timeout`: Maximum number of seconds to wait for the script. Use
         ``None`` to disable timeout.
+    *   `default_result`: The result of every individual when the script
+        fails, times out, or writes the wrong number of lines; without it, a
+        failure raises `ValueError`
 
     Use option `strip_phenotypes` (see
     :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype
@@ -530,6 +569,7 @@ class ScriptEvaluator(EvaluatorABC):
         *,
         filename_format: str = 'phenotype_{i:x}.txt',
         timeout: int | None = 60,
+        default_result: str = '',
         **kwargs,
     ) -> None:
         r"""
@@ -541,6 +581,11 @@ class ScriptEvaluator(EvaluatorABC):
             Optional arguments before the list of files with phenotypes
         filename_format
             F-string for building phenotype file names
+        timeout
+            Seconds to wait for the script (``None`` indefinitely)
+        default_result
+            Result of every individual if the evaluation fails (``''``: raise
+            instead)
         kwargs
             Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
             (i.e., `strip_phenotypes`, `max_workers`)
@@ -550,6 +595,7 @@ class ScriptEvaluator(EvaluatorABC):
         self._script_options = args if args else list()
         self._file_name = filename_format
         self._timeout = timeout
+        self._default_result = default_result
 
     def __str__(self):
         return f"{self.__class__.__name__}❬{self._script_name}❭"
@@ -559,40 +605,33 @@ class ScriptEvaluator(EvaluatorABC):
         if not individuals:
             byron_logging.debug("ScriptEvaluator: All individuals in the population have already been finalized")
             return
+        # NOTE[CC]: fix M6, a failure raised from subprocess or an assert, and
+        # left the files behind (17-dec-2026)
         files = list()
-        for idx, ind in individuals:
-            self._fitness_calls += 1
-            files.append(self._file_name.format(i=population.individuals[idx].id))
-            with open(files[-1], "w") as dump:
-                dump.write(self.cook(population.dump_individual(idx)))
+        try:
+            for idx, ind in individuals:
+                self._fitness_calls += 1
+                files.append(self._file_name.format(i=population.individuals[idx].id))
+                with open(files[-1], "w") as dump:
+                    dump.write(self.cook(population.dump_individual(idx)))
+            result = _run([self._script_name, *self._script_options, *files], cwd=None, timeout=self._timeout)
+        finally:
+            for f in files:
+                if os.path.exists(f):
+                    os.unlink(f)
 
-        result = subprocess.run(
-            [self._script_name, *self._script_options, *files],
-            check=True,
-            text=True,
-            timeout=self._timeout,
-            capture_output=True,
-        )
-
-        if result is None:
-            raise RuntimeError("Process failed (returned None)")
-        elif not result.stdout:
-            raise RuntimeError(f"Process returned empty stdout (stderr: '{result.stderr}')")
-        else:
-            results = list(filter(lambda s: bool(s), result.stdout.split("\n")))
-            assert len(results) == len(individuals), (
-                f"{PARANOIA_VALUE_ERROR}: Number of results and number of individual mismatch:"
-                + f" found {len(results)} expected {len(individuals)}"
-            )
-            for ind, line in zip_longest(individuals, results):
-                value = [float(r) for r in line.split()]
-                if len(value) == 1:
-                    value = value[0]
-                fitness = make_fitness(value)
-                ind[1].fitness = fitness
-
-        for f in files:
-            os.unlink(f)
+        reason = _failure(result)
+        results = [s for s in result.stdout.split("\n") if s] if reason is None else []
+        if reason is None and len(results) != len(individuals):
+            reason = f"{len(results)} lines of results for {len(individuals)} individuals"
+        if reason is not None:
+            # one call for all: there is no telling which evaluation failed
+            results = [self._fallback(f"{len(individuals)} individuals", reason, result)] * len(individuals)
+        for ind, line in zip(individuals, results):
+            value = [float(r) for r in line.split()]
+            if len(value) == 1:
+                value = value[0]
+            ind[1].fitness = make_fitness(value)
 
 
 class ParallelScriptEvaluator(EvaluatorABC):
@@ -693,28 +732,17 @@ class ParallelScriptEvaluator(EvaluatorABC):
         with tempfile.TemporaryDirectory(prefix="byron_", ignore_cleanup_errors=True) as tmp_dir:
             for f in [*self._other_required_files]:
                 assert os.path.exists(f), (
-                    f"FileNotFoundError (paranoia check): No such file or directory: '{f}' (cwd was '{self._byron_base_dir}')"
+                    f"{PARANOIA_SYSTEM_ERROR}: No such file or directory: '{f}' (cwd was '{self._byron_base_dir}')"
                 )
                 os.symlink(os.path.join(self._byron_base_dir, f), os.path.join(tmp_dir, f))
             with open(os.path.join(tmp_dir, self._filename), "w") as dump:
                 dump.write(phenotype)
-            result = subprocess.run(
+            # a timeout is a failure too, see _fallback
+            return _run(
                 [self._script, *self._flags, self._filename, *self._other_required_files],
                 cwd=tmp_dir,
-                shell=False,
-                check=False,
-                text=True,
                 timeout=self._timeout,
-                capture_output=True,
             )
-
-        return DebugInfo(
-            cmdline=' '.join([self._script, *self._flags, self._filename, *self._other_required_files]),
-            stdout=result.stdout,
-            stderr=result.stderr,
-            returncode=result.returncode,
-            cwd=tmp_dir,
-        )
 
     def evaluate_population(self, population: Population) -> None:
         indexes = list()
@@ -732,31 +760,9 @@ class ParallelScriptEvaluator(EvaluatorABC):
         with ThreadPoolExecutor(max_workers=self._max_workers, thread_name_prefix="byron$") as pool:
             for i, result in zip(indexes, pool.map(self._evaluate, phenotypes)):
                 self._fitness_calls += 1
-                if result.returncode and self._default_result:
-                    byron_logging.info(
-                        "ParallelScriptEvaluator: failed to evaluate %s (exit status: [red]%s[/red])",
-                        population[i],
-                        result.returncode,
-                    )
-                    byron_logging.debug(
-                        "ParallelScriptEvaluator: command \"%s\" exit status: %s\n[red]---[/red]\n%s\n[red]---[/red]",
-                        result.cmdline,
-                        result.returncode,
-                        result.stderr,
-                    )
-                    result.stdout = self._default_result + '\n'
-                elif result.returncode and not self._default_result:
-                    byron_logging.error("ParallelScriptEvaluator: failed to evaluate %s", population[i])
-                    byron_logging.error(
-                        "command \"%s\" exit status: %s\n[red]---[/red]\n%s\n[red]---[/red]",
-                        result.cmdline,
-                        result.returncode,
-                        result.stderr,
-                    )
-                    raise ValueError(
-                        f"ValueError: script returned non-zero exit status {result.returncode} for {population[i]}"
-                        + ": expected 0 — set 'default_result' to tolerate failing evaluations"
-                    )
+                reason = _failure(result)
+                if reason is not None:
+                    result.stdout = self._fallback(population[i], reason, result)
                 value = [float(r) for r in result.stdout.split()]
                 if len(value) == 1:
                     value = value[0]

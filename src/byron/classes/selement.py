@@ -29,12 +29,11 @@ DEFINING METACLASS."""
 
 __all__ = ['SElement', 'SElementMeta']
 
-from collections import defaultdict
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
-from uuid import uuid1 as generate_uuid
 
 from byron import logging as byron_logging
+from byron.classes.ids import IDS
 from byron.global_symbols import *
 from byron.user_messages import *
 
@@ -50,7 +49,6 @@ class SElementMeta(type):
     BYRON_CLASS_TAGS: tuple[str]
     FORCED_PARENT: type | str | None
 
-    _counters = defaultdict(int)
     _directory = set()
 
     # Chaining @classmethod and @property was deprecated in Python 3.11 and
@@ -63,7 +61,9 @@ class SElementMeta(type):
         # new_cls = super(SElementMeta, cls).__new__(cls, name, *args, **kwargs)
         new_cls = super().__new__(cls, name, *args, **kwargs)
         new_cls.BYRON_CLASS_NAME = name
-        new_cls.BYRON_CLASS_ID = f'⎨{name}${generate_uuid()}⎬'
+        # NOTE[CC]: a counter, not a uuid1, so that the ids are the same from
+        # run to run (17-dec-2026)
+        new_cls.BYRON_CLASS_ID = f'⎨{name}${IDS.next("selement")}⎬'
         new_cls.BYRON_CLASS_TAGS = tuple()
         new_cls.FORCED_PARENT = None
         return new_cls
@@ -117,8 +117,7 @@ class SElementMeta(type):
         if not name:
             name = cls.__name__
         if name[-1] == '#':
-            SElementMeta._counters[name] += 1
-            name += str(SElementMeta._counters[name])
+            name += str(IDS.next(f'name:{name}'))  # NOTE[CC]: see ids.py (17-dec-2026)
 
         if issubclass(cls, Macro):
             if not kind:

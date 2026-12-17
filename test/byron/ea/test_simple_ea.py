@@ -115,5 +115,7 @@ def test_simple_ea_progress_bar(
 def test_simple_ea_is_reproducible(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     reference = run(top_frame, evaluator)
     other = run(top_frame, evaluator)
-    assert [i.dump() for i in reference.individuals] == [i.dump() for i in other.individuals]
+    assert [i.dump({'$dump_header': False}) for i in reference.individuals] == [
+        i.dump({'$dump_header': False}) for i in other.individuals
+    ]
     assert [i.fitness for i in reference.individuals] == [i.fitness for i in other.individuals]

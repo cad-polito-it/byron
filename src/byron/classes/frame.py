@@ -34,6 +34,10 @@ from byron.global_symbols import *
 
 
 class FrameABC(SElement, Paranoid):
+    # how many instances may be nested in each other, None for no limit; set
+    # by bnf, checked by _recursive_unroll
+    DEPTH_LIMIT: int | None = None
+
     def __init__(self):
         super().__init__()
         self._checks = list()

@@ -4,7 +4,7 @@ Method of `MakefileEvaluator`, defined in `src/byron/classes/evaluator.py`.
 
 ## Overview
 
-Evaluates the individuals without a fitness in parallel threads, one `make` run each, and converts the output of each run into a fitness. Without a `stdout_cleaner`, each whitespace-separated token becomes a `float` if it contains a dot and an `int` otherwise, so the fitness type depends on how the program prints its numbers (PROBLEMS.md M16).
+Evaluates the individuals without a fitness in parallel threads, one `make` run each, and converts the output of each run into a fitness. A failed run (non-zero exit status, timeout, empty output) takes the `default_result`, or raises `ValueError` without one (`EvaluatorABC._fallback`). Without a `stdout_cleaner`, each whitespace-separated token becomes a `float` if it contains a dot and an `int` otherwise, so the fitness type depends on how the program prints its numbers (PROBLEMS.md M16).
 
 ## Pseudocode
 
@@ -15,11 +15,12 @@ if indexes = ∅: log debug;  return                                            
 with ThreadPoolExecutor(max_workers) as pool:                                  # (3)
     for (k, r) in zip(indexes, pool.map(_evaluate, phenotypes)):               # (3)
         fitness_calls += 1                                                     # (4)
-        if r is None: raise RuntimeError                                       # (4)
+        reason ← _failure(r)                                                   # (4)
+        out ← r.stdout if reason is None else _fallback(population[k], reason, r)  # (4)
         if no stdout_cleaner:                                                  # (5)
-            v ← [float(t) if '.' ∈ t else int(t) for t in tokens of r.stdout]  # (5)
+            v ← [float(t) if '.' ∈ t else int(t) for t in tokens of out]       # (5)
             if len(v) = 1: v ← v[0]                                            # (5)
-        else: v ← stdout_cleaner(r.stdout)                                     # (6)
+        else: v ← stdout_cleaner(out)                                          # (6)
         population[k].fitness ← make_fitness(v)                                # (7)
 ```
 
@@ -27,8 +28,8 @@ with ThreadPoolExecutor(max_workers) as pool:                                  #
 
 1. Collect the indexes and the phenotypes of the individuals without a fitness, dumped and cooked as set by `EvaluatorABC.__init__`.
 2. If there are none, log it at DEBUG level and return.
-3. Run `_evaluate` on the phenotypes in a pool of threads named `byron$…`; results come back in order. An exception in any run is re-raised here.
-4. Count the call; a `None` result raises `RuntimeError`.
+3. Run `_evaluate` on the phenotypes in a pool of threads named `byron$…`; results come back in order.
+4. Count the call. If the run failed, use the default result as its output, or raise `ValueError` if there is none; before 17-Dec-2026 any failure stopped the run (known bug M6).
 5. Without a cleaner, parse every token of the output as a number; a single number is used as it is, several as a sequence.
 6. With a cleaner, let it turn the output into a number or a sequence of numbers.
 7. Convert the value with `make_fitness` (`Integer`, `Scalar` or `Lexicographic`) and set it.

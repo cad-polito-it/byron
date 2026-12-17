@@ -32,18 +32,34 @@ reports it as XPASS(strict) and fails the run: remove the marker together
 with the entry in `extras/known-bugs.md`.
 """
 
+import json
+import re
+import shutil
+import sys
+from collections import defaultdict
+from datetime import datetime
+from pathlib import Path
+
+import networkx as nx
 import numpy as np
 import pytest
-from conftest import reset_operator_statistics
 
 import byron
+from byron.classes import readymade_macros
+from byron.classes._individual_as import patch_pos
+from byron.classes.frame import MacroBunch
+from byron.classes.ids import IDS
 from byron.classes.individual import Individual
+from byron.classes.node import NODE_ZERO, Node
+from byron.classes.node_reference import NodeReference
+from byron.classes.parameter import ParameterSharedABC
 from byron.classes.population import Population
 from byron.ea.selection import tournament_selection
 from byron.fitness import make_fitness
 from byron.fitness.basic import Vector
 from byron.operators import crossovers
 from byron.operators.initializers import random_individual
+from byron.tools.graph import get_successors
 
 GENOME_LENGTH = 16
 
@@ -131,6 +147,71 @@ def test_c3_simple_ea_with_lifespan(onemax_frame: type, evaluator: byron.evaluat
     byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, max_fitness=16.0, lifespan=1)
 
 
+# =[ High ]===================================================================
+
+
+def _body(individual: Individual) -> str:
+    """The phenotype without the header, which holds the time of the dump."""
+    return individual.dump({'$dump_header': False})
+
+
+def _expression(depth_limit: int | None) -> type:
+    """The recursive grammar of the `bnf` docstring."""
+    var = byron.f.macro('{v}', v=byron.f.choice_parameter(['x', 'y', 'z']))
+    num = byron.f.macro('{n}', n=byron.f.integer_parameter(0, 1000))
+    op = byron.f.macro('{o}', o=byron.f.choice_parameter(['+', '-', '*', '/']))
+    term = byron.f.alternative([var, num])
+    return byron.f.bnf(
+        [[term], [op, byron.f.SELF, byron.f.SELF]], extra_parameters={'_text_after_macro': ' '}, depth_limit=depth_limit
+    )
+
+
+def test_h1_recursive_bnf_is_limited() -> None:
+    byron.rrandom.seed(42)
+    assert all(random_individual(top_frame=_expression(20))[0].valid for _ in range(300))
+    # with a limit of 1, the rule cannot contain itself: only terms remain
+    shallow = _expression(1)
+    assert all(re.fullmatch(r'([xyz]|\d+) ', _body(random_individual(top_frame=shallow)[0])) for _ in range(20))
+    with pytest.raises(AssertionError, match='invalid depth limit'):
+        _expression(0)
+
+
+def test_h3_shared_parameters_are_per_individual() -> None:
+    shared = byron.f.make_shared_parameter(byron.f.integer_parameter(0, 1_000_000))
+    macros = [byron.f.macro('a {x}', x=shared), byron.f.macro('b {x}', x=shared)]
+    top_frame = byron.f.sequence([byron.f.bunch(macros, size=(3, 5))])
+
+    def values(individual: Individual) -> set:
+        return {p.value for p in individual.parameters if isinstance(p, ParameterSharedABC)}
+
+    byron.rrandom.seed(42)
+    first, second = random_individual(top_frame=top_frame)[0], random_individual(top_frame=top_frame)[0]
+    assert len(values(first)) == len(values(second)) == 1 and values(first) != values(second)
+    before = _body(first)
+    child = first.clone
+    next(p for p in child.parameters if isinstance(p, ParameterSharedABC) and p.is_owner).mutate()
+    assert len(values(child)) == 1 and values(child) != values(first)
+    assert _body(first) == before
+    copy = Individual(top_frame)
+    copy.from_json(json.loads(json.dumps(first.to_json())))
+    assert values(copy) == values(first) and _body(copy) == before
+
+
+def test_h4_user_operators_are_used(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+    builtin = byron.sys.get_operators()
+
+    @byron.genetic_operator(num_parents=1)
+    def user_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
+        return byron.op.array_parameter_mutation(parent, strength=strength)
+
+    assert byron.sys.get_operators() == [*builtin, user_mutation]  # built-ins keep their order
+    assert 'user_mutation' in byron.sysinfo.genetic_operators.keys()
+    assert 'onemax' in byron.sysinfo.fitness_functions.keys()
+    byron.rrandom.seed(42)
+    byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=5)
+    assert user_mutation.stats.calls > 0
+
+
 # =[ Medium ]=================================================================
 
 
@@ -143,24 +224,108 @@ def test_m1_string_fitness_is_rejected() -> None:
         make_fitness('12')
 
 
-@known_bug('M5')
 def test_m5_array_parameter_with_separator() -> None:
     parameter = byron.f.array_parameter('01', 4, sep=' ')()
     assert parameter.is_correct('0 1 0 1')
 
 
-@known_bug('M12')
 def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
-    # The first runs usually agree: the statistics drift with each run, and
-    # how many runs it takes to diverge depends on the operators in the
-    # library and on the random draws they make
-    reset_operator_statistics()
+    # simple_ea resets the statistics of the operators when it starts: they
+    # steered the choice of the operators and drifted from run to run. The
+    # header is left out, since it holds the time of the dump
     phenotypes = []
     for _ in range(6):
         byron.rrandom.seed(42)
         population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, max_fitness=16.0)
-        phenotypes.append([i.dump() for i in population.individuals])
+        phenotypes.append([i.dump({'$dump_header': False}) for i in population.individuals])
     assert all(p == phenotypes[0] for p in phenotypes)
+
+
+def test_m2_target_of_another_fitness_type(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+    # the fitness function returns a float, a Scalar, and 12 is an int
+    byron.rrandom.seed(42)
+    population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=100, max_fitness=12)
+    assert float(population[0].fitness) >= 12 and population.generation < 100
+
+
+def test_m2_target_of_a_reversed_fitness(onemax_frame: type) -> None:
+    @byron.fitness_function(type_=byron.fit.reverse_fitness(byron.fit.Scalar))
+    def zeros(genotype: str) -> float:
+        return float(sum(b == '0' for b in genotype))
+
+    minimizer = byron.evaluator.PythonEvaluator(zeros, strip_phenotypes=True)
+    byron.rrandom.seed(42)
+    population = byron.ea.simple_ea(onemax_frame, minimizer, mu=5, lambda_=10, max_generation=100, max_fitness=4)
+    assert float(population[0].fitness) <= 4 and population.generation < 100
+
+
+@pytest.mark.skipif(not byron.global_symbols.paranoia_mode, reason="the check is an assert")
+def test_m2_target_fitness_of_another_type(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+    with pytest.raises(AssertionError, match='expected a Scalar'):
+        byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2, max_fitness=make_fitness(16))
+
+
+def _failing_population(top_frame: type) -> Population:
+    """A population of three individuals still to be evaluated."""
+    byron.rrandom.seed(42)
+    population = Population(top_frame)
+    population += [random_individual(top_frame=top_frame)[0] for _ in range(3)]
+    return population
+
+
+def _script(tmp_path: Path, body: str) -> str:
+    """An executable shell script in `tmp_path`."""
+    script = tmp_path / 'fitness.sh'
+    script.write_text(f'#!/bin/sh\n{body}\n')
+    script.chmod(0o755)
+    return str(script)
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason="needs a POSIX shell")
+def test_m6_failing_script_evaluator(onemax_frame: type, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    script = _script(tmp_path, 'exit 1')
+    with pytest.raises(ValueError, match='default_result'):
+        byron.evaluator.ScriptEvaluator(script)(_failing_population(onemax_frame))
+    assert list(tmp_path.glob('phenotype_*')) == []
+    population = _failing_population(onemax_frame)
+    byron.evaluator.ScriptEvaluator(script, default_result='-1')(population)
+    assert all(float(i.fitness) == -1 for i in population.individuals)
+    # one line of results for three individuals
+    population = _failing_population(onemax_frame)
+    byron.evaluator.ScriptEvaluator(_script(tmp_path, 'echo 1'), default_result='-1')(population)
+    assert all(float(i.fitness) == -1 for i in population.individuals)
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason="needs a POSIX shell")
+def test_m6_timeout_of_parallel_script_evaluator(onemax_frame: type, tmp_path: Path) -> None:
+    script = _script(tmp_path, 'sleep 5; echo 1')
+    population = _failing_population(onemax_frame)
+    byron.evaluator.ParallelScriptEvaluator(script, 'phenotype.txt', timeout=1, default_result='-1')(population)
+    assert all(float(i.fitness) == -1 for i in population.individuals)
+
+
+@pytest.mark.skipif(shutil.which('make') is None, reason="needs make")
+def test_m6_failing_makefile_evaluator(onemax_frame: type, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'Makefile').write_text('all:\n\t@exit 1\n')
+    with pytest.raises(ValueError, match='default_result'):
+        byron.evaluator.MakefileEvaluator('phenotype.txt')(_failing_population(onemax_frame))
+    population = _failing_population(onemax_frame)
+    byron.evaluator.MakefileEvaluator('phenotype.txt', default_result='-1')(population)
+    assert all(float(i.fitness) == -1 for i in population.individuals)
+
+
+def test_m9_individuals_without_lineage(onemax_frame: type) -> None:
+    byron.rrandom.seed(42)
+    individual = random_individual(onemax_frame)[0]  # positional: no top frame among the parents
+    assert individual.lineage.parents == ()
+    individual.fitness = make_fitness(1.0)
+    clone = individual.clone  # no operator
+    clone.fitness = make_fitness(2.0)
+    assert str(clone.lineage).startswith('None(')
+    built = Individual(onemax_frame)  # no lineage at all
+    built.fitness = make_fitness(3.0)
 
 
 # =[ Low ]====================================================================
@@ -168,6 +333,60 @@ def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: by
 
 def test_l2_fractional_tournament_size(population: Population) -> None:
     assert tournament_selection(population, tournament_size=1.5) in population.individuals
+
+
+def test_l6_counters_survive_a_checkpoint(onemax_frame: type, population: Population, tmp_path: Path) -> None:
+    path = tmp_path / 'checkpoint.json'
+    byron.checkpoint.save_checkpoint(population, path)
+    process = IDS._counters
+    IDS._counters = defaultdict(int)  # a new process starts from zero
+    try:
+        loaded = byron.checkpoint.load_checkpoint(path, onemax_frame)
+        nodes = {n for _, i in loaded for n in i.genome}
+        assert Node() > max(nodes)
+        assert Individual(onemax_frame).id > max(i.id for _, i in loaded)
+        assert IDS.last('parameter') > 0
+    finally:
+        # back to the process counters, past every id given meanwhile
+        for key, value in IDS._counters.items():
+            process[key] = max(process[key], value)
+        IDS._counters = process
+
+
+def test_l13_new_macros_may_be_last() -> None:
+    line = byron.f.macro('nop {n}', n=byron.f.integer_parameter(0, 10))
+    top_frame = byron.f.sequence([byron.f.bunch([line], size=(2, 20))])
+    byron.rrandom.seed(42)
+    parent = random_individual(top_frame=top_frame)[0]
+    positions = set()
+    for _ in range(100):
+        for child in byron.op.add_macro_to_bunch(parent):
+            bunch = next(n for n in child.genome if isinstance(child.genome.nodes[n]['_selement'], MacroBunch))
+            successors = list(get_successors(NodeReference(child.genome, bunch)))
+            new = max(successors)  # the clone relabels the nodes, then the new macro is unrolled
+            positions.add('last' if successors.index(new) == len(successors) - 1 else 'other')
+    assert positions == {'last', 'other'}
+
+
+def test_l16_header_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
+    individual = random_individual(top_frame=byron.f.sequence([byron.f.macro('nop')]))[0]
+    for moment in [datetime(2026, 12, 17, 10, 0, 0), datetime(2026, 12, 18, 11, 30, 5)]:
+        monkeypatch.setattr(readymade_macros, 'datetime', type('Clock', (), {'today': staticmethod(lambda: moment)}))
+        assert individual.dump().splitlines()[0].endswith(f"on {moment:%d-%b-%Y} at {moment:%H:%M:%S}")
+
+
+def test_l16_describe_counts_macros() -> None:
+    individual = random_individual(top_frame=byron.f.sequence([byron.f.macro('a'), byron.f.macro('b')]))[0]
+    assert '1 frame and 2 macros' in individual.describe(include_fitness=False)
+
+
+def test_l16_plots_read_left_to_right_top_to_bottom() -> None:
+    G = nx.DiGraph([(NODE_ZERO, 1), (1, 2), (1, 3)])
+    # the preorder 0, 1, 2, 3 goes left and up
+    pos = {NODE_ZERO: np.array([3.0, 0.0]), 1: np.array([2.0, 1.0]), 2: np.array([1.0, 2.0]), 3: np.array([0.0, 2.0])}
+    patch_pos(G, pos)
+    assert pos[NODE_ZERO][0] < pos[1][0] < pos[2][0] < pos[3][0]
+    assert pos[NODE_ZERO][1] > pos[1][1] > pos[2][1]
 
 
 @known_bug('L9', raises=AttributeError)

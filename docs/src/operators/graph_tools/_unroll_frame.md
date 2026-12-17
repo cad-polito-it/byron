@@ -4,7 +4,7 @@ Private function, defined in `src/byron/operators/graph_tools.py`.
 
 ## Overview
 
-Adds a `FRAME` node for a frame type and recursively unrolls its successors below it. The successors are decided by the frame instance: a sequence yields its fixed elements, an alternative one random element, and a bunch a random number of random elements from its pool.
+Adds a `FRAME` node for a frame type and recursively unrolls its successors below it, passing on `depths`, the counts of the enclosing frames that have a `DEPTH_LIMIT` (see `_recursive_unrol`). The successors are decided by the frame instance: a sequence yields its fixed elements, an alternative one random element, and a bunch a random number of random elements from its pool.
 
 ## Pseudocode
 
@@ -13,7 +13,7 @@ n ← Node();  add n to G                                 # (1)
 f ← frame_class()                                       # (2)
 G.nodes[n] ← {_type: FRAME, _selement: f}               # (2)
 for s in f.successors:                                  # (3)
-    c ← _recursive_unroll(s, G)                         # (3)
+    c ← _recursive_unrol(s, G, depths)                 # (3)
     add FRAMEWORK edge n → c                            # (3)
 return n                                                # (4)
 ```

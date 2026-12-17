@@ -1,10 +1,10 @@
 # _global_reference
 
-Private function decorated with `@functools.cache`, defined in `src/byron/framework/parameter_structural_global.py`.
+Private function decorated with `@functools.lru_cache(maxsize=None, typed=True)`, defined in `src/byron/framework/parameter_structural_global.py`.
 
 ## Overview
 
-Creates the class of a global reference: a structural parameter whose target is a macro anywhere in the genome inside a frame of type `target_frame` (e.g., a call to a subroutine). With `first_macro`, only the first macro of each such frame can be a target. When no suitable target exists, or with a probability given by `creative_zeal`, a mutation creates one: by growing a bunch inside the target frame, or by unrolling a new instance of the target frame hung from `NODE_ZERO`. The cache returns the same class for equal arguments.
+Creates the class of a global reference: a structural parameter whose target is a macro anywhere in the genome inside a frame of type `target_frame` (e.g., a call to a subroutine). With `first_macro`, only the first macro of each such frame can be a target. When no suitable target exists, or with a probability given by `creative_zeal`, a mutation creates one: by growing a bunch inside the target frame, or by unrolling a new instance of the target frame hung from `NODE_ZERO`. The typed cache returns the same class for equal arguments of the same types: an integer zeal of `1` (one creation slot) and a float zeal of `1.0` (always create) give two classes; before 17-Dec-2026, an untyped `@functools.cache` returned the first class created for both.
 
 ## Pseudocode
 
@@ -28,7 +28,7 @@ class T(ParameterStructuralABC):
             if B ≠ ∅:                                                           # (7)
                 b ← choice(B);  m ← unroll_selement(choice(b.POOL), G)          # (7)
                 add FRAMEWORK edge b → m;  initialize_subtree(m)                # (7)
-                insert m at position random_int(0, len) among b's children      # (7)
+                insert m at position random_int(0, len + 1) among b's children  # (7)
                 t ← m                                                           # (7)
             else:                                                               # (8)
                 r ← unroll_selement(target_frame, G)                            # (8)
@@ -52,7 +52,7 @@ return T                                                                        
 4. Decide whether to create a new target: if there are no candidates and the zeal is positive, creation is forced; an integer zeal adds that many "creation slots" to the candidates; a fractional zeal forces creation with that probability. When there are no candidates at all, creation happens even with zeal 0 (PROBLEMS.md M17).
 5. Draw the target uniformly among the candidates; `strength` is not used.
 6. To create a target, first look for bunches inside the target frame that can still grow (only without `first_macro`, since a new macro in a bunch is never the first one of its frame).
-7. If there are any, pick one, unroll a random macro of its pool, attach and initialize it, and insert it at a random position among the bunch's children, never last (known bug L13); the position is not honored downstream anyway (PROBLEMS.md H5). The new macro is the target.
+7. If there are any, pick one, unroll a random macro of its pool, attach and initialize it, and insert it at a random position among the bunch's children, the last one included (until 17-Dec-2026 never last, known bug L13); the position is not honored downstream anyway (PROBLEMS.md H5). The new macro is the target.
 8. Otherwise, unroll a new instance of the target frame, hang it from `NODE_ZERO`, initialize it (which may in turn create further targets), and choose the target among the candidates that did not exist before.
 9. If no target was found, fail; otherwise set the value, which adds the `LINK` edge.
 10. Remove from the genome every weakly connected component that does not contain `NODE_ZERO`, e.g., subtrees left unreferenced by the change of target.

@@ -14,6 +14,7 @@ m ← macro_class()                                       # (2)
 G.nodes[n] ← {_type: MACRO, _selement: m}               # (2)
 for (name, P) in m.parameter_types:                     # (3)
     G.nodes[n][name] ← P()                              # (3)
+    if it is a shared parameter: bind it to G           # (3)
 return n                                                # (4)
 ```
 
@@ -21,5 +22,5 @@ return n                                                # (4)
 
 1. Create a new node with a fresh id and add it to the graph.
 2. Instantiate the macro class, and store `_type = MACRO` and the instance as `_selement` in the node.
-3. For each parameter of the macro, store a new instance of its parameter class under the parameter name. The values are left unset (`None`); shared parameters, though, all point to the same process-wide instance (known bug H3).
+3. For each parameter of the macro, store a new instance of its parameter class under the parameter name. The values are left unset (`None`). A shared parameter is bound to the genome, so it shares the value of the other instances of its class in this genome, and of no other (`ParameterSharedABC.bind`; before 17-Dec-2026 the value was shared by the whole process, known bug H3).
 4. Return the new node.

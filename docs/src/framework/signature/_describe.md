@@ -14,6 +14,7 @@ sequence:         kind, children [ref]                                         #
 alternative:      kind, alternatives [ref]                                     # (1)
 macro/frame bunch: kind, pool [ref], size, separator                           # (1)
 local reference:  kind, backward, loop, forward                                # (2)
+frame parameter:  kind, target ref, creative_zeal, stripped                    # (2)
 global reference: kind, target ref, first_macro, creative_zeal                 # (2)
 shared:           kind, wraps ref                                              # (2)
 numeric:          kind, type, min, max                                         # (2)
@@ -31,7 +32,7 @@ return the dictionary                                                          #
 ## Steps
 
 1. For macros and frames, record what defines their structure; the pool of a bunch keeps its repetitions, so weights matter.
-2. For parameter classes, recognize the kind from the attributes set by the factories (`BACKWARD`, `TARGET_FRAME`, `WRAPPED`, `DIGITS`, `RANGE`, `ALTERNATIVES`, `COUNTER`) and record their definition. Choice alternatives are made JSON-able.
+2. For parameter classes, recognize the kind from the attributes set by the factories (`BACKWARD`, `TARGET_FRAME`, `WRAPPED`, `DIGITS`, `RANGE`, `ALTERNATIVES`, `COUNTER`) and record their definition. Frame parameters (`ParameterFrameABC`) are recognized before global references, since they have a `TARGET_FRAME` too. A zeal of `1` and one of `1.0` give different descriptions, since JSON writes them differently. Choice alternatives are made JSON-able.
 3. Describe anything else as `custom` with its module and qualified name.
 4. Add the extra parameters of macros and frames, and the instance limit of frames.
 5. Add the forced parent, by number, and the node checks, by name and, for partials, by their keyword arguments.

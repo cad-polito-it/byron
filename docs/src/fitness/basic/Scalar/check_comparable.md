@@ -4,7 +4,7 @@ Method of `Scalar`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 
-Checks that another value can be compared with this `Scalar`: same class, and the same absolute and relative tolerances. Values built by `make_fitness` (default tolerances) cannot be compared with values with custom tolerances (known bug M2).
+Checks that another value can be compared with this `Scalar`: same class, and the same absolute and relative tolerances. Values built by `make_fitness` (default tolerances) cannot be compared with values with custom tolerances; `fitness_like` builds values with the tolerances of a sample.
 
 ## Pseudocode
 

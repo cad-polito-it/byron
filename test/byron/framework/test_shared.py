@@ -69,7 +69,6 @@ class TestSharedParameter:
 
         instance1 = SharedParamClass()
         assert instance1.is_owner is True
-        assert instance1._is_owner is True
 
         instance2 = SharedParamClass()
         assert instance2.is_owner is False

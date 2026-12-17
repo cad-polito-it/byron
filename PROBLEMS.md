@@ -3,7 +3,7 @@
 - **Scope:** `src/byron` at commit `4e5f1e2` (branch `exp/squillero`), checked on 2026-11-11 with Python 3.15 and the dependencies locked in `uv.lock`. Every module of the package was read, and each item was reproduced with a small script unless it says "by reading the code". Unless noted otherwise, a problem occurs both with and without `-O`.
 - **Relation to `extras/known-bugs.md`:** that list (commit `52ae016`) was re-verified item by item. Only `ea/vanilla_ea.py` changed since then, so all 34 items are still present and keep their IDs (C1–C3, H1–H4, M1–M11, L1–L16). Items added by this review are marked **(new)**. Line numbers refer to the current source and are links.
 - **Severity:** **Critical** crashes or corrupts a run of the main EAs with default settings or documented options on common grammars. **High**: a documented feature is unusable or silently wrong. **Medium**: wrong behavior in specific situations, usually with a workaround. **Low**: minor defects, dead code, misleading documentation, cosmetic or performance issues.
-- **Totals:** 0 critical + 4 high + 12 medium + 27 low = 43 items. Resolved and removed later: H2, M10 and M11, by the JSON checkpoints; C1, C2, C3, M1, M4, L2, L4 and L25, by the fixes of December 2026; M7, L1 and M15, by removing the tournament cost functions and `topk_tournament_ea`.
+- **Totals:** 0 critical + 1 high + 8 medium + 24 low = 33 items. Resolved and removed later: H2, M10 and M11, by the JSON checkpoints; C1, C2, C3, M1, M4, L2, L4 and L25, by the fixes of December 2026; M7, L1 and M15, by removing the tournament cost functions and `topk_tournament_ea`; H1, H3, H4, M2, M5, M6, M9, L6, L13 and L16, by the fixes of 17-Dec-2026.
 - **Test suite:** `uv run pytest` passes (153 passed, 33 skipped) because the affected code is either not exercised or exercised only by disabled or `avoidable` tests; see section 5 of `ANALYSIS.md`.
 
 ## Critical
@@ -12,47 +12,15 @@ None at the moment.
 
 ## High
 
-### H1. Recursive BNF grammars overflow the Python stack
-
-**Where:** [graph_tools.py:105-131](src/byron/operators/graph_tools.py#L105-L131) and [bnf.py](src/byron/framework/bnf.py).
-
-**What happens:** Frames are unrolled recursively with no limit on depth or size. With the grammar from the `bnf()` docstring (`bnf([[term], [op, SELF, SELF]])`), generating 40 individuals raised one `RecursionError` and produced individuals of up to 25,779 nodes (median 12). The error is not a `ByronOperatorFailure`, so it propagates out of `random_individual` and out of the EA.
-
-**Fix:** unroll iteratively or with a depth and size budget, and raise `ByronOperatorFailure` when the budget is exceeded.
-
-### H3. Shared parameters are shared by every individual in the process
-
-**Where:** [shared.py:37-69](src/byron/framework/shared.py#L37-L69).
-
-**What happens:** `make_shared_parameter()` keeps the value in a single `parameter_instance` captured by the class closure. Every individual sees the same value, including parents whose fitness has already been computed. Cloning copies `_is_owner`, so clones of the first individual can change the value. Reproduced: two fresh individuals both printed `49823`; mutating a clone of the first one changed the phenotype of the original to `59429`. `T.__init__` also skips `super().__init__()`, so these parameters have no `_key`: `P().key` raises `AttributeError`, and hashing or comparing them fails.
-
-**Fix:** keep the shared value inside each individual's genome, for example in one owner node per individual that is re-linked on clone.
-
-### H4. User-defined genetic operators and fitness functions are never discovered
-
-**Where:** `SysInfo.genetic_operators`, `SysInfo.fitness_functions`, `SysInfo.show` and `get_operators` in [sys.py:78-114](src/byron/sys.py#L78-L114).
-
-**What happens:** These functions read `inspect.currentframe().f_globals`, which is the namespace of `byron.sys`, not the caller's. The EAs call `get_operators()` when `operators` is not given, so an operator registered with `@byron.genetic_operator` in a user script is silently ignored, and `byron.sysinfo.fitness_functions` is always empty (reproduced). Passing `operators=[...]` works, but then the built-in operators must be listed as well, and the final statistics still list only the built-ins (L24).
-
-**Fix:** keep a registry that the decorators fill, such as a module-level list in `registry.py`.
-
 ### H5. The order of macros in a bunch is the node-id order; insertion positions are ignored **(new)**
 
 **Where:** [graph.py:247-254](src/byron/tools/graph.py#L247-L254) (`get_structure` sorts the edges), [individual.py:486](src/byron/classes/individual.py#L486) and [:576](src/byron/classes/individual.py#L576) (`dump` walks that tree), [node.py:53-57](src/byron/classes/node.py#L53-L57) (`reset_labels` re-adds nodes in insertion order), [graph.py:87-101](src/byron/tools/graph.py#L87-L101) (`set_successors_order`), [mutations.py:99-101](src/byron/operators/mutations.py#L99-L101), [crossovers.py:230-233](src/byron/operators/crossovers.py#L230-L233), [parameter_structural_global.py:144-149](src/byron/framework/parameter_structural_global.py#L144-L149).
 
-**What happens:** `set_successors_order()` reorders the adjacency of the genome, but the structure tree used for dumping is built from the *sorted* FRAMEWORK edges, so a bunch is always printed in ascending node-id order. Reproduced: after `add_macro_to_bunch`, the successors were `[21, 37, 22, 23, ...]` and the phenotype printed `[21, 22, 23, ..., 37]`. Cloning (which every operator and every `canonic_representation` does) rebuilds the adjacency in insertion order, so the chosen order is lost completely: the canonic copy of the same individual had successors `[3, 4, 5, ..., 19]`. Consequences: the random position chosen by `add_macro_to_bunch`, the splice order of `bunch_onepoint_crossover`, and the position chosen when a `global_reference` grows a bunch are never honored; new macros always end up last, so no operator can insert code in the middle of a program or reorder it; and a new macro with a forward-only `local_reference` never has a target when it is initialized, so `add_macro_to_bunch` aborts for it (52 of 100 calls aborted on a forward-only jump grammar). Item L13 is moot while this stands: the index is ignored anyway.
+**What happens:** `set_successors_order()` reorders the adjacency of the genome, but the structure tree used for dumping is built from the *sorted* FRAMEWORK edges, so a bunch is always printed in ascending node-id order. Reproduced: after `add_macro_to_bunch`, the successors were `[21, 37, 22, 23, ...]` and the phenotype printed `[21, 22, 23, ..., 37]`. Cloning (which every operator and every `canonic_representation` does) rebuilds the adjacency in insertion order, so the chosen order is lost completely: the canonic copy of the same individual had successors `[3, 4, 5, ..., 19]`. Consequences: the random position chosen by `add_macro_to_bunch`, the splice order of `bunch_onepoint_crossover`, and the position chosen when a `global_reference` grows a bunch are never honored; new macros always end up last, so no operator can insert code in the middle of a program or reorder it; and a new macro with a forward-only `local_reference` never has a target when it is initialized, so `add_macro_to_bunch` aborts for it (52 of 100 calls aborted on a forward-only jump grammar). The insertion index, which can now also be the last position (L13, fixed on 17-Dec-2026), is ignored anyway.
 
 **Fix:** decide what defines the order (an explicit `_pos` edge attribute, or the adjacency order preserved by `get_structure` and by relabeling) and use it consistently in `get_structure`, `dump`, `reset_labels`, and `relabel_to_canonic_form`; see `PLAN.md`, section 3.5.
 
 ## Medium
-
-### M2. Mixed fitness types crash the stopping condition
-
-**Where:** [simple_ea.py:221-224](src/byron/ea/simple_ea.py#L221-L224) (the same code is in `vanilla_ea.py`), [fitness.py:75-79](src/byron/classes/fitness.py#L75-L79), [basic.py:84-94](src/byron/fitness/basic.py#L84-L94), [reverse.py:45](src/byron/fitness/reverse.py#L45).
-
-**What happens:** A numeric `target_fitness` is converted with `make_fitness`: an `int` target becomes `Integer` while a fitness function returning `float` produces `Scalar`, so the first comparison fails the "Different Fitness types" check (reproduced: `AssertionError: ... Different Fitness types: Scalar and Integer`). A reversed (minimization) fitness compared with a plain number, or a `Scalar` with custom tolerances compared with one made by `make_fitness`, fails the same way. With `-O`, the comparison reaches `super(T, other)` with an object of the wrong type and raises `TypeError`.
-
-**Fix:** convert the target with the type produced by the fitness function, and document how to express targets for reversed fitness.
 
 ### M3. Population entropy does not measure diversity
 
@@ -62,22 +30,6 @@ None at the moment.
 
 **Fix:** hash the node's path in the structure tree instead of the node id, and select parameters with `isinstance(value, ParameterABC)`.
 
-### M5. `array_parameter` with string symbols and a separator is always invalid
-
-**Where:** [parameter.py:194-211](src/byron/framework/parameter.py#L194-L211).
-
-**What happens:** `is_correct()` checks the length and the symbols of the joined string, so the separators make every value invalid: `array_parameter('01', 4, sep=' ')` fails with `AssertionError: ... Invalid value: 1 1 1 1` at the first mutation (reproduced). With `-O`, every individual is invalid and `random_individual()` ([initializers.py:40](src/byron/operators/initializers.py#L40)) loops forever.
-
-**Fix:** validate `value.split(sep)` when a separator is set.
-
-### M6. One failing external evaluation aborts the run
-
-**Where:** `MakefileEvaluator` in [evaluator.py:389-398](src/byron/classes/evaluator.py#L389-L398), and `ScriptEvaluator` in [:506-533](src/byron/classes/evaluator.py#L506-L533).
-
-**What happens:** Both evaluators call `subprocess.run(..., check=True)`, so a program that fails to build or run, or a timeout, raises from the worker and ends the evolution. Unlike `ParallelScriptEvaluator`, they offer no `default_result`. `ScriptEvaluator` checks the number of output lines with an `assert`, so with `-O` a mismatch surfaces later as an `AttributeError` or `TypeError`; it also leaves its phenotype files behind when the script fails (by reading the code).
-
-**Fix:** support `default_result`, replace the `assert` with an explicit error, and delete the files in a `finally` block.
-
 ### M8. `Estimator` assumptions break valid configurations
 
 **Where:** [estimator.py:69-83](src/byron/ea/estimator.py#L69-L83), [:145](src/byron/ea/estimator.py#L145).
@@ -85,14 +37,6 @@ None at the moment.
 **What happens:** `simple_ea(max_generation=None, stopper=...)` passes `simple_ea`'s own checks but fails in `Estimator` with `TypeError: '>' not supported between instances of 'NoneType' and 'int'` (reproduced). With `entropy=True`, a `temperature` of 1 or more makes `log()` fail with a math domain error. `_near = target * temperature` assumes a positive target to be maximized, so it is meaningless for minimization and for negative targets. Operators are keyed by `__name__`, so two operators with the same name collapse into one.
 
 **Fix:** handle a missing horizon, validate `temperature`, derive `_near` from the fitness ordering, and key operators by the function object.
-
-### M9. Individuals without a proper operator lineage cannot be evaluated
-
-**Where:** [individual.py:266-273](src/byron/classes/individual.py#L266-L273), [:192](src/byron/classes/individual.py#L192), [:64-73](src/byron/classes/individual.py#L64-L73), [registry.py:180](src/byron/registry.py#L180).
-
-**What happens:** The fitness setter updates operator statistics through `self._lineage`. An individual built by hand has no lineage (`AttributeError: 'NoneType' object has no attribute 'parents'`). Calling an initializer positionally, as in `random_individual(top_frame)`, records the frame class as a parent (`AttributeError: type object 'T' has no attribute 'fitness'`). A clone has `Lineage(None, (parent,))`, so setting its fitness fails with `AttributeError: 'NoneType' object has no attribute 'stats'` and `str(clone.lineage)` fails with `'NoneType' object has no attribute '__name__'` (all four reproduced). The EAs call initializers with `top_frame=`, which avoids the second case.
-
-**Fix:** skip the statistics when there is no lineage or no operator, and never record initializer arguments as parents.
 
 ### M12. `Population.sort()` hangs on mutually non-dominated fitness values **(new)**
 
@@ -122,7 +66,7 @@ None at the moment.
 
 **Where:** [evaluator.py:426](src/byron/classes/evaluator.py#L426).
 
-**What happens:** Each token of the standard output becomes an `int` unless it contains a `.`, so a single value is an `Integer` for `3` and a `Scalar` for `3.0`; two individuals whose programs print numbers in different formats cannot be compared (`AssertionError: Different Fitness types`, see M2; with `-O`, a `TypeError` in `super(T, other)`). The script evaluators always use `float`, so a problem ported from `ScriptEvaluator` to `MakefileEvaluator` changes its fitness type.
+**What happens:** Each token of the standard output becomes an `int` unless it contains a `.`, so a single value is an `Integer` for `3` and a `Scalar` for `3.0`; two individuals whose programs print numbers in different formats cannot be compared (`AssertionError: Different Fitness types`; with `-O`, a `TypeError` in `super(T, other)`); the target of `simple_ea` is converted to the type of the first fitness since 17-Dec-2026 (M2), but the individuals themselves still differ. The script evaluators always use `float`, so a problem ported from `ScriptEvaluator` to `MakefileEvaluator` changes its fitness type.
 
 **Fix:** parse every token with `float` (or always with the same conversion) and let `stdout_cleaner` handle special formats.
 
@@ -152,10 +96,6 @@ None at the moment.
 
 [population.py:154](src/byron/classes/population.py#L154) and [individual.py:141-148](src/byron/classes/individual.py#L141-L148). `list.remove()` compares with `Individual.__eq__`, which runs a graph isomorphism test against every preceding individual with equal fitness. Node attributes compare by identity, so `__eq__` is effectively an identity test anyway. `__isub__` also runs the full validity check of every individual it removes ([population.py:151](src/byron/classes/population.py#L151)).
 
-### L6. Global counters restart after loading a checkpoint
-
-[node.py:36](src/byron/classes/node.py#L36), [parameter.py:46](src/byron/classes/parameter.py#L46), [individual.py:108](src/byron/classes/individual.py#L108). Node ids, parameter keys, and individual ids restart in a new process, so new ids collide with loaded ones. Cloning relabels all nodes before a mutation, which hides most collisions in practice; parameter keys may still clash while structural parameters are re-fastened.
-
 ### L7. `Individual.size` and `f.estimate_size()` do not work
 
 [individual.py:156-162](src/byron/classes/individual.py#L156-L162) reads a nonexistent `size` attribute of the syntactic elements (`AttributeError: 'MacroZero' object has no attribute 'size'`, reproduced) and overwrites partial sums with `=`. [show_element.py:132](src/byron/framework/show_element.py#L132) assigns to `individuals` instead of `individual` (`UnboundLocalError`).
@@ -180,10 +120,6 @@ None at the moment.
 
 `get_dfs_subtree` in [graph.py:233](src/byron/tools/graph.py#L233) calls `deque.pop()` unbound, reads `_kind` instead of `_type`, and reverses a generator. `discard_useless_components` in [graph.py:173](src/byron/tools/graph.py#L173) is a second, unused implementation of the `Individual` method, and picks an arbitrary ancestor as "tree parent". `get_parent_frame_dictionary` and `make_digraph_cached` ([graph.py:209-230](src/byron/tools/graph.py#L209-L230)) are unused and cache by graph identity, so they return stale results after edits. `get_all_parameters` raises `NotImplementedError` and `get_all_successors` is a stub ([graph.py:116-120](src/byron/tools/graph.py#L116-L120)). `calculate_delta_entropy` in [entropy.py:42](src/byron/tools/entropy.py#L42) prints its results and returns `None`. `merge_individuals` in [ea_tools.py:140](src/byron/operators/ea_tools.py#L140) relabels nodes to plain integers instead of `Node` objects, and `group_selements` ([:88](src/byron/operators/ea_tools.py#L88)) computes "paths" over LINK edges. None of them is used by the package.
 
-### L13. New macros are never appended at the end of a bunch
-
-[mutations.py:100](src/byron/operators/mutations.py#L100) and [parameter_structural_global.py:145](src/byron/framework/parameter_structural_global.py#L145) take the insertion index from the half-open `random_int(0, len(...))`, so the last position is never chosen (reproduced: 0 of 95 insertions were last). Moot while H5 stands, because the index is ignored anyway.
-
 ### L14. Edge cases in two mutation operators
 
 In [mutations.py:130](src/byron/operators/mutations.py#L130), `remove_macro_from_bunch` with `strength=0` selects from an empty slice, and `rrandom.choice` raises `ValueError: empty range in randint(0, -1)` instead of `ByronOperatorFailure` (reproduced), after which the generator is dead (M14). The docstring of `generic_parameter_mutation` ([:48](src/byron/operators/mutations.py#L48)) says it retries 100 times and does not call `mutate` when `strength` is 0; it does neither.
@@ -191,10 +127,6 @@ In [mutations.py:130](src/byron/operators/mutations.py#L130), `remove_macro_from
 ### L15. Inaccurate documentation
 
 In [evaluator.py:81](src/byron/classes/evaluator.py#L81), [:141](src/byron/classes/evaluator.py#L141), `strip_phenotypes` is documented to join lines with spaces, but it joins them with newlines, as the tests expect. The `ParallelScriptEvaluator` docstring ([:536](src/byron/classes/evaluator.py#L536)) is copied from `MakefileEvaluator` and describes `make` parameters it does not have. [framework/__init__.py:32](src/byron/framework/__init__.py#L32) says that all factories are cached, but `sequence`, `alternative`, and `bunch` are not.
-
-### L16. Cosmetic defects
-
-[individual.py:446](src/byron/classes/individual.py#L446) pluralizes "macro" using the number of frames. `patch_pos` in [_individual_as.py:325-346](src/byron/classes/_individual_as.py#L325-L346) repeats the same comparison in each `if`/`elif` pair, so plots are always flipped vertically and never horizontally. The header of `MacroZero` in [readymade_macros.py:37-42](src/byron/classes/readymade_macros.py#L37-L42) freezes the "Automagically written … at" timestamp at import time.
 
 ### L17. Extra parameters are not formatted, contrary to their documentation **(new)**
 
@@ -222,7 +154,7 @@ In [evaluator.py:81](src/byron/classes/evaluator.py#L81), [:141](src/byron/class
 
 ### L23. Clones consume individual ids and carry an operator-less lineage **(new)**
 
-[individual.py:184-200](src/byron/classes/individual.py#L184-L200). Every `clone` increments the individual counter, including the temporary `canonic_representation` built for every dump, so ids in logs jump by one per evaluation, and the clone's `Lineage(None, (parent,))` cannot be printed or used by the fitness setter (M9).
+[individual.py:184-200](src/byron/classes/individual.py#L184-L200). Every `clone` increments the individual counter, including the temporary `canonic_representation` built for every dump, so ids in logs jump by one per evaluation, and the clone carries `Lineage(None, (parent,))`, which can be printed and evaluated since 17-Dec-2026 (M9, fixed).
 
 ### L24. Reports and snapshots ignore the caller's configuration **(new)**
 

@@ -27,6 +27,7 @@
 __all__ = [
     'ATTRIBUTE_PROVIDERS',
     'ATTRIBUTE_SELEMENT',
+    'ATTRIBUTE_SHARED',
     'ATTRIBUTE_SIGNATURE',
     'BYRON_TAG',
     'DEFAULT_EXTRA_PARAMETERS',
@@ -144,6 +145,7 @@ LOGGING_ERROR = logging.ERROR
 # NODE_ZERO = Node(0) defined in class.node
 ATTRIBUTE_PROVIDERS = '_providers'
 ATTRIBUTE_SELEMENT = '_selement'
+ATTRIBUTE_SHARED = '_shared'  # the values of the shared parameters of a genome
 ATTRIBUTE_SIGNATURE = '_signature'  # digest of the grammar, see byron.f.signature
 BYRON_TAG = 'To have joy, one must share it'
 FITNESS_FUNCTION = 'fitness_function'

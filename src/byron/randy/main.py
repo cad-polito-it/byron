@@ -95,21 +95,24 @@ class Randy(Jsonable):
             )
         )
         self._generator = random.Random(seed)
-        self._calls = 0  # Claude [15-dec-2026]: restart the counter, as __init__ does
+        # NOTE[CC]: restart the counter, as __init__ does (15-dec-2026)
+        self._calls = 0
         # with open(Randy.LOG_FILENAME, 'a') as fout:
         #    fout.write(f"New seed: {self}\n")
         assert self._save_state()
 
     @staticmethod
     def _check_parameters(a, b, *, loc: float | None = None, strength: float | None = None):
-        assert a <= b, f"ValueError (paranoia check): 'a' must precede 'b': found ({a}, {b})"
+        assert a <= b, f"{PARANOIA_VALUE_ERROR}: 'a' must precede 'b': found ({a}, {b})"
         assert strength is None or 0 <= strength <= 1, (
-            f"ValueError (paranoia check): strength (σ) should be in [0, 1]. Found {strength}"
+            f"{PARANOIA_VALUE_ERROR}: invalid strength (σ) {strength}: expected a value in [0, 1]"
         )
-        assert loc is None or a <= loc <= b, f"ValueError (paranoia check): 'loc' ({loc}) not in [{a}, {b}]"
+        assert loc is None or a <= loc <= b, f"{PARANOIA_VALUE_ERROR}: 'loc' ({loc}) not in [{a}, {b}]"
         if strength is None:
             strength = 1.0
-        assert strength == 1.0 or loc is not None, "ValueError (paranoia check): 'loc' not specified"
+        assert strength == 1.0 or loc is not None, (
+            f"{PARANOIA_VALUE_ERROR}: 'loc' not specified: expected it with a strength below 1"
+        )
         return True
 
     @staticmethod
@@ -172,9 +175,7 @@ class Randy(Jsonable):
 
     def choice(self, seq: Sequence[Any], loc: int | None = None, strength: float | None = None) -> Any:
         """Returns a random element of seq, perturbing index loc by strength."""
-        assert loc is None or strength == 1 or 0 <= loc < len(seq), (
-            f"ValueError (paranoia check): loc ({loc}) out of range"
-        )
+        assert loc is None or strength == 1 or 0 <= loc < len(seq), f"{PARANOIA_VALUE_ERROR}: loc ({loc}) out of range"
         index = self.random_int(0, len(seq), loc=loc, strength=strength)
         return seq[index]
 
@@ -184,7 +185,7 @@ class Randy(Jsonable):
             (p_true is None or 0 <= p_true <= 1)
             and (p_false is None or 0 <= p_false <= 1)
             and (p_true is None or p_false is None or math.isclose(p_true + p_false, 1))
-        ), f"ValueError (paranoia check): incorrect p_true/p_false: found {p_true}, {p_false}"
+        ), f"{PARANOIA_VALUE_ERROR}: incorrect p_true/p_false: found {p_true}, {p_false}"
 
         if p_true is None and p_false is None:
             p_true = 0.5
@@ -202,7 +203,7 @@ class Randy(Jsonable):
 
     def weighted_choice(self, seq: Sequence[Any], p: Sequence[float]) -> Any:
         """Returns a random element from seq using the probabilities in p."""
-        assert len(seq) == len(p), "ValueError: different number of elements in seq and weight"
-        assert math.isclose(sum(p), 1), "ValueError: weights sum not 1"
+        assert len(seq) == len(p), f"{PARANOIA_VALUE_ERROR}: different number of elements in seq and weights"
+        assert math.isclose(sum(p), 1), f"{PARANOIA_VALUE_ERROR}: the weights sum to {sum(p)}: expected 1"
         r = self.random_float()
         return next(val for val, cp in ((v, sum(p[0 : i + 1])) for i, v in enumerate(seq)) if cp >= r)

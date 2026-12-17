@@ -67,13 +67,16 @@ class TestMacro:
     @patch('byron.classes.macro.Macro.add_node_check')
     def test_macro_builder(self, mock_add_check, mock_patch_info):
 
-        M_text = _macro(text="Hello", macro_parameters=(), extra_parameters=())
+        M_text = _macro(text="Hello", macro_parameters=(), extra_parameters=(), types=())
         assert M_text.TEXT == "Hello"
         assert M_text.PARAMETERS == {}
         mock_patch_info.assert_called_with(name='Text#')
 
         M_user = _macro(
-            text="Hello {v}", macro_parameters=(('v', DummyParamClass),), extra_parameters=(('_color', 'red'),)
+            text="Hello {v}",
+            macro_parameters=(('v', DummyParamClass),),
+            extra_parameters=(('_color', 'red'),),
+            types=(str,),
         )
         assert M_user.PARAMETERS == {'v': DummyParamClass}
         assert M_user.EXTRA_PARAMETERS == {'_color': 'red'}
@@ -99,3 +102,13 @@ class TestMacro:
     def test_macro_invalid_name(self, mock_is_name_valid):
         with pytest.raises(AssertionError, match="invalid parameter name"):
             macro("Test {1invalid}", **{'1invalid': DummyParamClass})
+
+
+def test_macro_tells_types_of_extra_parameters_apart() -> None:
+    """Equal extra parameters of different types give different classes.
+
+    The untyped cache returned the class of `_w=1` for `_w=1.0`.
+    """
+    assert byron.f.macro('w={_w}', _w=1) is byron.f.macro('w={_w}', _w=1)
+    assert byron.f.macro('w={_w}', _w=1) is not byron.f.macro('w={_w}', _w=1.0)
+    assert isinstance(byron.f.macro('w={_w}', _w=1.0).EXTRA_PARAMETERS['_w'], float)

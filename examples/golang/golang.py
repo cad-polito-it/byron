@@ -88,7 +88,7 @@ def framework() -> type:
     main_prologue.baptize('prologue')
     main_epilogue.baptize('epilogue')
 
-    # Claude [16-dec-2026]: helper functions call helper functions
+    # NOTE[CC]: helper functions call helper functions (16-dec-2026)
     # helper functions: 'func nNN(foo uint64) uint64 { ... return foo }'
     subs_prologue = byron.f.macro('func {_node}(foo uint64) uint64 {{', _label='')
     subs_math = byron.f.macro('foo {op}= {num}', op=math_op, num=small_int)

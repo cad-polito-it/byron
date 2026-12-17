@@ -145,7 +145,9 @@ def as_lgp(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -> N
 def _draw_forest(self, zoom):
     """Draws the individual using multipartite_layout."""
 
-    assert matplotlib_available, "RuntimeError: plotting of individuals is not available."
+    assert matplotlib_available, (
+        f"{PARANOIA_SYSTEM_ERROR}: plotting of individuals is not available: expected matplotlib — install it"
+    )
 
     T = self.structure_tree.copy()
 
@@ -222,7 +224,9 @@ def _draw_forest(self, zoom):
 def _draw_multipartite(self, zoom: int) -> None:
     """Draws the individual using multipartite_layout."""
 
-    assert matplotlib_available, "RuntimeError: plotting of individuals is not available."
+    assert matplotlib_available, (
+        f"{PARANOIA_SYSTEM_ERROR}: plotting of individuals is not available: expected matplotlib — install it"
+    )
 
     T = self.structure_tree.copy()
     extra_heads = list()
@@ -328,21 +332,19 @@ def patch_pos(
     G: nx.DiGraph,
     pos: dict,
 ):
+    # NOTE[CC]: fix L16, each pair of branches repeated the same comparison, so
+    # plots were always flipped vertically, never horizontally. The preorder
+    # should read left to right and top to bottom: an axis is flipped if the
+    # steps the other way prevail (17-dec-2026)
     pos_order = [n for n in list(nx.dfs_preorder_nodes(G, NODE_ZERO)) if n in pos]
-    swap_x, swap_y = 0, 0
-    for i in range(len(pos_order) - 1):
-        if pos[pos_order[i]][0] > pos[pos_order[i + 1]][0]:
-            swap_x -= 1
-        elif pos[pos_order[i]][0] > pos[pos_order[i + 1]][0]:
-            swap_x += 1
-        if pos[pos_order[i]][1] > pos[pos_order[i + 1]][1]:
-            swap_y += 1
-        elif pos[pos_order[i]][1] > pos[pos_order[i + 1]][1]:
-            swap_y -= 1
-    # ic(swap_x, swap_y)
-    if swap_x > 0:
+    steps = list(zip(pos_order, pos_order[1:]))
+    # int(): the layouts of networkx give NumPy arrays, whose booleans do not
+    # subtract
+    rightward = sum(int(pos[b][0] > pos[a][0]) - int(pos[b][0] < pos[a][0]) for a, b in steps)
+    downward = sum(int(pos[b][1] < pos[a][1]) - int(pos[b][1] > pos[a][1]) for a, b in steps)
+    if rightward < 0:
         for n in pos:
             pos[n][0] = -pos[n][0]
-    if swap_y >= 0:
+    if downward < 0:
         for n in pos:
             pos[n][1] = -pos[n][1]

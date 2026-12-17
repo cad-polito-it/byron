@@ -39,8 +39,8 @@ import warnings
 
 from byron.global_symbols import *
 
-# Claude [16-dec-2026]: the logger, its handler and hesitant_log moved to
-# byron.logging, which shares the console with the progress bars
+# NOTE[CC]: the logger, its handler and hesitant_log moved to byron.logging,
+# which shares the console with the progress bars (16-dec-2026)
 from byron.logging import hesitant_log, logger
 
 BASE_STACKLEVEL = 3
@@ -96,8 +96,8 @@ def syntax_warning_hint(message: str, stacklevel_offset: int = 0) -> bool:
     bool
         Always True, for the `assert`.
     """
-    # Claude [15-dec-2026]: shown whatever the level of the logger, silenced
-    # with a warnings filter; the note says how
+    # NOTE[CC]: shown whatever the level of the logger, silenced with a warnings
+    # filter; the note says how (15-dec-2026)
     if not test_mode:
         warnings.warn(
             f"{_indent_msg(message)}",
@@ -124,9 +124,9 @@ if not sys.warnoptions:
 
 
 assert logger.__dict__ and 'hesitant_log' not in logger.__dict__, (
-    f"PANIC: {logger} has already the attribute 'hesitant_log'"
+    f"{PARANOIA_SYSTEM_ERROR}: {logger} has already the attribute 'hesitant_log'"
 )
 logger.hesitant_log = hesitant_log
 assert logger.__dict__ and 'hesitant_log' in logger.__dict__, (
-    f"PANIC: cannot register attribute 'hesitant_log' in {logger}"
+    f"{PARANOIA_SYSTEM_ERROR}: cannot register attribute 'hesitant_log' in {logger}"
 )

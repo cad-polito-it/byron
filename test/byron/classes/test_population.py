@@ -49,6 +49,7 @@ class MockSElement(SElement):
 
 class MockLineage:
     def __init__(self):
+        self.operator = None
         self.parents = []
 
 

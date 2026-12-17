@@ -47,7 +47,7 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC
 from byron.classes.readymade_macros import MacroZero
 from byron.classes.selement import SElement
-from byron.global_symbols import FRAMEWORK, MACRO
+from byron.global_symbols import FRAMEWORK, MACRO, PARANOIA_VALUE_ERROR
 from byron.tools.graph import fasten_subtree_parameters
 
 
@@ -158,7 +158,9 @@ def group_parameters_on_classpath(
         lambda: defaultdict(list)
     )
     for ind in individuals:
-        assert set(ind.structure_tree.nodes) == set(ind.genome.nodes)
+        assert set(ind.structure_tree.nodes) == set(ind.genome.nodes), (
+            f"{PARANOIA_VALUE_ERROR}: the structure tree does not hold every node of the genome"
+        )
         for node, path in (
             (n, p)
             for n, p in nx.single_source_dijkstra_path(ind.structure_tree, 0).items()

@@ -24,27 +24,28 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-from functools import cache
+from functools import lru_cache
+from typing import Any
 
 import networkx as nx
 
-from byron.classes.frame import MacroBunch
+from byron.classes.frame import FrameABC, MacroBunch
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
-from byron.classes.parameter import ParameterStructuralABC
+from byron.classes.parameter import ParameterFrameABC, ParameterStructuralABC
 from byron.classes.selement import SElement
 from byron.global_symbols import *
-from byron.global_symbols import FRAMEWORK, PARANOIA_VALUE_ERROR
+from byron.global_symbols import FRAMEWORK, LINK, PARANOIA_VALUE_ERROR
 from byron.operators.graph_tools import *
 from byron.randy import rrandom
 from byron.tools.graph import *
 from byron.tools.providers import *
 from byron.user_messages import *
 
-__all__ = ["global_reference"]
+__all__ = ["frame_parameter", "global_reference"]
 
 
-@cache
+@lru_cache(maxsize=None, typed=True)  # NOTE[CC]: fix, zeal 1 was 1.0 (17-dec-2026)
 def _global_reference(
     *,
     target_name: str | None = None,
@@ -133,9 +134,9 @@ def _global_reference(
                 # We need to create a new target
                 # If we don't need the first macro, let's see if we can grow
                 # a pool
-                # Claude [13-dec-2026]: fix, growing a bunch ignored
-                # first_macro, but a new macro in a bunch is not the first
-                # one of its frame
+                # NOTE[CC]: fix, growing a bunch ignored first_macro, but a new
+                # macro in a bunch is not the first one of its frame
+                # (13-dec-2026)
                 growable_nodes = [
                     (n, p)
                     for n, p in G.nodes(data='_typepath')
@@ -153,7 +154,7 @@ def _global_reference(
                     G.add_edge(node, new_macro.node, _type=FRAMEWORK)
                     initialize_subtree(new_macro)
                     if macros_in_bunch:
-                        i = rrandom.random_int(0, len(macros_in_bunch))
+                        i = rrandom.random_int(0, len(macros_in_bunch) + 1)  # NOTE[CC]: fix L13 (17-dec-2026)
                         set_successors_order(
                             NodeReference(G, node),
                             macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:],
@@ -197,6 +198,182 @@ def global_reference(
     target_frame: str | type[SElement], *, creative_zeal=0, first_macro: bool = False
 ) -> type[ParameterStructuralABC]:
     assert isinstance(creative_zeal, int) or 0.0 <= creative_zeal <= 1.0, (
-        f"ValueError: creative zeal is integer or 0 <= float <= 1: found {creative_zeal}"
+        f"{PARANOIA_VALUE_ERROR}: invalid creative zeal {creative_zeal!r}: expected an int or a float in [0, 1]"
     )
     return _global_reference(target_frame=target_frame, first_macro=bool(first_macro), creative_zeal=creative_zeal)
+
+
+@lru_cache(maxsize=None, typed=True)  # typed: a zeal of 1 is not one of 1.0
+def _frame_parameter(
+    target_frame: str | type[FrameABC], creative_zeal: int | float, stripped: bool
+) -> type[ParameterFrameABC]:
+    """Creates the class of a frame parameter, see `frame_parameter`."""
+
+    class T(ParameterFrameABC):
+        __slots__ = []  # Preventing the automatic creation of __dict__
+
+        TARGET_FRAME = target_frame
+        CREATIVE_ZEAL = creative_zeal
+        STRIPPED = stripped
+
+        def get_potential_targets(self, tree: nx.DiGraph) -> list[int]:
+            """Lists the packed trees that the parameter may target.
+
+            A tree qualifies if it hangs from node zero, is an instance of the
+            target frame, is the target of a frame parameter, and does not
+            reach the node of this parameter, which would make a cycle.
+
+            Parameters
+            ----------
+            tree :
+                The structure tree of the individual.
+            """
+            G = self.graph
+            view = _packing_view(G)
+            # `==`, not `is`: a class equals its name (see SElementMeta)
+            return [
+                n
+                for n in tree.successors(NODE_ZERO)
+                if type(G.nodes[n]['_selement']) == target_frame  # noqa: E721
+                and any(t == LINK for _, _, t in G.in_edges(n, data='_type'))
+                and not nx.has_path(view, n, self.node)
+            ]
+
+        def mutate(self, strength: float = 1.0) -> None:
+            """Shares a packed tree or creates one, or replaces the tree.
+
+            Without a target, the parameter draws between the trees it may
+            share and a new one, as a global reference does. With a target,
+            it always gets a new random tree; if other frame parameters share
+            the old one, the zeal decides whether they get the new one too.
+            `strength` is not used.
+            """
+            assert self.is_fastened, f"{PARANOIA_VALUE_ERROR}: Node is unfastened"
+            G = self.graph
+
+            old_tree = self.value
+            if old_tree is None:
+                target = _draw(self.get_potential_targets(get_structure(G)), creative_zeal)
+                if target is not None:
+                    self.value = target
+                    return
+                followers = [self]
+            else:
+                others = [
+                    p
+                    for _, p in get_node_parameters(G)
+                    if isinstance(p, ParameterFrameABC) and p is not self and p.value == old_tree
+                ]
+                if others and _draw([True], creative_zeal):
+                    followers = [self] + others  # they all change together
+                else:
+                    followers = [self]
+
+            # the new tree is linked before it is initialized, so that its own
+            # frame parameters never choose a tree that would contain them
+            new_tree = unroll_selement(target_frame, G)
+            G.add_edge(NODE_ZERO, new_tree.node, _type=FRAMEWORK)
+            for p in followers:
+                p.value = new_tree.node
+            initialize_subtree(new_tree)
+
+    if isinstance(target_frame, str):
+        T._patch_info(name=f"FrameParameter['{target_frame}']")
+    else:
+        T._patch_info(name=f"FrameParameter[{target_frame}]")
+    return T
+
+
+def frame_parameter(
+    target_frame: str | type[FrameABC], *, creative_zeal: int | float = 1.0, stripped: bool = True
+) -> type[ParameterFrameABC]:
+    """Class factory: Returns the class of a parameter that writes a frame.
+
+    The parameter unrolls an instance of `target_frame` as a separate tree
+    hung from node zero, and references its root with a `LINK` edge, as a
+    global reference does. In the phenotype, the tree is not written on its
+    own: its text, as a single string, takes the place of the placeholder of
+    the parameter in the macro. The genetic operators change the nodes of the
+    tree as any other node, while a mutation of the parameter itself replaces
+    the whole tree with a new random one.
+
+    Several frame parameters may share a tree, and then write the same text.
+    `creative_zeal` controls how eagerly a parameter avoids sharing. When it
+    gets its first target, an integer zeal adds that many creation slots to
+    the trees it may share, and a float in `[0, 1]` is the probability of
+    creating a new tree; with no tree to share, it always creates one. When
+    the parameter mutates a shared tree, the zeal decides in the same way
+    whether only this parameter gets the new tree or all the sharing
+    parameters do. The default, `1.0`, gives each parameter its own tree.
+
+    The text of the tree starts from the extra parameters of the frames
+    around the macro. With `stripped`, the tree is dumped with the option
+    `$stripped`, and the extra parameters of its own elements still win.
+
+    A frame may contain a frame parameter of itself, through its name, as a
+    `bnf` frame contains `SELF`; the recursion must end on its own.
+
+    Parameters
+    ----------
+    target_frame :
+        The frame, or its name.
+    creative_zeal :
+        An integer number of creation slots, or a probability of creation.
+    stripped :
+        Whether the text of the tree is dumped with the option `$stripped`.
+
+    Returns
+    -------
+    type[ParameterFrameABC]
+        The class of the parameter.
+
+    Examples
+    --------
+    A condition packed in one line, and a block written one statement per
+    line
+
+    >>> cond = bnf([[var], [var, op, SELF]], name='cond')
+    >>> block = bunch([assignment], size=(1, 5))
+    >>> statement = macro(
+    ...     'if {c} then {b}end',
+    ...     c=frame_parameter(cond),
+    ...     b=frame_parameter(block, stripped=False),
+    ... )
+    """
+    assert isinstance(target_frame, str) or (isinstance(target_frame, type) and issubclass(target_frame, FrameABC)), (
+        f"{PARANOIA_TYPE_ERROR}: invalid target frame {target_frame!r}: expected a frame or the name of a frame"
+    )
+    assert (isinstance(creative_zeal, int) and creative_zeal >= 0) or (
+        isinstance(creative_zeal, float) and 0.0 <= creative_zeal <= 1.0
+    ), (
+        f"{PARANOIA_VALUE_ERROR}: invalid creative zeal {creative_zeal!r}: expected an int >= 0 or a float in [0, 1]"
+        + " — an int adds creation slots, a float is a probability"
+    )
+    return _frame_parameter(target_frame, creative_zeal, bool(stripped))
+
+
+def _draw(options: list, zeal: int | float) -> Any:
+    """Draws one of the options, or `None` for a new tree.
+
+    As in global references, an integer zeal adds that many creation slots
+    to the options, and a float one is the probability of a creation. With
+    no options, the result is always `None`.
+    """
+    if not options:
+        return None
+    if isinstance(zeal, int):
+        return rrandom.choice(options + [None] * zeal)
+    if rrandom.boolean(p_true=zeal):
+        return None
+    return rrandom.choice(options)
+
+
+def _packing_view(G: nx.MultiDiGraph) -> nx.MultiDiGraph:
+    """A view of the genome along which the text of a packed tree flows.
+
+    It keeps the `FRAMEWORK` edges and the `LINK` edges of the frame
+    parameters: the text of a tree includes the text of every node it
+    reaches.
+    """
+    keys = {p.key for _, p in get_node_parameters(G) if isinstance(p, ParameterFrameABC)}
+    return nx.subgraph_view(G, filter_edge=lambda u, v, k: G.edges[u, v, k]['_type'] == FRAMEWORK or k in keys)

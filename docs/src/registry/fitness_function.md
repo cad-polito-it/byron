@@ -17,6 +17,7 @@ wrapper(*args, log = L, **kwargs):                                       # (3)
     return r                                                             # (3)
 wrapper._byron_ ← BYRON_TAG;  wrapper.type ← FITNESS_FUNCTION            # (4)
 if func is None: return (f ↦ fitness_function(f, type_, backend, max_log_size))  # (5)
+registry.FITNESS_FUNCTIONS[(module, qualified name of func)] ← wrapper  # (6)
 return wrapper                                                           # (6)
 ```
 
@@ -27,4 +28,4 @@ return wrapper                                                           # (6)
 3. The wrapper calls the function, converts the result, appends it with a timestamp to the log, and returns it. The log is a keyword argument with a default, so a caller can pass its own `log`.
 4. Tag the wrapper as a Byron fitness function.
 5. When the decorator is called with arguments only (`func` is `None`), return a decorator that applies them; the wrapper and the log built in this call are discarded.
-6. Otherwise return the wrapper. It is not registered anywhere: `SYSINFO.fitness_functions` cannot find it (known bug H4).
+6. Otherwise register the wrapper in `registry.FITNESS_FUNCTIONS`, under the module and the qualified name of the function, so that `byron.sysinfo.fitness_functions` lists it (before 17-Dec-2026 it was registered nowhere, known bug H4), and return it.

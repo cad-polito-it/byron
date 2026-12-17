@@ -28,7 +28,7 @@ return d                                                                        
 ## Steps
 
 1. Start from `str(self)`; if requested, add the fitness, which requires the individual to be evaluated.
-2. If requested, add the structure: the number of frames, of macros (excluding `NODE_ZERO`), of parameters declared by the macros, and of structural edges (edges that are not `FRAMEWORK`). The plural of "macro" is chosen from the number of frames (known bug L16).
+2. If requested, add the structure: the number of frames, of macros (excluding `NODE_ZERO`), of parameters declared by the macros, and of structural edges (edges that are not `FRAMEWORK`). Each word takes the plural from its own count (until 17-Dec-2026, "macro" used the number of frames, known bug L16).
 3. If requested, add the age and the lineage.
 4. Join the items with ` / ` after the description and an arrow, prefixed by the current indentation.
 5. If recursion is allowed, describe each parent with one more level of indentation and one less level of recursion, appending each on a new line; dead weak proxies are skipped. `include_age` is not passed down, so parents always show their age.

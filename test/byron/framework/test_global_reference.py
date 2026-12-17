@@ -57,3 +57,18 @@ def test_first_macro_targets_the_first_macro() -> None:
     ]
     assert targets, "no call was generated"
     assert all(t is prologue for t in targets)
+
+
+def test_zeal_one_is_not_one_point_zero() -> None:
+    """The factory is cached, but an int zeal of 1 is not a float zeal of 1.0.
+
+    An int zeal adds creation slots, a float one is a probability: with an
+    untyped cache, `creative_zeal=1.0` returned the class created for `1`.
+    """
+    function = byron.f.sequence([byron.f.macro('nop')])
+    assert byron.f.global_reference(function, creative_zeal=1) is byron.f.global_reference(function, creative_zeal=1)
+    assert byron.f.global_reference(function, creative_zeal=1) is not byron.f.global_reference(
+        function, creative_zeal=1.0
+    )
+    assert byron.f.global_reference(function, creative_zeal=1.0).CREATIVE_ZEAL == 1.0
+    assert isinstance(byron.f.global_reference(function, creative_zeal=1.0).CREATIVE_ZEAL, float)

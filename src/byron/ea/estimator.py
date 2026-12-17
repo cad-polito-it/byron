@@ -32,6 +32,8 @@ from math import ceil, log, sqrt
 from byron.classes import Population
 from byron.classes.fitness import FitnessABC
 from byron.classes.jsonable import Jsonable
+from byron.fitness.basic import fitness_like
+from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
 
 
@@ -64,25 +66,36 @@ class Estimator(Jsonable):
         time_horizon: int,
         rewards: Sequence[float] = (0.7, 0.3),
         operators: list[Callable] = None,
-        fitness: float | Sequence = None,
+        fitness: FitnessABC | None = None,
         temperature: float = 0.85,
     ):
         self._population = population
         self._operators = dict([[o.__name__, self.I(o, 0, 0)] for o in operators])
-        assert time_horizon > 0, "time_horizon need to be positive integer"
+        assert time_horizon > 0, (
+            f"{PARANOIA_VALUE_ERROR}: invalid time horizon {time_horizon!r}: expected a positive integer"
+        )
         self._horizon = time_horizon
         self._time = population.generation
-        assert len(rewards) == 2, "must specify two value for reward"
+        assert len(rewards) == 2, f"{PARANOIA_VALUE_ERROR}: invalid rewards {rewards!r}: expected two values"
         self._rewards = rewards
         self._probabilities = [(o, 1 / len(self._operators.keys())) for o in self._operators]
         self._exploit = False
-        assert temperature > 0, "temperature must be greater then 0"
+        assert temperature > 0, (
+            f"{PARANOIA_VALUE_ERROR}: invalid temperature {temperature!r}: expected a positive number"
+        )
         self._temperature = temperature
         self._max_t = temperature
         self._best = None
 
-        # Claude [15-dec-2026]: fix C2, no target fitness means no "near" mark
-        self._near = None if fitness is None else fitness.__class__(fitness * temperature)
+        self.set_target(fitness)
+
+    def set_target(self, fitness: FitnessABC | None) -> None:
+        """Sets the target fitness, and the "near" mark derived from it."""
+        # NOTE[CC]: fix C2, no target fitness means no "near" mark (15-dec-2026)
+        # NOTE[CC]: fix M2, the mark is of the type of the target, with the same
+        # tolerances (17-dec-2026)
+        scaled = None if fitness is None else fitness * self._max_t  # ty: ignore[unsupported-operator]
+        self._near = None if fitness is None else fitness_like(scaled, fitness)
 
     def to_json(self) -> dict:
         """The internal state, as JSON-able data, to resume a run."""
@@ -96,8 +109,8 @@ class Estimator(Jsonable):
         }
 
     def from_json(self, state: dict) -> None:
-        # Claude [13-dec-2026]: restore what a checkpoint saved, ignoring the
-        # operators that no longer exist
+        # NOTE[CC]: restore what a checkpoint saved, ignoring the operators that
+        # no longer exist (13-dec-2026)
         from byron.fitness import fitness_from_json
 
         self._time = state['time']

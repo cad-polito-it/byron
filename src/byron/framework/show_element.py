@@ -45,8 +45,11 @@ def as_text(
     extra_parameters: dict | None = None,
 ):
     if isinstance(element, type) and issubclass(element, ParameterABC):
+        # the name comes from the class: a frame parameter is a string in the
+        # bag of a dump
         frame = macro(
-            '{p1.__class__}\n'
+            str(element).replace('{', '{{').replace('}', '}}')
+            + '\n'
             + '• {p1}\n'
             + '• {p2}\n'
             + '• {p3}\n'

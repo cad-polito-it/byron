@@ -89,7 +89,7 @@ def main(args: argparse.Namespace) -> None:
 
 
 if __name__ == '__main__':
-    # Claude [15-dec-2026]: fix, with -OO the docstring is None
+    # NOTE[CC]: fix, with -OO the docstring is None (15-dec-2026)
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument('-g', '--generations', type=int, default=100, help="maximum number of generations")
     parser.add_argument('--mu', type=int, default=50, help="population size")

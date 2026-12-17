@@ -33,7 +33,13 @@ and `log` write a message, `set_level` and `get_level` handle the threshold;
 
 `start_progress` shows a progress bar, `progress` updates it, `stop_progress`
 removes it. While a bar is shown, the messages, and anything printed, scroll
-above it. A bar started while another one is shown is nested inside it, so a
+above it. The bars are redrawn only when they change, never by a background
+thread, which misbehaves in notebooks.
+
+The messages, the progress bars and the Python warnings share one Rich
+console, in a terminal and in a notebook alike: warnings are logged on the
+logger 'py.warnings', as `logging.captureWarnings` would do, through the
+same handler. A bar started while another one is shown is nested inside it, so a
 function can show its own bar without knowing whether its caller shows one:
 `progress` and `stop_progress` always work on the innermost bar. `reset`
 removes all the bars, e.g., after an interrupted run.
@@ -79,8 +85,10 @@ __all__ = [
 
 import logging
 import time
+import warnings
+from pathlib import Path
 from types import TracebackType
-from typing import Any, Self
+from typing import Any, Self, TextIO
 
 from rich.console import Console
 from rich.highlighter import NullHighlighter
@@ -98,7 +106,7 @@ from rich.progress import (
 )
 from rich.text import Text
 
-from byron.global_symbols import LOG_LAPSES, debug_mode, notebook_mode, test_mode
+from byron.global_symbols import LOG_LAPSES, PARANOIA_SYSTEM_ERROR, debug_mode, notebook_mode, test_mode
 
 DEBUG = logging.DEBUG
 INFO = logging.INFO
@@ -106,30 +114,28 @@ WARNING = logging.WARNING
 ERROR = logging.ERROR
 CRITICAL = logging.CRITICAL
 
-# The logger messages and the progress bars share one console: Rich prints
-# the messages above the bars only if they go through the same console
-_console = Console(width=120) if debug_mode else Console()
+# The logger messages, the warnings and the progress bars share one console:
+# Rich prints the messages above the bars only if they go through the same
+# console, in a terminal and in a notebook alike
+_console = Console(width=120) if debug_mode and not notebook_mode else Console()
 
 logging.basicConfig()  # initialize logging
 logger = logging.getLogger('byron')
 logger.propagate = False
 
 # Alternative symbols: ⍄ ┊
-_handler: logging.Handler
-if notebook_mode:
-    _handler = logging.StreamHandler()
-    _handler.setFormatter(logging.Formatter('%(levelname)s ▷ %(message)s'))
-else:
-    _handler = RichHandler(
-        console=_console,
-        log_time_format='%H:%M:%S',  # '%H:%M:%S.%f'
-        omit_repeated_times=False,
-        show_path=False,
-        markup=True,
-        highlighter=NullHighlighter(),
-        keywords=['▷'],
-    )
-    _handler.setFormatter(logging.Formatter('▷ %(message)s'))
+# NOTE[CC]: a RichHandler on the shared console in notebooks too; a plain
+# StreamHandler there wrote around the progress bars (17-dec-2026)
+_handler = RichHandler(
+    console=_console,
+    log_time_format='%H:%M:%S',  # '%H:%M:%S.%f'
+    omit_repeated_times=False,
+    show_path=False,
+    markup=True,
+    highlighter=NullHighlighter(),
+    keywords=['▷'],
+)
+_handler.setFormatter(logging.Formatter('▷ %(message)s'))
 logger.handlers = [_handler]
 
 if test_mode:
@@ -140,6 +146,46 @@ elif __debug__:
     logger.setLevel(DEBUG)
 else:
     logger.setLevel(INFO)
+
+#############################################################################
+# Warnings
+
+# the logger of logging.captureWarnings, on the shared console
+_warnings_logger = logging.getLogger('py.warnings')
+_warnings_logger.handlers = [_handler]
+_warnings_logger.propagate = False
+_python_showwarning = warnings.showwarning
+
+
+def _show_warning(
+    message: Warning | str,
+    category: type[Warning],
+    filename: str,
+    lineno: int,
+    file: TextIO | None = None,
+    line: str | None = None,
+) -> None:
+    """Logs a warning on 'py.warnings', instead of printing it.
+
+    It replaces `warnings.showwarning`, so the filters of `warnings` still
+    decide which warnings are shown, and `warnings.catch_warnings` still
+    records them. A warning written to an explicit file is left to Python.
+    """
+    # NOTE[CC]: warnings were printed on stderr, around the bars (17-dec-2026)
+    if file is not None:
+        _python_showwarning(message, category, filename, lineno, file, line)
+        return
+    _warnings_logger.warning(
+        "%s: %s ┈ %s:%d",
+        category.__name__,
+        str(message).strip(),
+        Path(filename).name,
+        lineno,
+        extra={'markup': False},  # a message may hold [brackets]
+    )
+
+
+warnings.showwarning = _show_warning  # ty: ignore[invalid-assignment]  # same signature, as documented
 
 #############################################################################
 # Messages
@@ -215,8 +261,8 @@ def hesitant_log(lapse: float, level: int, message: str, *args: object, **kwargs
     The message is dropped if another one was logged this way at the same
     level less than `lapse` seconds before.
     """
-    # Claude [16-dec-2026]: moved from user_messages/messaging.py, where it is
-    # still installed as logger.hesitant_log
+    # NOTE[CC]: moved from user_messages/messaging.py, where it is still
+    # installed as logger.hesitant_log (16-dec-2026)
     now = time.time()
     if now - LOG_LAPSES[level] >= lapse:
         kwargs.setdefault('stacklevel', 2)
@@ -327,6 +373,8 @@ def start_progress(
         return bar
     if _progress is None:
         # a new display for each run: a stopped one cannot be reused in Jupyter
+        # NOTE[CC]: no refresh thread, which misbehaves in notebooks;
+        # _update_display redraws the bars when they change (17-dec-2026)
         _progress = Progress(
             SpinnerColumn(),
             TextColumn('{task.description}'),
@@ -335,14 +383,16 @@ def start_progress(
             TaskProgressColumn(),
             TimeElapsedColumn(),
             console=_console,
+            auto_refresh=False,
         )
         _progress.start()
     indent = '  ' * sum(b.is_shown for b in _bars)  # the new one is not, yet
-    # Claude [16-dec-2026]: fix, Rich's default total (100) showed for a
-    # frame; the task stays hidden until its values are set
+    # NOTE[CC]: fix, Rich's default total (100) showed for a frame; the task
+    # stays hidden until its values are set (16-dec-2026)
     bar.task_id = _progress.add_task(indent + description, visible=False)
     _update_display(bar)
     _progress.update(bar.task_id, visible=True)
+    _progress.refresh()
     return bar
 
 
@@ -372,10 +422,13 @@ def progress(completed: float | None = None, total: float | None = None) -> None
 
 
 def _update_display(bar: ProgressBar) -> None:
-    """Shows the total and the amount completed of `bar`, if it is shown."""
+    """Shows the total and the amount completed of `bar`, if it is shown.
+
+    The display is redrawn at once: there is no automatic refresh.
+    """
     if bar.task_id is None:
         return
-    assert _progress is not None
+    assert _progress is not None, f"{PARANOIA_SYSTEM_ERROR}: a progress bar is shown, but there is no display"
     if bar.is_determinate:
         _progress.update(bar.task_id, completed=bar.completed, total=bar.total)
     else:
@@ -384,6 +437,7 @@ def _update_display(bar: ProgressBar) -> None:
         # so that the bar pulses
         task = next(t for t in _progress.tasks if t.id == bar.task_id)
         task.total = None
+    _progress.refresh()
 
 
 def stop_progress(bar: ProgressBar | None = None) -> None:
@@ -409,7 +463,7 @@ def stop_progress(bar: ProgressBar | None = None) -> None:
     for b in reversed(stopped):
         _bars.remove(b)
         if b.task_id is not None and any(o.is_shown for o in _bars):
-            assert _progress is not None
+            assert _progress is not None, f"{PARANOIA_SYSTEM_ERROR}: a progress bar is shown, but there is no display"
             _progress.remove_task(b.task_id)
             _progress.refresh()  # without it, the bar lingers until the next tick
     if _progress is not None and not any(o.is_shown for o in _bars):

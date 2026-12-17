@@ -15,7 +15,8 @@ for (n, p) in parameters:                                          # (2)
         assert Macro.is_name_valid(n) and p is a ParameterABC class # (2)
         macro_parameters += [(n, p)]                               # (2)
     else: extra_parameters += [(n, p)]                             # (3)
-return _macro(text, sorted(macro_parameters), sorted(extra_parameters), safe_format)  # (4)
+E ← sorted(extra_parameters)                                                          # (4)
+return _macro(text, sorted(macro_parameters), E, types of the values of E, safe_format)  # (4)
 ```
 
 ## Steps
@@ -23,4 +24,4 @@ return _macro(text, sorted(macro_parameters), sorted(extra_parameters), safe_for
 1. In paranoia mode, check that the text is a string.
 2. Collect the parameters, checking in paranoia mode that their names are valid identifiers starting with a letter and that their values are parameter classes.
 3. Collect the extra parameters, whose names start with `_`.
-4. Sort both lists by name, turn them into tuples, and get the class from the cached `_macro`. Placeholders are not checked against the parameters: a missing one raises `KeyError` only when the macro is dumped.
+4. Sort both lists by name, turn them into tuples, and get the class from the cached `_macro`, together with the types of the values of the extra parameters, so that equal values of different types (`1` and `1.0`) give different classes. Placeholders are not checked against the parameters: a missing one raises `KeyError` only when the macro is dumped.

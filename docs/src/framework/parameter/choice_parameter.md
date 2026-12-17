@@ -14,7 +14,7 @@ assert all alternatives have the type of alternatives[0]             # (2)
 assert hints()                                                       # (3)
 try: S ← sorted(alternatives)                                        # (4)
 on TypeError: S ← sorted(alternatives, key = str)                    # (4)
-return _choice_parameter(tuple(S))                                   # (5)
+return _choice_parameter(tuple(S), types of the items of S)         # (5)
 ```
 
 ## Steps
@@ -23,4 +23,4 @@ return _choice_parameter(tuple(S))                                   # (5)
 2. In paranoia mode, check that they all have the type of the first one; indexing the first one fails for a `set` (known bug L11).
 3. In paranoia mode, emit a hint if there are more than 999 alternatives.
 4. Sort the alternatives, or sort them by their string representation if they are not comparable.
-5. Return the cached class for the sorted tuple.
+5. Return the cached class for the sorted tuple and the types of its items, so that equal alternatives of different types (`1` and `1.0`) give different classes.

@@ -94,8 +94,8 @@ def parameter_uniform_crossover(parent1: Individual, parent2: Individual, streng
     ByronOperatorFailure
         If no value changed.
     """
-    # Claude [15-dec-2026]: fix M4 and L25, copy through the setters, skip
-    # structural and shared parameters, count only real changes
+    # NOTE[CC]: fix M4 and L25, copy through the setters, skip structural and
+    # shared parameters, count only real changes (15-dec-2026)
     offspring = parent1.clone
     G = offspring.genome
     donors = group_parameters_on_macro([parent2])
@@ -152,8 +152,8 @@ def bunch_onepoint_crossover(parent1: Individual, parent2: Individual, strength:
         the bunch, if the new tail equals the old one, or if a reference
         cannot get a new target.
     """
-    # Claude [15-dec-2026]: fix C1, splice the structure tree only, choose
-    # the cuts among the legal ones, and repair the references
+    # NOTE[CC]: fix C1, splice the structure tree only, choose the cuts among
+    # the legal ones, and repair the references (15-dec-2026)
     offspring = parent1.clone
     G1 = offspring.genome
     G2 = parent2.genome
@@ -214,8 +214,8 @@ def subtree_crossover(parent1: Individual, parent2: Individual, strength: float 
         If the parents share no frame type, if the two subtrees are
         identical, or if a reference cannot get a new target.
     """
-    # Claude [15-dec-2026]: fix C1, splice the structure tree only, keep the
-    # position of the subtree, skip the top frame, and repair the references
+    # NOTE[CC]: fix C1, splice the structure tree only, keep the position of the
+    # subtree, skip the top frame, and repair the references (15-dec-2026)
     offspring = parent1.clone
     G1 = offspring.genome
     G2 = parent2.genome
@@ -234,9 +234,16 @@ def subtree_crossover(parent1: Individual, parent2: Individual, strength: float 
     parent = get_predecessor(NodeReference(G1, node1))
     siblings = _children(G1, parent)
     position = siblings.index(node1)
+    # NOTE[CC]: the references to the old root, e.g., of frame parameters, reach
+    # the new root, instead of getting a new random target (17-dec-2026)
+    referrers = [(u, k) for u, _, k, t in G1.in_edges(node1, keys=True, data='_type') if t == LINK]
     G1.remove_nodes_from(_subtree(G1, node1))
     (new_root,) = _copy_subtrees(G2, [node2], G1)
     G1.add_edge(parent, new_root, _type=FRAMEWORK)
+    for u, k in referrers:
+        if u in G1:
+            (param,) = [p for p in G1.nodes[u].values() if isinstance(p, ParameterStructuralABC) and p.key == k]
+            param.value = new_root
 
     # the phenotype follows node ids: the following siblings get new, higher
     # ones, so that the new subtree takes the place of the old one
@@ -331,7 +338,8 @@ def _nodes_by_type(G: nx.MultiDiGraph, accept: Any) -> dict[type, list[int]]:
     """Maps the type of each accepted node to the list of its nodes.
 
     Types appear in the order of the nodes, never in the order of a set:
-    class ids hold a UUID, so that order would differ between processes.
+    classes hash by their ids, strings whose hashes Python randomizes in
+    each process, so that order would differ between processes.
     """
     nodes: dict[type, list[int]] = dict()
     for node in G.nodes:
@@ -407,6 +415,12 @@ def _copy_subtrees(G2: nx.MultiDiGraph, roots: Sequence[int], G1: nx.MultiDiGrap
                 param = value.__class__()
                 G1.nodes[new][key] = param
                 references.append((new, param, value.value))
+            elif isinstance(value, ParameterSharedABC):
+                # NOTE[CC]: fix H3, share the value of G1 (17-dec-2026)
+                G1.nodes[new][key] = value.__class__()
+                G1.nodes[new][key].bind(G1)
+                if G1.nodes[new][key].is_owner:  # the first in G1: the donor's value
+                    G1.nodes[new][key].value = deepcopy(value.value)
             elif key == '_type' or isinstance(value, ParameterABC):
                 G1.nodes[new][key] = deepcopy(value)
     for old in old_nodes:

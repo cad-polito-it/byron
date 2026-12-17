@@ -4,7 +4,7 @@ Method of `FitnessABC`, defined in `src/byron/classes/fitness.py`.
 
 ## Overview
 
-Checks that another fitness can be compared with this one: by default, they must be of exactly the same class. It returns `True`, so that it can be used inside `assert`; it is called only in paranoia mode. Subclasses add their own checks. Comparing values of different classes, e.g., an `Integer` target with `Scalar` fitness values, fails here (known bug M2).
+Checks that another fitness can be compared with this one: by default, they must be of exactly the same class. It returns `True`, so that it can be used inside `assert`; it is called only in paranoia mode. Subclasses add their own checks. Comparing values of different classes, e.g., e.g. an `Integer` with a `Scalar`, fails here; `simple_ea` converts its target with `fitness_like` to avoid it (known bug M2, fixed on 17-Dec-2026).
 
 ## Pseudocode
 

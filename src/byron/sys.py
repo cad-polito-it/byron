@@ -28,10 +28,9 @@
 Mostly useful in interactive environments such as a Jupyter Notebook.
 """
 
-__all__ = ['SYSINFO', 'get_operators', 'log_operators', 'operators_table']
+__all__ = ['SYSINFO', 'get_operators', 'log_operators', 'operators_table', 'state_from_json', 'state_to_json']
 
-import inspect
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from colorsys import hsv_to_rgb
 from itertools import groupby
 from pprint import pformat
@@ -40,6 +39,9 @@ from rich.console import Console
 from rich.table import Table
 
 from byron import logging as byron_logging
+from byron import registry
+from byron.classes.ids import IDS
+from byron.randy import rrandom
 
 # NOTE: get_operators() scans this module globals, star-imports are deliberate
 from byron.global_symbols import *
@@ -81,36 +83,31 @@ class SysInfo:
     def __init__(self):
         pass
 
+    # NOTE[CC]: fix H4, these read the globals of byron.sys, not the user's;
+    # they now read the registry filled by the decorators (17-dec-2026)
+
     @property
     def genetic_operators(self):
-        """Shows all genetic operators available in the current namespace"""
-        ops = dict()
-        snapshot = inspect.currentframe().f_globals
-        for k, v in snapshot.items():
-            if hasattr(v, '_byron_') and v.type == GENETIC_OPERATOR:
-                ops[k] = v
-        return View(ops)
+        """Shows all the genetic operators, built-in and registered."""
+        return View({op.__name__: op for op in get_operators()})
 
     @property
     def fitness_functions(self):
-        """Shows all fitness functions available in the current namespace"""
-        ops = dict()
-        snapshot = inspect.currentframe().f_globals
-        for k, v in snapshot.items():
-            if hasattr(v, '_byron_') and v.type == FITNESS_FUNCTION:
-                ops[k] = v
-        return View(ops)
+        """Shows all the registered fitness functions."""
+        return View({f.__name__: f for f in registry.FITNESS_FUNCTIONS.values()})
 
     def show(self, object):
         """Gives some information about a byron object.
 
-        The name (string) can be used instead of the object.
+        The name (string) of a genetic operator or of a fitness function can
+        be used instead of the object.
         """
 
         if isinstance(object, str):
-            if object not in inspect.currentframe().f_globals:
+            known = {o.__name__: o for o in [*get_operators(), *registry.FITNESS_FUNCTIONS.values()]}
+            if object not in known:
                 raise KeyError(object)
-            object = inspect.currentframe().f_globals[object]
+            object = known[object]
 
         if hasattr(object, '_byron_') and object.type == GENETIC_OPERATOR:
             print(f"Genetic operator: {object}")
@@ -119,9 +116,62 @@ class SysInfo:
             print(f"Python object: {type(object)}")
 
 
-def get_operators():
-    snapshot = inspect.currentframe().f_globals
-    return [o for o in snapshot.values() if hasattr(o, '_byron_') and o.type == GENETIC_OPERATOR]
+def get_operators() -> list:
+    """Lists the genetic operators: the built-in ones, then the registered.
+
+    The built-in operators come in the order of their star import, which the
+    EAs draw from, so their order must not change (it would change seeded
+    results). Then come the operators registered with `genetic_operator`
+    elsewhere, e.g., in a user script, in the order of registration.
+    """
+    # NOTE[CC]: fix H4, user operators were never listed (17-dec-2026)
+    builtin = [o for o in globals().values() if hasattr(o, '_byron_') and o.type == GENETIC_OPERATOR]
+    return builtin + [o for o in registry.GENETIC_OPERATORS.values() if o not in builtin]
+
+
+def state_to_json() -> dict:
+    """The state of the process, as JSON-able data, to resume a run.
+
+    It holds the random generator, the counters of the ids (`IDS`), and the
+    statistics of the operators. Nothing in it belongs to a population: a
+    checkpoint saves it with the population, under `state`.
+    """
+    # NOTE[CC]: the state of the process in one place, not in Population
+    # (17-dec-2026)
+    return {
+        'rrandom': rrandom.to_json(),
+        'counters': IDS.to_json(),
+        'operators': {op.__name__: op.stats.to_json() for op in get_operators()},
+    }
+
+
+def state_from_json(state: dict, *, nodes: Iterable[int] = (), individuals: Iterable[int] = ()) -> None:
+    """Restores the state of the process saved by `state_to_json`.
+
+    The counters of the ids always move past the saved values and past the
+    ids already in use, `nodes` and `individuals`, so that new ids never
+    collide with the loaded ones; they never move back. The random generator
+    and the statistics of the operators are restored only if `state` holds
+    them.
+
+    Parameters
+    ----------
+    state
+        The data saved by `state_to_json`, possibly partial.
+    nodes
+        The ids of the nodes in use, e.g. those of the loaded individuals.
+    individuals
+        The ids of the individuals in use.
+    """
+    IDS.from_json(state.get('counters', dict()))
+    IDS.advance('node', max(nodes, default=0))
+    IDS.advance('individual', max(individuals, default=0))
+    if 'rrandom' in state:
+        rrandom.from_json(state['rrandom'])
+    saved = state.get('operators', dict())
+    for op in get_operators():
+        if op.__name__ in saved:
+            op.stats.from_json(saved[op.__name__])
 
 
 def log_operators():

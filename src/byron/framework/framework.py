@@ -125,7 +125,7 @@ def alternative(
     else:
         T._patch_info(name="FrameAlternative#")
 
-    assert T not in SE_DIRECTORY, f"ValueError (paranoia check): Can't add {T}"
+    assert T not in SE_DIRECTORY, f"{PARANOIA_VALUE_ERROR}: Can't add {T}: already in SE_DIRECTORY"
     SE_DIRECTORY.add(T)
     return T
 
@@ -162,7 +162,7 @@ def sequence(
     else:
         T._patch_info(name="FrameSequence#")
 
-    assert T not in SE_DIRECTORY, f"ValueError (paranoia check): Can't add {T}"
+    assert T not in SE_DIRECTORY, f"{PARANOIA_VALUE_ERROR}: Can't add {T}: already in SE_DIRECTORY"
     SE_DIRECTORY.add(T)
     return T
 
@@ -269,7 +269,7 @@ def bunch(
     else:
         T._patch_info(name=f'{t}Bunch#')
 
-    assert T not in SE_DIRECTORY, f"ValueError (paranoia check): Can't add {T}"
+    assert T not in SE_DIRECTORY, f"{PARANOIA_VALUE_ERROR}: Can't add {T}: already in SE_DIRECTORY"
     SE_DIRECTORY.add(T)
     return T
 

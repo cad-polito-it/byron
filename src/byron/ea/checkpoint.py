@@ -130,8 +130,8 @@ def _symbols(population: Population) -> dict[str, object]:
 
 def _numbered(template: str, population: Population) -> Path:
     """The name of the checkpoint of a population, its symbols filled in."""
-    # Claude [16-dec-2026]: str.format with all the symbols, not only
-    # {generation}
+    # NOTE[CC]: str.format with all the symbols, not only {generation}
+    # (16-dec-2026)
     return Path(template.format_map(_symbols(population)))
 
 
@@ -292,7 +292,7 @@ class Checkpointer:
         if not _fields(self._template):
             path = Path(self._template.format())  # '{{' and '}}' are braces
             return path if path.exists() else None
-        # Claude [16-dec-2026]: match any symbol, not only {generation}
+        # NOTE[CC]: match any symbol, not only {generation} (16-dec-2026)
         pattern, regex = _patterns(self._template)
         found = list()
         for name in glob.glob(pattern):

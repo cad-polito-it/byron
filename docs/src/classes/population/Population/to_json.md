@@ -16,9 +16,7 @@ return {
     generation, ea_state,                                                    # (2)
     extra_parameters: {k: v ∈ X | v is None, bool, int, float or str},       # (3)
     individuals: [i.to_json() | {phenotype: i.dump(X)} for i in individuals],  # (4)
-    state: {rrandom: rrandom.to_json(),                                      # (5)
-            counters: {node, parameter, individual},                         # (5)
-            operators: {op.__name__: op.stats.to_json() for op in get_operators()}}  # (5)
+    state: state_to_json()                                                   # (5)
 }
 ```
 
@@ -28,4 +26,4 @@ return {
 2. Record the format tag, the version of Byron, the description of the grammar from its signature, the generation, and the EA state.
 3. Keep only the extra parameters whose value is a JSON scalar.
 4. Serialize every individual and add its phenotype, dumped with the population's extra parameters (not with the canonic representation).
-5. Save the state of `rrandom`, the three global counters (read through their mangled names), and the statistics of the built-in operators found by `get_operators()`; user operators are not included (known bug H4).
+5. Save the state of the process with `byron.sys.state_to_json`: the random generator, the counters of the ids of nodes, parameters and individuals (`IDS`), and the statistics of the operators. Nothing in it belongs to the population; it is embedded here because a checkpoint is a saved population. The format did not change when the state moved to `byron.sys` (17-Dec-2026).

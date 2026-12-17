@@ -199,13 +199,13 @@ class TestBunchOnepointCrossover:
         parent2 = create_individual(bunch_top_frame)
 
         # Dump both parents to get their representation
-        dump1 = parent1.dump()
-        dump2 = parent2.dump()
+        dump1 = parent1.dump({'$dump_header': False})
+        dump2 = parent2.dump({'$dump_header': False})
 
         try:
             result = bunch_onepoint_crossover(parent1, parent2)
             offspring = result[0]
-            offspring_dump = offspring.dump()
+            offspring_dump = offspring.dump({'$dump_header': False})
 
             # Offspring should be valid
             assert offspring.valid
@@ -354,8 +354,8 @@ class TestCrossoverIntegration:
         parent2 = create_individual(bunch_top_frame)
 
         # Store original dumps
-        dump1_before = parent1.dump()
-        dump2_before = parent2.dump()
+        dump1_before = parent1.dump({'$dump_header': False})
+        dump2_before = parent2.dump({'$dump_header': False})
 
         try:
             bunch_onepoint_crossover(parent1, parent2)
@@ -363,8 +363,8 @@ class TestCrossoverIntegration:
             pass
 
         # Parents should be unchanged
-        dump1_after = parent1.dump()
-        dump2_after = parent2.dump()
+        dump1_after = parent1.dump({'$dump_header': False})
+        dump2_after = parent2.dump({'$dump_header': False})
 
         assert dump1_before == dump1_after
         assert dump2_before == dump2_after

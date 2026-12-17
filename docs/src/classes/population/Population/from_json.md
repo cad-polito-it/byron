@@ -23,9 +23,7 @@ for d in data.individuals with d.id ∈ loaded:                                 
     loaded[d.id].lineage ← Lineage(operator, weak proxies of the loaded parents)  # (5)
 append the loaded individuals                                                     # (6)
 if any reason: user_warning(count and first 5 reasons)                            # (6)
-counters ← max(current, saved, largest loaded id) for node, parameter, individual # (7)
-if state has rrandom: rrandom.from_json(state.rrandom)                            # (8)
-for op in get_operators(): restore op.stats if saved                              # (8)
+state_from_json(state, nodes = the loaded node ids, individuals = the loaded ids)  # (7)
 ```
 
 ## Steps
@@ -36,5 +34,4 @@ for op in get_operators(): restore op.stats if saved                            
 4. Rebuild each individual in a new `Individual` of the current top frame. Those that fail with `SerializationError` or are not valid in the current grammar are dropped, and the reason is noted.
 5. Restore the lineages: the operator found by `Individual.from_json`, and as parents weak proxies to the loaded individuals whose ids are listed; parents not in the population are omitted.
 6. Add the loaded individuals, in the saved order, and warn about the dropped ones, listing at most 5 reasons.
-7. Move each global counter past the loaded ids: the node counter past the saved counter and every loaded node id, the parameter counter past the saved one, the individual counter past the saved one and every loaded id.
-8. If the data has a `state`, restore the random generator and the statistics of the built-in operators that were saved.
+7. Restore the state of the process with `byron.sys.state_from_json`: the counters of the ids move past the saved values and past every loaded node and individual id, so new ids never collide with the loaded ones; the random generator and the statistics of the operators are restored only if the data holds them.

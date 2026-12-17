@@ -174,7 +174,7 @@ def add_macro_to_bunch(parent: Individual, strength: float = 1.0) -> list[Indivi
     G.add_edge(node, new_macro.node, _type=FRAMEWORK)
     initialize_subtree(new_macro)
     if len(macros_in_bunch) > 0:
-        i = rrandom.random_int(0, len(macros_in_bunch))
+        i = rrandom.random_int(0, len(macros_in_bunch) + 1)  # NOTE[CC]: fix L13 (17-dec-2026)
         set_successors_order(NodeReference(G, node), macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:])
     return [offspring]
 
@@ -217,10 +217,13 @@ def remove_macro_from_bunch(parent: Individual, strength: float = 1.0) -> list[I
     if not frame_candidates:
         raise ByronOperatorFailure
     frame_node = rrandom.choice(frame_candidates)
+    # NOTE[CC]: fix, the DFS also follows LINK edges, and removed macros outside
+    # the bunch, e.g., from the tree of a frame parameter (17-dec-2026)
+    children = set(get_successors(NodeReference(G, frame_node)))
     candidates = [
         (n, G.nodes[n]['_selement'].BYRON_CLASS_NAME)
         for n in dfs_preorder_nodes(G, frame_node)
-        if isinstance(G.nodes[n]['_selement'], Macro) and G.in_degree(n) == 1
+        if n in children and isinstance(G.nodes[n]['_selement'], Macro) and G.in_degree(n) == 1
     ]
 
     if not candidates:
@@ -326,8 +329,8 @@ def shuffle_subsections(parent: Individual, strength: float = 1.0) -> list[Indiv
 
     node = rrandom.choice(candidates)
     children = list(get_successors(NodeReference(G, node)))
-    # Claude [13-dec-2026]: shuffle the child frames in their own slots, so
-    # that the macros among the children keep their positions
+    # NOTE[CC]: shuffle the child frames in their own slots, so that the macros
+    # among the children keep their positions (13-dec-2026)
     slots = [i for i, c in enumerate(children) if G.nodes[c]['_type'] == FRAME]
     for i, c in zip(slots, _swap_random_pairs([children[i] for i in slots], strength)):
         children[i] = c

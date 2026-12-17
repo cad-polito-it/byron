@@ -42,6 +42,7 @@ from byron import logging as byron_logging
 from byron.classes.byron import Byron
 from byron.classes.dump import *
 from byron.classes.fitness import FitnessABC
+from byron.classes.ids import IDS
 from byron.classes.frame import FrameABC
 from byron.classes.jsonable import Jsonable, SerializationError
 from byron.classes.macro import Macro
@@ -49,7 +50,7 @@ from byron.classes.node import *
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
-from byron.classes.parameter import ParameterABC, ParameterStructuralABC
+from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterSharedABC, ParameterStructuralABC
 from byron.classes.paranoid import Paranoid
 from byron.classes.readymade_macros import MacroZero
 from byron.classes.value_bag import ValueBag
@@ -72,7 +73,9 @@ class Lineage:
                 # ☠ ⚰ (coffin) ⚱ (urn) 💀 ✝
                 parents.append("☠")
 
-        return self.operator.__name__ + "(" + ", ".join(parents) + ")"
+        # NOTE[CC]: fix M9, a clone has no operator (17-dec-2026)
+        name = self.operator.__name__ if self.operator is not None else "None"
+        return name + "(" + ", ".join(parents) + ")"
 
 
 @dataclass(slots=True)
@@ -118,8 +121,6 @@ class Individual(Paranoid, Jsonable):
     Individuals are managed by a `Population` class.
     """
 
-    __LAST_BYRON_INDIVIDUAL: int = 0
-
     _genome: nx.classes.MultiDiGraph
     _fitness: FitnessABC | None
     _lineage: Lineage | None
@@ -131,8 +132,7 @@ class Individual(Paranoid, Jsonable):
     from ._individual_as import _draw_forest, _draw_multipartite, as_forest, as_lgp
 
     def __init__(self, top_frame: type[FrameABC], genome: nx.MultiDiGraph | None = None) -> None:
-        Individual.__LAST_BYRON_INDIVIDUAL += 1
-        self._id = Individual.__LAST_BYRON_INDIVIDUAL
+        self._id = IDS.next('individual')  # NOTE[CC]: see ids.py (17-dec-2026)
         if genome:
             self._genome = genome
         else:
@@ -140,8 +140,8 @@ class Individual(Paranoid, Jsonable):
             self._genome.add_node(NODE_ZERO, _selement=MacroZero(), _type=MACRO)
             self._genome.graph[ATTRIBUTE_PROVIDERS] = set()
         if ATTRIBUTE_SIGNATURE not in self._genome.graph:
-            # Claude [13-dec-2026]: record the grammar, to detect individuals
-            # of a different one (imported here to avoid a circular import)
+            # NOTE[CC]: record the grammar, to detect individuals of a different
+            # one (imported here to avoid a circular import) (13-dec-2026)
             from byron.framework.signature import signature
 
             self._genome.graph[ATTRIBUTE_SIGNATURE] = signature(top_frame).digest
@@ -161,7 +161,7 @@ class Individual(Paranoid, Jsonable):
         #     + ' | '
         #     + str(self.structure_tree)
         # )
-        # Claude [16-dec-2026]: read _fitness, as the getter asserts it is set
+        # NOTE[CC]: read _fitness, as the getter asserts it is set (16-dec-2026)
         return f"{'𝐢' if self.finalized else '𝕚'}{self._id} ({self._fitness} / {self.age})"
 
     def __eq__(self, other) -> bool:
@@ -215,8 +215,7 @@ class Individual(Paranoid, Jsonable):
         scratch = self._fitness, self._lineage
         self._fitness, self._lineage = None, None
         I = deepcopy(self)
-        Individual.__LAST_BYRON_INDIVIDUAL += 1  # TODO: [GX] Use a custom baseclass!
-        I._id = Individual.__LAST_BYRON_INDIVIDUAL
+        I._id = IDS.next('individual')  # NOTE[CC]: see ids.py (17-dec-2026)
         self._fitness, self._lineage = scratch
         I._age = Age()
         I._lineage = Lineage(None, (self,))
@@ -277,7 +276,7 @@ class Individual(Paranoid, Jsonable):
 
     @age.setter
     def age(self, value: Age):
-        assert value is not None
+        assert value is not None, f"{PARANOIA_VALUE_ERROR}: invalid age: expected an Age, found None"
         self._age = value
 
     @property
@@ -298,12 +297,18 @@ class Individual(Paranoid, Jsonable):
         """Sets the fitness of the individual and updates operator stats"""
         assert self._check_fitness(value)
         self._fitness = value
-        # Claude [15-dec-2026]: fix C3, the parents are weak proxies, and those
-        # removed from the population (e.g., by lifespan) are skipped
+        # NOTE[CC]: fix M9, an individual built by hand, or a clone, has no
+        # operator whose statistics to update (17-dec-2026)
+        if self._lineage is None or self._lineage.operator is None:
+            byron_logging.debug("Individual: Fitness of %s is %s", self, value)
+            return
+        # NOTE[CC]: fix C3, the parents are weak proxies, and those removed from
+        # the population (e.g., by lifespan) are skipped (15-dec-2026)
         parents = list()
         for parent in self._lineage.parents:
             try:
-                parents.append(parent.fitness)
+                if parent.finalized:
+                    parents.append(parent.fitness)
             except ReferenceError:
                 pass
         if any(value >> f for f in parents) and any(value >> f or not value.is_distinguishable(f) for f in parents):
@@ -405,7 +410,8 @@ class Individual(Paranoid, Jsonable):
         SerializationError
             If an element, a node or a parameter is missing.
         """
-        # Claude [13-dec-2026]: elements are matched by number in the signature
+        # NOTE[CC]: elements are matched by number in the signature
+        # (13-dec-2026)
         from byron.fitness import fitness_from_json
         from byron.framework.signature import signature
         from byron.sys import get_operators
@@ -429,6 +435,8 @@ class Individual(Paranoid, Jsonable):
                 if name not in saved:
                     raise SerializationError(f"node {d['id']} has no value for parameter {name!r}")
                 G.nodes[node][name] = parameter_type()
+                if issubclass(parameter_type, ParameterSharedABC):
+                    G.nodes[node][name].bind(G)  # NOTE[CC]: fix H3 (17-dec-2026)
                 if issubclass(parameter_type, ParameterStructuralABC):
                     structural.append((G.nodes[node][name], saved[name]))
                 else:
@@ -484,17 +492,17 @@ class Individual(Paranoid, Jsonable):
 
         # ==[check genome (fitness)]=========================================
         assert (self._fitness is None and not self.finalized) or (self._fitness is not None and self.finalized), (
-            "Value Error (paranoia check): Mismatch fitness and is_finalized"
+            f"{PARANOIA_VALUE_ERROR}: the fitness and the finalized flag disagree"
         )
 
         # ==[check edges (semantic)]=========================================
         edges = self._genome.edges(keys=True, data=True)
-        assert all('_type' in d for u, v, k, d in edges), "ValueError (paranoia check): missing '_type' attribute"
+        assert all('_type' in d for u, v, k, d in edges), f"{PARANOIA_VALUE_ERROR}: missing '_type' attribute"
         assert all(d['_type'] != FRAMEWORK or len(d) == 1 for u, v, k, d in edges), (
-            "ValueError (paranoia check): unknown attribute in tree edge"
+            f"{PARANOIA_VALUE_ERROR}: unknown attribute in tree edge"
         )
         tree_edges = [(u, v) for u, v, k, d in edges if d['_type'] == FRAMEWORK]
-        assert len(tree_edges) == len(set(tree_edges)), "ValueError (paranoia check): duplicated framework edge"
+        assert len(tree_edges) == len(set(tree_edges)), f"{PARANOIA_VALUE_ERROR}: duplicated framework edge"
 
         # ==[check nodes (semantic)]=========================================
         assert all('_selement' in d for n, d in self._genome.nodes(data=True)), (
@@ -504,7 +512,7 @@ class Individual(Paranoid, Jsonable):
             (isinstance(d['_selement'], Macro) and d['_type'] == 'macro')
             or (isinstance(d['_selement'], FrameABC) and d['_type'] == 'frame')
             for n, d in self._genome.nodes(data=True)
-        )
+        ), f"{PARANOIA_TYPE_ERROR}: a node holds an element of another kind than its '_type'"
         assert isinstance(self._genome.nodes[0]['_selement'], MacroZero), f"{PARANOIA_TYPE_ERROR}: Incorrect NodeZero"
 
         # ==[check structural parameter]=====================================
@@ -582,7 +590,7 @@ class Individual(Paranoid, Jsonable):
                 )
             )
             delem.append(
-                f"""{n_frames} frame{'s' if n_frames != 1 else ''} and {n_macros} macro{'s' if n_frames != 1 else ''}"""
+                f"""{n_frames} frame{'s' if n_frames != 1 else ''} and {n_macros} macro{'s' if n_macros != 1 else ''}"""
                 + f""" ({n_params:,} parameter{'s' if n_params != 1 else ''} total"""
                 + f""", {n_links:,} structural)"""
             )
@@ -607,26 +615,40 @@ class Individual(Paranoid, Jsonable):
                     pass
         return descr
 
-    def discard_useless_components(self):
-        G = nx.MultiDiGraph()
-        G.add_nodes_from(self.G)  # prune isolated nodes too
-        G.add_edges_from(self.G.edges)
-        G.remove_node(NODE_ZERO)
-        u, v = next((u, v) for u, v in self.G.edges(0))
-        G.add_edge(u, v)
-        for ccomp in list(nx.weakly_connected_components(G)):
-            if NODE_ZERO not in ccomp:
-                self.G.remove_nodes_from(ccomp)
+    def discard_useless_components(self) -> None:
+        """Removes the nodes that the body of the individual does not reach.
+
+        The body is the first tree under node zero. Following `FRAMEWORK` and
+        `LINK` edges forward, reaching a node keeps the whole tree under node
+        zero that holds it, e.g., a subroutine reached through a reference to
+        its first macro, or the tree of a frame parameter.
+        """
+        # NOTE[CC]: follow the edges forward, not weakly: a tree that only
+        # references a kept tree is not kept any more (17-dec-2026)
+        G = self._genome
+        tree = get_structure(G)
+        roots = {n: r for r in tree.successors(NODE_ZERO) for n in nx.dfs_preorder_nodes(tree, r)}
+        reached = {NODE_ZERO}
+        stack = [next(v for _, v in G.edges(NODE_ZERO))]
+        while stack:
+            nodes = set(nx.dfs_preorder_nodes(tree, stack.pop()))
+            reached |= nodes
+            stack.extend({roots[v] for u in nodes for _, v in G.out_edges(u) if v in roots} - reached)
+        G.remove_nodes_from([n for n in G if n not in reached])
 
     def dump(self, extra_parameters: dict | None = None) -> str:
-        # Claude [16-dec-2026]: fix, a partial dict replaced the defaults and
-        # the dump raised KeyError; now it overrides them
+        # NOTE[CC]: fix, a partial dict replaced the defaults and the dump
+        # raised KeyError; now it overrides them (16-dec-2026)
         extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | (extra_parameters or dict())
         if extra_parameters['$stripped']:
             extra_parameters |= STRIPPED_PARAMETERS
 
         # =[Flatten the graph into a list of nodes]==========================
         tree = get_structure(self._genome).copy()
+        # NOTE[CC]: the trees of the frame parameters are written inside their
+        # macros, not on their own (17-dec-2026)
+        packed = Individual._packed_roots(self._genome)
+        tree.remove_edges_from(list(tree.in_edges(packed)))
 
         for node in list(v for _, v in tree.edges(NODE_ZERO) if self.genome.nodes[v]['_selement'].FORCED_PARENT):
             target = self.genome.nodes[node]['_selement'].FORCED_PARENT
@@ -637,13 +659,24 @@ class Individual(Paranoid, Jsonable):
         frame_list = Individual._recursive_flatten_frames(
             NodeReference(self.genome, NODE_ZERO), tree, extra_parameters, tuple(), list()
         )
-        # Claude [16-dec-2026]: the top frame (the first child of node 0) may
-        # declare $stripped or $dump_header in its extra parameters too
+        # NOTE[CC]: the top frame (the first child of node 0) may declare
+        # $stripped or $dump_header in its extra parameters too (16-dec-2026)
         top_path = frame_list[1][1] if len(frame_list) > 1 else frame_list[0][1]
         if not Individual._path_parameters(extra_parameters, top_path)['$dump_header']:
             # node 0 holds the header, a MacroZero; skipping the node also
             # skips the text after it
             frame_list = [(nr, path) for nr, path in frame_list if nr.node != NODE_ZERO]
+
+        return Individual._dump_frame_list(frame_list, tree, extra_parameters, packed)
+
+    @staticmethod
+    def _dump_frame_list(frame_list: list, tree: nx.DiGraph, extra_parameters: dict, packed: set) -> str:
+        """Writes the text of a flattened list of nodes.
+
+        Each item of `frame_list` is a `(NodeReference, path)` pair, in the
+        order of the phenotype. A frame parameter writes the text of its
+        packed tree, and the root of a packed tree never gets a label.
+        """
 
         # =[Build a map of bunch parents to their children for separator logic]=
         bunch_children: dict[int, list[int]] = {}  # parent_node -> [child_nodes in order]
@@ -668,6 +701,15 @@ class Individual(Paranoid, Jsonable):
             local_parameters |= {'_node': NodeView(nr)}
             local_parameters |= {'_byron': Individual.BYRON}
             local_parameters |= nr.graph.nodes[nr.node]
+            # NOTE[CC]: a frame parameter writes its packed tree, starting from
+            # the extra parameters of the frames around the macro (17-dec-2026)
+            local_parameters |= {
+                k: Individual._dump_packed(
+                    nr.graph, tree, p, Individual._path_parameters(extra_parameters, path[:-1]), packed
+                )
+                for k, p in nr.graph.nodes[nr.node].items()
+                if isinstance(p, ParameterFrameABC)
+            }
 
             # --[separator for bunch children]-------------------------------
             # Check if this node is a child of a bunch with a separator
@@ -688,7 +730,7 @@ class Individual(Paranoid, Jsonable):
             # --[node]-------------------------------------------------------
             bag = ValueBag(local_parameters)
             node_str = '{_text_before_node}'.format(**bag)
-            if nr.graph.in_degree(nr.node) > 1:
+            if nr.graph.in_degree(nr.node) > 1 and nr.node not in packed:
                 node_str += bag['_label'].format(**bag)
             if nr.graph.nodes[nr.node]['_type'] == MACRO:
                 node_str += '{_text_before_macro}'.format(**bag)
@@ -713,6 +755,30 @@ class Individual(Paranoid, Jsonable):
         return phenotype
 
     @staticmethod
+    def _dump_packed(
+        G: nx.MultiDiGraph, tree: nx.DiGraph, parameter: ParameterFrameABC, context: dict, packed: set
+    ) -> str:
+        """Writes the text of the tree of a frame parameter.
+
+        The text starts from `context`, the extra parameters of the frames
+        around the macro; if the parameter is `STRIPPED`, the option
+        `$stripped` is forced over them. The elements of the tree may still
+        set their own extra parameters.
+        """
+        parameters = copy(context)
+        if parameter.STRIPPED:
+            parameters |= {'$stripped': True} | STRIPPED_PARAMETERS
+        frame_list = Individual._recursive_flatten_frames(
+            NodeReference(G, parameter.value), tree, parameters, tuple(), list()
+        )
+        return Individual._dump_frame_list(frame_list, tree, parameters, packed)
+
+    @staticmethod
+    def _packed_roots(G: nx.MultiDiGraph) -> set:
+        """The roots of the trees that frame parameters write in macros."""
+        return {p.value for _, p in get_node_parameters(G) if isinstance(p, ParameterFrameABC)} - {None}
+
+    @staticmethod
     def _path_parameters(extra_parameters: dict, path: tuple) -> dict:
         """Merges the extra parameters of the elements along a path.
 
@@ -720,7 +786,7 @@ class Individual(Paranoid, Jsonable):
         values of `STRIPPED_PARAMETERS` before its own extra parameters, so
         the values that it, or a later element, sets explicitly still win.
         """
-        # Claude [16-dec-2026]: $stripped declared by a frame or a macro
+        # NOTE[CC]: $stripped declared by a frame or a macro (16-dec-2026)
         parameters = copy(extra_parameters)
         for element in path:
             if element.EXTRA_PARAMETERS.get('$stripped'):

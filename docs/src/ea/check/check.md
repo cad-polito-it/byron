@@ -4,7 +4,7 @@ Function, defined in `src/byron/ea/check.py`.
 
 ## Overview
 
-Prints, as a Markdown list, the built-in genetic operators grouped into initializers, mutations and crossovers, each with its statistics. It reports the operators found by `get_operators()`, not those actually passed to an EA, and never user-defined ones (known bug H4).
+Prints, as a Markdown list, the genetic operators grouped into initializers, mutations and crossovers, each with its statistics. It reports the operators listed by `get_operators()`, built-in and registered, not those actually passed to an EA.
 
 ## Pseudocode
 

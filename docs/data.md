@@ -34,7 +34,7 @@ The framework builds *classes*, not objects. Each node of a genome holds an *ins
 
 ## From the grammar to classes
 
-The factories in `byron.f` (`macro`, `sequence`, `alternative`, `bunch`, `bnf`, `integer_parameter`, `choice_parameter`, `array_parameter`, `local_reference`, `global_reference`, `make_shared_parameter`, ...) return new subclasses of three base classes, all derived from `SElement` (syntactic element):
+The factories in `byron.f` (`macro`, `sequence`, `alternative`, `bunch`, `bnf`, `integer_parameter`, `choice_parameter`, `array_parameter`, `local_reference`, `global_reference`, `frame_parameter`, `make_shared_parameter`, ...) return new subclasses of three base classes, all derived from `SElement` (syntactic element):
 
 - **`Macro`**: a fragment of text with named placeholders, such as `'add r{r}'`. `PARAMETERS` maps each placeholder to a parameter class.
 - **`FrameABC`**: a container. `successors` lists the element types to unroll below it. The kinds are marked by mixin classes:
@@ -55,12 +55,13 @@ The genome of an individual is a `networkx.MultiDiGraph`. Graph-level attributes
 | `top_frame` | The top frame class of the grammar. |
 | `_signature` | The digest of the signature of the grammar (`byron.f.signature`), to detect individuals of a different grammar; also `individual.signature`. |
 | `_providers` | The set of tag providers already run on the graph (see `_path` below). |
+| `_shared` | The values of the shared parameters of the genome, one per shared class (`make_shared_parameter`), created when the first instance is bound; copied with the genome by `clone`. |
 
 A new individual contains only node zero (`NODE_ZERO`); unrolling the top frame adds a subtree below it.
 
 ## Nodes
 
-Node identifiers are instances of `Node`, a subclass of `int` drawn from a global counter, so that the ids are unique across all individuals of a process. They print as `n1`, `n2`, ... `NODE_ZERO` is `Node(0)`.
+Node identifiers are instances of `Node`, a subclass of `int` drawn from the counter `'node'` of `IDS` (`src/byron/classes/ids.py`, the only source of ids in Byron), so that the ids are unique across all individuals of a process. They print as `n1`, `n2`, ... `NODE_ZERO` is `Node(0)`.
 
 Each node is a dictionary of attributes:
 
@@ -72,7 +73,7 @@ Each node is a dictionary of attributes:
 | `_path`, `_typepath` | Optional tags: `_typepath` is the TypePath of the node, the classes of the elements from node zero down to the node, and `_path` the element instances along its path (see **Path** and **TypePath** in `docs/terminology.md`). They are computed on demand by `provide_tags` (`src/byron/tools/providers.py`), which global references use to find their targets. |
 | `%old_label` | Set by `clone`: the id of the node in the original individual. |
 
-**Node zero** holds a `MacroZero`, a macro whose text is the header of the phenotype ("Automagically written by Byron ..."). It is the root of the structure tree; the subtree of the top frame is attached to it, and so are the extra subtrees created by global references.
+**Node zero** holds a `MacroZero`, a macro whose text is the header of the phenotype ("Automagically written by Byron ..."). It is the root of the structure tree; the subtree of the top frame is attached to it, and so are the extra subtrees created by global references and frame parameters.
 
 Frames are kept as nodes even though they produce no text by themselves: they record the structure, so that operators can find, for example, every bunch of a given type, and they carry the extra parameters that shape the text of their descendants.
 
@@ -93,20 +94,32 @@ Since every node has exactly one incoming `FRAMEWORK` edge (except node zero), a
 
 ## Parameters
 
-Parameters are objects stored as node attributes, under the name of their placeholder. Each has a `key`, a unique integer from a global counter, and a `value`; `mutate(strength)` changes the value, from a completely new random value (`strength == 1`) to a small perturbation (`strength` close to 0).
+Parameters are objects stored as node attributes, under the name of their placeholder. Each has a `key`, a unique integer from the counter `'parameter'` of `IDS`, and a `value`; `mutate(strength)` changes the value, from a completely new random value (`strength == 1`) to a small perturbation (`strength` close to 0).
 
 | Base class | Examples | Value |
 |---|---|---|
 | `ParameterNumericABC` | `integer_parameter`, `float_parameter` | A number in a half-open range. |
 | `ParameterABC` | `choice_parameter` | One of the alternatives. |
 | `ParameterArrayABC` | `array_parameter` | A sequence of symbols. |
-| `ParameterSharedABC` | `make_shared_parameter` | A value shared with other parameters (see known bug H3). |
+| `ParameterSharedABC` | `make_shared_parameter` | A value shared with the other instances of its class in the genome, kept in the graph attribute `_shared`. |
 | `ParameterStructuralABC` | `local_reference`, `global_reference` | A node of the genome. |
+| `ParameterFrameABC` | `frame_parameter` | A node of the genome, the root of a tree written as the value. |
 
-**Structural parameters** do not store their value: they read it from the graph. A structural parameter is *fastened* to its node (`fasten(NodeReference(G, node))`); its value is the target of the `LINK` edge that leaves that node with the parameter's key, and setting the value replaces that edge. When a subtree is copied or relabeled, its structural parameters must be fastened again (`fasten_subtree_parameters`), which also gives them new keys.
+**Structural parameters** do not store their value: they read it from the graph. [References and links](references.md) explains them in depth, with what the phenotype writes for each, why, and in what order. A structural parameter is *fastened* to its node (`fasten(NodeReference(G, node))`); its value is the target of the `LINK` edge that leaves that node with the parameter's key, and setting the value replaces that edge. When a subtree is copied or relabeled, its structural parameters must be fastened again (`fasten_subtree_parameters`), which also gives them new keys.
 
 - A **local reference** points to a sibling of its own macro, that is, another child of the same frame. Its flags restrict the targets to the preceding siblings (`backward`), the macro itself (`loop`) and the following siblings (`forward`); `potential_targets` lists the allowed ones.
 - A **global reference** points to a macro, by default the first one, of a frame of a given type anywhere in the individual. When no suitable target exists, it can create one: it adds a macro to a growable bunch of that type, or unrolls a new subtree of that frame and attaches it to node zero. Such a subtree is printed where `FORCED_PARENT` says, if the frame has one.
+- A **frame parameter** (`ParameterFrameABC`) points to the root of a *packed tree*, an instance of a frame hung from node zero, and its value in the phenotype is the text of that tree, as a single string; the tree is not printed on its own. With `stripped` (the default) the tree is dumped with the option `$stripped`, so a condition or an expression fits in one line; with `stripped=False` it keeps its own lines, e.g., a block of statements. The operators change the nodes of the tree as any other node, while a mutation of the parameter replaces the whole tree with a new random one. Several frame parameters may share a tree: `creative_zeal` says how eagerly a parameter gets its own, and the default, `1.0`, always gives it one. The frame may be given by name, so it may contain frame parameters of itself; the text of a packed tree never includes itself.
+
+```python
+cond = byron.f.bnf([[var], [var, op, byron.f.SELF]])
+block = byron.f.bunch([assignment], size=(1, 5))
+statement = byron.f.macro(
+    'if {c} then\n{b}end',
+    c=byron.f.frame_parameter(cond),
+    b=byron.f.frame_parameter(block, stripped=False),
+)
+```
 
 ## An example
 
@@ -175,13 +188,15 @@ end
 
 These **extra parameters** start from `DEFAULT_EXTRA_PARAMETERS` and `DEFAULT_OPTIONS` (`src/byron/global_symbols.py`), are overridden by the `EXTRA_PARAMETERS` of every frame along the path, and can be set globally with `byron.f.set_global_parameter`/`set_global_option`. They also include `_comment` (`;` by default), used by the header. Bunches with a `SEPARATOR` insert it between their children. A macro can read the whole bag of values, including the node itself as `_node`, a `NodeView`.
 
+The packed trees of frame parameters are skipped by the visit. Where a macro has the placeholder of a frame parameter, the tree is dumped in the same way, starting from the extra parameters of the frames around the macro (with `$stripped` forced over them if the parameter is stripped), and the text replaces the parameter in the bag. The root of a packed tree gets no label.
+
 ## The individual
 
 `Individual` wraps the genome with the data the EA needs:
 
 | Property | Content |
 |---|---|
-| `id` | A unique integer from a global counter. |
+| `id` | A unique integer from the counter `'individual'` of `IDS`. |
 | `genome` (or `G`) | The `MultiDiGraph`. |
 | `top_frame` | The top frame class, from the graph attributes. |
 | `fitness` | A `FitnessABC`, set once by the evaluator; `finalized` tells whether it is set. |

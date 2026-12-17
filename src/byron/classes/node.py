@@ -28,18 +28,18 @@ __all__ = ['NODE_ZERO', 'Node']
 
 import networkx as nx
 
+from byron.classes.ids import IDS
+
 
 class Node(int):
     r"""Simple helper to guarantee Node ids uniqueness"""
 
     __slots__ = []
-    __LAST_BYRON_NODE = 0
 
     def __new__(cls, node_id: int | None = None):
         if node_id is not None:
             return int.__new__(cls, node_id)
-        Node.__LAST_BYRON_NODE += 1
-        return int.__new__(cls, Node.__LAST_BYRON_NODE)
+        return int.__new__(cls, IDS.next('node'))  # NOTE[CC]: see ids.py (17-dec-2026)
 
     def __repr__(self):
         return f'n{int(self)}'

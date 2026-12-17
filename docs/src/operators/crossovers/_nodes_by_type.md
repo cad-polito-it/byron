@@ -4,7 +4,7 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 ## Overview
 
-Maps the type of each node of a genome accepted by a predicate (`_is_bunch` or `_is_inner_frame`) to the list of its nodes. Types appear in the order of the nodes, never in the order of a set: class ids hold a UUID, so the order of a set of classes would differ between processes, and seeded runs would not be reproducible.
+Maps the type of each node of a genome accepted by a predicate (`_is_bunch` or `_is_inner_frame`) to the list of its nodes. Types appear in the order of the nodes, never in the order of a set: classes hash by their ids, strings whose hashes Python randomizes in each process, so the order of a set of classes would differ between processes, and seeded runs would not be reproducible.
 
 ## Pseudocode
 

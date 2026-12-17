@@ -67,7 +67,7 @@ class TestGlobalReferenceFactory:
         global_reference("Target", creative_zeal=1)
         global_reference("Target", creative_zeal=0.5)
 
-        with pytest.raises(AssertionError, match="creative zeal is integer or"):
+        with pytest.raises(AssertionError, match="invalid creative zeal"):
             global_reference("Target", creative_zeal=1.5)
 
     # ==========================================

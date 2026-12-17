@@ -1,10 +1,10 @@
 # _macro
 
-Private function decorated with `@functools.cache`, defined in `src/byron/framework/macro.py`.
+Private function decorated with `@functools.lru_cache(maxsize=None, typed=True)`, defined in `src/byron/framework/macro.py`.
 
 ## Overview
 
-Creates the class of a macro from its text, its parameters and its extra parameters, all given as hashable tuples. Thanks to the cache, the same arguments always return the same class, so writing the same macro twice in a grammar yields one class. Unhashable extra parameters make the cache fail (PROBLEMS.md L22).
+Creates the class of a macro from its text, its parameters and its extra parameters, all given as hashable tuples. Thanks to the cache, the same arguments always return the same class, so writing the same macro twice in a grammar yields one class. `types`, the types of the values of the extra parameters, is used only in the key of the cache, since `typed` does not look inside a tuple: `_w=1` and `_w=1.0` are equal, but write different text. Before 17-Dec-2026 an untyped `@functools.cache` returned the first class created for both. Unhashable extra parameters make the cache fail (PROBLEMS.md L22).
 
 ## Pseudocode
 

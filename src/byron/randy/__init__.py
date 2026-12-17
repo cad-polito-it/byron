@@ -24,8 +24,10 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
+from byron.global_symbols import PARANOIA_SYSTEM_ERROR
+
 from .main import *
 
-assert "rrandom" not in globals(), "SystemError (paranoia check): Randy the Random already initialized"
+assert "rrandom" not in globals(), f"{PARANOIA_SYSTEM_ERROR}: Randy the Random already initialized"
 rrandom = Randy(42)
-assert "rrandom" in globals(), "SystemError (paranoia check): Randy the Random not initialized"
+assert "rrandom" in globals(), f"{PARANOIA_SYSTEM_ERROR}: Randy the Random not initialized"

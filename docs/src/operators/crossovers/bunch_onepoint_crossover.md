@@ -31,7 +31,7 @@ return [offspring]                                                            # 
 
 1. Clone `parent1` into the offspring; the parents are never modified.
 2. In each parent, map every bunch type (`MacroBunch` or `FrameBunch`) to the list of its nodes.
-3. Keep the bunch types present in both parents, in the order of `parent1`, never in the order of a set (class ids hold a UUID). If there are none, abort.
+3. Keep the bunch types present in both parents, in the order of `parent1`, never in the order of a set (classes hash as strings, randomized in each process). If there are none, abort.
 4. Pick a common type, then a bunch of that type in each parent.
 5. List the children of both bunches, in phenotype order.
 6. Draw the cut points: the offspring keeps `C1[:cut1]` and takes `C2[cut2:]`. `_draw_cuts` aborts if no cut gives a legal size.

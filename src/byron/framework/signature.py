@@ -30,8 +30,9 @@ The signature describes every element reachable from the top frame (frames,
 macros and parameter classes, including the targets of global references and
 forced parents). Elements are numbered in the order of a depth-first visit
 from the top frame, and refer to each other by these numbers, never by their
-`BYRON_CLASS_ID`, which contains a random UUID. Thus, the same grammar built
-again, in another process or in a different order, has the same signature.
+`BYRON_CLASS_ID`, which depends on the order in which the classes were
+created. Thus, the same grammar built again, in another process or in a
+different order, has the same signature.
 The digest is a SHA-256 of the canonical JSON form of the description.
 """
 
@@ -49,6 +50,7 @@ from byron.classes.macro import Macro
 from byron.classes.parameter import (
     ParameterABC,
     ParameterArrayABC,
+    ParameterFrameABC,
     ParameterNumericABC,
     ParameterSharedABC,
     ParameterStructuralABC,
@@ -232,6 +234,11 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
     elif issubclass(element, ParameterStructuralABC) and hasattr(element, 'BACKWARD'):
         d['kind'] = 'local_reference'
         d['backward'], d['loop'], d['forward'] = element.BACKWARD, element.SELF_LOOP, element.FORWARD
+    elif issubclass(element, ParameterFrameABC):
+        # before global references, as it has a TARGET_FRAME too
+        d['kind'] = 'frame_parameter'
+        d['target'] = ref(element.TARGET_FRAME)
+        d['creative_zeal'], d['stripped'] = element.CREATIVE_ZEAL, element.STRIPPED
     elif issubclass(element, ParameterStructuralABC) and hasattr(element, 'TARGET_FRAME'):
         d['kind'] = 'global_reference'
         d['target'] = ref(element.TARGET_FRAME)

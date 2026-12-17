@@ -34,14 +34,18 @@ from byron.user_messages import *
 
 
 class MacroZero(Macro):
-    TEXT = (
-        "{_comment}"
-        + f""" Automagically written by Byron v{__version__}"""
-        + f""" on {datetime.today().strftime('%d-%b-%Y')}"""
-        + f""" at {datetime.today().strftime('%H:%M:%S')}"""
-    )
+    """The macro of node zero, the header of the phenotype."""
+
+    # `text` adds the date and the time of the dump
+    TEXT = "{_comment}" + f" Automagically written by Byron v{__version__}"
     EXTRA_PARAMETERS = dict()
     PARAMETERS = dict()
+
+    @property
+    def text(self) -> str:
+        # NOTE[CC]: fix L16, the timestamp was the import time (17-dec-2026)
+        now = datetime.today()
+        return self.TEXT + f" on {now:%d-%b-%Y} at {now:%H:%M:%S}"
 
     @property
     def valid(self) -> bool:

@@ -34,8 +34,7 @@ from byron import logging as byron_logging
 from byron.classes.fitness import FitnessABC
 from byron.classes.individual import Individual, Lineage
 from byron.classes.jsonable import Jsonable, SerializationError
-from byron.classes.node import NODE_ZERO, Node
-from byron.classes.parameter import ParameterABC
+from byron.classes.node import NODE_ZERO
 from byron.classes.selement import SElement
 from byron.global_symbols import *
 from byron.tools.entropy import *
@@ -148,10 +147,9 @@ class Population(Iterable, Jsonable):
         what the EA keeps in `ea_state`. Each individual also comes with its
         phenotype, for the convenience of the reader.
         """
-        # Claude [13-dec-2026]: everything needed to resume a run
+        # NOTE[CC]: everything needed to resume a run (13-dec-2026)
         from byron.framework.signature import signature
-        from byron.randy import rrandom
-        from byron.sys import get_operators
+        from byron.sys import state_to_json
 
         extra_parameters = self.population_extra_parameters
         return {
@@ -164,15 +162,7 @@ class Population(Iterable, Jsonable):
             },
             'ea_state': self.ea_state,
             'individuals': [i.to_json() | {'phenotype': i.dump(extra_parameters)} for i in self._individuals],
-            'state': {
-                'rrandom': rrandom.to_json(),
-                'counters': {
-                    'node': Node._Node__LAST_BYRON_NODE,
-                    'parameter': ParameterABC._ParameterABC__LAST_BYRON_PARAMETER,
-                    'individual': Individual._Individual__LAST_BYRON_INDIVIDUAL,
-                },
-                'operators': {op.__name__: op.stats.to_json() for op in get_operators()},
-            },
+            'state': state_to_json(),
         }
 
     def from_json(self, data: dict) -> None:
@@ -191,12 +181,11 @@ class Population(Iterable, Jsonable):
         SerializationError
             If `data` is not a serialized population.
         """
-        # Claude [13-dec-2026]: warn on a different grammar, drop what fails
+        # NOTE[CC]: warn on a different grammar, drop what fails (13-dec-2026)
         import weakref
 
         from byron.framework.signature import GrammarSignature, signature
-        from byron.randy import rrandom
-        from byron.sys import get_operators
+        from byron.sys import state_from_json
 
         if not isinstance(data, dict) or data.get('format') != POPULATION_FORMAT:
             raise SerializationError(f"Not a serialized Byron population: expected format {POPULATION_FORMAT!r}")
@@ -238,28 +227,16 @@ class Population(Iterable, Jsonable):
             )
 
         # new nodes and individuals must never collide with the loaded ones
-        state = data.get('state') or dict()
-        counters = state.get('counters', dict())
-        nodes = [n for i in self._individuals for n in i.genome]
-        Node._Node__LAST_BYRON_NODE = max(Node._Node__LAST_BYRON_NODE, counters.get('node', 0), *nodes)
-        ParameterABC._ParameterABC__LAST_BYRON_PARAMETER = max(
-            ParameterABC._ParameterABC__LAST_BYRON_PARAMETER, counters.get('parameter', 0)
+        state_from_json(
+            data.get('state') or dict(),
+            nodes=(n for i in self._individuals for n in i.genome),
+            individuals=(i.id for i in self._individuals),
         )
-        Individual._Individual__LAST_BYRON_INDIVIDUAL = max(
-            Individual._Individual__LAST_BYRON_INDIVIDUAL,
-            counters.get('individual', 0),
-            *(i.id for i in self._individuals),
-        )
-        if 'rrandom' in state:
-            rrandom.from_json(state['rrandom'])
-        for op in get_operators():
-            if op.__name__ in state.get('operators', dict()):
-                op.stats.from_json(state['operators'][op.__name__])
 
     def _check_signatures(self, individuals: Sequence[Individual]) -> None:
         """Warns about individuals created from a different grammar."""
-        # Claude [13-dec-2026]: compare the grammar recorded in each individual
-        # with the current one; a mismatch is only a warning
+        # NOTE[CC]: compare the grammar recorded in each individual with the
+        # current one; a mismatch is only a warning (13-dec-2026)
         from byron.framework.signature import signature
 
         current = signature(self._top_frame).digest
@@ -288,7 +265,7 @@ class Population(Iterable, Jsonable):
     def __isub__(self, individual):
         assert check_valid_types(individual, Sequence)
         assert all(check_valid_types(i, Individual) for i in individual)
-        assert all(i.valid for i in individual), "ValueError: invalid individual"
+        assert all(i.valid for i in individual), f"{PARANOIA_VALUE_ERROR}: invalid individual"
         for i in individual:
             try:
                 self._individuals.remove(i)

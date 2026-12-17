@@ -62,7 +62,7 @@ term = byron.f.alternative([var, num])
 expr = byron.f.bnf([[term], [op, SELF, SELF]])  # <expr> ::= <term> | <op> <expr> <expr>
 ```
 
-A rule like `expr`, with two `SELF` in one alternative, can grow very large and overflow the Python stack: see known bug H1 in `extras/known-bugs.md`.
+A rule like `expr`, with two `SELF` in one alternative, can grow very large: `bnf(..., depth_limit=20)` limits how many instances of the rule may be nested in each other, and unrolling a deeper one is retried.
 
 **max_instances.** The maximum number of nodes of that frame class in one individual. `examples/golang/golang.py` sets `max_instances=1` on the top frame so that it appears only once. Only a check enforces it: the generator does not avoid exceeding the limit, so individuals that exceed it are built and then discarded.
 
@@ -88,7 +88,7 @@ A rule like `expr`, with two `SELF` in one alternative, can grow very large and 
 - `creative_zeal` lets the reference create a new target instead of picking an existing one. An integer `N` adds `N` "creation slots" to the candidate targets; a float `p` forces a creation with probability `p`. A creation adds a macro to a macro bunch inside the target frame if one can grow; otherwise it builds a new instance of the target frame, e.g. a new function, attached to node 0.
 - Macros with the extra parameter `_invalid_target=True` are never chosen as targets.
 
-**Shared parameter.** `byron.f.make_shared_parameter(parameter)`: a parameter whose value is shared by all its occurrences. Currently the value is shared by every individual in the process, not within one individual: see known bug H3 in `extras/known-bugs.md`.
+**Shared parameter.** `byron.f.make_shared_parameter(parameter)`: a parameter whose value is shared by all its occurrences in an individual; each individual has its own value, and the first occurrence, the owner, is the only one that changes it.
 
 ## Checks
 

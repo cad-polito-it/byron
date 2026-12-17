@@ -4,7 +4,7 @@ Property of `Individual`, with a setter, defined in `src/byron/classes/individua
 
 ## Overview
 
-The fitness of the individual. It can be set only once, normally by the evaluator. Setting it also updates the statistics of the operator that created the individual: a success if the new fitness is better than a parent, a failure if it is worse. Parents are weak proxies, and those already removed from the population, e.g. by `lifespan`, are skipped. The `Estimator` uses these counts to choose the operators.
+The fitness of the individual. It can be set only once, normally by the evaluator. Setting it also updates the statistics of the operator that created the individual: a success if the new fitness is better than a parent, a failure if it is worse. Parents are weak proxies, and those already removed from the population, e.g. by `lifespan`, are skipped, as are those without a fitness. An individual without an operator, e.g. built by hand or a clone, updates no statistics. The `Estimator` uses these counts to choose the operators.
 
 ## Pseudocode
 
@@ -15,7 +15,8 @@ get:
 set(value):
     assert self._check_fitness(value)                                               # (2)
     self._fitness ← value                                                           # (3)
-    F ← [p.fitness for each parent p still alive]                                   # (4)
+    if no lineage or no operator: log debug;  return                                 # (4)
+    F ← [p.fitness for each parent p still alive and evaluated]                     # (4)
     if any(value ≫ f for f in F)                                                    # (5)
        and any(value ≫ f or not value.is_distinguishable(f) for f in F):            # (5)
         self._lineage.operator.stats.successes += 1                                 # (5)
@@ -30,7 +31,7 @@ set(value):
 1. The getter checks, in paranoia mode, that the fitness is set (`AssertionError` otherwise); without paranoia it returns `None` for an unevaluated individual.
 2. The setter checks, in paranoia mode, the type of the value and that no fitness was set before.
 3. Store the fitness.
-4. Collect the fitness of each parent that still exists: the lineage holds the parents as `weakref.proxy` objects, and reading a parent that was garbage-collected, e.g. removed by `lifespan` before its offspring were evaluated, raises `ReferenceError`, which skips it.
+4. Without a lineage (an individual built by hand) or without an operator (a clone), log the fitness and stop: there are no statistics to update. Before 17-Dec-2026 the setter raised `AttributeError` in both cases (known bug M9). Otherwise, collect the fitness of each parent that still exists and has one: the lineage holds the parents as `weakref.proxy` objects, and reading a parent that was garbage-collected, e.g. removed by `lifespan` before its offspring were evaluated, raises `ReferenceError`, which skips it.
 5. Compare the new fitness with those of the parents, using the dominance operator `>>` of the fitness class. If it dominates at least one parent, count a success for the operator. The second condition is implied by the first, so success means "better than at least one parent", which over-rewards crossovers (PROBLEMS.md M13).
 6. Otherwise, if it is dominated by at least one parent, count a failure. If neither, or if no parent is left, nothing is counted.
-7. Log the fitness at DEBUG level. The setter fails with `AttributeError` when there is no lineage or no operator, e.g., for individuals built by hand or clones (known bug M9).
+7. Log the fitness at DEBUG level.

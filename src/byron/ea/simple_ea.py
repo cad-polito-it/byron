@@ -39,7 +39,8 @@ from byron.classes.evaluator import *
 from byron.classes.fitness import FitnessABC
 from byron.classes.frame import *
 from byron.classes.population import Population
-from byron.fitness import make_fitness
+from byron.fitness import fitness_like
+from byron.registry import Statistics
 from byron.global_symbols import *
 from byron.operators import *
 from byron.randy import rrandom
@@ -116,7 +117,10 @@ def simple_ea(
         Maximum number of generations allowed
     max_fitness
         The fitness that stops the run when the best individual reaches or
-        dominates it; a number or a sequence is converted with `make_fitness`
+        dominates it; a number or a sequence is converted, after the first
+        evaluation, to the type of the fitness values (`fitness_like`), and
+        a fitness must already be of that type. For a reversed (minimized)
+        fitness, give the plain value to reach, e.g. ``0`` for no errors
     num_heroes
         The number of best individuals spared by aging, see `lifespan`
     lifespan
@@ -190,8 +194,9 @@ def simple_ea(
     if notebook_mode:
         silent_pause = 5
     byron_logging.info("SimpleEA: 🧬 [b]SimpleEA started[/] ┈ %s", _elapsed(start, process=True))
+    byron_logging.info("SimpleEA: runs in different processes may differ, even with the same seed (known bug M13)")
 
-    # Claude [13-dec-2026]: a checkpoint at each generation, and resuming
+    # NOTE[CC]: a checkpoint at each generation, and resuming (13-dec-2026)
     checkpoint = Checkpointer(checkpoint_file, 'SimpleEA')
     population = checkpoint.start(top_frame, population, resume)
 
@@ -208,24 +213,46 @@ def simple_ea(
         is_resuming = True
         byron_logging.info("SimpleEA: Resuming from checkpoint at generation %s", population.generation)
 
+    if not operators:
+        operators = get_operators()
+    if not is_resuming:
+        # NOTE[CC]: fix M12, the statistics steer the choice of the operators
+        # and outlived the run; a resumed run keeps the saved ones (17-dec-2026)
+        for op in {*get_operators(), *operators}:
+            op.stats = Statistics()
+
     # stopping conditions
     stopping_conditions = list()
     if stopper:
         stopping_conditions.append(lambda: stopper(population))
     if max_generation:
         stopping_conditions.append(lambda: population.generation >= max_generation)
-    # TODO: if max_fitness is already a fitness? if minimizing?
     if max_fitness is not None:
-        if not isinstance(max_fitness, FitnessABC):
-            max_fitness = make_fitness(max_fitness)
         stopping_conditions.append(lambda: best.fitness == max_fitness or best.fitness >> max_fitness)
 
-    if not operators:
-        operators = get_operators()
+    def _set_target(sample: FitnessABC) -> None:
+        """Makes max_fitness of the type of the fitness values (see M2)."""
+        # NOTE[CC]: fix M2, make_fitness could give another type than the
+        # fitness function, e.g. Integer for 16 against Scalar (17-dec-2026)
+        nonlocal max_fitness
+        if max_fitness is None:
+            return
+        if isinstance(max_fitness, FitnessABC):
+            assert type(max_fitness) is type(sample), (
+                f"{PARANOIA_TYPE_ERROR}: max_fitness {max_fitness!r} is a {type(max_fitness).__name__}"
+                + f": expected a {type(sample).__name__}, the type of the fitness values"
+                + " — give a plain value to have it converted"
+            )
+        else:
+            value = max_fitness
+            max_fitness = fitness_like(value, sample)
+            byron_logging.info("SimpleEA: max_fitness %r is %s, of the type of the fitness values", value, max_fitness)
+        ext.set_target(max_fitness)
 
     population.operators_gen0 = [op for op in operators if op.num_parents is None]
     population.operators = [op for op in operators if op.num_parents is not None]
-    ext = Estimator(population, max_generation, rewards, population.operators, max_fitness, temperature)
+    # the target is set when the first fitness is known, see _set_target
+    ext = Estimator(population, max_generation, rewards, population.operators, None, temperature)
     if is_resuming and 'estimator' in population.ea_state:
         ext.from_json(population.ea_state['estimator'])
 
@@ -239,6 +266,7 @@ def simple_ea(
         evaluator(population)
         population.sort()
         best = population[0]
+        _set_target(best.fitness)
         _new_best(population, evaluator)
 
         _save_checkpoint(population)
@@ -252,11 +280,12 @@ def simple_ea(
     else:
         # When resuming, best is already in population[0] after loading
         best = population[0]
+        _set_target(best.fitness)
         byron_logging.info("SimpleEA: Resumed with best fitness: %s", best.fitness)
 
     # begin evolution!
-    # Claude [16-dec-2026]: a progress bar of the generations, at level INFO;
-    # without max_generation it pulses
+    # NOTE[CC]: a progress bar of the generations, at level INFO; without
+    # max_generation it pulses (16-dec-2026)
     with byron_logging.start_progress("SimpleEA: Generations", total=max_generation, completed=population.generation):
         while not any(s() for s in stopping_conditions):
             new_individuals = list()
@@ -271,7 +300,7 @@ def simple_ea(
                     #     tournament_size,
                     #     _elapsed(start, process=True),
                     # )
-                    # Claude [15-dec-2026]: fix, size 1 was a random pick
+                    # NOTE[CC]: fix, size 1 was a random pick (15-dec-2026)
                     parents.append(tournament_selection(population, tournament_size))
                 if 'strength' in signature(op).parameters:
                     new_individuals += op(*parents, strength=strength)
