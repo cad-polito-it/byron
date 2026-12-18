@@ -24,6 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Sacchet (MS)
 # v2 / January 2026 / Franout (FA)
+# v3 / December 2026 / Claude Code (CC)
 
 __all__ = ['simple_ea']
 
@@ -226,7 +227,10 @@ def simple_ea(
     if not is_resuming:
         # NOTE[CC]: fix M12, the statistics steer the choice of the operators
         # and outlived the run; a resumed run keeps the saved ones (17-dec-2026)
-        for op in {*get_operators(), *operators}:
+        # NOTE[CC]: fix, the operators were reset in the order of a set of
+        # functions, which hash by address; the order is now the one given
+        # (18-dec-2026)
+        for op in dict.fromkeys([*get_operators(), *operators]):
             op.stats = Statistics()
 
     # stopping conditions

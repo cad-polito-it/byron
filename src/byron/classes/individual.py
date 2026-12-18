@@ -638,7 +638,8 @@ class Individual(Paranoid, Jsonable):
         while stack:
             nodes = set(nx.dfs_preorder_nodes(tree, stack.pop()))
             reached |= nodes
-            stack.extend({roots[v] for u in nodes for _, v in G.out_edges(u) if v in roots} - reached)
+            # NOTE[CC]: fix, the roots were pushed in set order (18-dec-2026)
+            stack.extend(sorted({roots[v] for u in nodes for _, v in G.out_edges(u) if v in roots} - reached))
         remove_nodes(G, [n for n in G if n not in reached])  # NOTE[CC]: fix M21 (18-dec-2026)
 
     def dump(self, extra_parameters: dict | None = None) -> str:

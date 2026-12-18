@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 import importlib.util
 from collections.abc import Callable
@@ -197,7 +198,9 @@ def _global_reference(
             # TODO[gx]: check this!?!?!?!?
             for ccomp in tuple(nx.weakly_connected_components(self.graph)):
                 if NODE_ZERO not in ccomp:
-                    remove_nodes(self.graph, ccomp)  # NOTE[CC]: fix M21 (18-dec-2026)
+                    # NOTE[CC]: fix, the nodes were removed in set order, and
+                    # the ownership patch depends on it (18-dec-2026)
+                    remove_nodes(self.graph, sorted(ccomp))  # NOTE[CC]: fix M21 (18-dec-2026)
 
     if isinstance(target_frame, str):
         T._patch_info(name=f"GlobalReference['{target_frame}']")

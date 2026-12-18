@@ -24,6 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 # v1.1 / August 2024 / Squillero (GX)
+# v1.2 / December 2026 / Claude Code (CC)
 
 __all__ = [
     'NodeContext',
@@ -55,6 +56,7 @@ from functools import lru_cache
 import networkx as nx
 
 from byron.classes.node import *
+from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC, ParameterSharedABC, ParameterStructuralABC
 from byron.classes.selement import SElement
@@ -309,9 +311,19 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
     # add recursively to the H and H_framework graph the connections to the
     # subroutine subtrees
     while len(nodes_to_connect := nx.descendants(H, NODE_ZERO) - nx.descendants(H_framework, NODE_ZERO)) != 0:
-        for n in nodes_to_connect:
+        # NOTE[CC]: fix, the nodes were visited in the order of a set, and the
+        # tree parent was an arbitrary ancestor, so the order of the subtrees
+        # depended on how the sets were built; now the nodes are sorted, and
+        # the tree parent is the root of the framework tree (18-dec-2026)
+        for n in sorted(nodes_to_connect):
             if n in H_framework.nodes:
-                tree_parent = next(iter(nx.ancestors(H_framework, n) | {n}))
+                # the ancestors form a chain, with a single root with no
+                # framework parent, but NODE_ZERO, once it is connected
+                (tree_parent,) = [
+                    a
+                    for a in nx.ancestors(H_framework, n) | {n}
+                    if a != NODE_ZERO and not set(H_framework.predecessors(a)) - {NODE_ZERO}
+                ]
             else:
                 tree_parent = n
             H.add_edge(NODE_ZERO, tree_parent)
@@ -320,7 +332,7 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
     # removes the nodes not useful (nodes that are not descendants of the first
     # tree or there are not part of subroutines called by the first tree)
     nodes_to_remove = H.nodes - (nx.descendants(H, NODE_ZERO) | {NODE_ZERO})
-    G.remove_nodes_from(nodes_to_remove)
+    G.remove_nodes_from(sorted(nodes_to_remove))
 
 
 def get_parent_frame_dictionary(genome: nx.MultiDiGraph) -> dict:
