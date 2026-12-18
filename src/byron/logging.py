@@ -85,6 +85,7 @@ __all__ = [
 ]
 
 import logging
+import os
 import time
 from datetime import timedelta
 from types import TracebackType
@@ -122,7 +123,15 @@ if notebook_mode:
     # output, with blank space around it; the bars are not drawn there, so
     # the console writes text with ANSI colors on sys.stdout, which Jupyter
     # joins in one output (17-dec-2026)
-    _console = Console(force_jupyter=False, force_terminal=True, color_system='256')
+    # NOTE[CC]: a notebook has no width to detect, and Rich fell back to 80
+    # columns; it is JUPYTER_COLUMNS, or COLUMNS, or 115 as in Rich's own
+    # notebook output (17-dec-2026)
+    _console = Console(
+        force_jupyter=False,
+        force_terminal=True,
+        color_system='256',
+        width=int(os.environ.get('JUPYTER_COLUMNS') or os.environ.get('COLUMNS') or 115),
+    )
 else:
     # NOTE[CC]: the width was fixed at 120 columns in debug mode, i.e.,
     # without -O; Rich now takes the width of the terminal (17-dec-2026)
