@@ -167,7 +167,6 @@ all = [
 dev = [
     { name = "byron", extra = ["all"] },
     { name = "coverage" },
-    { name = "icecream" },
     { name = "jupyter" },
     { name = "pytest" },
     { name = "pytest-emoji" },
@@ -191,7 +190,6 @@ provides-extras = ["all"]
 dev = [
     { name = "byron", extras = ["all"] },
     { name = "coverage", specifier = ">=7.17.0" },
-    { name = "icecream", specifier = ">=2.2.0" },
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-emoji", specifier = ">=0.2.0" },
@@ -673,21 +671,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/cd/c4/0e5636363151a2a1795e0a77617168b9ca438e1748ec05fc9b5687f93d64/httpx2_jsfetch-1.0.tar.gz", hash = "sha256:70a0e3eabfef7cce5ad9c629f7d01ca05e418f586646f4ddf14782e4c1454c60", size = 6872, upload-time = "2026-08-07T00:13:07.492Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/9b/43/832f631d32e4f1211caa2ba368317739fe71f0b8530e4c9d15dc454bac2a/httpx2_jsfetch-1.0-py3-none-any.whl", hash = "sha256:cb916b707601e69a07721aabc8f3f6659be3a6893bc1ff5c6f9e02241df2da32", size = 6382, upload-time = "2026-08-07T00:13:06.567Z" },
-]
-
-[[package]]
-name = "icecream"
-version = "2.3.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "asttokens" },
-    { name = "colorama" },
-    { name = "executing" },
-    { name = "pygments" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/0b/7d/0639b67020deae2db16206d9468e99cf3fb368c848dadcd5c85dcd3ff6c5/icecream-2.3.1.tar.gz", hash = "sha256:a727d0972775510b216da6cc314d100411690a85b73884fd13a66eaaa1ed690d", size = 23523, upload-time = "2026-12-13T13:31:38.187Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/51/d8/d6e754be815b782a769bc922e52e682b938199a4ebddda21a633193969da/icecream-2.3.1-py3-none-any.whl", hash = "sha256:83965dafff9723cf82a77ec599f0f8f0b0da87bdb22c3823fc10cdbcebdfe585", size = 11470, upload-time = "2026-12-13T13:31:37.084Z" },
 ]
 
 [[package]]

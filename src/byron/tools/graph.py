@@ -369,13 +369,11 @@ def get_structure(G: nx.MultiDiGraph) -> nx.DiGraph:
     cached and shared by all the callers: it must not be modified.
     """
     nodes = tuple(sorted(G.nodes))
-    # NOTE[CC]: fix PROBLEMS.md H5, keep the edges in the order of the
+    # NOTE[CC]: fix H5, keep the edges in the order of the
     # adjacency, which defines the order of the children; sorting them by id
     # ignored every insertion and every shuffle (18-dec-2026)
     edges = tuple((u, v) for u, v, k in G.edges(data='_type') if k == FRAMEWORK)
     tree = _mk_digraph_cached(nodes, edges)
-    # if not nx.is_arborescence(tree):
-    #     ic(nx.is_arborescence(tree))
     return tree
 
 

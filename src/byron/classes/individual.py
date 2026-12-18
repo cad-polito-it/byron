@@ -198,14 +198,6 @@ class Individual(Paranoid, Jsonable):
 
     @property
     def valid(self) -> bool:
-        # for n in self.genome.nodes:
-        #     node_ref = NodeReference(self._genome, n)
-        #     if not self.genome.nodes[n]['_selement'].is_valid(
-        #         NodeView(node_ref)
-        #     ):
-        #         ic(f"Individual {n} invalid: "
-        #            f"{self.genome.nodes[n]['_selement']}")
-        #         return False
         return all(
             self.genome.nodes[n]['_selement'].is_valid(NodeView(NodeReference(self._genome, n))) for n in self._genome
         )

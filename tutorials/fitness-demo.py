@@ -24,6 +24,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 from math import sqrt
 
@@ -45,21 +46,21 @@ MAGIC_NUMBERS = [
 def run_comparison(type_, n1, n2):
     f1 = type_(n1)
     f2 = type_(n2)
-    # ic(f1 == f2)
-    # ic(f1 < f2)
-    # ic(f1 > f2)
-    # ic(f1 << f2)
-    # ic(f1 >> f2)
+    # the comparisons used to be shown with icecream's ic
+    print(f"  {f1} == {f2}: {f1 == f2}")
+    print(f"  {f1} < {f2}: {f1 < f2}")
+    print(f"  {f1} > {f2}: {f1 > f2}")
+    print(f"  {f1} << {f2}: {f1 << f2}")
+    print(f"  {f1} >> {f2}: {f1 >> f2}")
 
 
 def main():
     for d, n1, n2 in MAGIC_NUMBERS:
-        # ic()
         for type_ in FITNESS_TYPES:
-            # ic(d, type_)
+            print(f"{d}, {type_.__name__}")
             run_comparison(type_, n1, n2)
             type2_ = byron.fit.reverse_fitness(type_)
-            # ic(d, type2_)
+            print(f"{d}, {type2_.__name__}")
             run_comparison(type2_, n1, n2)
 
 

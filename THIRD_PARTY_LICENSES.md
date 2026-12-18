@@ -497,29 +497,13 @@ The full text of the Apache License, Version 2.0 is in the `LICENSE` file of thi
 
 These packages are used to develop and test Byron and are not needed to use it.
 
-### icecream
-
-- URL: https://pypi.org/project/icecream/
-- Version: 2.3.0
-- License: MIT
-
-`src/byron/__init__.py` also imports icecream, if it is installed, to ease debugging.
-
-> Copyright 2018 Ansgar Grunseid
->
-> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
->
-> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
->
-> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
 ### asttokens
 
 - URL: https://pypi.org/project/asttokens/
 - Version: 3.0.2
 - License: Apache-2.0
 
-Installed as a dependency of icecream. Its license file contains the standard text of the Apache License, Version 2.0, without a separate copyright notice; the package metadata names Dmitry Sagalovskiy, Grist Labs as author. The full text of the Apache License, Version 2.0 is in the `LICENSE` file of this repository.
+Installed as a dependency of stack-data, through IPython. Its license file contains the standard text of the Apache License, Version 2.0, without a separate copyright notice; the package metadata names Dmitry Sagalovskiy, Grist Labs as author. The full text of the Apache License, Version 2.0 is in the `LICENSE` file of this repository.
 
 ### executing
 
@@ -527,7 +511,7 @@ Installed as a dependency of icecream. Its license file contains the standard te
 - Version: 2.3.0
 - License: MIT
 
-Installed as a dependency of icecream.
+Installed as a dependency of stack-data, through IPython.
 
 > MIT License
 >
@@ -545,7 +529,7 @@ Installed as a dependency of icecream.
 - Version: 0.4.6
 - License: BSD-3-Clause
 
-Installed as a dependency of icecream, and on Windows also of pytest and IPython.
+Installed on Windows only, as a dependency of pytest and IPython.
 
 > Copyright (c) 2010 Jonathan Hartley All rights reserved.
 >

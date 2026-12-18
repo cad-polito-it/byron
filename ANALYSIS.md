@@ -72,7 +72,7 @@ Generated and local artifacts such as `.venv`, Python caches, coverage output, `
 - source package discovery through the `src/` layout;
 - primary dependencies: NetworkX, Rich, and SciPy, with minimum versions equal to the locked ones;
 - optional integrations (`byron[all]`): joblib, matplotlib, NumPy, and psutil;
-- development group: pytest, pytest-emoji, coverage, Jupyter, and icecream (Ruff, mypy, and bumpver are run through `uvx`);
+- development group: pytest, pytest-emoji, coverage, and Jupyter (Ruff, mypy, and bumpver are run through `uvx`);
 - pytest test path: `test`;
 - mypy target module: `byron`;
 - Ruff: target Python 3.14, code lines up to 120 characters, comment and docstring lines up to 80 (`W505`), import sorting, quote style preserved;

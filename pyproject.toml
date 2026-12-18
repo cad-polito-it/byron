@@ -47,7 +47,6 @@
     dev = [
         "byron[all]",
         "coverage>=7.17.0",
-        "icecream>=2.2.0",
         "jupyter>=1.1.1",
         "pytest>=9.1.1",
         "pytest-emoji>=0.2.0",
