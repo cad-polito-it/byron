@@ -48,6 +48,8 @@ from byron.randy import rrandom
 from byron.sys import *
 from byron.user_messages import *
 
+from byron.operators.initializers import MAX_ATTEMPTS
+
 from .estimator import Estimator
 from .checkpoint import Checkpointer
 from .selection import *
@@ -137,7 +139,8 @@ def simple_ea(
         Use population entropy parameter to promote diversity in population. Set
         True only if you understand how population entropy is computed!
     population_extra_parameters
-        Extra parameters for the population
+        Extra parameters for the population; when resuming, or starting from
+        `population`, they replace those of the population
     population
         Pre-initialized Population object to evolve. If None, creates a new
         population.
@@ -213,6 +216,10 @@ def simple_ea(
     else:
         is_resuming = True
         byron_logging.info("SimpleEA: Resuming from checkpoint at generation %s", population.generation)
+        # NOTE[CC]: fix L34, the extra parameters of the call replace those
+        # loaded with the population, which were kept silently (18-dec-2026)
+        if population_extra_parameters:
+            population.update_extra_parameters(population_extra_parameters)
 
     if not operators:
         operators = get_operators()
@@ -260,9 +267,20 @@ def simple_ea(
     # Only initialize population if not resuming from checkpoint
     if not is_resuming:
         gen0 = list()
+        # NOTE[CC]: fix L33, stop when the initializers keep failing, instead of
+        # looping forever (18-dec-2026)
+        failures = 0
         while len(gen0) < mu:
             o = rrandom.choice(population.operators_gen0)
-            gen0 += o(top_frame=top_frame)
+            new = o(top_frame=top_frame)
+            failures = 0 if new else failures + 1
+            if failures >= MAX_ATTEMPTS:
+                raise ByronError(
+                    f"SimpleEA: the initializers gave no valid individual in {MAX_ATTEMPTS:,} calls in a row:"
+                    + " expected a grammar that can produce one"
+                    + " — check the recursion and the `depth_limit` of the frames, and checks such as `max_instances`"
+                )
+            gen0 += new
         population += gen0
         evaluator(population)
         population.sort()

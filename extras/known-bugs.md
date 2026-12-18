@@ -1,6 +1,6 @@
 # Known bugs
 
-This catalogue lists the defects of `src/byron`, and the behaviors that are surprising but do not give wrong results on the documented features. Each item was reproduced with a small script, unless it says that it was checked by reading the code. Its status was checked on 18-Dec-2026; a fixed item is removed, and its ID is not reused. `uv run pytest` passes on that date (561 passed, 48 skipped, 3 xfailed). Unless noted otherwise, a problem occurs both with and without `-O`.
+This catalogue lists the defects of `src/byron`, and the behaviors that are surprising but do not give wrong results on the documented features. Each item was reproduced with a small script, unless it says that it was checked by reading the code. Its status was checked on 18-Dec-2026; a fixed item is removed, and its ID is not reused. Fixed on 18-Dec-2026, after the check: M19, M23, L7, L9, L18, L32, L33, L34 and W4. `uv run pytest` passes on that date (561 passed, 48 skipped, 3 xfailed). Unless noted otherwise, a problem occurs both with and without `-O`.
 
 The items of the former `PROBLEMS.md` are here too, with their IDs, except the statistics item that was `M13` there, now `M23`, since `M13` is the seeded-runs item below, and the four items of the Weird behaviors level, which have `W` IDs.
 
@@ -60,39 +60,15 @@ Since 17-Dec-2026 the class ids come from a counter (`IDS`, `src/byron/classes/i
 
 **Fix:** find the remaining source, e.g. by running each operator alone.
 
-### M19. Crossovers give the copied macros new random packed trees
-
-**Where:** [crossovers.py:395-434](src/byron/operators/crossovers.py#L395-L434) (`_copy_subtrees`) and [:449-467](src/byron/operators/crossovers.py#L449-L467) (`_repair_references`), as used by `bunch_onepoint_crossover` ([:180-184](src/byron/operators/crossovers.py#L180-L184)), `subtree_crossover` ([:242-253](src/byron/operators/crossovers.py#L242-L253)) and `swap_selement` ([:602-606](src/byron/operators/crossovers.py#L602-L606)).
-
-**What happens:** `_copy_subtrees` copies subtrees of the structure tree, and a structural parameter of the copy keeps its target only if the target was copied too. The packed tree of a frame parameter hangs from node zero, never inside the copied subtree, so every frame parameter of a copied macro is left unset, and `_repair_references` gives it a new random tree. A crossover thus takes the donor's statements but throws away their expressions, conditions or blocks, and acts on them as a large mutation. Reproduced with `bunch_onepoint_crossover` on statements `y = {e}`, whose expression is a frame parameter: over 200 crossovers, 301 lines of the offspring came from neither parent, and 5 from the donor. `subtree_crossover` does the same to the macros inside the copied frame, and `swap_selement`, which does copy the packed tree of a swapped frame parameter, does it to the frame parameters nested in that tree (both by reading the code). The fix of 17-Dec-2026 in `subtree_crossover` covers only the case where the replaced frame is itself the root of a packed tree.
-
-**Fix:** let `_copy_subtrees` also copy the packed trees that the copied macros reference, recursively, hang them from node zero of the offspring, and point the frame parameters of the copy to them.
-
-### M23. Operator statistics reward an offspring that beats only one of its parents
-
-**Where:** [individual.py:307-310](src/byron/classes/individual.py#L307-L310).
-
-**What happens:** The setter counts a success when `any(value >> parent)` and a failure when `any(value << parent)`; the second half of each condition is implied by the first, which suggests `all(...)` was intended. With two parents of fitness 10 and 0, an offspring of fitness 5 counts as a success (reproduced: `successes +1, failures +0`). The `Estimator` ([estimator.py:136-139](src/byron/ea/estimator.py#L136-L139)) uses these counts as rewards, so crossovers are systematically over-rewarded relative to mutations, which only have one parent.
-
-**Fix:** define success as "fitter than every parent" (or than the best parent) and failure as "worse than every parent", and simplify the condition.
-
 ## Low
 
 ### L5. Removing individuals from a population is slow
 
 [population.py:266-275](src/byron/classes/population.py#L266-L275) and [individual.py:168-175](src/byron/classes/individual.py#L168-L175). `list.remove()` compares with `Individual.__eq__`, which runs a graph isomorphism test against every preceding individual with equal fitness. Node attributes compare by identity, so `__eq__` is effectively an identity test anyway. `__isub__` also runs the full validity check of every individual it removes ([population.py:269](src/byron/classes/population.py#L269)).
 
-### L7. `Individual.size` and `f.estimate_size()` do not work
-
-[individual.py:183-189](src/byron/classes/individual.py#L183-L189) reads a nonexistent `size` attribute of the syntactic elements (`AttributeError: 'MacroZero' object has no attribute 'size'`, reproduced, also through `f.estimate_size(frame)`) and overwrites partial sums with `=`. [show_element.py:135](src/byron/framework/show_element.py#L135) assigns to `individuals` instead of `individual`, so `f.estimate_size(individual)` raises `UnboundLocalError`.
-
 ### L8. `Byron` answers every attribute lookup
 
 [byron.py:48-70](src/byron/classes/byron.py#L48-L70) returns a placeholder string for any unknown attribute, under a bare `except:`. As a result `hasattr()` is always true and `copy.deepcopy(Byron())` raises `TypeError: 'str' object is not callable` (both reproduced).
-
-### L9. `FitnessABC.run_paranoia_checks()` raises `AttributeError`
-
-[fitness.py:130-131](src/byron/classes/fitness.py#L130-L131) calls `super().run_paranoia_checks()`, but `Paranoid` is no longer among the base classes (reproduced on `Integer(3)`).
 
 ### L10. `Vector` consistency checks never run
 
@@ -120,10 +96,6 @@ Fixed since the first review: the claim that all factories are cached, and the c
 
 [defaults.py:39-40](src/byron/framework/defaults.py#L39-L40) says that parameters such as `_text_before_macro` "are f-strings and may contain variables (e.g., `This is {_node}`)", but [individual.py:725-741](src/byron/classes/individual.py#L725-L741) inserts their values literally; only `_label` is formatted ([:727](src/byron/classes/individual.py#L727)). Reproduced: `_text_before_macro='{_node} '` printed `{_node} add 5`.
 
-### L18. Renaming a frame after creation corrupts `SE_DIRECTORY`
-
-[selement.py:89-90](src/byron/classes/selement.py#L89-L90), [:95-96](src/byron/classes/selement.py#L95-L96), [framework.py:129](src/byron/framework/framework.py#L129). `SE_DIRECTORY` is a set hashed by `BYRON_CLASS_ID`. The public `baptize()` changes the ID after the class was added, so `frame in SE_DIRECTORY` is `False` while a linear scan still finds it (reproduced). Lookups by name work only because `_recursive_unroll` and `signature` scan the set linearly; until 18-Dec-2026 `bnf(..., name=...)` renamed its frame in the same way, which let two `bnf` frames with the same name coexist.
-
 ### L19. `safe_format=True` drops format specifications
 
 [macro.py:72-94](src/byron/classes/macro.py#L72-L94). The regex only matches `{name}`, so a placeholder with a format spec such as `{v:#x}` is left verbatim in the phenotype (reproduced: `{v:#x} 104`), while the same macro without `safe_format` renders it.
@@ -148,24 +120,6 @@ Fixed since the first review: the claim that all factories are cached, and the c
 
 By reading the code: every evaluation clones and relabels each new individual (`Population.dump_individual` → `canonic_representation`, [population.py:290](src/byron/classes/population.py#L290)); `_check_instances_number` ([framework.py:299-303](src/byron/framework/framework.py#L299-L303)) scans the whole genome for every node of that class on every validity check, so `max_instances` makes validation quadratic; `get_structure` ([graph.py:364-377](src/byron/tools/graph.py#L364-L377)) sorts all nodes, and hashes them with all the edges, on every call before hitting its cache; `Population.sort()` compares every pair of individuals per front; and the operator wrapper validates every offspring twice ([registry.py:204](src/byron/registry.py#L204), then the paranoia checks in `Population.__iadd__`, [population.py:255](src/byron/classes/population.py#L255)).
 
-### L32. Offspring are validated before their unreachable trees are removed
-
-[registry.py:204-212](src/byron/registry.py#L204-L212). The operator wrapper drops the invalid offspring first, and only then calls `discard_useless_components`. A tree about to be removed, such as the old tree of a frame parameter that got a new one, or a subroutine that no call reaches any more, still counts in the checks, e.g. for `max_instances`. Reproduced: with two frame parameters whose target frame has `max_instances=2`, a clone whose frame parameter had mutated was invalid before the discard and valid after it, so in that grammar no mutation of a frame parameter can succeed.
-
-**Fix:** discard first, then validate; the paranoia check after the discard becomes the only one.
-
-### L33. `random_individual` retries forever
-
-[initializers.py:54-60](src/byron/operators/initializers.py#L54-L60), and the loop that fills the first generation in [simple_ea.py:262-264](src/byron/ea/simple_ea.py#L262-L264). If the grammar cannot produce a valid individual, e.g. a `bnf` rule whose productions are all recursive, or checks that can never hold, every attempt fails and the loop never ends; the only sign is a `ByronPerformanceWarning` about a failure rate of 100% after 10,000 attempts (reproduced: no answer after 5 seconds for `bnf([[SELF, m]])`).
-
-**Fix:** give up after a number of attempts with a `ByronError` that names the depth limit or the failing check.
-
-### L34. Resuming a run ignores `population_extra_parameters`
-
-[simple_ea.py:202-211](src/byron/ea/simple_ea.py#L202-L211), [checkpoint.py:324-325](src/byron/ea/checkpoint.py#L324-L325), [population.py:161-163](src/byron/classes/population.py#L161-L163), [:202](src/byron/classes/population.py#L202). When `simple_ea` resumes, the population is rebuilt from the checkpoint with the extra parameters saved in it, and the `population_extra_parameters` of the call are silently ignored (reproduced: a run with `_text_before_macro='A: '`, resumed with `'B: '`, still wrote `A: add 21`). Extra parameters whose values are not JSON scalars are not saved at all, so after a resume they fall back to the global defaults.
-
-**Fix:** apply the `population_extra_parameters` of the call over the loaded ones, or warn when they differ, and warn when an extra parameter cannot be saved.
-
 ## Weird behaviors
 
 ### W1. Clones consume individual ids and carry an operator-less lineage
@@ -179,7 +133,3 @@ By reading the code: every evaluation clones and relabels each new individual (`
 ### W3. Plot helpers write files silently
 
 [show_element.py:107-110](src/byron/framework/show_element.py#L107-L110), [:123-126](src/byron/framework/show_element.py#L123-L126). Outside a notebook, `f.as_lgp()` and `f.as_forest()` write `byron_lgp.svg` / `byron_forest.svg` into the current directory without saying so, overwriting previous files. `f.estimate_size()` is broken (L7).
-
-### W4. A declared runtime dependency is never imported
-
-[pyproject.toml:37-41](pyproject.toml#L37-L41) requires `scipy`, but no module under `src/byron` imports it (`rich`, `networkx`, and the optional `joblib`, `matplotlib`, `psutil` are used; on 16-Dec-2026 `tqdm` was removed and `numpy` moved to `byron[all]`, although SciPy still installs it). It costs install time and widens the dependency surface that Dependabot keeps bumping for nothing.

@@ -29,4 +29,4 @@ return [offspring]                       # (7)
 5. Call `mutate(strength)` on the parameter: the parameter class draws a new value, where `strength` controls how far it can move from the current one (1 means a completely new random value, smaller values mean a value close to the current one).
 6. If `strength > 0` and the new value equals the old one, abort with `ByronOperatorFailure`: the mutation was a no-op. With `strength == 0` an unchanged value is accepted. There is no retry with another parameter.
 7. Return the offspring as a one-element list.
-8. The `@genetic_operator` wrapper drops the offspring if it is not valid, records its lineage, and removes any genome component not connected to `NODE_ZERO`.
+8. The `@genetic_operator` wrapper removes any genome component not connected to `NODE_ZERO`, drops the offspring if it is not valid, and records its lineage.

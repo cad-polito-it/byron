@@ -376,7 +376,9 @@ def _content(G: nx.MultiDiGraph, roots: Sequence[int]) -> list[tuple]:
 
     For each node, in preorder: its type, its number of children, and its
     parameters; a reference is described by the position of its target among
-    the nodes, or as external.
+    the nodes, or as external. A frame parameter whose packed tree is not
+    among the nodes is described by the content of that tree, which a copy
+    takes along (see `_copy_subtrees`).
     """
     nodes = [n for r in roots for n in _subtree(G, r)]
     position = {n: i for i, n in enumerate(nodes)}
@@ -384,7 +386,11 @@ def _content(G: nx.MultiDiGraph, roots: Sequence[int]) -> list[tuple]:
     for node in nodes:
         parameters = list()
         for key, param in sorted((k, p) for k, p in G.nodes[node].items() if isinstance(p, ParameterABC)):
-            if isinstance(param, ParameterStructuralABC):
+            # NOTE[CC]: fix M19, the packed tree is part of what the macro
+            # holds, since it is copied with it (18-dec-2026)
+            if isinstance(param, ParameterFrameABC) and param.value is not None and param.value not in position:
+                parameters.append((key, ('packed', _content(G, [param.value]))))
+            elif isinstance(param, ParameterStructuralABC):
                 parameters.append((key, position.get(param.value, 'external')))
             else:
                 parameters.append((key, repr(param.value)))
@@ -392,7 +398,14 @@ def _content(G: nx.MultiDiGraph, roots: Sequence[int]) -> list[tuple]:
     return content
 
 
-def _copy_subtrees(G2: nx.MultiDiGraph, roots: Sequence[int], G1: nx.MultiDiGraph) -> list[int]:
+def _copy_subtrees(
+    G2: nx.MultiDiGraph,
+    roots: Sequence[int],
+    G1: nx.MultiDiGraph,
+    *,
+    copy_packed: bool = True,
+    copies: dict[int, int] | None = None,
+) -> list[int]:
     """Copies some subtrees of `G2` into `G1`, and returns their new roots.
 
     New nodes are created in preorder, and the children of each node are
@@ -401,6 +414,28 @@ def _copy_subtrees(G2: nx.MultiDiGraph, roots: Sequence[int], G1: nx.MultiDiGrap
     rebuilt, fastened to the new nodes, and point to the copy of their target
     if it was copied too, otherwise they are left unset. Derived tags, such
     as `_path`, are not copied. The new roots are not linked to any node.
+
+    With `copy_packed`, the packed tree of a frame parameter of the copy is
+    copied too, recursively, hung from node zero of `G1`, and the parameter
+    points to it; each tree is copied once, so frame parameters that share a
+    tree in `G2` share its copy in `G1`.
+
+    Parameters
+    ----------
+    G2 : nx.MultiDiGraph
+        The donor genome.
+    roots : Sequence[int]
+        The roots of the subtrees to copy, in `G2`.
+    G1 : nx.MultiDiGraph
+        The genome that receives the copies; it may be `G2` itself.
+    copy_packed : bool
+        Whether to copy the packed trees of the frame parameters, which are
+        otherwise left unset. Off when copying inside one genome, where the
+        copy may share the trees of the original (see `_copy_packed_tree`).
+    copies : dict[int, int] | None
+        The trees of `G2` already copied into `G1`, as donor root to new
+        root; it is updated with the packed trees copied here, so that
+        several calls can share them.
     """
     old_nodes = [n for r in roots for n in _subtree(G2, r)]
     mapping = {old: Node() for old in old_nodes}
@@ -431,6 +466,19 @@ def _copy_subtrees(G2: nx.MultiDiGraph, roots: Sequence[int], G1: nx.MultiDiGrap
         param.fasten(NodeReference(G1, node))
         if target in mapping:
             param.value = mapping[target]
+    # NOTE[CC]: fix M19, a frame parameter takes its packed tree along, instead
+    # of getting a new random one from _repair_references (18-dec-2026)
+    if copy_packed:
+        copies = dict() if copies is None else copies
+        for node, param, target in references:
+            if not isinstance(param, ParameterFrameABC) or target is None or target in mapping:
+                continue
+            if target not in copies:
+                # a packed tree never reaches its own frame parameter, so the
+                # recursion ends
+                (copies[target],) = _copy_subtrees(G2, [target], G1, copies=copies)
+                G1.add_edge(NODE_ZERO, copies[target], _type=FRAMEWORK)
+            param.value = copies[target]
     return [mapping[r] for r in roots]
 
 
@@ -602,7 +650,9 @@ def _give_parameters(
         elif link and link[0] == 'copy':
             _, root, index = link
             if root not in copies:
-                (copies[root],) = _copy_subtrees(donor, [root], G)
+                # NOTE[CC]: fix M19, the packed trees nested in the copy are
+                # copied once, with those of the other genes (18-dec-2026)
+                (copies[root],) = _copy_subtrees(donor, [root], G, copies=copies)
                 G.add_edge(NODE_ZERO, copies[root], _type=FRAMEWORK)
             param.value = _subtree(G, copies[root])[index]
 

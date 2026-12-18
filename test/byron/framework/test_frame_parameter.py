@@ -33,11 +33,18 @@ import networkx as nx
 import pytest
 
 import byron
+from byron.classes.frame import MacroBunch
 from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO
 from byron.classes.parameter import ParameterFrameABC
 from byron.framework.parameter_structural_global import _packing_view
-from byron.operators.crossovers import _subtree, subtree_crossover, swap_selement
+from byron.operators.crossovers import (
+    _copy_subtrees,
+    _subtree,
+    bunch_onepoint_crossover,
+    subtree_crossover,
+    swap_selement,
+)
 from byron.operators.initializers import random_individual
 from byron.operators.mutations import add_macro_to_bunch, generic_parameter_mutation, remove_macro_from_bunch
 from byron.tools.graph import get_node_parameters, get_structure
@@ -476,3 +483,65 @@ def test_factory_is_cached_and_typed() -> None:
         byron.f.frame_parameter(expression, creative_zeal=1.5)
     with pytest.raises(AssertionError, match='invalid target frame'):
         byron.f.frame_parameter(byron.f.macro('nop'))
+
+
+def make_nested_statements() -> type:
+    """Statements whose expressions and blocks are frame parameters.
+
+    The values are drawn among a million, so a line of an offspring that
+    comes from neither parent is a new random one. The condition and the
+    assignment have different frames, so a crossover cannot move a value
+    from one to the other.
+    """
+    condition = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
+    value = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
+    assignment = byron.f.macro('a = {e}', e=byron.f.frame_parameter(value))
+    block = byron.f.bunch([assignment], size=(1, 3))
+    statement = byron.f.macro(
+        'if {c}:\n{b}end', c=byron.f.frame_parameter(condition), b=byron.f.frame_parameter(block, strip=False)
+    )
+    # an inner frame, which subtree_crossover may replace with its macros
+    clause = byron.f.alternative([statement, assignment])
+    return byron.f.sequence([byron.f.bunch([clause], size=(2, 6))])
+
+
+@pytest.mark.parametrize('crossover', [bunch_onepoint_crossover, subtree_crossover, swap_selement])
+def test_crossovers_keep_the_packed_trees(crossover) -> None:
+    """Every line of an offspring comes from one of its parents (M19).
+
+    The packed trees of the copied macros, nested ones included, are copied
+    with them, instead of being replaced by new random ones.
+    """
+    top_frame = make_nested_statements()
+    byron.rrandom.seed(42)
+    population = [random_individual(top_frame=top_frame)[0] for _ in range(6)]
+    children = 0
+    for _ in range(100):
+        parent1, parent2 = byron.rrandom.choice(population), byron.rrandom.choice(population)
+        lines = set(body(parent1).splitlines()) | set(body(parent2).splitlines())
+        try:
+            offspring = crossover(parent1, parent2)
+        except ByronOperatorFailure:
+            continue
+        for child in offspring:
+            assert child.valid
+            assert nx.is_directed_acyclic_graph(_packing_view(child.genome))
+            assert set(body(child).splitlines()) <= lines, body(child)
+            children += 1
+    assert children > 10
+
+
+def test_copy_shares_the_copied_packed_trees() -> None:
+    """Frame parameters that share a tree share its copy (M19)."""
+    leaf = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
+    assignment = byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf, creative_zeal=0))
+    top_frame = byron.f.sequence([byron.f.bunch([assignment], size=(3, 4))])
+    byron.rrandom.seed(42)
+    donor, receiver = random_individual(top_frame=top_frame)[0], random_individual(top_frame=top_frame)[0]
+    (bunch,) = [n for n in donor.genome if isinstance(donor.genome.nodes[n]['_selement'], MacroBunch)]
+    G1 = receiver.genome
+    roots = _copy_subtrees(donor.genome, list(donor.genome.successors(bunch)), G1)
+    targets = {G1.nodes[r]['e'].value for r in roots}
+    assert len(targets) == 1
+    (target,) = targets
+    assert target not in donor.genome and target in G1.successors(NODE_ZERO)

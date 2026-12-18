@@ -32,10 +32,12 @@ reports it as XPASS(strict) and fails the run: remove the marker together
 with the entry in `extras/known-bugs.md`.
 """
 
+import importlib
 import json
 import re
 import shutil
 import sys
+import warnings
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -52,14 +54,16 @@ from byron.classes.ids import IDS
 from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO, Node
 from byron.classes.node_reference import NodeReference
-from byron.classes.parameter import ParameterSharedABC
+from byron.classes.parameter import ParameterFrameABC, ParameterSharedABC
 from byron.classes.population import Population
 from byron.ea.selection import tournament_selection
 from byron.fitness import make_fitness
 from byron.fitness.basic import Vector
-from byron.operators import crossovers
+from byron.global_symbols import SE_DIRECTORY
+from byron.operators import crossovers, initializers
 from byron.operators.initializers import random_individual
-from byron.tools.graph import get_successors
+from byron.tools.graph import get_node_parameters, get_successors
+from byron.user_messages import ByronError
 
 GENOME_LENGTH = 16
 
@@ -328,6 +332,21 @@ def test_m9_individuals_without_lineage(onemax_frame: type) -> None:
     built.fitness = make_fitness(3.0)
 
 
+def test_m23_success_needs_every_parent(onemax_frame: type) -> None:
+    @byron.genetic_operator(num_parents=2)
+    def take_first(parent1: Individual, parent2: Individual, strength: float = 1.0) -> list[Individual]:
+        return [parent1.clone]
+
+    byron.rrandom.seed(42)
+    parent1, parent2 = random_individual(top_frame=onemax_frame)[0], random_individual(top_frame=onemax_frame)[0]
+    parent1.fitness, parent2.fitness = make_fitness(10.0), make_fitness(0.0)
+    stats = take_first.stats
+    for value, successes, failures in [(5.0, 0, 0), (10.0, 0, 0), (0.0, 0, 0), (11.0, 1, 0), (-1.0, 1, 1)]:
+        (child,) = take_first(parent1, parent2)
+        child.fitness = make_fitness(value)  # between, equal to one, above both, below both
+        assert (stats.successes, stats.failures) == (successes, failures), value
+
+
 # =[ Low ]====================================================================
 
 
@@ -389,7 +408,6 @@ def test_l16_plots_read_left_to_right_top_to_bottom() -> None:
     assert pos[NODE_ZERO][1] > pos[1][1] > pos[2][1]
 
 
-@known_bug('L9', raises=AttributeError)
 def test_l9_fitness_paranoia_checks() -> None:
     assert make_fitness(1.0).run_paranoia_checks()
 
@@ -405,3 +423,111 @@ def test_l11_choice_parameter_from_set() -> None:
     parameter = byron.f.choice_parameter({'a', 'b'})()
     parameter.mutate()
     assert parameter.value in {'a', 'b'}
+
+
+def test_l7_size_of_an_individual(capsys: pytest.CaptureFixture[str]) -> None:
+    top_frame = byron.f.sequence([byron.f.macro('a {n}', n=byron.f.integer_parameter(0, 10)), byron.f.macro('b')])
+    individual = random_individual(top_frame=top_frame)[0]
+    assert individual.size > sys.getsizeof(individual) + sys.getsizeof(individual.genome.nodes[NODE_ZERO]['_selement'])
+    byron.f.estimate_size(individual)
+    byron.f.estimate_size(top_frame)
+    assert re.fullmatch(r'(≈\d+(Ki)?B\n){2}', capsys.readouterr().out)
+
+
+def test_l18_baptize_keeps_se_directory() -> None:
+    frame = byron.f.sequence([byron.f.macro('a')], name='test_l18.before')
+    other = byron.f.sequence([byron.f.macro('b')], name='test_l18.other')
+    frame.baptize('test_l18.after')
+    assert frame in SE_DIRECTORY and 'test_l18.after' in SE_DIRECTORY
+    assert 'test_l18.before' not in SE_DIRECTORY
+    frame.baptize('test_l18.after')  # its own name again
+    with pytest.raises(ByronError, match="'test_l18.other' is already taken"):
+        frame.baptize('test_l18.other')
+    assert frame == 'test_l18.after' and other in SE_DIRECTORY
+
+
+def test_l32_validity_is_checked_after_the_discard() -> None:
+    # the old tree of a frame parameter counted for `max_instances` until the
+    # discard, so no mutation of a frame parameter could succeed
+    leaf = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))], max_instances=2)
+    top_frame = byron.f.sequence(
+        [
+            byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf)),
+            byron.f.macro('b = {e}', e=byron.f.frame_parameter(leaf)),
+        ]
+    )
+
+    @byron.genetic_operator(num_parents=1)
+    def renew_tree(parent: Individual, strength: float = 1.0) -> list[Individual]:
+        offspring = parent.clone
+        (parameter, *_) = [p for _, p in get_node_parameters(offspring.genome) if isinstance(p, ParameterFrameABC)]
+        parameter.mutate(1.0)
+        return [offspring]
+
+    byron.rrandom.seed(42)
+    parent = random_individual(top_frame=top_frame)[0]
+    (child,) = renew_tree(parent)
+    assert child.valid and child.dump() != parent.dump()
+
+
+@pytest.mark.parametrize('kind', ['recursion', 'check'])
+def test_l33_random_individual_gives_up(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(initializers, 'MAX_ATTEMPTS', 50)
+    if kind == 'recursion':
+        top_frame = byron.f.bnf([[byron.f.SELF, byron.f.macro('m')]])  # every production is recursive
+        reason = 'nested more than'
+    else:
+        inner = byron.f.sequence([byron.f.macro('a')], max_instances=1)
+        top_frame = byron.f.sequence([inner, inner])  # always two instances
+        reason = r'_check_instances_number\(max_instances=1\)'
+    with pytest.raises(ByronError, match=f"no valid individual .* in 50 attempts.*{reason}"):
+        random_individual(top_frame=top_frame)
+
+
+def test_l33_simple_ea_gives_up(
+    onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(importlib.import_module('byron.ea.simple_ea'), 'MAX_ATTEMPTS', 20)
+
+    @byron.genetic_operator(num_parents=None)
+    def never(top_frame: type) -> list[Individual]:
+        return []
+
+    with pytest.raises(ByronError, match="no valid individual in 20 calls in a row"):
+        byron.ea.simple_ea(
+            onemax_frame,
+            evaluator,
+            mu=5,
+            lambda_=5,
+            max_generation=2,
+            operators=[never, byron.op.generic_parameter_mutation],
+        )
+
+
+def test_l34_resume_takes_the_extra_parameters_of_the_call(
+    onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator, tmp_path: Path
+) -> None:
+    path = tmp_path / 'checkpoint_{generation}.json'
+    run = dict(mu=4, lambda_=4, max_fitness=17.0, checkpoint_file=path)
+    byron.rrandom.seed(42)
+    byron.ea.simple_ea(
+        onemax_frame, evaluator, max_generation=2, population_extra_parameters={'_text_before_macro': 'A: '}, **run
+    )
+    population = byron.ea.simple_ea(
+        onemax_frame,
+        evaluator,
+        max_generation=4,
+        population_extra_parameters={'_text_before_macro': 'B: '},
+        resume=True,
+        **run,
+    )
+    assert all('\nB: ' in population.dump_individual(i) for i in range(len(population)))
+
+
+def test_l34_unsaved_extra_parameters_are_reported(onemax_frame: type) -> None:
+    population = Population(onemax_frame, extra_parameters={'_text_before_macro': ['not', 'json']})
+    with pytest.warns(UserWarning, match="_text_before_macro are not saved"):
+        population.to_json()
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        population.to_json()  # once

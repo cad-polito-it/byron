@@ -33,4 +33,4 @@ return [o1, o2]                                                                #
 6. If the two macros hold the same values and equivalent references, abort: the offspring would equal the parents.
 7. Give each macro the parameters of the other. The trees that the new global references need are copied from the other offspring, which still holds them unchanged (`_give_parameters`).
 8. Give a new target to every reference without a legal one, in both offspring; this aborts if a reference has none. It runs only now, since a global reference may add or remove trees when it gets a new target.
-9. Return the two offspring. The `@genetic_operator` wrapper then drops each one that is not valid, records their lineage, and removes the genome components no longer reached from the top frame, such as procedures no longer called.
+9. Return the two offspring. The `@genetic_operator` wrapper then removes the genome components no longer reached from the top frame, such as procedures no longer called, drops each offspring that is not valid, and records their lineage.

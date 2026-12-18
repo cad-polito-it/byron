@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 # NOTE[GX]: This file contains code that some programmer may find upsetting
 
@@ -180,12 +181,20 @@ class Individual(Paranoid, Jsonable):
     # PROPERTIES
 
     @property
-    def size(self):
-        s = sys.getsizeof(self)
-        s = sys.getsizeof(self._lineage)
-        s = sys.getsizeof(self._fitness)
+    def size(self) -> int:
+        """The approximate memory used by the individual, in bytes.
+
+        The sum of the shallow sizes (`sys.getsizeof`) of the object, of its
+        lineage and fitness, of the nodes and edges of the genome, and of the
+        values stored in the nodes: the syntactic elements and the
+        parameters. Objects shared with other individuals, such as the
+        classes of the grammar, are not counted.
+        """
+        # NOTE[CC]: fix L7, the partial sums were overwritten, and the
+        # syntactic elements have no `size` attribute (18-dec-2026)
+        s = sys.getsizeof(self) + sys.getsizeof(self._lineage) + sys.getsizeof(self._fitness)
         s += sum(sys.getsizeof(n) for n in self._genome.nodes) + sum(sys.getsizeof(e) for e in self._genome.edges)
-        s += sum(self._genome.nodes[n]['_selement'].size for n in self._genome)
+        s += sum(sys.getsizeof(v) for _, data in self._genome.nodes(data=True) for v in data.values())
         return s
 
     @property
@@ -304,9 +313,12 @@ class Individual(Paranoid, Jsonable):
                     parents.append(parent.fitness)
             except ReferenceError:
                 pass
-        if any(value >> f for f in parents) and any(value >> f or not value.is_distinguishable(f) for f in parents):
+        # NOTE[CC]: fix M23, a success is an offspring fitter than every parent,
+        # and a failure one worse than every parent; with `any`, an offspring
+        # between its two parents was a success (18-dec-2026)
+        if parents and all(value >> f for f in parents):
             self._lineage.operator.stats.successes += 1
-        elif any(value << f for f in parents) and any(value << f or not value.is_distinguishable(f) for f in parents):
+        elif parents and all(value << f for f in parents):
             self._lineage.operator.stats.failures += 1
         byron_logging.debug("Individual: Fitness of %s/%s is %s", self, self.lineage, value)
 

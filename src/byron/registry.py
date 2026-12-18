@@ -42,7 +42,7 @@ from byron.classes.individual import Individual, Lineage
 from byron.classes.jsonable import Jsonable
 from byron.fitness_log import *
 from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_SYSTEM_ERROR, PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
+from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.user_messages import *
 
 FAMILYTREE_FILENAME = 'genealogy.db'
@@ -201,15 +201,16 @@ def genetic_operator(*, num_parents: int | None = 1):
             assert all(isinstance(i, Individual) for i in offspring), (
                 f"{PARANOIA_TYPE_ERROR}: offspring {offspring!r}: expected list['Individual']"
             )
+            # NOTE[CC]: fix L32, the unreachable trees, e.g., the old tree of a
+            # frame parameter, are removed before the validity check, so that
+            # they no longer count, e.g., for `max_instances` (18-dec-2026)
+            for i in offspring:
+                i.discard_useless_components()
             offspring = [i for i in offspring if i.valid]
             for i in offspring:
                 # NOTE[CC]: fix M9, only individuals are parents: an initializer
                 # called positionally recorded its top frame (17-dec-2026)
                 i._lineage = Lineage(wrapper, tuple(weakref.proxy(a) for a in args if isinstance(a, Individual)))
-                i.discard_useless_components()
-                # In paranoia mode, check that pruning
-                # the genome did not make the offspring invalid.
-                assert i.valid, f"{PARANOIA_SYSTEM_ERROR}: offspring {i} is invalid after discarding useless components"
             if offspring:
                 wrapper.stats.offspring += len(offspring)
             else:

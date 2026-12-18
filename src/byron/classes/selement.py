@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 """THE FIRST ONE IS FOR THE DEFINING CLASSES AND THE SECOND ONE IS FOR THE
 DEFINING METACLASS."""
@@ -92,8 +93,45 @@ class SElementMeta(type):
     def __repr__(cls):
         return cls.BYRON_CLASS_NAME
 
-    def baptize(cls, name):
+    def baptize(cls, name: str) -> None:
+        """Gives the class a custom name, which becomes its id as well.
+
+        The class can then be referenced by that string, e.g., in
+        `global_reference(target='name')`. If the class is in `SE_DIRECTORY`,
+        the set in which frames are looked up by name, it is listed again
+        under its new id, since the set hashes the classes by their ids.
+        Giving a class its own name again does nothing.
+
+        Parameters
+        ----------
+        name : str
+            The new name and id of the class.
+
+        Raises
+        ------
+        ByronError
+            If another element of `SE_DIRECTORY` already has that name, with
+            or without `-O`.
+        """
+        # NOTE[CC]: fix L18, the id changed while the class was in
+        # SE_DIRECTORY, so the set no longer found it, and a name could be
+        # given twice (18-dec-2026)
+        if cls.BYRON_CLASS_ID == name:
+            return
+        if any(e == name for e in SE_DIRECTORY):  # `==`: an element equals its id
+            raise ByronError(
+                f"name {name!r} is already taken: expected a new name"
+                + " — use another name, or restart the process (e.g., the kernel of the notebook) to define it again"
+            )
+        listed = any(e is cls for e in SE_DIRECTORY)
+        if listed:
+            # a rebuild, not `remove`, works even if the id was changed before
+            others = {e for e in SE_DIRECTORY if e is not cls}
+            SE_DIRECTORY.clear()
+            SE_DIRECTORY.update(others)
         cls._patch_info(custom_class_id=name)
+        if listed:
+            SE_DIRECTORY.add(cls)
 
     def _patch_info(
         cls,

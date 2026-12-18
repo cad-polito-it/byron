@@ -455,7 +455,7 @@ def _copy_packed_tree(G: nx.MultiDiGraph, root: int) -> int:
     linked to any node.
     """
     old_nodes = _subtree(G, root)
-    (new_root,) = _copy_subtrees(G, [root], G)
+    (new_root,) = _copy_subtrees(G, [root], G, copy_packed=False)
     # the new nodes are created in preorder, so the two lists match
     for old, new in zip(old_nodes, _subtree(G, new_root), strict=True):
         for key, param in G.nodes[old].items():

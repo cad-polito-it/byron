@@ -20,7 +20,7 @@ for each (key, gene, link) in genes:                                       # (3)
         if 0 ≤ j < |S|: p.value ← S[j]                                     # (5)
     elif link is ('copy', r, i):                                           # (6)
         if r not in copies:                                                # (6)
-            copies[r] ← _copy_subtrees(donor, [r], G);  add NODE_ZERO → copies[r]  # (6)
+            copies[r] ← _copy_subtrees(donor, [r], G, copies=copies);  add NODE_ZERO → copies[r]  # (6)
         p.value ← _subtree(G, copies[r])[i]                                # (6)
 ```
 
@@ -31,4 +31,4 @@ for each (key, gene, link) in genes:                                       # (3)
 3. Store each new parameter under its key: plain ones as they are, structural ones as new instances.
 4. Fasten each reference to the macro.
 5. A local reference takes the sibling at the same offset, if it exists; its legality is checked later.
-6. A global reference to another tree takes the copy of its target. New nodes are created in preorder, so the target has the same position in the copy as in the original.
+6. A global reference to another tree takes the copy of its target. New nodes are created in preorder, so the target has the same position in the copy as in the original. The packed trees of the frame parameters nested in the copied tree are copied too, and `copies` is shared with `_copy_subtrees`, so each tree is copied once for all the genes (known bug M19, fixed on 18-Dec-2026).

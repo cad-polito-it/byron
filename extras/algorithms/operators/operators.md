@@ -6,7 +6,7 @@ All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` 
 
 ## random_individual
 
-*Initializer* (`initializers.py`, `num_parents=None`). Creates a new empty `Individual` for `top_frame` and unrolls the frame into it, retrying in a loop until the unroll yields a valid individual. Returns a one-element list. Only individuals are recorded as parents, so it can also be called positionally (fixed on 17-Dec-2026, known bug M9).
+*Initializer* (`initializers.py`, `num_parents=None`). Creates a new empty `Individual` for `top_frame` and unrolls the frame into it, retrying until the unroll yields a valid individual. Returns a one-element list. After 10,000 failed attempts it raises `ByronError`, naming the most frequent reason (fixed on 18-Dec-2026, known bug L33). Only individuals are recorded as parents, so it can also be called positionally (fixed on 17-Dec-2026, known bug M9).
 
 ## generic_parameter_mutation
 

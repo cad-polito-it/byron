@@ -4,14 +4,14 @@ Method of `FitnessABC`, defined in `src/byron/classes/fitness.py`.
 
 ## Overview
 
-Meant to chain to `Paranoid.run_paranoia_checks`, but `Paranoid` is no longer a base class of `FitnessABC`, so the call raises `AttributeError` (known bug L9).
+Checks the consistency of a fitness value, in paranoia mode, as `assert fitness.run_paranoia_checks()`. A plain fitness has nothing to check, so it always returns `True`; subclasses may add their own checks. Before 18-Dec-2026 it called `super().run_paranoia_checks()`, which raised `AttributeError`, since `Paranoid` is no longer a base class of `FitnessABC` (known bug L9).
 
 ## Pseudocode
 
 ```text
-return super().run_paranoia_checks()  # (1) AttributeError
+return True  # (1)
 ```
 
 ## Steps
 
-1. Call the method of the next class in the MRO; none defines it, so `AttributeError` is raised.
+1. There is nothing to check: return `True`.

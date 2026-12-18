@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 __all__ = ["Population"]
 
@@ -61,6 +62,7 @@ class Population(Iterable, Jsonable):
         if extra_parameters is None:
             extra_parameters = dict()
         self._population_extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | extra_parameters
+        self._unsaved_parameters: tuple[str, ...] = tuple()  # already reported by to_json
         self._individuals = list()
         # what an EA needs to resume a run, saved in JSON checkpoints
         self.ea_state: dict = dict()
@@ -99,6 +101,19 @@ class Population(Iterable, Jsonable):
     @property
     def population_extra_parameters(self) -> dict:
         return copy(self._population_extra_parameters)
+
+    def update_extra_parameters(self, extra_parameters: dict) -> None:
+        """Sets some extra parameters of the population, over the current ones.
+
+        The others keep their values, e.g., those loaded from a checkpoint.
+
+        Parameters
+        ----------
+        extra_parameters : dict
+            The extra parameters to set, by name.
+        """
+        assert check_valid_type(extra_parameters, dict)
+        self._population_extra_parameters |= extra_parameters
 
     @property
     def generation(self):
@@ -153,14 +168,22 @@ class Population(Iterable, Jsonable):
         from byron.sys import state_to_json
 
         extra_parameters = self.population_extra_parameters
+        # NOTE[CC]: fix L34, say which extra parameters a checkpoint cannot
+        # hold, once, instead of dropping them silently (18-dec-2026)
+        unsaved = tuple(sorted(k for k, v in extra_parameters.items() if not _is_json_scalar(v)))
+        if unsaved and unsaved != self._unsaved_parameters:
+            user_warning(
+                f"Population: the extra parameters {', '.join(unsaved)} are not saved:"
+                + " expected None, a bool, an int, a float or a str"
+                + " — after loading, they take the global defaults, unless given again"
+            )
+        self._unsaved_parameters = unsaved
         return {
             'format': POPULATION_FORMAT,
             'byron_version': __version__,
             'grammar': signature(self._top_frame).description,
             'generation': self._generation,
-            'extra_parameters': {
-                k: v for k, v in extra_parameters.items() if v is None or isinstance(v, (bool, int, float, str))
-            },
+            'extra_parameters': {k: v for k, v in extra_parameters.items() if _is_json_scalar(v)},
             'ea_state': self.ea_state,
             'individuals': [i.to_json() | {'phenotype': i.dump(extra_parameters)} for i in self._individuals],
             'state': state_to_json(),
@@ -327,3 +350,8 @@ class Population(Iterable, Jsonable):
     def life_cycle(self, lifespan: int, step: int = 1, num_heroes: int = None):
         self.aging(step, num_heroes)
         self -= self.get_elders(lifespan, num_heroes)
+
+
+def _is_json_scalar(value: Any) -> bool:
+    """Tells whether an extra parameter can be saved in a checkpoint."""
+    return value is None or isinstance(value, (bool, int, float, str))

@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 __all__ = ["FitnessABC"]
 
@@ -128,4 +129,12 @@ class FitnessABC(ABC):
         return super().__hash__()
 
     def run_paranoia_checks(self) -> bool:
-        return super().run_paranoia_checks()
+        """Checks the consistency of the fitness: there is nothing to check.
+
+        Subclasses may add their own checks. It always returns `True`, so it
+        can be used as `assert fitness.run_paranoia_checks()`.
+        """
+        # NOTE[CC]: fix L9, `Paranoid` is no longer a base class, and the call
+        # to `super().run_paranoia_checks()` raised `AttributeError`
+        # (18-dec-2026)
+        return True

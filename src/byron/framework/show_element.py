@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 __all__ = ['as_forest', 'as_lgp', 'as_text', 'estimate_size']
 
@@ -132,7 +133,7 @@ def estimate_size(
     seed: int | None = 42,
 ) -> None:
     if isinstance(element, Individual):
-        individuals = element
+        individual = element  # NOTE[CC]: fix L7, was `individuals` (18-dec-2026)
     else:
         individual = _generate_random_individual(element, seed=seed)
     size = individual.size

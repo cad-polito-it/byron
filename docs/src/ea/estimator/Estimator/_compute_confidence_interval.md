@@ -4,7 +4,7 @@ Private method of `Estimator`, defined in `src/byron/ea/estimator.py`.
 
 ## Overview
 
-Computes the confidence bounds of the mean reward of an operator from its global statistics, and returns the maximum lower bound seen so far. The reward of a call is `0.7` per success (an offspring better than a parent) plus `0.3` per valid offspring; the radius is `sqrt(2 ln(horizon) / calls)`. The statistics are global, so consecutive runs in a process influence each other (known bug M12), and successes over-reward crossovers (M13).
+Computes the confidence bounds of the mean reward of an operator from its global statistics, and returns the maximum lower bound seen so far. The reward of a call is `0.7` per success (an offspring better than every parent, since the fix of known bug M23 on 18-Dec-2026) plus `0.3` per valid offspring; the radius is `sqrt(2 ln(horizon) / calls)`. The statistics are global, but `simple_ea` resets them when it starts a run, so consecutive runs in a process do not influence each other.
 
 ## Pseudocode
 

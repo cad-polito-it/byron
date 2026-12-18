@@ -14,6 +14,7 @@ cp ← Checkpointer(checkpoint_file, 'SimpleEA')                                
 population ← cp.start(top_frame, population, resume)                                                # (1)
 resuming ← population is not None                                                                   # (2)
 if not resuming: population ← Population(top_frame, population_extra_parameters)                    # (2)
+else: population.update_extra_parameters(population_extra_parameters)                                # (2)
 operators ← operators or get_operators()                                                            # (2)
 if not resuming: op.stats ← Statistics() for op in get_operators() and operators                    # (2)
 stops ← [stopper(population)] if stopper                                                            # (3)
@@ -24,6 +25,7 @@ E ← Estimator(population, max_generation, rewards, population.operators, None,
 if resuming and the checkpoint has an estimator state: E.from_json(it)                              # (5)
 if not resuming:                                                                                    # (6)
     gen0 ← [];  while len(gen0) < mu: gen0 += choice(initializers)(top_frame = top_frame)           # (6)
+        if MAX_ATTEMPTS calls in a row gave nothing: raise ByronError                                # (6)
     population += gen0;  evaluator(population);  population.sort()                                  # (6)
     best ← population[0];  _set_target(best.fitness)                                                # (6)
     log new best;  save checkpoint;  call callback                                                  # (6)
@@ -48,11 +50,11 @@ log statistics of get_operators();  return population                           
 ## Steps
 
 1. Set up the checkpoints and decide the starting population: a resumed checkpoint, the given population, or none. A run refuses to start if a checkpoint already exists and `resume` is false.
-2. Without a starting population, create an empty one. Use the given operators or all those of `get_operators()`, built-in and registered (before 17-Dec-2026 user-defined operators were never found, known bug H4). For a new run, reset the statistics of all the operators: they steer the `Estimator`, and before 17-Dec-2026 they carried over from run to run, so consecutive runs with the same seed diverged (known bug M12). A resumed run keeps the statistics restored from the checkpoint.
+2. Without a starting population, create an empty one; otherwise, i.e., when resuming or starting from `population`, apply `population_extra_parameters` over the extra parameters of the population (before 18-Dec-2026 they were ignored, known bug L34). Use the given operators or all those of `get_operators()`, built-in and registered (before 17-Dec-2026 user-defined operators were never found, known bug H4). For a new run, reset the statistics of all the operators: they steer the `Estimator`, and before 17-Dec-2026 they carried over from run to run, so consecutive runs with the same seed diverged (known bug M12). A resumed run keeps the statistics restored from the checkpoint.
 3. Build the stopping conditions. The target is checked or converted when the first fitness is known (steps 6 and 7), by the nested `_set_target(sample)`: a fitness must be of the type of `sample` (an `assert`, so in paranoia mode only); a plain value is converted with `fitness_like(value, sample)`, keeping the tolerances of a `Scalar` and the order of a reversed fitness, and the result is logged at INFO level. The estimator gets the target then (`Estimator.set_target`). Before 17-Dec-2026 the value was converted with `make_fitness`, which could give another type than the fitness function, e.g. `Integer` for `16` against `Scalar` values, and crashed the first comparison (known bug M2).
 4. Split the operators into initializers and the others.
 5. Create the `Estimator`, still without a target, and restore its state when resuming. `max_generation=None` fails here (known bug M8).
-6. For a new run, call random initializers until there are at least `mu` individuals, add them (generation 0), evaluate, sort, set the target from the fitness of the best, log the best, save a checkpoint (with the estimator state in `ea_state`), and call `checkpoint_callback`, logging its errors.
+6. For a new run, call random initializers until there are at least `mu` individuals, and stop with `ByronError` if `MAX_ATTEMPTS` (10,000) calls in a row give none, instead of looping forever (known bug L33); add them (generation 0), evaluate, sort, set the target from the fitness of the best, log the best, save a checkpoint (with the estimator state in `ea_state`), and call `checkpoint_callback`, logging its errors.
 7. When resuming, the best is the first individual of the loaded population, and its fitness sets the target.
 8. Start a progress bar of the generations (`byron.logging.start_progress`, at level INFO), with total `max_generation` and completed the current generation, so that a resumed run starts where it was; it is stopped when the loop ends, also on an exception. At each generation, ask the estimator for the strength, which may also switch between exploration and exploitation.
 9. Create `lambda_` batches of offspring: choose an operator, select each of its parents with a tournament of `tournament_size` contenders, and call it with the strength if it accepts one. An operator may return no offspring.

@@ -26,4 +26,4 @@ return [offspring]                                                   # (5)
 3. Pick one of them uniformly at random.
 4. Call `mutate(strength)` on it: the array parameter rewrites its symbols, where `strength` controls how many of them are redrawn (1 means a completely new random array).
 5. Return the offspring as a one-element list, without checking whether the value changed: a no-op mutation is a success.
-6. The `@genetic_operator` wrapper drops the offspring if it is not valid, records its lineage, and removes any genome component not connected to `NODE_ZERO`.
+6. The `@genetic_operator` wrapper removes any genome component not connected to `NODE_ZERO`, drops the offspring if it is not valid, and records its lineage.
