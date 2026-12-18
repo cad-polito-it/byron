@@ -54,7 +54,7 @@ The root of a packed tree never gets a label, although its frame parameters poin
 
 ## What is dumped, in what order
 
-`Individual.dump` writes the forest depth-first, in preorder: a node, then each of its children with their subtrees. **The children of a node are written in the order of their `FRAMEWORK` edges** in the genome, which operators set with `set_successors_order` to insert or move a subtree; cloning, the canonic representation and checkpoints keep it. Until 18-Dec-2026 the children were written in the order of their node ids, and the order of the edges was ignored (PROBLEMS.md H5). The trees come in this order:
+`Individual.dump` writes the forest depth-first, in preorder: a node, then each of its children with their subtrees. **The children of a node are written in the order of their `FRAMEWORK` edges** in the genome, which operators set with `set_successors_order` to insert or move a subtree; cloning, the canonic representation and checkpoints keep it. Until 18-Dec-2026 the children were written in the order of their node ids, and the order of the edges was ignored (H5). The trees come in this order:
 
 1. **The header**, the text of node zero (`MacroZero`, "Automagically written by Byron ..."), unless the option `$dump_header` is false or `$stripped` is set, by the caller or by the top frame.
 2. **The body**, the tree of the top frame, which is the first child of node zero.

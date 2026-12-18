@@ -4,7 +4,7 @@ Method of `Population`, defined in `src/byron/classes/population.py`.
 
 ## Overview
 
-Renders an individual of the population, given as an index or as an object, as text, with the population's extra parameters overridden by `extra_parameters`. The canonic representation is dumped, so labels are stable; this clones and relabels the individual at every call (PROBLEMS.md L30). The evaluators call it to get the phenotypes.
+Renders an individual of the population, given as an index or as an object, as text, with the population's extra parameters overridden by `extra_parameters`. The canonic representation is dumped, so labels are stable; this clones and relabels the individual at every call (L30). The evaluators call it to get the phenotypes.
 
 ## Pseudocode
 

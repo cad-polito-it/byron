@@ -4,7 +4,7 @@ Property of `NodeView`, defined in `src/byron/classes/node_view.py`.
 
 ## Overview
 
-Renders the macro of the node as text without ever raising: placeholders that cannot be resolved are left as `{name}`, and other errors are returned as their message. For frames it returns the name of the class. The plotting helpers use it to label macros. It reads the live global defaults, not the ones of a population (PROBLEMS.md L24).
+Renders the macro of the node as text without ever raising: placeholders that cannot be resolved are left as `{name}`, and other errors are returned as their message. For frames it returns the name of the class. The plotting helpers use it to label macros. It reads the live global defaults, not the ones of a population (W2).
 
 ## Pseudocode
 

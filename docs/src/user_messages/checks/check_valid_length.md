@@ -4,7 +4,7 @@ Function, defined in `src/byron/user_messages/checks.py`.
 
 ## Overview
 
-Checks that the length of a collection lies in the half-open range `[min_length, max_length)`; either bound may be `None`. It returns `True` or logs an error and raises `ByronError`. The `return False` after each `raise` is dead code (PROBLEMS.md L29).
+Checks that the length of a collection lies in the half-open range `[min_length, max_length)`; either bound may be `None`. It returns `True` or logs an error and raises `ByronError`. The `return False` after each `raise` is dead code (L29).
 
 ## Pseudocode
 

@@ -4,7 +4,7 @@ Function, defined in `src/byron/operators/unused_tools.py`.
 
 ## Overview
 
-Groups the nodes of some individuals by the class of their syntactic element, then by individual: `{key: {individual: [nodes]}}`. With `choosy=True` the key is the tuple of classes on the path from `NODE_ZERO` to the node, so the same element in different contexts lands in different groups. The nodes can be restricted to reference targets (`only_direct_targets`) and/or to heads (`only_heads`). No code in Byron uses it, and the paths are computed on the whole genome, including `LINK` edges (PROBLEMS.md L12).
+Groups the nodes of some individuals by the class of their syntactic element, then by individual: `{key: {individual: [nodes]}}`. With `choosy=True` the key is the tuple of classes on the path from `NODE_ZERO` to the node, so the same element in different contexts lands in different groups. The nodes can be restricted to reference targets (`only_direct_targets`) and/or to heads (`only_heads`). No code in Byron uses it, and the paths are computed on the whole genome, including `LINK` edges (L12).
 
 ## Pseudocode
 

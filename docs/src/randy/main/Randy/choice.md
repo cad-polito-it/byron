@@ -4,7 +4,7 @@ Method of `Randy`, defined in `src/byron/randy/main.py`.
 
 ## Overview
 
-Returns a random element of a sequence: uniformly, or, with `loc` and a strength below 1, near the element at index `loc`, so that neighbors in the sequence are more likely. `strength` defaults to `None`, which means 1, i.e., `loc` is ignored; before 18-Dec-2026 it raised `TypeError` with a `loc` (PROBLEMS.md M14).
+Returns a random element of a sequence: uniformly, or, with `loc` and a strength below 1, near the element at index `loc`, so that neighbors in the sequence are more likely. `strength` defaults to `None`, which means 1, i.e., `loc` is ignored; before 18-Dec-2026 it raised `TypeError` with a `loc` (M14).
 
 ## Pseudocode
 

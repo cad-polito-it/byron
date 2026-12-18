@@ -14,4 +14,4 @@ return all(G.nodes[n]._selement.is_valid(NodeView(NodeReference(G, n))) for n in
 
 ## Steps
 
-1. For every node of the genome, call `is_valid` of its selement with a `NodeView` of the node, and return `False` at the first failure, `True` if all pass. A `return True` after it is unreachable (PROBLEMS.md L29). Some checks scan the whole genome, so with `max_instances` validation is quadratic (PROBLEMS.md L30).
+1. For every node of the genome, call `is_valid` of its selement with a `NodeView` of the node, and return `False` at the first failure, `True` if all pass. A `return True` after it is unreachable (L29). Some checks scan the whole genome, so with `max_instances` validation is quadratic (L30).

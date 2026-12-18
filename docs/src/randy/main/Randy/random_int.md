@@ -4,7 +4,7 @@ Method of `Randy`, defined in `src/byron/randy/main.py`.
 
 ## Overview
 
-Returns an integer in `[a, b)`. With strength 1 or `None`, or without `loc`, the value is uniform; otherwise it is `loc` plus a rounded Gaussian perturbation whose width grows with the strength, redrawn uniformly if it falls out of the range. An empty range (`a = b`) raises `ValueError` before the state is touched, and a draw that raises still records the state, so the generator stays usable after any error. Before 18-Dec-2026 both errors left the generator unusable in paranoia mode, and a `None` strength with a location raised `TypeError` (PROBLEMS.md M14).
+Returns an integer in `[a, b)`. With strength 1 or `None`, or without `loc`, the value is uniform; otherwise it is `loc` plus a rounded Gaussian perturbation whose width grows with the strength, redrawn uniformly if it falls out of the range. An empty range (`a = b`) raises `ValueError` before the state is touched, and a draw that raises still records the state, so the generator stays usable after any error. Before 18-Dec-2026 both errors left the generator unusable in paranoia mode, and a `None` strength with a location raised `TypeError` (M14).
 
 ## Pseudocode
 

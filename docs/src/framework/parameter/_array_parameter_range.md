@@ -4,7 +4,7 @@ Private function decorated with `@functools.cache`, defined in `src/byron/framew
 
 ## Overview
 
-Creates the class of a parameter whose value is a fixed-length list of integers in `[min_, max_)`, rendered as a string joined by `sep`. The integers are kept in `_raw_value`, so that a partial mutation can change only some of them. The correctness check ignores the length (PROBLEMS.md L20).
+Creates the class of a parameter whose value is a fixed-length list of integers in `[min_, max_)`, rendered as a string joined by `sep`. The integers are kept in `_raw_value`, so that a partial mutation can change only some of them. The correctness check ignores the length (L20).
 
 ## Pseudocode
 

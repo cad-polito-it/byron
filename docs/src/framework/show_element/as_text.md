@@ -4,7 +4,7 @@ Function, defined in `src/byron/framework/show_element.py`, exported as `byron.f
 
 ## Overview
 
-Shows what an element of a grammar produces, as text: for a frame or a macro, a random individual generated from it with a fixed seed; for a parameter class, eight random values of it; for an individual, its phenotype. By default each node is followed by a debug comment with its path and type. In a notebook it prints the text and returns `None`; elsewhere it returns the text. The notebook detection is fragile (PROBLEMS.md M18).
+Shows what an element of a grammar produces, as text: for a frame or a macro, a random individual generated from it with a fixed seed; for a parameter class, eight random values of it; for an individual, its phenotype. By default each node is followed by a debug comment with its path and type. In a notebook it prints the text and returns `None`; elsewhere it returns the text. The notebook detection is fragile (M18).
 
 ## Pseudocode
 

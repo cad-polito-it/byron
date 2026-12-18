@@ -24,7 +24,7 @@ return n                                                             # (4)
 
 ## Steps
 
-1. If `top` is a string, replace it with the element of `SE_DIRECTORY` that compares equal to it. The lookup is a linear scan, which still works after a frame was renamed (PROBLEMS.md L18); if no element matches, `StopIteration` is raised.
+1. If `top` is a string, replace it with the element of `SE_DIRECTORY` that compares equal to it. The lookup is a linear scan, which still works after a frame was renamed (L18); if no element matches, `StopIteration` is raised.
 2. Copy the counts, so that siblings do not see each other's: each path from the root has its own. If `top` has a `DEPTH_LIMIT` that is not `None`, count it, and fail if it is now nested more times than its limit. The nodes already added stay in the graph, detached: `random_individual` retries with a new individual, and the operators that unroll new targets abort, so the partial genome is dropped.
 3. Unroll a `FrameABC` subclass with `_unroll_frame`, passing the counts down, a `Macro` subclass with `_unroll_macro`; anything else raises `NotImplementedError`.
 4. Return the root node of the new subtree.

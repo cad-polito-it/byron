@@ -16,6 +16,6 @@ return _mk_digraph_cached(nodes, edges)                              # (3)
 
 ## Steps
 
-1. Sort the nodes, so that the argument is hashable and canonical; this costs time at every call (PROBLEMS.md L30). The order of the nodes does not affect the order of the children.
-2. Collect the `(u, v)` pairs of the `FRAMEWORK` edges, in the order of the adjacency of `G`: node by node, and for each node in the order of its out-edges. Before 18-Dec-2026 the pairs were sorted too, so the children were always in node-id order, whatever the adjacency, and every insertion or shuffle of the operators was lost in the dump (PROBLEMS.md H5).
+1. Sort the nodes, so that the argument is hashable and canonical; this costs time at every call (L30). The order of the nodes does not affect the order of the children.
+2. Collect the `(u, v)` pairs of the `FRAMEWORK` edges, in the order of the adjacency of `G`: node by node, and for each node in the order of its out-edges. Before 18-Dec-2026 the pairs were sorted too, so the children were always in node-id order, whatever the adjacency, and every insertion or shuffle of the operators was lost in the dump (H5).
 3. Build, or fetch from the cache, the directed graph with `_mk_digraph_cached`, which adds the edges in that order. Despite the name, the result is a tree only for a well-formed genome; the function doesn't check it.

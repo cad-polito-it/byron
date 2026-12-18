@@ -4,7 +4,7 @@ Method of `Population`, defined in `src/byron/classes/population.py`.
 
 ## Overview
 
-Creates an empty population for a grammar, identified by its top frame. The extra parameters used to dump individuals are frozen at creation: the global defaults and options as they are now, overridden by `extra_parameters`, so later calls to `set_global_parameter` do not affect this population (PROBLEMS.md L24). With `memory=True`, the population also remembers every individual ever added.
+Creates an empty population for a grammar, identified by its top frame. The extra parameters used to dump individuals are frozen at creation: the global defaults and options as they are now, overridden by `extra_parameters`, so later calls to `set_global_parameter` do not affect this population (W2). With `memory=True`, the population also remembers every individual ever added.
 
 ## Pseudocode
 

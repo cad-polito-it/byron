@@ -4,7 +4,7 @@ Private static method of `Randy`, defined in `src/byron/randy/main.py`.
 
 ## Overview
 
-Checks the arguments of a draw in `[a, b)` around `loc` with `strength`: `a ≤ b`, strength in `[0, 1]`, `loc` in `[a, b]`, and `loc` given whenever the strength is not 1. A `None` strength counts as 1 here, but not in the draws themselves (PROBLEMS.md M14). It returns `True`, to be used inside `assert`.
+Checks the arguments of a draw in `[a, b)` around `loc` with `strength`: `a ≤ b`, strength in `[0, 1]`, `loc` in `[a, b]`, and `loc` given whenever the strength is not 1. A `None` strength counts as 1 here, but not in the draws themselves (M14). It returns `True`, to be used inside `assert`.
 
 ## Pseudocode
 

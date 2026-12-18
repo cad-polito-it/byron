@@ -4,7 +4,7 @@ Function, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 
-Removes from a genome the nodes that are neither in the body of the individual (the first subtree of `NODE_ZERO`) nor in a subtree that the body reaches, directly or indirectly, through references. It is a second implementation of `Individual.discard_useless_components`, which is the one actually used; this one is exported but unused, and picks an arbitrary ancestor as "tree parent" (PROBLEMS.md L12).
+Removes from a genome the nodes that are neither in the body of the individual (the first subtree of `NODE_ZERO`) nor in a subtree that the body reaches, directly or indirectly, through references. It is a second implementation of `Individual.discard_useless_components`, which is the one actually used; this one is exported but unused, and picks an arbitrary ancestor as "tree parent" (L12).
 
 ## Pseudocode
 

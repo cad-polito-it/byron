@@ -4,7 +4,7 @@ Function, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 
-Returns, for every node of a genome, the tuple of the selement classes on the path from `NODE_ZERO` to it in the structure tree. The result is cached on the graph object and its node list, so after edits that keep the same nodes it may return stale results (PROBLEMS.md L12). Nothing in Byron calls it.
+Returns, for every node of a genome, the tuple of the selement classes on the path from `NODE_ZERO` to it in the structure tree. The result is cached on the graph object and its node list, so after edits that keep the same nodes it may return stale results (L12). Nothing in Byron calls it.
 
 ## Pseudocode
 

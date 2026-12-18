@@ -4,7 +4,7 @@ Method of `Lexicographic`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 
-Creates a vector fitness from plain values, converting each with `type_` (`Scalar` by default). This is what `make_fitness` returns for a sequence. The class docstring shows an API that does not exist (PROBLEMS.md L29).
+Creates a vector fitness from plain values, converting each with `type_` (`Scalar` by default). This is what `make_fitness` returns for a sequence. The class docstring shows an API that does not exist (L29).
 
 ## Pseudocode
 

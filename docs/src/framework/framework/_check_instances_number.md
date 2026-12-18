@@ -4,7 +4,7 @@ Private function, defined in `src/byron/framework/framework.py`.
 
 ## Overview
 
-The node check added by the frame factories when `max_instances` is given: a node is valid if the genome holds no more than `max_instances` nodes of its class. It scans the whole genome for every node of the class, so validation becomes quadratic (PROBLEMS.md L30).
+The node check added by the frame factories when `max_instances` is given: a node is valid if the genome holds no more than `max_instances` nodes of its class. It scans the whole genome for every node of the class, so validation becomes quadratic (L30).
 
 ## Pseudocode
 

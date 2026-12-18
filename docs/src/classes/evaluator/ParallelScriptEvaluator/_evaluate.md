@@ -4,7 +4,7 @@ Private method of `ParallelScriptEvaluator`, defined in `src/byron/classes/evalu
 
 ## Overview
 
-Evaluates one phenotype: in a new temporary directory, links the required files, writes the phenotype, and runs the script with the flags, the phenotype file name and the required files as arguments. It never raises on a failure, not even on a timeout (since 17-Dec-2026): it returns a `DebugInfo` with the command line, the outputs, the exit status (`None` after a timeout) and the directory, which is already deleted when the caller reads it (PROBLEMS.md L29).
+Evaluates one phenotype: in a new temporary directory, links the required files, writes the phenotype, and runs the script with the flags, the phenotype file name and the required files as arguments. It never raises on a failure, not even on a timeout (since 17-Dec-2026): it returns a `DebugInfo` with the command line, the outputs, the exit status (`None` after a timeout) and the directory, which is already deleted when the caller reads it (L29).
 
 ## Pseudocode
 

@@ -354,7 +354,7 @@ def _children(G: nx.MultiDiGraph, node: int) -> list[int]:
     The phenotype lists the children in the order of the edges (see
     `get_structure` and `set_successors_order`).
     """
-    return list(get_successors(NodeReference(G, node)))  # NOTE[CC]: fix PROBLEMS.md H5 (18-dec-2026)
+    return list(get_successors(NodeReference(G, node)))  # NOTE[CC]: fix H5 (18-dec-2026)
 
 
 def _subtree(G: nx.MultiDiGraph, root: int) -> list[int]:

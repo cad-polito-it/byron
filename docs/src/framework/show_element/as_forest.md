@@ -4,7 +4,7 @@ Function, defined in `src/byron/framework/show_element.py`, exported as `byron.f
 
 ## Overview
 
-Draws the structure tree of an element of a grammar, or of an individual (see `Individual.as_forest`). For an element, a random individual is generated with a fixed seed. Outside a notebook, the drawing is silently saved as `byron_forest.svg` in the current directory (PROBLEMS.md L26).
+Draws the structure tree of an element of a grammar, or of an individual (see `Individual.as_forest`). For an element, a random individual is generated with a fixed seed. Outside a notebook, the drawing is silently saved as `byron_forest.svg` in the current directory (W3).
 
 ## Pseudocode
 

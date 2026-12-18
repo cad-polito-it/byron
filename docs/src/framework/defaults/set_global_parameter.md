@@ -4,7 +4,7 @@ Function, defined in `src/byron/framework/defaults.py`.
 
 ## Overview
 
-Sets the global default of an extra parameter, such as `_comment`, `_label` or `_text_after_macro`, used when dumping individuals. Names start with an underscore. The docstring says the values are formatted like f-strings, but only `_label` is (PROBLEMS.md L17). Populations copy the defaults when they are created, so a change made afterwards does not affect them (PROBLEMS.md L24).
+Sets the global default of an extra parameter, such as `_comment`, `_label` or `_text_after_macro`, used when dumping individuals. Names start with an underscore. The docstring says the values are formatted like f-strings, but only `_label` is (L17). Populations copy the defaults when they are created, so a change made afterwards does not affect them (W2).
 
 ## Pseudocode
 

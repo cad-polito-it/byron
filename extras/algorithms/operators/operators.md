@@ -104,7 +104,7 @@ Used by: `bunch_onepoint_crossover`, `subtree_crossover`.
 
 ## _copy_subtrees, _repair_references, _has_legal_target
 
-`crossovers.py`, private. `_copy_subtrees` copies subtrees of the donor with new ids in preorder, keeping the order of the children, rebuilding the references and keeping the targets that were copied; `_repair_references` mutates every reference without a legal target, as told by `_has_legal_target`. `_renumber`, which gave new, higher ids to subtrees so that they followed a new sibling in the phenotype, was removed on 18-Dec-2026: the phenotype follows the order of the edges (PROBLEMS.md H5).
+`crossovers.py`, private. `_copy_subtrees` copies subtrees of the donor with new ids in preorder, keeping the order of the children, rebuilding the references and keeping the targets that were copied; `_repair_references` mutates every reference without a legal target, as told by `_has_legal_target`. `_renumber`, which gave new, higher ids to subtrees so that they followed a new sibling in the phenotype, was removed on 18-Dec-2026: the phenotype follows the order of the edges (H5).
 
 Used by: `bunch_onepoint_crossover`, `subtree_crossover`.
 

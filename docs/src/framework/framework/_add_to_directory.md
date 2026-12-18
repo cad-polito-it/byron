@@ -4,7 +4,7 @@ Private function, defined in `src/byron/framework/framework.py`.
 
 ## Overview
 
-Adds a new frame class to `SE_DIRECTORY`, the set in which frames are looked up by name, e.g., by `global_reference('proc')` or `frame_parameter('expr')`. A name identifies one frame, so a frame whose name is taken is refused, with or without `-O`, and a frame cannot be defined again in the same process. Automatic names are unique, so only the names given by the user can clash. `sequence`, `alternative` and `bunch` call it, and `bnf` through `alternative`. Added on 18-Dec-2026, with the fix of PROBLEMS.md M20.
+Adds a new frame class to `SE_DIRECTORY`, the set in which frames are looked up by name, e.g., by `global_reference('proc')` or `frame_parameter('expr')`. A name identifies one frame, so a frame whose name is taken is refused, with or without `-O`, and a frame cannot be defined again in the same process. Automatic names are unique, so only the names given by the user can clash. `sequence`, `alternative` and `bunch` call it, and `bnf` through `alternative`. Added on 18-Dec-2026, with the fix of M20.
 
 ## Pseudocode
 

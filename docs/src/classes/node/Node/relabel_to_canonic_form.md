@@ -21,7 +21,7 @@ return G'                                                                # (6)
 
 ## Steps
 
-1. List the nodes in the depth-first preorder of the structure tree from `NODE_ZERO`, i.e., in the order in which the dump writes them, then the nodes that the tree does not reach, if any, in graph order. Before 18-Dec-2026 the nodes were listed in graph order, which was the order of the dump only while the dump sorted the children by id (PROBLEMS.md H5).
+1. List the nodes in the depth-first preorder of the structure tree from `NODE_ZERO`, i.e., in the order in which the dump writes them, then the nodes that the tree does not reach, if any, in graph order. Before 18-Dec-2026 the nodes were listed in graph order, which was the order of the dump only while the dump sorted the children by id (H5).
 2. Map them to `Node(0)`, `Node(1)`, …; `NODE_ZERO` comes first and stays 0. The global counter is not touched.
 3. Build a relabeled copy of the graph with `_relabel_nodes_ordered`, into a new graph that already holds the new labels in order, so that the copy lists its nodes by label. The node and edge attribute dictionaries are copied, but the objects in them (selements and parameters) are shared with the original.
 4. Store the old id of each node in its `%old_label` attribute.

@@ -32,6 +32,6 @@ set(value):
 2. The setter checks, in paranoia mode, the type of the value and that no fitness was set before.
 3. Store the fitness.
 4. Without a lineage (an individual built by hand) or without an operator (a clone), log the fitness and stop: there are no statistics to update. Before 17-Dec-2026 the setter raised `AttributeError` in both cases (known bug M9). Otherwise, collect the fitness of each parent that still exists and has one: the lineage holds the parents as `weakref.proxy` objects, and reading a parent that was garbage-collected, e.g. removed by `lifespan` before its offspring were evaluated, raises `ReferenceError`, which skips it.
-5. Compare the new fitness with those of the parents, using the dominance operator `>>` of the fitness class. If it dominates at least one parent, count a success for the operator. The second condition is implied by the first, so success means "better than at least one parent", which over-rewards crossovers (PROBLEMS.md M13).
+5. Compare the new fitness with those of the parents, using the dominance operator `>>` of the fitness class. If it dominates at least one parent, count a success for the operator. The second condition is implied by the first, so success means "better than at least one parent", which over-rewards crossovers (M13).
 6. Otherwise, if it is dominated by at least one parent, count a failure. If neither, or if no parent is left, nothing is counted.
 7. Log the fitness at DEBUG level.

@@ -4,7 +4,7 @@ Function, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 
-Not implemented: it always raises `NotImplementedError`, yet it is listed in `__all__` (PROBLEMS.md L12). Use `get_node_parameters` instead.
+Not implemented: it always raises `NotImplementedError`, yet it is listed in `__all__` (L12). Use `get_node_parameters` instead.
 
 ## Pseudocode
 

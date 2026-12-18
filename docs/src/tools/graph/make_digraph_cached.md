@@ -4,7 +4,7 @@ Function decorated with `@lru_cache(1024)`, defined in `src/byron/tools/graph.py
 
 ## Overview
 
-Builds a `networkx.DiGraph` from a tuple of nodes and a tuple of edges, and caches the result on those tuples. Callers share the returned graph, so modifying it corrupts the cache. Only `get_parent_frame_dictionary` calls it, and that is unused (PROBLEMS.md L12).
+Builds a `networkx.DiGraph` from a tuple of nodes and a tuple of edges, and caches the result on those tuples. Callers share the returned graph, so modifying it corrupts the cache. Only `get_parent_frame_dictionary` calls it, and that is unused (L12).
 
 ## Pseudocode
 

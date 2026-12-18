@@ -61,4 +61,4 @@ log statistics of get_operators();  return population                           
 12. Add the offspring (a new generation), evaluate the unevaluated individuals, sort, and truncate to `mu`.
 13. If the new first individual dominates the previous best, record and log it.
 14. Save the checkpoint, call the callback, move the progress bar to the current generation, and log the end of the generation with the entropy, at most once per second (five in a notebook).
-15. Log the best individual and the statistics of the built-in operators, which may differ from those used (PROBLEMS.md L24), and return the population.
+15. Log the best individual and the statistics of the built-in operators, which may differ from those used (W2), and return the population.

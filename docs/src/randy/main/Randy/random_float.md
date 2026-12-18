@@ -26,7 +26,7 @@ return v                                                          # (5)
 ## Steps
 
 1. In paranoia mode, check that nobody else used the generator, and check the arguments.
-2. A `None` strength means 1, i.e., `loc` is ignored. Count the call, and draw. Before 18-Dec-2026 a draw that raised left the recorded state stale, and the generator unusable in paranoia mode (PROBLEMS.md M14).
+2. A `None` strength means 1, i.e., `loc` is ignored. Count the call, and draw. Before 18-Dec-2026 a draw that raised left the recorded state stale, and the generator unusable in paranoia mode (M14).
 3. Without a location or at full strength, draw uniformly.
 4. Otherwise perturb the location with a Gaussian whose standard deviation is the scale of the strength times the width of the range; with strength 0 it is 0, so the value does not change. Out-of-range values are replaced by a uniform draw.
 5. In paranoia mode, record the new state, even if the draw raised, and return the value.

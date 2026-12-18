@@ -286,7 +286,7 @@ def _add_to_directory(frame: type[FrameABC]) -> None:
         If a frame with the same name is already in `SE_DIRECTORY`, with
         or without `-O`.
     """
-    # NOTE[CC]: fix PROBLEMS.md M20, stop also under -O, where the old
+    # NOTE[CC]: fix M20, stop also under -O, where the old
     # definition was silently kept and used (18-dec-2026)
     if frame in SE_DIRECTORY:
         raise ByronError(

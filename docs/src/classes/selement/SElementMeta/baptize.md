@@ -4,7 +4,7 @@ Method of `SElementMeta`, defined in `src/byron/classes/selement.py`.
 
 ## Overview
 
-Gives a syntactic element class a custom name, which becomes its id as well, so that it can be referenced by that string (e.g., in `global_reference(target='name')`). Renaming a class that is already in `SE_DIRECTORY` corrupts hashed lookups (PROBLEMS.md L18).
+Gives a syntactic element class a custom name, which becomes its id as well, so that it can be referenced by that string (e.g., in `global_reference(target='name')`). Renaming a class that is already in `SE_DIRECTORY` corrupts hashed lookups (L18).
 
 ## Pseudocode
 
