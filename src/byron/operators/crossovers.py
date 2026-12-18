@@ -246,11 +246,10 @@ def subtree_crossover(parent1: Individual, parent2: Individual, strength: float 
             (param,) = [p for p in G1.nodes[u].values() if isinstance(p, ParameterStructuralABC) and p.key == k]
             param.value = new_root
 
-    # the phenotype follows node ids: the following siblings get new, higher
-    # ones, so that the new subtree takes the place of the old one
-    renumbered = _renumber(G1, siblings[position + 1 :])
-    order = siblings[:position] + [new_root] + [renumbered[s] for s in siblings[position + 1 :]]
-    set_successors_order(NodeReference(G1, parent), order)
+    # NOTE[CC]: the phenotype follows the order of the edges, so the new
+    # subtree takes the place of the old one without renumbering the
+    # following siblings (18-dec-2026)
+    set_successors_order(NodeReference(G1, parent), siblings[:position] + [new_root] + siblings[position + 1 :])
     _repair_references(G1)
     return [offspring]
 
@@ -352,9 +351,10 @@ def _nodes_by_type(G: nx.MultiDiGraph, accept: Any) -> dict[type, list[int]]:
 def _children(G: nx.MultiDiGraph, node: int) -> list[int]:
     """The children of a node in the structure tree, in phenotype order.
 
-    The phenotype lists the children by node id (see `get_structure`).
+    The phenotype lists the children in the order of the edges (see
+    `get_structure` and `set_successors_order`).
     """
-    return sorted(get_successors(NodeReference(G, node)))
+    return list(get_successors(NodeReference(G, node)))  # NOTE[CC]: fix PROBLEMS.md H5 (18-dec-2026)
 
 
 def _subtree(G: nx.MultiDiGraph, root: int) -> list[int]:
@@ -395,12 +395,12 @@ def _content(G: nx.MultiDiGraph, roots: Sequence[int]) -> list[tuple]:
 def _copy_subtrees(G2: nx.MultiDiGraph, roots: Sequence[int], G1: nx.MultiDiGraph) -> list[int]:
     """Copies some subtrees of `G2` into `G1`, and returns their new roots.
 
-    New nodes are created in preorder, so their ids keep the phenotype order
-    of the donor. Elements and plain parameters are copied; structural
-    parameters are rebuilt, fastened to the new nodes, and point to the copy
-    of their target if it was copied too, otherwise they are left unset.
-    Derived tags, such as `_path`, are not copied. The new roots are not
-    linked to any node.
+    New nodes are created in preorder, and the children of each node are
+    linked in the order of the donor, which is the order of the phenotype.
+    Elements and plain parameters are copied; structural parameters are
+    rebuilt, fastened to the new nodes, and point to the copy of their target
+    if it was copied too, otherwise they are left unset. Derived tags, such
+    as `_path`, are not copied. The new roots are not linked to any node.
     """
     old_nodes = [n for r in roots for n in _subtree(G2, r)]
     mapping = {old: Node() for old in old_nodes}
@@ -432,26 +432,6 @@ def _copy_subtrees(G2: nx.MultiDiGraph, roots: Sequence[int], G1: nx.MultiDiGrap
         if target in mapping:
             param.value = mapping[target]
     return [mapping[r] for r in roots]
-
-
-def _renumber(G: nx.MultiDiGraph, roots: Sequence[int]) -> dict[int, int]:
-    """Gives new, higher ids to some subtrees, in order.
-
-    The `LINK` edges follow the nodes, and the structural parameters of the
-    renumbered nodes are fastened again, as `Node.reset_labels` does.
-
-    Returns
-    -------
-    dict[int, int]
-        The new id of each renumbered node.
-    """
-    mapping = {n: Node() for r in roots for n in _subtree(G, r)}
-    nx.relabel_nodes(G, mapping, copy=False)
-    for node in mapping.values():
-        for param in G.nodes[node].values():
-            if isinstance(param, ParameterStructuralABC):
-                param.fasten(NodeReference(G, node))
-    return mapping
 
 
 def _has_legal_target(param: ParameterStructuralABC) -> bool:

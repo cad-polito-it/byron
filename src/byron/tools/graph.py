@@ -157,20 +157,37 @@ def get_context(ref: NodeReference) -> NodeContext:
 
 
 def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
+    """Reorders the children of a node in the structure tree.
+
+    The order of the `FRAMEWORK` edges in the adjacency of the genome is the
+    order of the children everywhere: in the structure tree, in the dump, in
+    clones and in checkpoints.
+
+    Parameters
+    ----------
+    ref : NodeReference
+        The node.
+    new_order : Sequence[int]
+        The current children of the node, in the new order.
+    """
     assert check_valid_type(new_order, Sequence)
     G = ref.graph
-    current = tuple((u, v, k) for u, v, k, d in G.out_edges(ref.node, keys=True, data='_type') if d == FRAMEWORK)
-    assert all(k == 0 for u, v, k in current), f"{PARANOIA_VALUE_ERROR}: Found a FRAMEWORK edge with key != 0"
-    assert {v for u, v, k in current} == set(new_order), (
-        f"{PARANOIA_VALUE_ERROR}: Mismatching new order: {[v for u, v, k in current]} vs. {new_order}."
+    edges = list(G.out_edges(ref.node, keys=True, data=True))
+    current = [v for _, v, k, d in edges if d['_type'] == FRAMEWORK]
+    assert all(k == 0 for _, _, k, d in edges if d['_type'] == FRAMEWORK), (
+        f"{PARANOIA_VALUE_ERROR}: Found a FRAMEWORK edge with key != 0"
+    )
+    assert sorted(current) == sorted(new_order), (
+        f"{PARANOIA_VALUE_ERROR}: Mismatching new order: {current} vs. {new_order}."
     )
 
-    attributes = dict()
-    for u, v, k in current:
-        attributes[(u, v)] = G.edges[u, v, k]  # save all attributes
-        G.remove_edge(u, v, k)
-    for v in new_order:
-        G.add_edge(ref.node, v, **attributes[(u, v)])  # replace all attributes
+    # NOTE[CC]: remove and add back all the out-edges, the LINK ones too: a
+    # target keeps its place in the adjacency while any edge to it is left,
+    # so removing only the FRAMEWORK edges might not move it (18-dec-2026)
+    attributes = {v: d for _, v, _, d in edges if d['_type'] == FRAMEWORK}
+    G.remove_edges_from([(u, v, k) for u, v, k, _ in edges])
+    G.add_edges_from((ref.node, v, 0, attributes[v]) for v in new_order)
+    G.add_edges_from((u, v, k, d) for u, v, k, d in edges if d['_type'] != FRAMEWORK)
 
 
 def get_node_color_dict(G: nx.MultiDiGraph) -> dict[int, int]:
@@ -322,9 +339,17 @@ def get_dfs_subtree(G: nx.MultiDiGraph, root: Node):
 
 
 def get_structure(G: nx.MultiDiGraph) -> nx.DiGraph:
-    r"""Returns the framework of a genome. Might be a tree or not."""
+    r"""Returns the framework of a genome. Might be a tree or not.
+
+    The children of each node are in the order of the `FRAMEWORK` edges in
+    the adjacency of the genome (see `set_successors_order`). The graph is
+    cached and shared by all the callers: it must not be modified.
+    """
     nodes = tuple(sorted(G.nodes))
-    edges = tuple(sorted((u, v) for u, v, k in G.edges(data='_type') if k == FRAMEWORK))
+    # NOTE[CC]: fix PROBLEMS.md H5, keep the edges in the order of the
+    # adjacency, which defines the order of the children; sorting them by id
+    # ignored every insertion and every shuffle (18-dec-2026)
+    edges = tuple((u, v) for u, v, k in G.edges(data='_type') if k == FRAMEWORK)
     tree = _mk_digraph_cached(nodes, edges)
     # if not nx.is_arborescence(tree):
     #     ic(nx.is_arborescence(tree))

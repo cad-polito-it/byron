@@ -22,8 +22,7 @@ R ← [(v, k) | LINK edge v → n1 with key k in G1]                            
 remove _subtree(G1, n1) from G1                                                 # (8)
 r ← _copy_subtrees(G2, [n2], G1);  add a FRAMEWORK edge u → r                    # (9)
 for (v, k) in R: if v ∈ G1: the parameter of v with key k ← r                   # (10)
-M ← _renumber(G1, S[i+1:])                                                      # (11)
-set_successors_order(u, S[:i] + [r] + [M[s] for s in S[i+1:]])                  # (11)
+set_successors_order(u, S[:i] + [r] + S[i+1:])                                  # (11)
 _repair_references(G1)                                                          # (12)
 return [offspring]                                                              # (13)
 ```
@@ -40,6 +39,6 @@ return [offspring]                                                              
 8. Remove the subtree of the frame, following `FRAMEWORK` edges only.
 9. Copy the donor subtree with `_copy_subtrees` and attach it to the same parent.
 10. Point the recorded references to the root of the copy, unless their node was in the removed subtree. When the frame is the root of a packed tree, its frame parameters thus write the donor's tree, which they all share as before. Before 17-Dec-2026 they lost their target and got a new random tree in step 12, so the crossover threw the donor's tree away.
-11. The phenotype lists children by node id, and the copy has the highest ids: renumber the following siblings, so that the copy takes the place of the removed subtree, and align the order of the edges.
+11. Move the copy, the last child of the parent, to the place of the removed subtree. The phenotype follows the order of the edges, so nothing else is needed; before 18-Dec-2026 it followed the node ids, and the following siblings were renumbered (`_renumber`) to come after the copy.
 12. Give a new target to every reference without a legal one, in the whole offspring; this aborts if a reference has none.
 13. Return the offspring as a one-element list. The `@genetic_operator` wrapper then drops it if it is not valid, records its lineage, and removes the genome components not connected to `NODE_ZERO`.

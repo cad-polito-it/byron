@@ -155,13 +155,16 @@ def _global_reference(
                     new_macro = unroll_selement(new_macro_type, G)
 
                     G.add_edge(node, new_macro.node, _type=FRAMEWORK)
-                    initialize_subtree(new_macro)
+                    # NOTE[CC]: move the new macro to its place before
+                    # initializing it, so that its local references see their
+                    # true siblings (18-dec-2026)
                     if macros_in_bunch:
                         i = rrandom.random_int(0, len(macros_in_bunch) + 1)  # NOTE[CC]: fix L13 (17-dec-2026)
                         set_successors_order(
                             NodeReference(G, node),
                             macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:],
                         )
+                    initialize_subtree(new_macro)
                     target = new_macro
                 else:
                     # The new target will be a new tree in the forest

@@ -27,5 +27,5 @@ return I                                                  # (7)
 3. Give the copy the next individual id of the process, from `IDS`, so every clone consumes an id, including the temporary ones built for dumps (PROBLEMS.md L23).
 4. Restore the fitness and the lineage of the original.
 5. Give the copy a new `Age` and a lineage with no operator and the original (a strong reference) as parent. Such a lineage is printed as `None(…)`, and setting the fitness of a clone updates no statistics (before 17-Dec-2026 both failed, known bug M9).
-6. Relabel all the nodes of the copy, except `NODE_ZERO`, with fresh ids, and re-fasten its structural parameters. This rebuilds the adjacency in insertion order (PROBLEMS.md H5).
+6. Relabel all the nodes of the copy, except `NODE_ZERO`, with fresh ids, and re-fasten its structural parameters. The order of the nodes and of the edges, and thus of the children, is kept; before 18-Dec-2026 relabeling lost it (PROBLEMS.md H5).
 7. Return the copy.

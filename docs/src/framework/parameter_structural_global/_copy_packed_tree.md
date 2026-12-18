@@ -21,5 +21,5 @@ return r                                                         # (4)
 
 1. List the nodes of the tree in preorder, following only `FRAMEWORK` edges: the nested packed trees, reached by `LINK` edges, are not part of it.
 2. Copy the tree with `_copy_subtrees` of `src/byron/operators/crossovers.py`, from the graph into itself. Elements and plain parameters are copied, shared parameters share the value of the graph, and structural parameters point to the copy of their target if it was copied, and are unset otherwise.
-3. The new nodes are created in preorder, and the children are ordered by id, so the two preorders match node by node. Each structural parameter left unset in the copy takes the target of the original.
+3. The new nodes are created in preorder, and the children of each copy are linked in the order of the original, so the two preorders match node by node. Each structural parameter left unset in the copy takes the target of the original.
 4. Return the new root.

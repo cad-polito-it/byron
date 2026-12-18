@@ -21,5 +21,5 @@ return dump                                                          # (4)
 
 1. Merge the extra parameters of the node's element into a copy of the inherited ones. The result is passed down but not stored in the list, and `dump` recomputes the merge from the path.
 2. Extend the path with the node's selement and append the node and its path to the list.
-3. Recurse on the children of the node in `T`, in the order of `T`'s edges (node-id order for the structure tree).
+3. Recurse on the children of the node in `T`, in the order of `T`'s edges, which for the structure tree is the order of the edges of the genome.
 4. Return the list, which is the same object passed as `dump`, filled in place.

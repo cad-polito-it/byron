@@ -4,7 +4,7 @@ Property of `Individual`, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 
-Returns a clone of the individual whose nodes are numbered `0, 1, 2, …` in graph order, so that dumps show stable labels independent of the global node counter. Populations dump individuals through it, which clones every individual once per dump (PROBLEMS.md L30).
+Returns a clone of the individual whose nodes are numbered `0, 1, 2, …` in the order of the phenotype, so that dumps show stable labels independent of the global node counter. Populations dump individuals through it, which clones every individual once per dump (PROBLEMS.md L30).
 
 ## Pseudocode
 

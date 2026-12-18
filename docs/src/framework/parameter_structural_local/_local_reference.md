@@ -4,7 +4,7 @@ Private function decorated with `@functools.cache`, defined in `src/byron/framew
 
 ## Overview
 
-Creates the class of a local reference: a structural parameter whose target is a sibling of its own node in the structure tree (e.g., a jump to another instruction of the same bunch). `backward`, `self_loop` and `forward` tell whether the target may precede the node, be the node itself, or follow it. Thanks to the cache, equal flags return the same class. The order of the siblings is the adjacency order of the genome, which the dump does not follow (PROBLEMS.md H5).
+Creates the class of a local reference: a structural parameter whose target is a sibling of its own node in the structure tree (e.g., a jump to another instruction of the same bunch). `backward`, `self_loop` and `forward` tell whether the target may precede the node, be the node itself, or follow it. Thanks to the cache, equal flags return the same class. The order of the siblings is the order of the edges of the genome, which is the order in which the dump writes them; before 18-Dec-2026 the dump sorted them by node id, so backward and forward could disagree with the phenotype (PROBLEMS.md H5).
 
 ## Pseudocode
 

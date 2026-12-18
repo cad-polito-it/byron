@@ -4,7 +4,7 @@ Property of `Individual`, defined in `src/byron/classes/individual.py`.
 
 ## Overview
 
-Returns all the node ids of the genome in a reliable order: the depth-first preorder of the structure tree from `NODE_ZERO`, with children in node-id order.
+Returns all the node ids of the genome in a reliable order: the depth-first preorder of the structure tree from `NODE_ZERO`, with the children of each node in the order of their edges, which is the order of the phenotype.
 
 ## Pseudocode
 

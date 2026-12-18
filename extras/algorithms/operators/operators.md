@@ -98,15 +98,15 @@ Used by: `bunch_onepoint_crossover` (`_is_bunch`), `subtree_crossover` (`_is_inn
 
 ## _children, _subtree, _content
 
-`crossovers.py`, private. `_children` lists the children of a node in phenotype order (by id), `_subtree` the nodes of a subtree in preorder along `FRAMEWORK` edges only, and `_content` describes subtrees to tell whether two are identical.
+`crossovers.py`, private. `_children` lists the children of a node in phenotype order (the order of the edges), `_subtree` the nodes of a subtree in preorder along `FRAMEWORK` edges only, and `_content` describes subtrees to tell whether two are identical.
 
 Used by: `bunch_onepoint_crossover`, `subtree_crossover`.
 
-## _copy_subtrees, _renumber, _repair_references, _has_legal_target
+## _copy_subtrees, _repair_references, _has_legal_target
 
-`crossovers.py`, private. `_copy_subtrees` copies subtrees of the donor with new ids in preorder, rebuilding the references and keeping the targets that were copied; `_renumber` gives new, higher ids to subtrees, so they follow a new sibling in the phenotype; `_repair_references` mutates every reference without a legal target, as told by `_has_legal_target`.
+`crossovers.py`, private. `_copy_subtrees` copies subtrees of the donor with new ids in preorder, keeping the order of the children, rebuilding the references and keeping the targets that were copied; `_repair_references` mutates every reference without a legal target, as told by `_has_legal_target`. `_renumber`, which gave new, higher ids to subtrees so that they followed a new sibling in the phenotype, was removed on 18-Dec-2026: the phenotype follows the order of the edges (PROBLEMS.md H5).
 
-Used by: `bunch_onepoint_crossover`, `subtree_crossover` (`_renumber` only by the latter).
+Used by: `bunch_onepoint_crossover`, `subtree_crossover`.
 
 ## _copy_value, _draw_cuts
 
@@ -128,7 +128,7 @@ Used by: `random_individual`, `add_macro_to_bunch` (via `initialize_subtree` and
 
 ## get_structure
 
-`byron.tools.graph`. Returns the framework of a genome as a (cached) `DiGraph` that keeps only the `FRAMEWORK` edges.
+`byron.tools.graph`. Returns the framework of a genome as a (cached) `DiGraph` that keeps only the `FRAMEWORK` edges, in the order of the adjacency of the genome, which is the order of the phenotype.
 
 Used by: `random_individual`, `add_macro_to_bunch`, `bunch_onepoint_crossover`, `subtree_crossover` (via `get_node_parameters` and `_has_legal_target`).
 
@@ -140,7 +140,7 @@ Used by: `add_macro_to_bunch`, `shuffle_macrobunch`, `shuffle_subsections`, `bun
 
 ## set_successors_order
 
-`byron.tools.graph`. Reorders the children of a node by removing and re-adding its `FRAMEWORK` edges in the given order, asserting that the new order holds exactly the current children.
+`byron.tools.graph`. Reorders the children of a node by removing and re-adding its out-edges, the `FRAMEWORK` ones in the given order, asserting that the new order holds exactly the current children. The order is honored by the dump, by cloning and by checkpoints.
 
 Used by: `add_macro_to_bunch`, `shuffle_macrobunch`, `shuffle_subsections`, `bunch_onepoint_crossover`, `subtree_crossover`.
 

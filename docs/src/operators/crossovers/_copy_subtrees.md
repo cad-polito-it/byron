@@ -4,7 +4,7 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 ## Overview
 
-Copies some subtrees of a donor genome `G2` into a genome `G1`, and returns their new roots, not linked to any node. New nodes are created in preorder, so their ids keep the phenotype order of the donor. Each node gets a new instance of its selement, its `_type`, and deep copies of its plain parameters. Structural parameters are rebuilt as new instances (a deep copy would also copy the donor genome they are fastened to), fastened to the new nodes, and pointed to the copy of their target if it was copied too; otherwise they are left unset, for `_repair_references`. Derived tags, such as `_path`, are not copied: they are recomputed when needed.
+Copies some subtrees of a donor genome `G2` into a genome `G1`, and returns their new roots, not linked to any node. New nodes are created in preorder, and the children of each node are linked in the order of the donor, which is the order of the phenotype. Each node gets a new instance of its selement, its `_type`, and deep copies of its plain parameters. Structural parameters are rebuilt as new instances (a deep copy would also copy the donor genome they are fastened to), fastened to the new nodes, and pointed to the copy of their target if it was copied too; otherwise they are left unset, for `_repair_references`. Derived tags, such as `_path`, are not copied: they are recomputed when needed.
 
 ## Pseudocode
 
@@ -29,6 +29,6 @@ return [mapping[r] for r in roots]                                         # (6)
 1. List the nodes to copy, and give each a new id, in preorder.
 2. Create the new nodes.
 3. Copy the attributes: a new selement instance, deep copies of `_type` and of the plain parameters, and new instances of the structural parameters, remembering their old targets. A shared parameter becomes a new instance bound to `G1`, so it shares the value of its class in `G1`; if `G1` has none yet, the new instance owns it and takes the donor's value (known bug H3, fixed on 17-Dec-2026).
-4. Copy the `FRAMEWORK` edges between copied nodes, with key 0.
+4. Copy the `FRAMEWORK` edges between copied nodes, with key 0, node by node in the order of the children (`_children`), so that the copy keeps the order of the phenotype.
 5. Fasten the rebuilt references to their nodes, and keep the targets that were copied.
 6. Return the new roots.
