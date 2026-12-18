@@ -10,7 +10,7 @@ Creates the class of a frame parameter, a `ParameterFrameABC` whose target is th
 
 ```text
 class T(ParameterFrameABC):
-    TARGET_FRAME, CREATIVE_ZEAL, STRIPPED ← target_frame, creative_zeal, stripped   # (1)
+    TARGET_FRAME, CREATIVE_ZEAL, STRIP ← target_frame, creative_zeal, strip         # (1)
     get_potential_targets(Tr):                                                      # (2)
         V ← _packing_view(G)                                                        # (2)
         return [r child of NODE_ZERO in Tr | type of r = target_frame,              # (2)
@@ -33,7 +33,7 @@ return T                                                                        
 
 ## Steps
 
-1. Store the arguments as class attributes: `Individual.dump` reads `STRIPPED`, and `byron.f.signature` all three.
+1. Store the arguments as class attributes: `Individual.dump` reads `STRIP`, and `byron.f.signature` all three. A callable `strip` is stored as a `staticmethod`, or a function would be bound to the parameter when read through it.
 2. `get_potential_targets` lists the packed trees that the parameter may target: the trees under `NODE_ZERO` whose root is an instance of the target frame (compared with `==`, so that a name works), that some frame parameter already references (so the body and the subroutines of global references are never taken), and from which the node of the parameter cannot be reached along `_packing_view`, since that would make the text of the tree include itself. The crossovers use it, through `_has_legal_target`, to tell whether a target is still legal.
 3. `mutate` checks that the parameter is fastened; `strength` is not used.
 4. Without a target (a new parameter, or one whose target was removed by a crossover), draw between the trees it may share and a new one, as a global reference does: with no tree to share, a new one is always created.

@@ -34,6 +34,7 @@ __all__ = [
 ]
 
 from abc import abstractmethod
+from collections.abc import Callable
 from typing import Any
 
 from networkx.classes import MultiDiGraph
@@ -259,15 +260,17 @@ class ParameterFrameABC(ParameterStructuralABC):
         The frame, or its name.
     CREATIVE_ZEAL : int | float
         How eagerly the parameter creates a new tree instead of sharing one.
-    STRIPPED : bool
-        Whether the text of the tree is dumped with the option `$stripped`.
+    STRIP : str | Callable[[str], str] | None
+        How the text of the tree is processed: `'strip'` dumps it with the
+        option `$stripped`, `'sympy'` also simplifies it with SymPy, a
+        callable is applied to the dump, and `None` leaves it as it is.
     """
 
     __slots__ = []  # Preventing the automatic creation of __dict__
 
     TARGET_FRAME: type | str
     CREATIVE_ZEAL: int | float
-    STRIPPED: bool
+    STRIP: str | Callable[[str], str] | None
 
 
 def _is_json_value(value: Any) -> bool:

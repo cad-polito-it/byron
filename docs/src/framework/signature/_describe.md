@@ -14,7 +14,7 @@ sequence:         kind, children [ref]                                         #
 alternative:      kind, alternatives [ref]                                     # (1)
 macro/frame bunch: kind, pool [ref], size, separator                           # (1)
 local reference:  kind, backward, loop, forward                                # (2)
-frame parameter:  kind, target ref, creative_zeal, stripped                    # (2)
+frame parameter:  kind, target ref, creative_zeal, strip                       # (2)
 global reference: kind, target ref, first_macro, creative_zeal                 # (2)
 shared:           kind, wraps ref                                              # (2)
 numeric:          kind, type, min, max                                         # (2)

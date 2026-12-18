@@ -762,17 +762,28 @@ class Individual(Paranoid, Jsonable):
         """Writes the text of the tree of a frame parameter.
 
         The text starts from `context`, the extra parameters of the frames
-        around the macro; if the parameter is `STRIPPED`, the option
-        `$stripped` is forced over them. The elements of the tree may still
-        set their own extra parameters.
+        around the macro; if the `STRIP` of the parameter is `'strip'` or
+        `'sympy'`, the option `$stripped` is forced over them. The elements
+        of the tree may still set their own extra parameters. The text is
+        then simplified by SymPy, or passed to the callable `STRIP`.
         """
+        strip = parameter.STRIP
         parameters = copy(context)
-        if parameter.STRIPPED:
+        if strip in ('strip', 'sympy'):
             parameters |= {'$stripped': True} | STRIPPED_PARAMETERS
         frame_list = Individual._recursive_flatten_frames(
             NodeReference(G, parameter.value), tree, parameters, tuple(), list()
         )
-        return Individual._dump_frame_list(frame_list, tree, parameters, packed)
+        text = Individual._dump_frame_list(frame_list, tree, parameters, packed)
+        # NOTE[CC]: post-process the text as `frame_parameter(strip=...)` asks
+        # (18-dec-2026)
+        if strip == 'sympy':
+            import sympy  # optional: `frame_parameter` checked it is installed
+
+            text = str(sympy.parse_expr(text))
+        elif callable(strip):
+            text = strip(text)
+        return text
 
     @staticmethod
     def _packed_roots(G: nx.MultiDiGraph) -> set:

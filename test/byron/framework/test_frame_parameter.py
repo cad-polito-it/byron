@@ -61,7 +61,7 @@ def make_statements(creative_zeal: int | float = 1.0) -> type:
     statement = byron.f.macro(
         'if {c} then\n{b}end',
         c=byron.f.frame_parameter(make_expression(), creative_zeal=creative_zeal),
-        b=byron.f.frame_parameter(block, creative_zeal=creative_zeal, stripped=False),
+        b=byron.f.frame_parameter(block, creative_zeal=creative_zeal, strip=False),
     )
     return byron.f.sequence([byron.f.bunch([statement, assignment], size=(2, 6))])
 
@@ -115,13 +115,74 @@ def test_unstripped_tree_keeps_its_lines() -> None:
 
 
 def test_stripped_option_is_forced_on_the_tree() -> None:
-    """`stripped=True` strips the tree even when the dump is not stripped."""
+    """`strip=True` strips the tree even when the dump is not stripped."""
     line = byron.f.macro('{v};', v=byron.f.choice_parameter(['a', 'b']))
     lines = byron.f.bunch([line], size=(2, 4))
-    for stripped, pattern in [(True, r'\[([ab];)+\]\n'), (False, r'\[([ab];\n)+\]\n')]:
-        top_frame = byron.f.sequence([byron.f.macro('[{p}]', p=byron.f.frame_parameter(lines, stripped=stripped))])
+    for strip, pattern in [(True, r'\[([ab];)+\]\n'), (False, r'\[([ab];\n)+\]\n')]:
+        top_frame = byron.f.sequence([byron.f.macro('[{p}]', p=byron.f.frame_parameter(lines, strip=strip))])
         individual = random_individual(top_frame=top_frame)[0]
         assert re.fullmatch(pattern, body(individual)), body(individual)
+
+
+@pytest.mark.parametrize('strip', [True, 'strip', None, False, ''])
+def test_strip_aliases(strip: bool | str | None) -> None:
+    """`True` and `'strip'` give one class; `None`, `False` and `''` another."""
+    expression = make_expression()
+    stripped = byron.f.frame_parameter(expression)
+    unstripped = byron.f.frame_parameter(expression, strip=None)
+    assert byron.f.frame_parameter(expression, strip=strip) is (stripped if strip else unstripped)
+
+
+def test_strip_callable_is_applied_to_the_dump() -> None:
+    """A callable `strip` gets the dump of the tree, not stripped."""
+    line = byron.f.macro('{v};', v=byron.f.choice_parameter(['a', 'b']))
+    lines = byron.f.bunch([line], size=(2, 4))
+    seen = list()
+
+    def shout(text: str) -> str:
+        seen.append(text)
+        return text.upper().replace('\n', ' ')
+
+    top_frame = byron.f.sequence([byron.f.macro('[{p}]', p=byron.f.frame_parameter(lines, strip=shout))])
+    individual = random_individual(top_frame=top_frame)[0]
+    assert re.fullmatch(r'\[([AB]; )+\]\n', body(individual)), body(individual)
+    assert all(re.fullmatch(r'([ab];\n)+', text) for text in seen), seen
+
+
+def test_strip_sympy_simplifies_the_expression() -> None:
+    """With `'sympy'`, the stripped expression is written back by SymPy."""
+    sympy = pytest.importorskip('sympy')
+    expression = make_expression()
+    top_frame = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(expression, strip='sympy'))])
+    plain = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(expression))])
+    byron.rrandom.seed(42)
+    individual = random_individual(top_frame=top_frame)[0]
+    byron.rrandom.seed(42)
+    reference = random_individual(top_frame=plain)[0]
+    text = body(reference).removeprefix('a = ').strip()
+    assert body(individual) == f'a = {sympy.parse_expr(text)}\n'
+
+
+def test_strip_sympy_without_sympy_warns(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without SymPy, `'sympy'` warns and does not strip the tree."""
+    import importlib.util
+
+    find_spec = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, 'find_spec', lambda name: None if name == 'sympy' else find_spec(name))
+    expression = make_expression()
+    with pytest.warns(UserWarning, match='SymPy is not installed'):
+        parameter = byron.f.frame_parameter(expression, strip='sympy')
+    assert parameter is byron.f.frame_parameter(expression, strip=None)
+
+
+def test_strip_unknown_string_warns() -> None:
+    """An unknown string warns, and does not strip the tree."""
+    expression = make_expression()
+    with pytest.warns(UserWarning, match='unknown strip'):
+        parameter = byron.f.frame_parameter(expression, strip='sympathy')
+    assert parameter is byron.f.frame_parameter(expression, strip=None)
+    with pytest.raises(AssertionError, match='invalid strip'):
+        byron.f.frame_parameter(expression, strip=42)
 
 
 def test_zero_zeal_shares_the_tree() -> None:
@@ -275,13 +336,13 @@ def test_discard_removes_a_stale_tree_that_references_a_live_one() -> None:
 
 
 def test_signature_tells_the_options_apart() -> None:
-    """The signature of a grammar depends on `stripped` and on the zeal."""
+    """The signature of a grammar depends on `strip` and on the zeal."""
     expression = make_expression()
     digests = [
         byron.f.signature(
             byron.f.sequence([byron.f.macro('{e}', e=byron.f.frame_parameter(expression, **options))])
         ).digest
-        for options in [{}, {}, {'stripped': False}, {'creative_zeal': 1}, {'creative_zeal': 0.5}]
+        for options in [{}, {}, {'strip': False}, {'creative_zeal': 1}, {'creative_zeal': 0.5}]
     ]
     assert digests[0] == digests[1]
     assert len(set(digests)) == 4

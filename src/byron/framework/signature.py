@@ -238,7 +238,7 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
         # before global references, as it has a TARGET_FRAME too
         d['kind'] = 'frame_parameter'
         d['target'] = ref(element.TARGET_FRAME)
-        d['creative_zeal'], d['stripped'] = element.CREATIVE_ZEAL, element.STRIPPED
+        d['creative_zeal'], d['strip'] = element.CREATIVE_ZEAL, _jsonable(element.STRIP)
     elif issubclass(element, ParameterStructuralABC) and hasattr(element, 'TARGET_FRAME'):
         d['kind'] = 'global_reference'
         d['target'] = ref(element.TARGET_FRAME)

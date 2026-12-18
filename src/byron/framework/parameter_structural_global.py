@@ -24,6 +24,8 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
+import importlib.util
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
@@ -205,7 +207,7 @@ def global_reference(
 
 @lru_cache(maxsize=None, typed=True)  # typed: a zeal of 1 is not one of 1.0
 def _frame_parameter(
-    target_frame: str | type[FrameABC], creative_zeal: int | float, stripped: bool
+    target_frame: str | type[FrameABC], creative_zeal: int | float, strip: str | Callable[[str], str] | None
 ) -> type[ParameterFrameABC]:
     """Creates the class of a frame parameter, see `frame_parameter`."""
 
@@ -214,7 +216,8 @@ def _frame_parameter(
 
         TARGET_FRAME = target_frame
         CREATIVE_ZEAL = creative_zeal
-        STRIPPED = stripped
+        # a static method, or a function would be bound to the parameter
+        STRIP = staticmethod(strip) if callable(strip) else strip  # ty: ignore[invalid-assignment]
 
         def get_potential_targets(self, tree: nx.DiGraph) -> list[int]:
             """Lists the packed trees that the parameter may target.
@@ -285,7 +288,10 @@ def _frame_parameter(
 
 
 def frame_parameter(
-    target_frame: str | type[FrameABC], *, creative_zeal: int | float = 1.0, stripped: bool = True
+    target_frame: str | type[FrameABC],
+    *,
+    creative_zeal: int | float = 1.0,
+    strip: bool | str | Callable[[str], str] | None = True,
 ) -> type[ParameterFrameABC]:
     """Class factory: Returns the class of a parameter that writes a frame.
 
@@ -307,8 +313,18 @@ def frame_parameter(
     parameters do. The default, `1.0`, gives each parameter its own tree.
 
     The text of the tree starts from the extra parameters of the frames
-    around the macro. With `stripped`, the tree is dumped with the option
-    `$stripped`, and the extra parameters of its own elements still win.
+    around the macro, and `strip` tells how it is then processed:
+
+    - `True` or `'strip'` (the default): the tree is dumped with the option
+      `$stripped`, and the extra parameters of its own elements still win;
+    - `None`, `False` or `''`: the tree is dumped as it is;
+    - a callable `f`, from `str` to `str`: the tree is dumped as it is, and
+      the text is `f` of the dump;
+    - `'sympy'`: the tree is dumped with `$stripped`, parsed as an
+      expression, and written back by SymPy.
+
+    Any other string, or `'sympy'` without SymPy installed, is ignored,
+    with a warning, as if it were `None`.
 
     A frame may contain a frame parameter of itself, through its name, as a
     `bnf` frame contains `SELF`; the recursion must end on its own.
@@ -319,8 +335,8 @@ def frame_parameter(
         The frame, or its name.
     creative_zeal :
         An integer number of creation slots, or a probability of creation.
-    stripped :
-        Whether the text of the tree is dumped with the option `$stripped`.
+    strip :
+        How the text of the tree is processed.
 
     Returns
     -------
@@ -337,8 +353,14 @@ def frame_parameter(
     >>> statement = macro(
     ...     'if {c} then {b}end',
     ...     c=frame_parameter(cond),
-    ...     b=frame_parameter(block, stripped=False),
+    ...     b=frame_parameter(block, strip=False),
     ... )
+
+    An arithmetic expression simplified by SymPy, e.g., `x*x+x*x*(3+2)` is
+    written as `6*x**2`
+
+    >>> expr = bnf([[var], [var, op, SELF]], name='expr')
+    >>> assignment = macro('y = {e}', e=frame_parameter(expr, strip='sympy'))
     """
     assert isinstance(target_frame, str) or (isinstance(target_frame, type) and issubclass(target_frame, FrameABC)), (
         f"{PARANOIA_TYPE_ERROR}: invalid target frame {target_frame!r}: expected a frame or the name of a frame"
@@ -349,7 +371,37 @@ def frame_parameter(
         f"{PARANOIA_VALUE_ERROR}: invalid creative zeal {creative_zeal!r}: expected an int >= 0 or a float in [0, 1]"
         + " — an int adds creation slots, a float is a probability"
     )
-    return _frame_parameter(target_frame, creative_zeal, bool(stripped))
+    assert isinstance(strip, (bool, str)) or strip is None or callable(strip), (
+        f"{PARANOIA_TYPE_ERROR}: invalid strip {strip!r}: expected a bool, a str, a callable or None"
+    )
+    return _frame_parameter(target_frame, creative_zeal, _normalize_strip(strip))
+
+
+def _normalize_strip(strip: bool | str | Callable[[str], str] | None) -> str | Callable[[str], str] | None:
+    """Reduces the `strip` of `frame_parameter` to `None`, a name or a callable.
+
+    Equal options get the same value, and thus the same cached class: `True`
+    becomes `'strip'`, and `False` and `''` become `None`.
+    """
+    if strip is True or strip == 'strip':
+        return 'strip'
+    if strip is False or strip is None or strip == '':
+        return None
+    if strip == 'sympy':
+        if importlib.util.find_spec('sympy') is None:
+            user_warning(
+                "SymPy is not installed: expected the module 'sympy' for strip='sympy' — the tree is not stripped",
+                stacklevel_offset=1,
+            )
+            return None
+        return 'sympy'
+    if isinstance(strip, str):
+        user_warning(
+            f"unknown strip {strip!r}: expected True, 'strip', 'sympy', a callable or None — the tree is not stripped",
+            stacklevel_offset=1,
+        )
+        return None
+    return strip
 
 
 def _draw(options: list, zeal: int | float) -> Any:
