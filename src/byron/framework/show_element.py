@@ -38,12 +38,12 @@ from byron.sys import *
 
 
 def as_text(
-    element: Individual | type[SElement] | ParameterABC,
+    element: Individual | type[SElement],
     *,
     seed: int | None = 42,
     node_info: bool = True,
     extra_parameters: dict | None = None,
-):
+) -> str | None:
     if isinstance(element, type) and issubclass(element, ParameterABC):
         # the name comes from the class: a frame parameter is a string in the
         # bag of a dump
@@ -95,10 +95,10 @@ def as_text(
 
 
 def as_lgp(
-    element: type[SElement] | Individual,
+    element: Individual | type[SElement],
     *,
     seed: int | None = 42,
-):
+) -> None:
     if isinstance(element, Individual):
         individual = element
     else:
@@ -111,10 +111,10 @@ def as_lgp(
 
 
 def as_forest(
-    element: type[SElement] | Individual,
+    element: Individual | type[SElement],
     *,
     seed: int | None = 42,
-):
+) -> None:
     if isinstance(element, Individual):
         individual = element
     else:
@@ -127,10 +127,10 @@ def as_forest(
 
 
 def estimate_size(
-    element: type[SElement] | Individual,
+    element: Individual | type[SElement],
     *,
     seed: int | None = 42,
-):
+) -> None:
     if isinstance(element, Individual):
         individuals = element
     else:
@@ -148,7 +148,7 @@ def _generate_random_individual(
     frame: type[SElement],
     *,
     seed: int | None = 42,
-):
+) -> Individual:
     rrandom_state = rrandom.state
     rrandom.seed(seed)
 

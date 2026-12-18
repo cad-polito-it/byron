@@ -46,7 +46,7 @@ def alternative(
     *,
     name: str | None = None,
     max_instances: int | None = None,
-    extra_parameters: dict = None,
+    extra_parameters: dict | None = None,
     **kwargs,
 ) -> type[FrameABC]:
     r"""Creates the class for a frame that can have alternative forms.
@@ -136,7 +136,7 @@ def sequence(
     *,
     name: str | None = None,
     max_instances: int | None = None,
-    extra_parameters: dict = None,
+    extra_parameters: dict | None = None,
     **kwargs,
 ) -> type[FrameABC]:
     cooked_seq = cook_selement_list(seq)
@@ -176,7 +176,7 @@ def bunch(
     max_instances: int | None = None,
     weights: Sequence[int] | None = None,
     separator: str | None = None,
-    extra_parameters: dict = None,
+    extra_parameters: dict | None = None,
     **kwargs,
 ) -> type[FrameABC]:
     def _debug_hints():

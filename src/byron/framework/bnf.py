@@ -39,10 +39,10 @@ from .framework import *
 def bnf(
     production: list[list[type[SElement | Macro] | str]],
     name: str | None = None,
-    extra_parameters: dict = None,
+    extra_parameters: dict | None = None,
     *,
     depth_limit: int | None = 20,
-) -> FrameABC:
+) -> type[FrameABC]:
     r"""Creates the class for a frame specifying a BNF derivation rule.
 
     The ``bnf`` specifies a single derivation rule in a Backus normal form [1]_,
@@ -79,8 +79,8 @@ def bnf(
 
     Returns
     -------
-    FrameABC
-        A class frame.
+    type[FrameABC]
+        The class of the frame.
 
     Examples
     --------
