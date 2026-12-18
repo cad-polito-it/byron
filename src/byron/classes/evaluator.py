@@ -396,7 +396,9 @@ class MakefileEvaluator(EvaluatorABC):
     *   `timeout`: Number of seconds to wait for make completion (default: 60,
         use ``None`` to wait indefinitely)
     *   `stdout_cleaner`: Callable function to clean the stdout, of the executed
-        program, into an evaluable output if needed
+        program, into an evaluable output if needed; without it, every
+        whitespace-separated token is a `float`, as in the script evaluators,
+        so the fitness is a `Scalar`, or a `Lexicographic` of floats
     *   `default_result`: The result used when make fails, times out, or
         writes nothing; without it, a failure raises `ValueError`
 
@@ -516,7 +518,10 @@ class MakefileEvaluator(EvaluatorABC):
                 reason = _failure(result)
                 stdout = result.stdout if reason is None else self._fallback(population[i], reason, result)
                 if self._stdout_cleaner is None:
-                    value = [float(r) if '.' in r else int(r) for r in stdout.split()]
+                    # NOTE[CC]: fix M16, every token is a float, as
+                    # in the script evaluators, so the type of the fitness no
+                    # longer depends on how the program prints it (18-dec-2026)
+                    value = [float(r) for r in stdout.split()]
                     if len(value) == 1:
                         value = value[0]
                 else:

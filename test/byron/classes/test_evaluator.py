@@ -23,6 +23,10 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / January 2024 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
+
+import shutil
+from pathlib import Path
 
 import pytest
 
@@ -261,3 +265,26 @@ def test_fitness_calls_increment_with_fixture(mock_population):
 
 if __name__ == "__main__":
     pytest.main()
+
+
+@pytest.mark.skipif(shutil.which('make') is None, reason="needs make")
+@pytest.mark.parametrize(
+    ('output', 'expected'),
+    [('3', 3.0), ('3.0', 3.0), ('3 4', (3.0, 4.0)), ('3.0 4', (3.0, 4.0))],
+)
+def test_makefile_evaluator_parses_floats(
+    output: str, expected, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every token is a float, however the program prints it (M16)."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'Makefile').write_text(f'all:\n\t@echo {output}\n')
+    population = make_population()
+    byron.evaluator.MakefileEvaluator('phenotype.txt')(population)
+    fitness = population.individuals[0].fitness
+    if isinstance(expected, tuple):
+        assert isinstance(fitness, byron.fitness.Lexicographic)
+        assert tuple(float(v) for v in fitness) == expected
+        assert all(isinstance(v, byron.fitness.Scalar) for v in fitness)
+    else:
+        assert isinstance(fitness, byron.fitness.Scalar)
+        assert float(fitness) == expected
