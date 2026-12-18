@@ -4,7 +4,7 @@ Function, defined in `src/byron/logging.py`, installed as a filter of the handle
 
 ## Overview
 
-Removes the white space around a Python warning before Rich shows it. `logging.captureWarnings(True)`, called when the module is imported, logs each warning on `'py.warnings'` as the text of `warnings.formatwarning`, which ends with a newline; Byron's own warnings also start with one. Rich would show both as empty lines. The handler of `'py.warnings'` is a `RichHandler` on the console shared with the messages and the progress bars, without markup, since a warning may hold brackets. Added on 17-Dec-2026.
+Removes the white space around a Python warning before Rich shows it. `logging.captureWarnings(True)`, called by `setup_logger`, logs each warning on `'py.warnings'` as the text of `warnings.formatwarning`, which ends with a newline; Byron's own warnings also start with one. Rich would show both as empty lines. The handler of `'py.warnings'` is a `RichHandler` on the console shared with the messages and the progress bars, without markup, since a warning may hold brackets. Added on 17-Dec-2026.
 
 ## Pseudocode
 

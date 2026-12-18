@@ -26,16 +26,6 @@
 
 import logging as _std_logging
 
-#############################################################################
-# While debugging, let's use https://github.com/gruns/icecream
-
-try:
-    from icecream import install
-
-    install()
-except ModuleNotFoundError:
-    pass
-
 from byron import classes, ea, framework, logging, operators, sys, user_messages  # noqa: F401
 from byron import classes as C  # noqa: F401
 from byron import evaluator_ as evaluator  # noqa: F401
@@ -47,6 +37,7 @@ from byron.classes.node import NODE_ZERO  # noqa: F401
 from byron.ea import checkpoint  # noqa: F401
 from byron.fitness_log import *  # noqa: F403
 from byron.global_symbols import *  # noqa: F403
+from byron.logging import setup_logger  # noqa: F401
 from byron.randy import rrandom  # noqa: F401
 from byron.registry import *  # noqa: F403
 from byron.sys import SYSINFO as sysinfo  # noqa: F401

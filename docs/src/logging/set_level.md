@@ -4,7 +4,7 @@ Function, exported as `byron.logging.set_level`, defined in `src/byron/logging.p
 
 ## Overview
 
-Sets the threshold of the logger `'byron'`: messages below it are dropped. Mimics `logging.Logger.setLevel`, and also takes the name of the level in any case, such as `'info'`. The threshold is INFO when Byron is imported, WARNING in the test suite.
+Sets the threshold of the logger `'byron'`: messages below it are dropped. Mimics `logging.Logger.setLevel`, and also takes the name of the level in any case, such as `'info'`. `setup_logger` sets the threshold only when the logger has none (see `_default_level`), so a level set with this function is kept.
 
 ## Pseudocode
 

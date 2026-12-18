@@ -84,16 +84,18 @@ __copyright__ = "Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda"
 test_mode = 'pytest' in sys.modules
 main_process = multiprocessing.current_process().name == "MainProcess"
 
-notebook_mode = False
-if any('jupyter' in k for k in sys.modules.keys()) or any('google.colab' in k for k in sys.modules.keys()):
-    notebook_mode = True
+# NOTE[CC]: a notebook is detected through get_ipython alone: a module named
+# 'jupyter' in sys.modules, e.g., imported by a plain script, no longer turns
+# on the notebook mode (18-dec-2026)
+try:
+    # get_ipython is a builtin only under IPython; a notebook kernel, on
+    # Jupyter or Colab, runs a ZMQInteractiveShell or a subclass of it
+    _shell = get_ipython()  # ty: ignore[unresolved-reference]
+except NameError:
+    notebook_mode = False
 else:
-    try:
-        # get_ipython is a builtin only under IPython
-        if 'zmqshell' in str(type(get_ipython())):  # ty: ignore[unresolved-reference]
-            notebook_mode = True
-    except NameError:
-        pass
+    notebook_mode = any(c.__name__ == 'ZMQInteractiveShell' for c in type(_shell).__mro__)
+    del _shell
 
 joblib_available = False
 try:

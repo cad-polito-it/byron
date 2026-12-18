@@ -31,16 +31,25 @@ logger 'byron': `debug`, `info`, `warning`, `error`, `critical`, `exception`
 and `log` write a message, `set_level` and `get_level` handle the threshold;
 `hesitant_log` drops a message that comes too soon after the previous one.
 
+`setup_logger` sets up the logging of Byron: a handler on the logger
+'byron', and one for the Python warnings, captured on the logger
+'py.warnings'. `import byron` calls it only if the application has not set up
+logging yet, i.e., if neither the root logger, nor 'byron', nor 'py.warnings'
+has a handler; otherwise, Byron's messages go to the handlers of the
+application. Calling it again does no harm.
+
 `start_progress` shows a progress bar, `progress` updates it, `stop_progress`
 removes it. While a bar is shown, the messages, and anything printed, scroll
-above it. The bars are redrawn only when they change, never by a background
-thread. In a notebook, the bars are not drawn: their state is logged when they
-start and stop, and when they move by 10% or after 60 seconds.
+above it. In a notebook, the bars are not drawn: their state is logged when
+they start and stop, and when they move by 10% or after 60 seconds.
 
 The messages, the progress bars and the Python warnings share one Rich
-console, in a terminal and in a notebook alike: `logging.captureWarnings`
-logs the warnings on the logger 'py.warnings', whose handler writes on that
-console. A bar started while another one is shown is nested inside it, so a
+console, in a terminal and in a notebook alike. In a terminal, the console
+follows the width of the terminal; in a notebook, which has no width that the
+kernel can read, the width is read again at every output from the variable
+`JUPYTER_COLUMNS`, or `COLUMNS`, or is 115.
+
+A bar started while another one is shown is nested inside it, so a
 function can show its own bar without knowing whether its caller shows one:
 `progress` and `stop_progress` always work on the innermost bar. `reset`
 removes all the bars, e.g., after an interrupted run.
@@ -79,6 +88,7 @@ __all__ = [
     'progress',
     'reset',
     'set_level',
+    'setup_logger',
     'start_progress',
     'stop_progress',
     'warning',
@@ -91,7 +101,7 @@ from datetime import timedelta
 from types import TracebackType
 from typing import Any, Self
 
-from rich.console import Console
+from rich.console import Console, ConsoleDimensions
 from rich.highlighter import NullHighlighter
 from rich.logging import RichHandler
 from rich.progress import (
@@ -118,28 +128,45 @@ CRITICAL = logging.CRITICAL
 # The logger messages, the warnings and the progress bars share one console:
 # Rich prints the messages above the bars only if they go through the same
 # console
+
+
+def _notebook_width() -> int:
+    """The width of the console in a notebook, read from the environment."""
+    return int(os.environ.get('JUPYTER_COLUMNS') or os.environ.get('COLUMNS') or 115)
+
+
+class _NotebookConsole(Console):
+    """A console whose width is read again at every output.
+
+    A notebook has no width that the kernel can read, and Rich would fall
+    back to 80 columns; the width is `JUPYTER_COLUMNS`, or `COLUMNS`, or 115
+    as in Rich's own notebook output, read when the console writes, so that
+    changing the variable takes effect at once.
+    """
+
+    @property
+    def size(self) -> ConsoleDimensions:
+        return ConsoleDimensions(_notebook_width(), super().size.height)
+
+    @size.setter
+    def size(self, new_size: tuple[int, int]) -> None:
+        Console.size.fset(self, new_size)
+
+
 if notebook_mode:
     # NOTE[CC]: in a notebook, Rich showed each message as a separate HTML
     # output, with blank space around it; the bars are not drawn there, so
     # the console writes text with ANSI colors on sys.stdout, which Jupyter
     # joins in one output (17-dec-2026)
-    # NOTE[CC]: a notebook has no width to detect, and Rich fell back to 80
-    # columns; it is JUPYTER_COLUMNS, or COLUMNS, or 115 as in Rich's own
-    # notebook output (17-dec-2026)
-    _console = Console(
-        force_jupyter=False,
-        force_terminal=True,
-        color_system='256',
-        width=int(os.environ.get('JUPYTER_COLUMNS') or os.environ.get('COLUMNS') or 115),
-    )
+    # NOTE[CC]: the width is read at every output, not once (18-dec-2026)
+    _console = _NotebookConsole(force_jupyter=False, force_terminal=True, color_system='256')
 else:
     # NOTE[CC]: the width was fixed at 120 columns in debug mode, i.e.,
-    # without -O; Rich now takes the width of the terminal (17-dec-2026)
+    # without -O; Rich now takes the width of the terminal, at every output
+    # (17-dec-2026)
     _console = Console()
 
-logging.basicConfig()  # initialize logging
 logger = logging.getLogger('byron')
-logger.propagate = False
 
 # Alternative symbols: ⍄ ┊
 # NOTE[CC]: a RichHandler on the shared console in notebooks too, so that
@@ -154,16 +181,16 @@ _handler = RichHandler(
     keywords=['▷'],
 )
 _handler.setFormatter(logging.Formatter('▷ %(message)s'))
-logger.handlers = [_handler]
 
-if test_mode:
-    logger.setLevel(WARNING)
-elif notebook_mode:
-    logger.setLevel(INFO)
-elif __debug__:
-    logger.setLevel(DEBUG)
-else:
-    logger.setLevel(INFO)
+
+def _default_level() -> int:
+    """The level of the logger 'byron' when Byron sets it up."""
+    if test_mode:
+        return WARNING
+    if notebook_mode:
+        return INFO
+    return DEBUG if __debug__ else INFO
+
 
 #############################################################################
 # Warnings
@@ -199,9 +226,51 @@ _warnings_handler = RichHandler(
 )
 _warnings_handler.addFilter(_strip_warning)
 _warnings_logger = logging.getLogger('py.warnings')
-_warnings_logger.handlers = [_warnings_handler]
-_warnings_logger.propagate = False
-logging.captureWarnings(True)
+
+#############################################################################
+# Setup
+
+
+def setup_logger() -> None:
+    """Sets up the logging of Byron: its messages and the Python warnings.
+
+    The logger 'byron' gets Byron's handler, which writes on the console of
+    the progress bars, and stops propagating to the root logger; its level
+    is set only if it has none, i.e., DEBUG in paranoia mode and INFO
+    otherwise, INFO in a notebook, WARNING under pytest. The Python warnings
+    are captured on the logger 'py.warnings' (`logging.captureWarnings`),
+    which gets Byron's handler for warnings, next to the handlers it already
+    has, and stops propagating. Nothing else is touched: the root logger and
+    the other loggers of the application keep their configuration.
+
+    `import byron` calls it only if the application has not set up logging
+    yet; an application that has may call it to use Byron's console anyway.
+    It is idempotent: calling it again adds no handler, and keeps a level set
+    in the meantime, e.g., with `set_level`.
+    """
+    # NOTE[CC]: fix M18, import byron called logging.basicConfig,
+    # which set up the root logger of the application, and replaced the
+    # handlers of 'py.warnings'; now only the loggers of Byron are set up, and
+    # only once (18-dec-2026)
+    if _handler not in logger.handlers:
+        logger.addHandler(_handler)
+    logger.propagate = False
+    if logger.level == logging.NOTSET:
+        logger.setLevel(_default_level())
+    if _warnings_handler not in _warnings_logger.handlers:
+        _warnings_logger.addHandler(_warnings_handler)
+    _warnings_logger.propagate = False
+    logging.captureWarnings(True)
+
+
+def _logging_is_set_up() -> bool:
+    """Tells whether the application has already set up logging.
+
+    It has if the root logger, the logger 'byron' or the logger
+    'py.warnings' has a handler.
+    """
+    return any(logging.getLogger(name).handlers for name in ('', 'byron', 'py.warnings'))
+
 
 #############################################################################
 # Messages
@@ -580,3 +649,10 @@ def reset() -> None:
     if _progress is not None:
         _progress.stop()
         _progress = None
+
+
+#############################################################################
+# Automatic setup, when the package is imported
+
+if not _logging_is_set_up():
+    setup_logger()

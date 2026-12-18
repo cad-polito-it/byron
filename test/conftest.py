@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 from collections import defaultdict
 
@@ -40,6 +41,12 @@ def pytest_configure(config):
     from byron.global_symbols import DEFAULT_OPTIONS
 
     DEFAULT_OPTIONS['$checkpoint_file'] = None
+    # import byron skips setting up its logging when the root logger has a
+    # handler, as it has under pytest once the tests are collected: the tests
+    # of the logging expect Byron's handlers
+    import byron
+
+    byron.setup_logger()
 
 
 def pytest_collection_modifyitems(config, items):

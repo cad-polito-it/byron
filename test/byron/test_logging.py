@@ -25,6 +25,9 @@
 # v1 / December 2026 / Claude Code (CC)
 
 import logging
+import subprocess
+import sys
+import textwrap
 import warnings
 from collections.abc import Iterator
 
@@ -78,6 +81,7 @@ def test_exported() -> None:
     assert byron.logging is byron_logging
     assert byron_logging.logger is byron.logger
     assert byron_logging.INFO == logging.INFO
+    assert byron.setup_logger is byron_logging.setup_logger
 
 
 def test_from_import(recorder: _Recorder) -> None:
@@ -348,3 +352,89 @@ def test_notebook_hidden_and_nested(recorder: _Recorder, notebook: list[float]) 
         "Inner: ended 0/4 (0%)",
         "Outer: ended 0/2 (0%)",
     ]
+
+
+#############################################################################
+# setup_logger
+
+
+def _run(code: str) -> str:
+    """Runs code in a fresh interpreter and returns its standard output."""
+    result = subprocess.run(
+        [sys.executable, '-W', 'ignore', '-c', textwrap.dedent(code)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout.strip()
+
+
+def test_import_sets_up_logging() -> None:
+    """Without a previous setup, import byron sets up only its loggers."""
+    out = _run("""
+        import logging
+        import byron
+        from byron import logging as bl
+        b, w = logging.getLogger('byron'), logging.getLogger('py.warnings')
+        print(logging.getLogger().handlers == [], b.handlers == [bl._handler],
+              b.propagate, w.handlers == [bl._warnings_handler], w.propagate)
+    """)
+    assert out == "True True False True False"
+
+
+def test_import_keeps_the_setup_of_the_host() -> None:
+    """With a previous setup, import byron changes no logger."""
+    out = _run("""
+        import logging
+        logging.basicConfig(level=logging.ERROR)
+        mine = logging.NullHandler()
+        logging.getLogger('py.warnings').addHandler(mine)
+        import byron
+        b, w = logging.getLogger('byron'), logging.getLogger('py.warnings')
+        print(len(logging.getLogger().handlers), b.handlers, b.level,
+              b.propagate, w.handlers == [mine], w.propagate)
+    """)
+    assert out == "1 [] 0 True True True"
+
+
+def test_setup_logger_is_idempotent() -> None:
+    """Calling setup_logger again adds nothing and keeps the level."""
+    out = _run("""
+        import logging
+        logging.basicConfig()
+        mine = logging.NullHandler()
+        logging.getLogger('py.warnings').addHandler(mine)
+        import byron
+        from byron import logging as bl
+        byron.setup_logger()
+        bl.set_level(bl.ERROR)
+        byron.setup_logger()
+        byron.setup_logger()
+        b, w = logging.getLogger('byron'), logging.getLogger('py.warnings')
+        print(len(logging.getLogger().handlers), b.handlers == [bl._handler],
+              b.level == bl.ERROR, w.handlers == [mine, bl._warnings_handler])
+    """)
+    assert out == "1 True True True"
+
+
+def test_notebook_width_is_read_at_every_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The console of a notebook reads its width from the environment."""
+    console = byron_logging._NotebookConsole(force_jupyter=False, force_terminal=True)
+    monkeypatch.delenv('JUPYTER_COLUMNS', raising=False)
+    monkeypatch.delenv('COLUMNS', raising=False)
+    assert console.width == 115
+    monkeypatch.setenv('COLUMNS', '60')
+    assert console.width == 60
+    monkeypatch.setenv('JUPYTER_COLUMNS', '90')
+    assert console.width == 90
+
+
+def test_notebook_detection_needs_ipython() -> None:
+    """A module named 'jupyter' alone does not turn on the notebook mode."""
+    out = _run("""
+        import sys, types
+        sys.modules['jupyter_fake'] = types.ModuleType('jupyter_fake')
+        from byron.global_symbols import notebook_mode
+        print(notebook_mode)
+    """)
+    assert out == "False"

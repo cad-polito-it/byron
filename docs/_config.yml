@@ -40,4 +40,5 @@ include:
   - "__init__"
   - "_individual_as"
   - "_CountColumn"
+  - "_NotebookConsole"
   - "_SharedValue"
