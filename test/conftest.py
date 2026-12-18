@@ -24,6 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 # v1.1 / December 2026 / Claude Code (CC)
+# v1.2 / December 2026 / Claude Code (CC)
 
 from collections import defaultdict
 
@@ -36,6 +37,7 @@ def pytest_addoption(parser):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "avoidable: mark test as avoidable (require --all)")
+    config.addinivalue_line("markers", "paranoia: test of the paranoia checks, expected to fail under -O and -OO")
     # the EAs save a checkpoint by default, and refuse to start if one exists:
     # tests that check checkpoints name their own files
     from byron.global_symbols import DEFAULT_OPTIONS
@@ -50,12 +52,21 @@ def pytest_configure(config):
 
 
 def pytest_collection_modifyitems(config, items):
-    if config.getoption("--all"):
-        return
-    skip_avoidable = pytest.mark.skip(reason="need --all option to run")
-    for item in items:
-        if "avoidable" in item.keywords:
-            item.add_marker(skip_avoidable)
+    from byron.global_symbols import paranoia_mode
+
+    if not config.getoption("--all"):
+        skip_avoidable = pytest.mark.skip(reason="need --all option to run")
+        for item in items:
+            if "avoidable" in item.keywords:
+                item.add_marker(skip_avoidable)
+    if not paranoia_mode:
+        # the paranoia checks are asserts, off under -O and -OO: a test of
+        # them fails there, which is expected; a non-strict xfail reports it
+        # as such, and a test that passes is reported as XPASS
+        expected = pytest.mark.xfail(strict=False, reason="paranoia check, off under -O and -OO")
+        for item in items:
+            if item.get_closest_marker("paranoia"):
+                item.add_marker(expected)
 
 
 @pytest.fixture(autouse=True)

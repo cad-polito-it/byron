@@ -206,6 +206,7 @@ def test_strip_sympy_without_sympy_warns(monkeypatch: pytest.MonkeyPatch) -> Non
     assert parameter is byron.f.frame_parameter(expression, strip=None)
 
 
+@pytest.mark.paranoia
 def test_strip_unknown_string_warns() -> None:
     """An unknown string warns, and does not strip the tree."""
     expression = make_expression()
@@ -474,6 +475,7 @@ def test_signature_tells_the_options_apart() -> None:
     assert len(set(digests)) == 4
 
 
+@pytest.mark.paranoia
 def test_factory_is_cached_and_typed() -> None:
     """Equal arguments give the same class, but a zeal of 1 is not 1.0."""
     expression = make_expression()

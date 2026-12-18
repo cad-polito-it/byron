@@ -46,6 +46,7 @@ class TestNumericParameter:
         assert p.is_correct(10) is False  # wrong range
         assert p.is_correct(5.5) is False  # wrong type
 
+    @pytest.mark.paranoia
     def test_run_paranoia_checks_fail(self):
         IntParam = parameter._numeric(type_=int, min_=0, max_=10)
         p = IntParam()
@@ -72,6 +73,7 @@ class TestIntegerParameter:
         assert IntParam.MAX == 10
 
     @patch('byron.framework.parameter.syntax_warning_hint')  #
+    @pytest.mark.paranoia
     def test_integer_parameter_warning_small_range(self, mock_warning):
         parameter.integer_parameter(min_=5, max_=6)
         mock_warning.assert_called_once()
@@ -90,6 +92,7 @@ class TestChoiceParameter:
         assert ChoiceParam.ALTERNATIVES == (1, 2, 3)
 
     @patch('byron.framework.parameter.syntax_warning_hint')
+    @pytest.mark.paranoia
     def test_choice_parameter_size_warning(self, mock_warning):
         large_list = list(range(1000))
         parameter.choice_parameter(alternatives=large_list)

@@ -114,6 +114,7 @@ def test_parameter_round_trip(parameter: type) -> None:
     assert getattr(copy, '_raw_value', None) == getattr(original, '_raw_value', None)
 
 
+@pytest.mark.paranoia
 def test_invalid_parameter_data() -> None:
     parameter = byron.f.integer_parameter(0, 8)()
     with pytest.raises(SerializationError):
@@ -160,6 +161,7 @@ def test_save_json_and_load_json_are_inherited(tmp_path: Path) -> None:
     assert copy.random_float() == original.random_float()
 
 
+@pytest.mark.paranoia
 def test_individual_round_trip() -> None:
     jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
     add = byron.f.macro('add {r}', r=byron.f.integer_parameter(0, 8))

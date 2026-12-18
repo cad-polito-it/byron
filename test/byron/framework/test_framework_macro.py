@@ -99,6 +99,7 @@ class TestMacro:
         assert M.EXTRA_PARAMETERS['_extra1'] == 'bar'
 
     @patch('byron.classes.macro.Macro.is_name_valid', return_value=False)
+    @pytest.mark.paranoia
     def test_macro_invalid_name(self, mock_is_name_valid):
         with pytest.raises(AssertionError, match="invalid parameter name"):
             macro("Test {1invalid}", **{'1invalid': DummyParamClass})

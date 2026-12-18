@@ -169,6 +169,7 @@ class TestBunchFactory:
             yield
 
     @patch('byron.framework.framework.syntax_warning_hint')
+    @pytest.mark.paranoia
     def test_debug_hints_warnings(self, mock_warning, mock_se_dir):
         framework.bunch(pool=[DummyMacro], size=(2, 3))
         mock_warning.assert_called_with(
@@ -181,6 +182,7 @@ class TestBunchFactory:
             "Found duplicate macros in pool — considering using 'weights'", stacklevel_offset=1
         )
 
+    @pytest.mark.paranoia
     def test_mixed_types_assertion(self, mock_se_dir):
         with pytest.raises(AssertionError, match="Mixed Frame/Macro bunches are not yet supported"):
             framework.bunch(pool=[DummyMacro, DummyFrame], size=1)

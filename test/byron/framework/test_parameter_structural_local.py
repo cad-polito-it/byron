@@ -110,6 +110,7 @@ class TestLocalReferenceFactory:
     # ==========================================
     # part3(Mutate)
     # ==========================================
+    @pytest.mark.paranoia
     def test_mutate_unfastened_node(self):
         cls = _local_reference()
 

@@ -63,6 +63,7 @@ class TestGlobalReferenceFactory:
         cls3 = _global_reference(target_frame="MyMacro", first_macro=True, creative_zeal=0)
         assert cls1 is cls3
 
+    @pytest.mark.paranoia
     def test_wrapper_function_validation(self):
         global_reference("Target", creative_zeal=1)
         global_reference("Target", creative_zeal=0.5)

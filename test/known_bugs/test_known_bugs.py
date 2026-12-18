@@ -170,6 +170,7 @@ def _expression(depth_limit: int | None) -> type:
     )
 
 
+@pytest.mark.paranoia
 def test_h1_recursive_bnf_is_limited() -> None:
     byron.rrandom.seed(42)
     assert all(random_individual(top_frame=_expression(20))[0].valid for _ in range(300))
