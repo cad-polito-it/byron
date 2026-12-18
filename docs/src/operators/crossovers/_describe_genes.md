@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 Describes what the parameters taken from a macro by `_take_parameters` hold, so that `swap_selement` can tell whether two macros are identical. `_content` cannot do it: for a single macro, it describes every reference to another node as external. A plain parameter is described by its value; a reference to be copied by the content of the tree (`_content`) and the position of its target; any other reference only by its link, an offset or nothing, since a reference without a link gets a new target anyway.
 
+Used by the genetic operator `swap_selement`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

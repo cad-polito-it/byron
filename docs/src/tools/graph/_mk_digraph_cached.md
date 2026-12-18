@@ -6,6 +6,8 @@ Private function decorated with `@lru_cache(1024)`, defined in `src/byron/tools/
 
 Builds a `networkx.DiGraph` from a tuple of nodes and a tuple of edges, caching the result. It is the cache behind `get_structure`, and the same as `make_digraph_cached`, with a separate cache.
 
+Used by the genetic operators `bunch_onepoint_crossover`, `subtree_crossover`, `swap_selement`, `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

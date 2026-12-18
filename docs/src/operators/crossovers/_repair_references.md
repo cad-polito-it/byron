@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 Gives a new target to every structural parameter of a genome that has no legal one, after a crossover spliced it. A reference may have lost its target (removed, or not copied), or point to a node that is no longer legal. Such references are mutated with strength 1, which picks a new legal target at random; a global reference may also create a new frame. The node tags are marked as stale first, since the structure changed.
 
+Used by the genetic operators `bunch_onepoint_crossover`, `subtree_crossover` and `swap_selement`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/mutations.py`.
 
 Tells whether a node is a section, that is a frame whose child frames can be swapped by `shuffle_subsections`. A frame qualifies if it has at least two child frames; in a `FrameSequence`, at least two of them must be of the same type, because the order of the elements of a sequence is fixed by the grammar.
 
+Used by the genetic operator `shuffle_subsections`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 Takes the swappable parameters of a macro (`_is_swappable`), ready to be given to another macro by `_give_parameters`. Each item is `(key, gene, link)`. A plain parameter is deep-copied, and has an empty link. A structural parameter is given by its class, and its link tells how to find its new target: `('offset', k)` for a local reference whose target is `k` siblings after the macro (negative before, 0 for itself); `('copy', root, i)` for a global reference whose target is the `i`-th node, in preorder, of a tree under `NODE_ZERO` other than the tree of the macro and the tree of the top frame; an empty link when the reference is unset, or its target lies in one of those two trees, and it will get a new target. Everything is read before any change, so that the two macros of a swap can be taken first and given afterwards.
 
+Used by the genetic operator `swap_selement`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

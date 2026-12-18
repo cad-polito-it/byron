@@ -6,6 +6,8 @@ Function, defined in `src/byron/tools/graph.py`.
 
 Returns all the parameters stored in the nodes of a genome, as a list of `(node, parameter)` pairs. With `root`, only the nodes of the subtree rooted there are scanned, following the structure tree only (not the references). It is the standard way to enumerate the parameters of an individual or of a subtree.
 
+Used by the genetic operators `bunch_onepoint_crossover`, `subtree_crossover`, `swap_selement`, `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

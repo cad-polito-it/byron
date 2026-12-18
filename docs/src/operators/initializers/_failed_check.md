@@ -6,6 +6,8 @@ Function, defined in `src/byron/operators/initializers.py`.
 
 Describes why an individual is not valid: the first node check, in the order of the nodes and of the checks of each class, that its node fails, e.g., `the check _check_instances_number(max_instances=1) of Frame❬Seq#3❭ failed`. `random_individual` counts these reasons over its attempts, and names the most frequent one when it gives up. Added on 18-Dec-2026, for known bug L33.
 
+Used by the genetic operator `random_individual`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/graph_tools.py`.
 
 Adds a `MACRO` node for a macro type, holding a fresh, uninitialized instance of each of its parameters. Macros are the leaves of the structure tree, so there is no recursion.
 
+Used by the genetic operators `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/graph_tools.py`.
 
 Dispatches the unrolling of a syntactic element: frames go to `_unroll_frame`, macros to `_unroll_macro`. It accepts the name of an element as well, which it resolves through `SE_DIRECTORY`. It returns the root node of the new subtree. `depths` counts, for each frame with a `DEPTH_LIMIT` (a `bnf` rule), how many instances of it enclose `top`: unrolling a frame nested in itself more than its limit fails with `ByronOperatorFailure`, so a recursive rule never overflows the Python stack. Before 17-Dec-2026 there was no limit (known bug H1).
 
+Used by the genetic operators `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 Copies the value of a parameter into another one through its setter, which checks it in paranoia mode, and reports whether the value changed. An array parameter also takes the list of symbols of the donor (`_raw_value`), so that its next partial mutation starts from the new value.
 
+Used by the genetic operator `parameter_uniform_crossover`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

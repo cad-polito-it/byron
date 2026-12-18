@@ -8,6 +8,8 @@ Copies some subtrees of a donor genome `G2` into a genome `G1`, and returns thei
 
 With `copy_packed`, the default, a frame parameter of the copy takes its packed tree along: the tree is copied too, recursively, hung from `NODE_ZERO` of `G1`, and the parameter points to it. Each tree is copied once, and `copies` maps the donor roots to their copies, so frame parameters that share a tree in `G2` share its copy in `G1`, also over several calls, as in `_give_parameters`. `_copy_packed_tree`, which copies a tree inside its own genome, turns it off, since there the copy shares the nested trees of the original. Before 18-Dec-2026 every frame parameter of a copied macro was left unset and got a new random tree, so a crossover threw away the expressions, conditions and blocks of the donor (known bug M19).
 
+Used by the genetic operators `bunch_onepoint_crossover`, `subtree_crossover` and `swap_selement`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/mutations.py`.
 
 Returns a permutation of a list, obtained by swapping random pairs of items until the order differs from the original one; `strength` controls how many extra swaps are done. It is the shuffling engine of `shuffle_macrobunch` and `shuffle_subsections`. The input is not modified.
 
+Used by the genetic operators `shuffle_macrobunch` and `shuffle_subsections`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

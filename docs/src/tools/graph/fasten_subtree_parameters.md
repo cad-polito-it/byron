@@ -6,6 +6,8 @@ Function, defined in `src/byron/tools/graph.py`.
 
 Binds every structural parameter (local or global reference) in a subtree to the node that holds it, so that each reference knows its graph and its owner node. It must be called whenever nodes are created, copied or relabeled.
 
+Used by the genetic operators `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

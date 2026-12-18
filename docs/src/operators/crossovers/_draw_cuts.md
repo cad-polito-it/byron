@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 Draws the cut points of a one-point crossover of two lists of lengths `length1` and `length2`: the result keeps the first `cut1` items of the first list, and the items of the second from `cut2` on. The pairs are drawn uniformly among those that give a length between `size_min` and `size_max`, both included, except the two that would give back a parent: the whole first list (`cut1 = length1`, `cut2 = length2`), or the whole second one (`cut1 = 0`, `cut2 = 0`). Either cut may fall at an end, so the head of the second list and the tail of the first can be inherited.
 
+Used by the genetic operator `bunch_onepoint_crossover`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

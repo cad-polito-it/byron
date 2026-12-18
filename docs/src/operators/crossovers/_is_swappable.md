@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 Tells whether a node attribute is a parameter that `swap_selement` exchanges: any parameter, plain or structural, except the shared ones, which have the same value in every individual.
 
+Used by the genetic operator `swap_selement`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

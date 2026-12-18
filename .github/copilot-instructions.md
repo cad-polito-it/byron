@@ -114,8 +114,8 @@ lineage, prunes useless components, and updates operator statistics.
 `ByronOperatorFailure`, `None`, and an empty list abort an operator call.
 
 The built-in implementations are under `src/byron/operators/`. Individual
-operators and helpers have matching notes under `extras/algorithms/operators/`
-and `docs/src/operators/`.
+operators and helpers have matching notes under `docs/src/operators/`, and
+`docs/operators.md` summarizes the built-in operators.
 
 ### Evolution, evaluation, and checkpointing
 
@@ -159,7 +159,7 @@ type instead of inventing a separate evaluation path.
   `docs/src/<module>/`. Source changes must keep the mirrored documentation tree
   in sync: add, update, move, or remove the corresponding function or method note
   and its `defined in` path. Operator changes must also update
-  `extras/algorithms/operators/` and its operator index.
+  the operator summary in `docs/operators.md`.
 - Jekyll documentation is covered by `test/test_docs_pages.py`. Only top-level
   folders under `docs/src/` have `index.md`; underscore folders must be listed
   in `docs/_config.yml`; braces intended for Liquid must be wrapped in

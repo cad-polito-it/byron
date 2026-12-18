@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 Tells whether a structural parameter points to one of its legal targets. The parameter check only requires a target to exist; after a splice, a reference may also point to a node that is no longer legal, e.g. a local reference to a node that is no longer a sibling, or on the wrong side. Local references list their targets in `potential_targets`, global ones through `get_potential_targets`.
 
+Used by the genetic operators `bunch_onepoint_crossover`, `subtree_crossover` and `swap_selement`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

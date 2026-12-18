@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/graph_tools.py`.
 
 Adds a `FRAME` node for a frame type and recursively unrolls its successors below it, passing on `depths`, the counts of the enclosing frames that have a `DEPTH_LIMIT` (see `_recursive_unrol`). The successors are decided by the frame instance: a sequence yields its fixed elements, an alternative one random element, and a bunch a random number of random elements from its pool.
 
+Used by the genetic operators `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

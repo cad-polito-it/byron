@@ -6,6 +6,8 @@ Function decorated with `@monitor.failure_rate`, defined in `src/byron/operators
 
 Expands a frame or macro type into a new subtree of a genome graph, without linking it to any existing node and without giving values to its parameters. Only the structural parameters (references) are fastened, so that each one knows the node that owns it. It is used to build individuals, to grow bunches and to create the targets of global references. `depths`, optional, maps each frame with a `DEPTH_LIMIT` (e.g., a `bnf`) to the number of its instances that enclose the new subtree, when the subtree replaces part of an existing tree; by default none does.
 
+Used by the genetic operators `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

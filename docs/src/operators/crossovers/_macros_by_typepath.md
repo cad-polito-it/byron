@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 Maps each TypePath to the macros that have it. The TypePath of a node lists the types of the elements from `NODE_ZERO` down to the node itself, as the `_typepath` tag does; it is computed here, by walking the structure tree, since the tags of a clone may be stale. Macros without swappable parameters (`_is_swappable`) are skipped, since swapping them changes nothing, and so is `NODE_ZERO`. TypePaths appear in the preorder of the structure tree, never in the order of a set: classes hash by their ids, strings whose hashes Python randomizes in each process, so that order would differ between processes.
 
+Used by the genetic operator `swap_selement`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

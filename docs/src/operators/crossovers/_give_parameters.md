@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 Gives to a macro of `G` the parameters that `_take_parameters` took from a macro of the same type in `donor`. The old references of the macro are cut first, removing their `LINK` edges. Plain parameters are stored as they are, since they are already copies. Structural parameters are new instances, fastened to the macro: a local reference takes the sibling at the same offset, if there is one; a global reference to be copied takes the copy of its target, after the tree that holds it is copied from `donor` with `_copy_subtrees` and attached to `NODE_ZERO`, once for all the references to it. A reference whose target cannot be found is left unset, for `_repair_references`. `donor` must still hold the trees named by the links: `swap_selement` changes only the swapped macro and adds trees, so it can give in both directions.
 
+Used by the genetic operator `swap_selement`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

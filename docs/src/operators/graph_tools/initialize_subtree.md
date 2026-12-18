@@ -6,6 +6,8 @@ Function, defined in `src/byron/operators/graph_tools.py`.
 
 Gives a random initial value to every parameter in the subtree rooted at a node, by calling `mutate(1)` on each one. For structural parameters this chooses the target of the reference and creates the `LINK` edge; a global reference may even create a new target subtree elsewhere in the genome.
 
+Used by the genetic operators `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

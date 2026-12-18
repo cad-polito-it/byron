@@ -6,6 +6,8 @@ Function decorated with `@monitor.failure_rate`, defined in `src/byron/operators
 
 Expands a frame type into a new random subtree of an individual's genome, makes it the body of the individual by hanging it from `NODE_ZERO`, and gives a random value to every parameter of the subtree. It is the core of `random_individual`. It returns the root node of the new subtree, or `None` when the unroll produced nothing or the individual is not valid.
 
+Used by the genetic operator `random_individual`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text

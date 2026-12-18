@@ -6,6 +6,8 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 Returns the nodes of a subtree of the structure tree, in preorder and in phenotype order. Only `FRAMEWORK` edges are followed, never the `LINK` edges of the structural parameters, so the subtree never includes the targets of its references.
 
+Used by the genetic operators `bunch_onepoint_crossover`, `subtree_crossover` and `swap_selement`, directly or through other helpers.
+
 ## Pseudocode
 
 ```text
