@@ -10,7 +10,7 @@ All operators are registered with `@genetic_operator`: a `ByronOperatorFailure` 
 
 ## generic_parameter_mutation
 
-*Mutation* (`mutations.py`). Clones the parent, picks one parameter uniformly at random among all the parameters of the individual, and calls its `mutate(strength)`. Fails if the individual has no parameters, or if `strength > 0` and the value did not change; there is no retry.
+*Mutation* (`mutations.py`). Clones the parent, picks one parameter uniformly at random among all the parameters of the individual, and calls its `mutate(strength)`. Fails if the individual has no parameters, or if `strength > 0` and the value did not change; there is no retry. A frame parameter with `0 < strength < 1` changes a copy of its tree in a few steps, so its value is the new root; it is unchanged, and the operator fails, when no step is drawn, with probability `1 - strength`.
 
 ## array_parameter_mutation
 
@@ -56,7 +56,7 @@ Used by: `random_individual`.
 
 ## unroll_selement
 
-`graph_tools.py`. Unrolls a frame or macro type into a genome graph (`_recursive_unroll`) without attaching it to anything, then fastens the structural parameters of the new subtree. Returns a `NodeReference` to its root, or `None`.
+`graph_tools.py`. Unrolls a frame or macro type into a genome graph (`_recursive_unroll`) without attaching it to anything, then fastens the structural parameters of the new subtree. The optional `depths` tells how many instances of each frame with a `DEPTH_LIMIT` enclose the subtree, when it replaces part of a tree. Returns a `NodeReference` to its root, or `None`.
 
 Used by: `random_individual` (via `unroll_individual`), `add_macro_to_bunch`.
 

@@ -31,13 +31,14 @@ from typing import Any
 
 import networkx as nx
 
-from byron.classes.frame import FrameABC, MacroBunch
+from byron.classes.frame import FrameABC, FrameAlternative, MacroBunch
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
-from byron.classes.parameter import ParameterFrameABC, ParameterStructuralABC
+from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterStructuralABC
 from byron.classes.selement import SElement
 from byron.global_symbols import *
 from byron.global_symbols import FRAMEWORK, LINK, PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
+from byron.operators.crossovers import _children, _copy_subtrees, _repair_references, _subtree
 from byron.operators.graph_tools import *
 from byron.randy import rrandom
 from byron.tools.graph import *
@@ -243,18 +244,32 @@ def _frame_parameter(
             ]
 
         def mutate(self, strength: float = 1.0) -> None:
-            """Shares a packed tree or creates one, or replaces the tree.
+            """Shares a packed tree or creates one, or changes the tree.
 
             Without a target, the parameter draws between the trees it may
-            share and a new one, as a global reference does. With a target,
-            it always gets a new random tree; if other frame parameters share
-            the old one, the zeal decides whether they get the new one too.
-            `strength` is not used.
+            share and a new one, as a global reference does, whatever the
+            `strength`. With a target, a `strength` of 0 leaves the tree as
+            it is, and a `strength` of 1 gives it a new random tree. In
+            between, the number of steps is drawn as `while rand() <
+            strength`, and the steps change a copy of the tree: each one
+            mutates a parameter of a macro, or turns an alternative, e.g.,
+            a production of a `bnf`, into another one, generated from
+            scratch. If other frame parameters share the old tree, the zeal
+            decides whether they get the new one too.
             """
             assert self.is_fastened, f"{PARANOIA_VALUE_ERROR}: Node is unfastened"
             G = self.graph
 
             old_tree = self.value
+            # NOTE[CC]: a partial mutation changes a copy of the tree, step by
+            # step, instead of replacing it with a new one (18-dec-2026)
+            steps = 0
+            if old_tree is not None and strength < 1:
+                while strength > 0 and rrandom.boolean(p_true=strength):
+                    steps += 1
+                if not steps:
+                    return
+
             if old_tree is None:
                 target = _draw(self.get_potential_targets(get_structure(G)), creative_zeal)
                 if target is not None:
@@ -271,6 +286,16 @@ def _frame_parameter(
                     followers = [self] + others  # they all change together
                 else:
                     followers = [self]
+
+            if steps:
+                # the copy is linked before it changes, as a new tree is
+                new_tree = _copy_packed_tree(G, old_tree)
+                G.add_edge(NODE_ZERO, new_tree, _type=FRAMEWORK)
+                for p in followers:
+                    p.value = new_tree
+                for _ in range(steps):
+                    _mutate_packed_tree(G, new_tree, strength)
+                return
 
             # the new tree is linked before it is initialized, so that its own
             # frame parameters never choose a tree that would contain them
@@ -402,6 +427,79 @@ def _normalize_strip(strip: bool | str | Callable[[str], str] | None) -> str | C
         )
         return None
     return strip
+
+
+def _copy_packed_tree(G: nx.MultiDiGraph, root: int) -> int:
+    """Copies a packed tree inside its graph, and returns the new root.
+
+    The structural parameters of the copy point to the copy of their target
+    if it is in the tree, and to the same target otherwise, e.g., a nested
+    frame parameter shares the tree of the original. The new root is not
+    linked to any node.
+    """
+    old_nodes = _subtree(G, root)
+    (new_root,) = _copy_subtrees(G, [root], G)
+    # the new nodes are created in preorder, so the two lists match
+    for old, new in zip(old_nodes, _subtree(G, new_root), strict=True):
+        for key, param in G.nodes[old].items():
+            if isinstance(param, ParameterStructuralABC) and G.nodes[new][key].value is None:
+                G.nodes[new][key].value = param.value
+    return new_root
+
+
+def _mutate_packed_tree(G: nx.MultiDiGraph, root: int, strength: float) -> None:
+    """Applies one step of the partial mutation of a frame parameter.
+
+    The step picks a node of the tree among the macros with parameters and
+    the alternatives with more than one option. A macro mutates one of its
+    parameters with `strength`. An alternative takes another option, and
+    the subtree of the old one is replaced by a new random one, which is
+    nested in the same frames, as far as `DEPTH_LIMIT` is concerned. The
+    references left without a legal target get a new one.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If no node can change, or if the new subtree would be nested too
+        deep.
+    """
+    candidates = list()
+    for node in _subtree(G, root):
+        selement = G.nodes[node]['_selement']
+        parameters = [p for p in G.nodes[node].values() if isinstance(p, ParameterABC)]
+        if parameters:
+            candidates.append((node, parameters))
+        elif isinstance(selement, FrameAlternative):
+            (child,) = _children(G, node)
+            options = [a for a in type(selement).ALTERNATIVES if a is not type(G.nodes[child]['_selement'])]
+            if options:
+                candidates.append((node, options))
+    if not candidates:
+        raise ByronOperatorFailure("Nothing to mutate in the packed tree")
+
+    node, options = rrandom.choice(candidates)
+    if G.nodes[node]['_type'] == MACRO:
+        rrandom.choice(options).mutate(strength)
+        return
+
+    # the frames along the path from the root, including the node, enclose
+    # the new subtree
+    depths = dict()
+    ancestor = node
+    while True:
+        frame = type(G.nodes[ancestor]['_selement'])
+        if frame.DEPTH_LIMIT is not None:
+            depths[frame] = depths.get(frame, 0) + 1
+        if ancestor == root:
+            break
+        ancestor = get_predecessor(NodeReference(G, ancestor))
+
+    (child,) = _children(G, node)
+    G.remove_nodes_from(_subtree(G, child))
+    new_child = unroll_selement(rrandom.choice(options), G, depths)
+    G.add_edge(node, new_child.node, _type=FRAMEWORK)
+    initialize_subtree(new_child)
+    _repair_references(G)
 
 
 def _draw(options: list, zeal: int | float) -> Any:

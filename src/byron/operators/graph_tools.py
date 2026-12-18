@@ -78,7 +78,9 @@ def unroll_individual(individual: Individual, top: type[FrameABC]) -> int | None
 
 
 @monitor.failure_rate
-def unroll_selement(top: type[SElement], G: nx.classes.MultiDiGraph) -> NodeReference | None:
+def unroll_selement(
+    top: type[SElement], G: nx.classes.MultiDiGraph, depths: dict | None = None
+) -> NodeReference | None:
     """Unrolls a frame or macro type as a detached subtree of a graph.
 
     The new subtree is not linked to any existing node, and its parameters
@@ -90,6 +92,9 @@ def unroll_selement(top: type[SElement], G: nx.classes.MultiDiGraph) -> NodeRefe
         The frame or macro type to unroll.
     G : nx.MultiDiGraph
         The genome graph that receives the new nodes.
+    depths : dict, optional
+        For each frame with a `DEPTH_LIMIT`, how many instances of it
+        enclose the new subtree; none by default.
 
     Returns
     -------
@@ -98,7 +103,7 @@ def unroll_selement(top: type[SElement], G: nx.classes.MultiDiGraph) -> NodeRefe
         was unrolled.
     """
 
-    new_node = _recursive_unroll(top, G)
+    new_node = _recursive_unroll(top, G, depths)
     if not new_node:
         return None
 

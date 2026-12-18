@@ -37,10 +37,11 @@ from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO
 from byron.classes.parameter import ParameterFrameABC
 from byron.framework.parameter_structural_global import _packing_view
-from byron.operators.crossovers import subtree_crossover, swap_selement
+from byron.operators.crossovers import _subtree, subtree_crossover, swap_selement
 from byron.operators.initializers import random_individual
 from byron.operators.mutations import add_macro_to_bunch, generic_parameter_mutation, remove_macro_from_bunch
 from byron.tools.graph import get_node_parameters, get_structure
+from byron.user_messages import ByronOperatorFailure
 
 EXPRESSION = r'[xyz]([-+*][xyz])*'
 
@@ -218,9 +219,8 @@ def test_mutation_replaces_the_tree(creative_zeal: int | float) -> None:
     assert Individual._packed_roots(individual.genome) == set(after)
 
 
-def test_recursive_frame_through_its_name() -> None:
-    """A frame may write instances of itself, without cycles."""
-    name = 'test_frame_parameter.expression'
+def make_recursive_expression(name: str) -> type:
+    """A grammar whose expressions write expressions through their name."""
     nested = byron.f.macro(
         '({a}{o}{b})',
         a=byron.f.frame_parameter(name, creative_zeal=0),
@@ -233,10 +233,14 @@ def test_recursive_frame_through_its_name() -> None:
         byron.f.macro('k'),
     ]
     expression = byron.f.alternative([*leaves, nested], name=name)
-    top_frame = byron.f.sequence(
+    return byron.f.sequence(
         [byron.f.bunch([byron.f.macro('e = {e}', e=byron.f.frame_parameter(expression, creative_zeal=1))], size=(2, 4))]
     )
 
+
+def test_recursive_frame_through_its_name() -> None:
+    """A frame may write instances of itself, without cycles."""
+    top_frame = make_recursive_expression('test_frame_parameter.expression')
     term = r'([xyzk]|\d)'
     byron.rrandom.seed(42)
     individuals = [random_individual(top_frame=top_frame)[0] for _ in range(5)]
@@ -250,6 +254,98 @@ def test_recursive_frame_through_its_name() -> None:
             while re.search(rf'\({term}[+*]{term}\)', text):  # reduce the innermost pairs
                 text = re.sub(rf'\({term}[+*]{term}\)', 'x', text)
             assert re.fullmatch(term, text), line
+
+
+def make_formula() -> type:
+    """The grammar of the BNF notebook: numbers, `x`, operators, parentheses."""
+    leaf = byron.f.alternative([byron.f.integer_parameter(1, 10), 'x'])
+    op = byron.f.choice_parameter(['+', '-', '*'])
+    return byron.f.bnf([[leaf], [byron.f.SELF, op, byron.f.SELF], ['(', byron.f.SELF, ')']], depth_limit=6)
+
+
+def tree_types(individual: Individual, root: int) -> list[type]:
+    """The types of the nodes of a tree, in preorder."""
+    return [type(individual.genome.nodes[n]['_selement']) for n in _subtree(individual.genome, root)]
+
+
+def test_partial_mutation_with_zero_strength_keeps_the_tree() -> None:
+    """With strength 0, the tree is left as it is."""
+    top_frame = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(make_formula()))])
+    byron.rrandom.seed(42)
+    individual = random_individual(top_frame=top_frame)[0]
+    (parameter,) = frame_parameters(individual)
+    value, text = parameter.value, body(individual)
+    parameter.mutate(0)
+    assert parameter.value == value and body(individual) == text
+
+
+def test_partial_mutation_changes_a_copy_of_the_tree() -> None:
+    """A partial mutation changes parameters, and switches alternatives."""
+    top_frame = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(make_formula()))])
+    byron.rrandom.seed(42)
+    parent = random_individual(top_frame=top_frame)[0]
+    switched = tweaked = 0
+    for _ in range(100):
+        offspring = parent.clone
+        (parameter,) = frame_parameters(offspring)
+        old_tree, text = parameter.value, body(parent)
+        try:
+            parameter.mutate(0.5)
+        except ByronOperatorFailure:
+            continue  # a new subtree nested too deep
+        assert body(parent) == text
+        if parameter.value == old_tree:
+            assert body(offspring) == text  # no step was drawn
+            continue
+        assert old_tree in offspring.genome  # until the useless nodes go
+        if tree_types(offspring, parameter.value) == tree_types(offspring, old_tree):
+            tweaked += 1
+        else:
+            switched += 1
+        offspring.discard_useless_components()
+        assert old_tree not in offspring.genome
+        assert offspring.valid
+        parent = offspring
+    assert switched and tweaked
+
+
+def test_partial_mutation_of_a_shared_tree() -> None:
+    """With zeal 0, all the parameters that share a tree get its new copy."""
+    assignment = byron.f.macro('a = {e}', e=byron.f.frame_parameter(make_formula(), creative_zeal=0))
+    top_frame = byron.f.sequence([byron.f.bunch([assignment], size=(3, 6))])
+    byron.rrandom.seed(42)
+    individual = random_individual(top_frame=top_frame)[0]
+    parameters = frame_parameters(individual)
+    (old_tree,) = {p.value for p in parameters}
+    while parameters[0].value == old_tree:
+        try:
+            parameters[0].mutate(0.9)
+        except ByronOperatorFailure:
+            individual = random_individual(top_frame=top_frame)[0]  # too deep
+            parameters = frame_parameters(individual)
+            (old_tree,) = {p.value for p in parameters}
+    assert len({p.value for p in parameters}) == 1
+    individual.discard_useless_components()
+    assert len(set(body(individual).splitlines())) == 1
+
+
+def test_partial_mutation_keeps_the_nested_trees() -> None:
+    """The copy of a tree shares the trees of its nested frame parameters."""
+    top_frame = make_recursive_expression('test_frame_parameter.nested')
+    byron.rrandom.seed(42)
+    individuals = [random_individual(top_frame=top_frame)[0] for _ in range(5)]
+    for _ in range(50):
+        offspring = byron.rrandom.choice(individuals).clone
+        parameter = byron.rrandom.choice(frame_parameters(offspring))
+        try:
+            parameter.mutate(0.7)
+        except ByronOperatorFailure:
+            continue
+        offspring.discard_useless_components()
+        assert offspring.valid
+        assert nx.is_directed_acyclic_graph(_packing_view(offspring.genome))
+        assert all(p.value is not None for p in frame_parameters(offspring))
+        individuals.append(offspring)
 
 
 def test_json_round_trip() -> None:

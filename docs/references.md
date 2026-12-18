@@ -21,7 +21,7 @@ A *reference* is a structural parameter (`ParameterStructuralABC`): a parameter 
 |---|---|---|---|---|
 | Local reference | `byron.f.local_reference(backward, loop, forward)` | A sibling of the macro: another child of the same frame, or the macro itself | the name of the target, e.g. `n36` | in its place, with a label |
 | Global reference | `byron.f.global_reference(frame, first_macro, creative_zeal)` | A macro inside an instance of `frame`, anywhere in the individual; a new instance may be created for it | the name of the target | in its place, with a label; a new instance is a separate tree, written after the program |
-| Frame parameter | `byron.f.frame_parameter(frame, creative_zeal, stripped)` | The root of a separate instance of `frame`, its *packed tree* | the text of the packed tree | only inside the macros of its frame parameters, never on its own |
+| Frame parameter | `byron.f.frame_parameter(frame, creative_zeal, strip)` | The root of a separate instance of `frame`, its *packed tree* | the text of the packed tree | only inside the macros of its frame parameters, never on its own |
 
 Local references are jumps within a block, such as loops and branches. Global references are calls, such as a call to a subroutine. A frame parameter is a piece of program used as a value, such as the condition of an `if` or the body of a loop.
 
@@ -72,6 +72,8 @@ The text of a packed tree is dumped in the same way as the program, with three d
 - **It replaces the parameter.** The text takes the place of the placeholder; a format specification is applied to the text (`{c:>20}` aligns it).
 
 Packed trees may be nested: a frame parameter inside a packed tree writes its own packed tree inside the text, and so on. The text of a packed tree never includes itself: a frame parameter never targets a tree that reaches it, so a frame may contain frame parameters of itself, by name, as a recursive expression does. Several frame parameters may share a packed tree, and then write the same text; `creative_zeal` decides how often this happens, and its default, `1.0`, gives each parameter its own tree.
+
+A mutation of the parameter depends on its strength: 0 leaves the tree as it is, 1 replaces it with a new random one, and in between the number of steps is drawn as `while rand() < strength`, each step changing a copy of the tree: either a macro mutates one of its parameters (e.g., `<num>` or `<op>`), or an alternative, e.g., a production of a `bnf`, takes another option, whose subtree is generated from scratch (`<expr> <op> <expr>` may become `( <expr> )`). The parameters that share the tree get the new one too if the zeal says so, as with a new tree. The old tree is removed with the useless components after the operator, as is the tree of a parameter that no longer references it.
 
 ## An example
 
