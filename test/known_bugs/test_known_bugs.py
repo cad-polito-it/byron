@@ -417,10 +417,12 @@ def test_l10_vector_multiplication() -> None:
     assert isinstance(Vector([1.0, 2.0]) * 2, Vector)
 
 
-@pytest.mark.skipif(not byron.global_symbols.paranoia_mode, reason="L11 occurs only in paranoia mode")
-@known_bug('L11', raises=TypeError)
-def test_l11_choice_parameter_from_set() -> None:
-    parameter = byron.f.choice_parameter({'a', 'b'})()
+@pytest.mark.parametrize(
+    'alternatives', [['a', 'b'], ('a', 'b'), 'ab', {'a', 'b'}, frozenset('ab'), {'a': 1, 'b': 2}.keys()]
+)
+def test_l11_choice_parameter_from_any_collection(alternatives) -> None:
+    """A choice parameter takes the alternatives of any collection, sets too."""
+    parameter = byron.f.choice_parameter(alternatives)()
     parameter.mutate()
     assert parameter.value in {'a', 'b'}
 

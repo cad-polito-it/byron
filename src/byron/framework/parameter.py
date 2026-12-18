@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 __all__ = ['array_parameter', 'choice_parameter', 'counter_parameter', 'float_parameter', 'integer_parameter']
 
@@ -181,6 +182,9 @@ def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterABC]:
         return True
 
     assert check_valid_type(alternatives, Collection)
+    # NOTE[CC]: fix L11, the first alternative was read by indexing, which
+    # fails for a set; a tuple keeps the items of any collection (18-dec-2026)
+    alternatives = tuple(alternatives)
     assert check_valid_length(alternatives, 1)
     assert all(check_valid_type(e, Hashable) for e in alternatives)
     assert check_no_duplicates(alternatives)
