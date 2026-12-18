@@ -129,23 +129,32 @@ class Randy(Jsonable):
         b: float | None = 1,
         *,
         loc: float | None = None,
-        strength: float = 1.0,
+        strength: float | None = 1.0,
     ) -> float:
-        """A value in [a, b), obtained by perturbing `loc` by `strength`."""
+        """A value in [a, b), obtained by perturbing `loc` by `strength`.
+
+        A `strength` of `None` is 1.0, i.e., `loc` is ignored.
+        """
         assert self._check_saved_state(), (
             "SystemError (paranoia check): Randy the Random internal state has been modified"
         )
         assert Randy._check_parameters(a, b, loc=loc, strength=strength)
+        if strength is None:
+            strength = 1.0  # NOTE[CC]: fix M14 (18-dec-2026)
         self._calls += 1
-        if loc is None or strength == 1.0:
-            val = self._generator.random() * (b - a) + a
-        else:
-            scale = Randy._strength_to_scale(strength) * (b - a)
-            offset = self._generator.gauss(0, scale)
-            val = loc + offset
-            if not a <= val < b:
+        # NOTE[CC]: fix M14, record the state even if the draw raises, so that
+        # the paranoia check of the next call does not fail (18-dec-2026)
+        try:
+            if loc is None or strength == 1.0:
                 val = self._generator.random() * (b - a) + a
-        assert self._save_state()
+            else:
+                scale = Randy._strength_to_scale(strength) * (b - a)
+                offset = self._generator.gauss(0, scale)
+                val = loc + offset
+                if not a <= val < b:
+                    val = self._generator.random() * (b - a) + a
+        finally:
+            assert self._save_state()
         return val
 
     def random_int(
@@ -154,24 +163,41 @@ class Randy(Jsonable):
         b: int,
         *,
         loc: int | None = None,
-        strength: float = 1.0,
+        strength: float | None = 1.0,
     ) -> int:
-        """A value in [a, b), obtained by perturbing `loc` by `strength`."""
+        """A value in [a, b), obtained by perturbing `loc` by `strength`.
+
+        A `strength` of `None` is 1.0, i.e., `loc` is ignored.
+
+        Raises
+        ------
+        ValueError
+            If the range is empty, i.e., `a == b`.
+        """
         assert self._check_saved_state(), (
             "SystemError (paranoia check): Randy the Random internal state has been modified"
         )
         assert Randy._check_parameters(a, b, loc=loc, strength=strength)
+        # NOTE[CC]: fix M14, reject an empty range before touching the state,
+        # and treat a strength of None as 1.0 (18-dec-2026)
+        if a >= b:
+            raise ValueError(f"empty range [{a}, {b}): expected a < b — there is no integer to draw")
+        if strength is None:
+            strength = 1.0
         self._calls += 1
-        if loc is None or strength == 1.0:
-            val = self._generator.randint(a, b - 1)
-        else:
-            scale = Randy._strength_to_scale(strength) * (b - a) / 2
-            offset = round(self._generator.gauss(0, scale))
-            # ic(offset)
-            val = loc + offset
-            if not a <= val < b:
+        # NOTE[CC]: fix M14, record the state even if the draw raises, so that
+        # the paranoia check of the next call does not fail (18-dec-2026)
+        try:
+            if loc is None or strength == 1.0:
                 val = self._generator.randint(a, b - 1)
-        assert self._save_state()
+            else:
+                scale = Randy._strength_to_scale(strength) * (b - a) / 2
+                offset = round(self._generator.gauss(0, scale))
+                val = loc + offset
+                if not a <= val < b:
+                    val = self._generator.randint(a, b - 1)
+        finally:
+            assert self._save_state()
         return val
 
     def choice(self, seq: Sequence[Any], loc: int | None = None, strength: float | None = None) -> Any:

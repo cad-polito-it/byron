@@ -23,8 +23,12 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
+
+import pytest
 
 import byron as byron
+from byron.user_messages import ByronError
 
 
 def test_bnf():
@@ -33,3 +37,18 @@ def test_bnf():
     frame = byron.f.bnf(production, name)
     assert str(frame) == 'Frame❰test_bnf❱'
     assert byron.tools.names.base_name(str(frame)) == name
+
+
+@pytest.mark.parametrize('kind', ['sequence', 'alternative', 'bunch', 'bnf'])
+def test_a_frame_name_cannot_be_defined_again(kind: str):
+    """A second frame with the same name raises, also under -O (M20)."""
+    macro = byron.f.macro('x')
+    make = {
+        'sequence': lambda: byron.f.sequence([macro], name=f'm20_{kind}'),
+        'alternative': lambda: byron.f.alternative([macro], name=f'm20_{kind}'),
+        'bunch': lambda: byron.f.bunch([macro], name=f'm20_{kind}'),
+        'bnf': lambda: byron.f.bnf([[macro]], name=f'm20_{kind}'),
+    }[kind]
+    make()
+    with pytest.raises(ByronError, match='already defined'):
+        make()

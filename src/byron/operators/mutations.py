@@ -237,7 +237,7 @@ def remove_macro_from_bunch(parent: Individual, strength: float = 1.0) -> list[I
     ]
 
     node = rrandom.choice(frequency_candidates[floor(len(frequency_candidates) * (1 - strength)) :])
-    G.remove_node(node)
+    remove_nodes(G, [node])  # NOTE[CC]: fix M21 (18-dec-2026)
     return [offspring]
 
 

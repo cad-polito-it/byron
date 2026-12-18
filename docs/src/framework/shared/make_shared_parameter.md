@@ -22,10 +22,12 @@ class T(ParameterSharedABC):                                    # (2)
     value: return holder.parameter.value                        # (6)
     value ← v: if is_owner: holder.parameter.value ← v          # (6)
     is_owner: return holder.owner is self                       # (6)
+    pass_ownership(G): if is_owner:                             # (7)
+        _shared.owner ← first other instance of T in G bound to _shared, or None  # (7)
     mutate(s): if is_owner: holder.parameter.mutate(s)          # (6)
     is_correct(obj): return holder.parameter.is_correct(obj)    # (6)
-name T 'Shared❬class name of the wrapped parameter❭'            # (7)
-return T                                                        # (7)
+name T 'Shared❬class name of the wrapped parameter❭'            # (8)
+return T                                                        # (8)
 ```
 
 ## Steps
@@ -36,4 +38,5 @@ return T                                                        # (7)
 4. `bind` attaches the instance to the value of its class in a genome, creating the value the first time; the first instance bound owns it. It is called when the parameter enters a genome: by `_unroll_macro`, by `_copy_subtrees` (crossovers) and by `Individual.from_json`. The dictionary of the values is deep-copied with the genome, together with the instances, so a clone's instances share the clone's copy, and its owner is the copy of the owner.
 5. An instance used before it is bound shares the unbound value, and owns it if it is the first one: this keeps the behavior of standalone instances, e.g. in the tutorials.
 6. Reading the value returns the shared value; writing it, or mutating it, works only through the owner, and is silently ignored otherwise. Correctness is delegated to the wrapped instance.
-7. Name the class after the wrapped class and return it. `initialize_subtree` skips the check that a parameter is uninitialized for shared parameters that are not owners: their value was set by the owner. If the owner leaves the genome (e.g., `remove_macro_from_bunch` removes its macro), the value is frozen, as no instance can change it any more.
+7. `pass_ownership` gives the value, if the instance owns it, to the first other instance of the class bound to the same value in the genome, in graph order; with none left, the value has no owner, and the next instance bound to the genome takes it. `remove_nodes` calls it for the owners among the nodes it removes, and only then: the ownership is never checked on a plain access.
+8. Name the class after the wrapped class and return it. `initialize_subtree` skips the check that a parameter is uninitialized for shared parameters that are not owners: their value was set by the owner. If the owner leaves the genome, e.g., when `remove_macro_from_bunch` removes its macro, another instance takes the value (step 7); before 18-Dec-2026 the value was frozen, as no instance could change it any more (PROBLEMS.md M21).

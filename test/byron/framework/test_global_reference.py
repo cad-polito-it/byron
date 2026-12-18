@@ -26,10 +26,14 @@
 
 """Tests for `global_reference`."""
 
+import pytest
+
 import byron
+from byron.classes.parameter import ParameterStructuralABC
 from byron.global_symbols import LINK
 from byron.operators.initializers import random_individual
 from byron.operators.mutations import generic_parameter_mutation
+from byron.user_messages import ByronOperatorFailure
 
 
 def test_first_macro_targets_the_first_macro() -> None:
@@ -72,3 +76,32 @@ def test_zeal_one_is_not_one_point_zero() -> None:
     )
     assert byron.f.global_reference(function, creative_zeal=1.0).CREATIVE_ZEAL == 1.0
     assert isinstance(byron.f.global_reference(function, creative_zeal=1.0).CREATIVE_ZEAL, float)
+
+
+def test_no_zeal_and_a_single_target_fails() -> None:
+    """With zeal 0, a reference to the only target fails (M17).
+
+    It used to create a new target, as if its zeal were positive.
+    """
+    proc = byron.f.sequence([byron.f.macro('proc_{_node}:', _label=''), byron.f.macro('ret')], name='proc_m17')
+    call = byron.f.macro('call {p}', p=byron.f.global_reference('proc_m17', creative_zeal=0, first_macro=True))
+    byron.rrandom.seed(42)
+    individual = random_individual(top_frame=byron.f.sequence([call]))[0]
+    assert proc is not None
+    size = len(individual.genome)
+    for _ in range(10):
+        clone = individual.clone
+        reference = next(p for p in clone.parameters if isinstance(p, ParameterStructuralABC))
+        with pytest.raises(ByronOperatorFailure):
+            reference.mutate()
+        assert len(clone.genome) == size
+
+
+def test_no_zeal_still_creates_a_missing_target() -> None:
+    """With zeal 0, an individual still gets the target it needs (M17)."""
+    byron.f.sequence([byron.f.macro('sub_{_node}:', _label=''), byron.f.macro('ret')], name='sub_m17')
+    call = byron.f.macro('call {p}', p=byron.f.global_reference('sub_m17', creative_zeal=0, first_macro=True))
+    byron.rrandom.seed(42)
+    individual = random_individual(top_frame=byron.f.sequence([call]))[0]
+    reference = next(p for p in individual.parameters if isinstance(p, ParameterStructuralABC))
+    assert reference.value is not None

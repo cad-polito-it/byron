@@ -144,6 +144,12 @@ Used by: `add_macro_to_bunch`, `shuffle_macrobunch`, `shuffle_subsections`, `bun
 
 Used by: `add_macro_to_bunch`, `shuffle_macrobunch`, `shuffle_subsections`, `bunch_onepoint_crossover`, `subtree_crossover`.
 
+## remove_nodes
+
+`byron.tools.graph`. Removes nodes from a genome, with their edges, and lets the shared parameters among them that own their value pass it to another instance left in the genome (`pass_ownership`), so that the value can still change.
+
+Used by: `remove_macro_from_bunch`, `bunch_onepoint_crossover`, `subtree_crossover`.
+
 ## _swap_random_pairs
 
 `mutations.py`, private. Swaps two distinct random positions of a list of nodes until the order differs from the original one, then swaps more while fewer than `len − 1` swaps were done and a random draw is below `strength`. Returns the new order.

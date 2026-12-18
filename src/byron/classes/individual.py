@@ -635,7 +635,7 @@ class Individual(Paranoid, Jsonable):
             nodes = set(nx.dfs_preorder_nodes(tree, stack.pop()))
             reached |= nodes
             stack.extend({roots[v] for u in nodes for _, v in G.out_edges(u) if v in roots} - reached)
-        G.remove_nodes_from([n for n in G if n not in reached])
+        remove_nodes(G, [n for n in G if n not in reached])  # NOTE[CC]: fix M21 (18-dec-2026)
 
     def dump(self, extra_parameters: dict | None = None) -> str:
         # NOTE[CC]: fix, a partial dict replaced the defaults and the dump
@@ -778,12 +778,58 @@ class Individual(Paranoid, Jsonable):
         # NOTE[CC]: post-process the text as `frame_parameter(strip=...)` asks
         # (18-dec-2026)
         if strip == 'sympy':
-            import sympy  # optional: `frame_parameter` checked it is installed
-
-            text = str(sympy.parse_expr(text))
+            text = Individual._simplify_with_sympy(text)
         elif callable(strip):
             text = strip(text)
         return text
+
+    @staticmethod
+    def _simplify_with_sympy(text: str) -> str:
+        """Simplifies the text of a packed tree as an expression, with SymPy.
+
+        The text is parsed with SymPy's `parse_expr`, which see at
+        https://docs.sympy.org/latest/modules/parsing.html. SymPy may give a
+        meaning to some elements of the text: its own names, such as `I`,
+        `E`, `S` or `N`, and the transformations of its parser, e.g., the
+        numbers and the power. Every name of the text is therefore a symbol,
+        and `^` is a power, not an exclusive or. If the text is not an
+        expression, a warning is logged and the text is returned as it is.
+        SymPy evaluates constant arithmetic exactly, so a tree with huge
+        constant powers, such as `9**8**9`, may take very long to simplify.
+
+        Parameters
+        ----------
+        text : str
+            The stripped text of the tree.
+
+        Returns
+        -------
+        str
+            The simplified expression, or `text` if it cannot be parsed.
+        """
+        # NOTE[CC]: the names of the text are symbols and `^` is a
+        # power, so that SymPy's own names keep the meaning of the grammar;
+        # a text that does not parse is kept as it is, with a warning
+        # (18-dec-2026)
+        import io
+        import keyword
+        import tokenize
+
+        from sympy import Symbol
+        from sympy.parsing.sympy_parser import convert_xor, parse_expr, standard_transformations
+
+        try:
+            tokens = tokenize.generate_tokens(io.StringIO(text).readline)
+            names = {t.string for t in tokens if t.type == tokenize.NAME and not keyword.iskeyword(t.string)}
+            local_dict = {name: Symbol(name) for name in names}
+            parsed = parse_expr(text, local_dict=local_dict, transformations=standard_transformations + (convert_xor,))
+            return str(parsed)
+        except Exception as error:  # SymPy and tokenize raise many kinds of errors
+            user_warning(
+                f"SymPy can't simplify the text {text!r}: {error} — the tree is not simplified",
+                stacklevel_offset=1,
+            )
+            return text
 
     @staticmethod
     def _packed_roots(G: nx.MultiDiGraph) -> set:

@@ -126,8 +126,7 @@ def alternative(
     else:
         T._patch_info(name="FrameAlternative#")
 
-    assert T not in SE_DIRECTORY, f"{PARANOIA_VALUE_ERROR}: Can't add {T}: already in SE_DIRECTORY"
-    SE_DIRECTORY.add(T)
+    _add_to_directory(T)
     return T
 
 
@@ -163,8 +162,7 @@ def sequence(
     else:
         T._patch_info(name="FrameSequence#")
 
-    assert T not in SE_DIRECTORY, f"{PARANOIA_VALUE_ERROR}: Can't add {T}: already in SE_DIRECTORY"
-    SE_DIRECTORY.add(T)
+    _add_to_directory(T)
     return T
 
 
@@ -270,9 +268,32 @@ def bunch(
     else:
         T._patch_info(name=f'{t}Bunch#')
 
-    assert T not in SE_DIRECTORY, f"{PARANOIA_VALUE_ERROR}: Can't add {T}: already in SE_DIRECTORY"
-    SE_DIRECTORY.add(T)
+    _add_to_directory(T)
     return T
+
+
+def _add_to_directory(frame: type[FrameABC]) -> None:
+    """Adds a new frame to `SE_DIRECTORY`, unless its name is taken.
+
+    Frames are looked up by name, e.g., by `global_reference('proc')`, so
+    two frames with the same name cannot coexist, and a frame cannot be
+    defined again. Automatic names are unique, so only the names given by
+    the user can clash.
+
+    Raises
+    ------
+    ByronError
+        If a frame with the same name is already in `SE_DIRECTORY`, with
+        or without `-O`.
+    """
+    # NOTE[CC]: fix PROBLEMS.md M20, stop also under -O, where the old
+    # definition was silently kept and used (18-dec-2026)
+    if frame in SE_DIRECTORY:
+        raise ByronError(
+            f"frame {frame.BYRON_CLASS_ID!r} is already defined: expected a new name"
+            + " — use another name, or restart the process (e.g., the kernel of the notebook) to define it again"
+        )
+    SE_DIRECTORY.add(frame)
 
 
 def _check_instances_number(node_ref: NodeReference, max_instances: int):

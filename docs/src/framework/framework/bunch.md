@@ -26,7 +26,7 @@ class T(kind, FrameABC):                                                      # 
 T.add_node_check(_check_out_degree(size[0], size[1]))                         # (9)
 if max_instances: T.add_node_check(_check_instances_number(max_instances))    # (9)
 name T: custom name, or Single…#, …Array# or …Bunch#                          # (10)
-assert T ∉ SE_DIRECTORY;  SE_DIRECTORY += {T}                                 # (11)
+_add_to_directory(T)                                                          # (11)
 return T                                                                      # (12)
 ```
 
@@ -42,5 +42,5 @@ return T                                                                      # 
 8. Its `successors` uses the initial size if one was given (the same for every instance), otherwise a random number in `[SIZE[0], SIZE[1])`, and draws each element uniformly from the expanded pool.
 9. Add the node check on the number of children, `SIZE[0] ≤ out_degree < SIZE[1]`, and, with `max_instances`, the check on the number of instances.
 10. Name the class: with `name`, the name is its id too; otherwise `SingleMacro#n`/`SingleFrame#n` for size exactly 1, `MacroArray#n`/`FrameArray#n` for any other fixed size, `MacroBunch#n`/`FrameBunch#n` for a range.
-11. Register the class in `SE_DIRECTORY`.
+11. Register the class in `SE_DIRECTORY` with `_add_to_directory`, which raises `ByronError` if a frame with the same name is already there, with or without `-O`.
 12. Return the class. `kwargs` are ignored.

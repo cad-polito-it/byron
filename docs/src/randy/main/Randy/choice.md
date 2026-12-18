@@ -4,7 +4,7 @@ Method of `Randy`, defined in `src/byron/randy/main.py`.
 
 ## Overview
 
-Returns a random element of a sequence: uniformly, or, with `loc` and a strength below 1, near the element at index `loc`, so that neighbors in the sequence are more likely. `strength` defaults to `None`, which works only without `loc` (PROBLEMS.md M14).
+Returns a random element of a sequence: uniformly, or, with `loc` and a strength below 1, near the element at index `loc`, so that neighbors in the sequence are more likely. `strength` defaults to `None`, which means 1, i.e., `loc` is ignored; before 18-Dec-2026 it raised `TypeError` with a `loc` (PROBLEMS.md M14).
 
 ## Pseudocode
 
@@ -17,5 +17,5 @@ return seq[i]                                                            # (3)
 ## Steps
 
 1. In paranoia mode, check that the location, if used, is a valid index.
-2. Draw an index with `random_int`; an empty sequence raises `ValueError`.
+2. Draw an index with `random_int`; an empty sequence raises `ValueError`, and the generator stays usable.
 3. Return the element at that index.

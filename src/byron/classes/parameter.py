@@ -140,6 +140,15 @@ class ParameterSharedABC(ParameterABC):
         """Binds the instance to the value of its class in a genome."""
         raise NotImplementedError
 
+    @abstractmethod
+    def pass_ownership(self, genome: MultiDiGraph) -> None:
+        """Gives the value, if the instance owns it, to another instance.
+
+        It is called when the instance leaves the genome, so that the value
+        can still change (see `byron.tools.graph.remove_nodes`).
+        """
+        raise NotImplementedError
+
 
 class ParameterStructuralABC(ParameterABC):
     """Generic class for storing a Macro structural parameter"""
@@ -262,8 +271,10 @@ class ParameterFrameABC(ParameterStructuralABC):
         How eagerly the parameter creates a new tree instead of sharing one.
     STRIP : str | Callable[[str], str] | None
         How the text of the tree is processed: `'strip'` dumps it with the
-        option `$stripped`, `'sympy'` also simplifies it with SymPy, a
-        callable is applied to the dump, and `None` leaves it as it is.
+        option `$stripped`, `'sympy'` also simplifies it with SymPy (see
+        https://docs.sympy.org/latest/modules/parsing.html, since SymPy may
+        interpret some elements of the text), a callable is applied to the
+        dump, and `None` leaves it as it is.
     """
 
     __slots__ = []  # Preventing the automatic creation of __dict__

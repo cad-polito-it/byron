@@ -92,6 +92,34 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
             if self._shared.owner is None:
                 self._shared.owner = self
 
+        def pass_ownership(self, genome: MultiDiGraph) -> None:
+            """Gives the value, if the instance owns it, to another instance.
+
+            The new owner is the first other instance of the class bound to
+            the same value in the genome, in graph order. With none left, the
+            value has no owner, and the next instance bound to the genome
+            takes it. It is called when the instance leaves the genome (see
+            `byron.tools.graph.remove_nodes`), never on a plain access.
+
+            Parameters
+            ----------
+            genome : MultiDiGraph
+                The genome that the instance left.
+            """
+            # NOTE[CC]: fix M21, the owner left the genome with the value, so
+            # no instance could ever change it again (18-dec-2026)
+            if not self.is_owner:
+                return
+            self._shared.owner = next(
+                (
+                    p
+                    for n in genome
+                    for p in genome.nodes[n].values()
+                    if isinstance(p, T) and p is not self and p._shared is self._shared
+                ),
+                None,
+            )
+
         @property
         def _value_holder(self) -> _SharedValue:
             if self._shared is None:

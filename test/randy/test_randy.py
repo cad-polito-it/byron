@@ -30,6 +30,8 @@ import random
 
 import numpy as np
 
+import pytest
+
 import byron as byron
 from byron.randy.main import Randy
 
@@ -118,3 +120,35 @@ def test_deepcopy() -> None:
     assert clone.state == byron.rrandom.state
     expected = [byron.rrandom.random_float(-1, 1, loc=0.1, strength=0.3) for _ in range(100)]
     assert [clone.random_float(-1, 1, loc=0.1, strength=0.3) for _ in range(100)] == expected
+
+
+def test_empty_range_keeps_the_generator_usable():
+    """An empty range raises, and the next draw still works (M14)."""
+    randy = Randy(42)
+    with pytest.raises(ValueError, match='empty range'):
+        randy.random_int(3, 3)
+    with pytest.raises(ValueError, match='empty range'):
+        randy.choice([])
+    assert 0 <= randy.random_int(0, 10) < 10
+
+
+def test_choice_with_loc_and_no_strength():
+    """A strength of None is 1.0, also with a `loc` (M14)."""
+    randy = Randy(42)
+    assert randy.choice([1, 2, 3], loc=1, strength=None) in (1, 2, 3)
+    assert 0 <= randy.random_float(loc=0.5, strength=None) < 1
+    assert 0 <= randy.random_int(0, 10) < 10
+
+
+def test_failed_draw_keeps_the_generator_usable(monkeypatch: pytest.MonkeyPatch):
+    """A draw that raises still records the state (M14)."""
+    randy = Randy(42)
+
+    def broken(*args):
+        raise RuntimeError("broken")
+
+    monkeypatch.setattr(randy._generator, 'randint', broken)
+    with pytest.raises(RuntimeError):
+        randy.random_int(0, 10)
+    monkeypatch.undo()
+    assert 0 <= randy.random_int(0, 10) < 10

@@ -117,6 +117,12 @@ def _global_reference(
             if self.value in potential_targets:
                 # Force mutation to be a mutation (i.e., bring some change)
                 potential_targets.remove(self.value)
+                # NOTE[CC]: fix M17, with no creative zeal a reference whose
+                # target is the only one fails, instead of creating a new
+                # target; an unset or illegal reference still creates one, as
+                # it must have a target (18-dec-2026)
+                if not potential_targets and not creative_zeal:
+                    raise ByronOperatorFailure("No other target for a global reference with no creative zeal")
 
             if not potential_targets and creative_zeal > 0:
                 potential_targets = [None]
@@ -191,7 +197,7 @@ def _global_reference(
             # TODO[gx]: check this!?!?!?!?
             for ccomp in tuple(nx.weakly_connected_components(self.graph)):
                 if NODE_ZERO not in ccomp:
-                    self.graph.remove_nodes_from(ccomp)
+                    remove_nodes(self.graph, ccomp)  # NOTE[CC]: fix M21 (18-dec-2026)
 
     if isinstance(target_frame, str):
         T._patch_info(name=f"GlobalReference['{target_frame}']")
@@ -349,7 +355,15 @@ def frame_parameter(
     - a callable `f`, from `str` to `str`: the tree is dumped as it is, and
       the text is `f` of the dump;
     - `'sympy'`: the tree is dumped with `$stripped`, parsed as an
-      expression, and written back by SymPy.
+      expression, and written back by SymPy. The text is parsed with
+      `sympy.parsing.sympy_parser.parse_expr`, see
+      https://docs.sympy.org/latest/modules/parsing.html. SymPy may
+      interpret some elements of the text in its own way, e.g., its names,
+      such as `I`, `E` or `N`, and its numbers; Byron reads every name as a
+      symbol and `^` as a power, and keeps a text that does not parse, with
+      a warning. SymPy evaluates constant arithmetic exactly, so `'sympy'`
+      may take very long on a tree with huge constant powers: `9**8**9`
+      does not finish in two minutes on the development machine.
 
     Any other string, or `'sympy'` without SymPy installed, is ignored,
     with a warning, as if it were `None`.
@@ -498,7 +512,7 @@ def _mutate_packed_tree(G: nx.MultiDiGraph, root: int, strength: float) -> None:
         ancestor = get_predecessor(NodeReference(G, ancestor))
 
     (child,) = _children(G, node)
-    G.remove_nodes_from(_subtree(G, child))
+    remove_nodes(G, _subtree(G, child))  # NOTE[CC]: fix M21 (18-dec-2026)
     new_child = unroll_selement(rrandom.choice(options), G, depths)
     G.add_edge(node, new_child.node, _type=FRAMEWORK)
     initialize_subtree(new_child)

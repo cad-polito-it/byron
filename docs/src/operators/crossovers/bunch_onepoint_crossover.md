@@ -36,7 +36,7 @@ return [offspring]                                                            # 
 5. List the children of both bunches, in phenotype order.
 6. Draw the cut points: the offspring keeps `C1[:cut1]` and takes `C2[cut2:]`. `_draw_cuts` aborts if no cut gives a legal size.
 7. If the new tail holds exactly what the old one held, abort: the offspring would equal `parent1`.
-8. Remove the old tail, following `FRAMEWORK` edges only.
+8. Remove the old tail, following `FRAMEWORK` edges only, with `remove_nodes`, so that a shared value owned by a removed macro passes to another instance.
 9. Copy the new tail with `_copy_subtrees`: new nodes, in preorder, so that the tail keeps its order; references inside the tail keep their targets, the others are left unset.
 10. Attach the new children to the bunch, after the head.
 11. Give a new target to every reference without a legal one, in the whole offspring; this aborts if a reference has none.

@@ -32,6 +32,6 @@ return [offspring]                                                         # (9)
 5. If there are no candidates, abort with `ByronOperatorFailure`.
 6. Sort the candidates by how many times their macro type occurs among the candidates, from the most common to the least common.
 7. Keep only the last `strength` fraction of the sorted list, that is, the least common types: with `strength == 1` all candidates are eligible, with smaller values only the rarer ones. With `strength == 0` the list is empty and `rrandom.choice` raises `ValueError` (known bug L14).
-8. Pick one of the eligible macros uniformly at random and remove its node from the genome, together with all its edges (the `FRAMEWORK` edge from the bunch and the `LINK` edges of its own references).
+8. Pick one of the eligible macros uniformly at random and remove its node from the genome, together with all its edges (the `FRAMEWORK` edge from the bunch and the `LINK` edges of its own references), with `remove_nodes`, so that a shared value it owns passes to another instance (before 18-Dec-2026 it was frozen, PROBLEMS.md M21).
 9. Return the offspring as a one-element list.
 10. The `@genetic_operator` wrapper drops the offspring if it is not valid (for instance, if the removed macro belonged to another bunch that is now too small), records its lineage, and removes any genome component not connected to `NODE_ZERO`.

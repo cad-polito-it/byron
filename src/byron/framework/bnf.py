@@ -121,11 +121,11 @@ def bnf(
         frame._patch_info(name='BNF:' + base_name(frame.BYRON_CLASS_NAME) + '#')
         derivations.append(frame)
 
-    root = alternative(derivations, extra_parameters=extra_parameters)
+    # NOTE[CC]: fix PROBLEMS.md M20, the name is given to `alternative`, which
+    # checks it, instead of being set after the frame was added (18-dec-2026)
+    root = alternative(derivations, name=name, extra_parameters=extra_parameters)
     root.DEPTH_LIMIT = depth_limit  # NOTE[CC]: fix H1, see _recursive_unroll (17-dec-2026)
-    if name:
-        root._patch_info(custom_class_id=name)
-    else:
+    if not name:
         root._patch_info(name="BNF#")
 
     # patch derivations to include a self reference

@@ -22,6 +22,6 @@ return strip                                                                 # (
 
 1. `True` and `'strip'` dump the tree with the option `$stripped`.
 2. `None`, `False` and the empty string dump it as it is.
-3. `'sympy'` needs the module `sympy`, which is not a dependency of Byron: it is looked up with `importlib.util.find_spec`, without importing it. If it is missing, warn with `user_warning`, pointing at the call of `frame_parameter`, and treat the option as `None`.
+3. `'sympy'` needs the module `sympy`, which is an optional dependency, installed with `byron[all]`: it is looked up with `importlib.util.find_spec`, without importing it. If it is missing, warn with `user_warning`, pointing at the call of `frame_parameter`, and treat the option as `None`.
 4. Any other string is a likely typo: warn with `user_warning`, pointing at the call of `frame_parameter`, and treat it as `None`.
 5. Anything else is a callable, as checked by `frame_parameter`, and is returned as it is.

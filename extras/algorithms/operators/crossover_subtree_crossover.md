@@ -36,7 +36,7 @@ return [offspring]                                                              
 5. If the two subtrees are identical, abort: the offspring would equal `parent1`.
 6. Find the parent of the chosen frame, its children in phenotype order, and the position of the frame among them.
 7. Record the references to the chosen frame itself, as the node and the key of their `LINK` edges.
-8. Remove the subtree of the frame, following `FRAMEWORK` edges only.
+8. Remove the subtree of the frame, following `FRAMEWORK` edges only, with `remove_nodes`, so that a shared value owned by a removed macro passes to another instance.
 9. Copy the donor subtree with `_copy_subtrees` and attach it to the same parent.
 10. Point the recorded references to the root of the copy, unless their node was in the removed subtree. When the frame is the root of a packed tree, its frame parameters thus write the donor's tree, which they all share as before. Before 17-Dec-2026 they lost their target and got a new random tree in step 12, so the crossover threw the donor's tree away.
 11. Move the copy, the last child of the parent, to the place of the removed subtree. The phenotype follows the order of the edges, so nothing else is needed; before 18-Dec-2026 it followed the node ids, and the following siblings were renumbered (`_renumber`) to come after the copy.

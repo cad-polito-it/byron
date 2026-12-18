@@ -43,11 +43,12 @@ __all__ = [
     'get_structure',
     'get_successors',
     'make_digraph_cached',
+    'remove_nodes',
     'set_successors_order',
 ]
 
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -55,7 +56,7 @@ import networkx as nx
 
 from byron.classes.node import *
 from byron.classes.node_reference import NodeReference
-from byron.classes.parameter import ParameterABC, ParameterStructuralABC
+from byron.classes.parameter import ParameterABC, ParameterSharedABC, ParameterStructuralABC
 from byron.classes.selement import SElement
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR
@@ -188,6 +189,28 @@ def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
     G.remove_edges_from([(u, v, k) for u, v, k, _ in edges])
     G.add_edges_from((ref.node, v, 0, attributes[v]) for v in new_order)
     G.add_edges_from((u, v, k, d) for u, v, k, d in edges if d['_type'] != FRAMEWORK)
+
+
+def remove_nodes(G: nx.MultiDiGraph, nodes: Iterable[int]) -> None:
+    """Removes nodes from a genome, and passes on the shared values they own.
+
+    A removed node may hold the owner of a shared value, the only instance
+    that can change it. After the removal, the owner gives the value to
+    another instance left in the genome (`pass_ownership`); the check is done
+    only for the owners among the removed nodes.
+
+    Parameters
+    ----------
+    G : nx.MultiDiGraph
+        The genome.
+    nodes : Iterable[int]
+        The nodes to remove; those not in the genome are ignored.
+    """
+    nodes = [n for n in nodes if n in G]
+    owners = [p for n in nodes for p in G.nodes[n].values() if isinstance(p, ParameterSharedABC) and p.is_owner]
+    G.remove_nodes_from(nodes)
+    for owner in owners:
+        owner.pass_ownership(G)
 
 
 def get_node_color_dict(G: nx.MultiDiGraph) -> dict[int, int]:

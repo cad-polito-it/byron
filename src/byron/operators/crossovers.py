@@ -176,7 +176,7 @@ def bunch_onepoint_crossover(parent1: Individual, parent2: Individual, strength:
     if _content(G1, old_tail) == _content(G2, new_tail):
         raise ByronOperatorFailure("The new tail of the bunch equals the old one")
 
-    G1.remove_nodes_from([n for c in old_tail for n in _subtree(G1, c)])
+    remove_nodes(G1, [n for c in old_tail for n in _subtree(G1, c)])  # NOTE[CC]: fix M21 (18-dec-2026)
     new_children = _copy_subtrees(G2, new_tail, G1)
     for child in new_children:
         G1.add_edge(node1, child, _type=FRAMEWORK)
@@ -238,7 +238,7 @@ def subtree_crossover(parent1: Individual, parent2: Individual, strength: float 
     # NOTE[CC]: the references to the old root, e.g., of frame parameters, reach
     # the new root, instead of getting a new random target (17-dec-2026)
     referrers = [(u, k) for u, _, k, t in G1.in_edges(node1, keys=True, data='_type') if t == LINK]
-    G1.remove_nodes_from(_subtree(G1, node1))
+    remove_nodes(G1, _subtree(G1, node1))  # NOTE[CC]: fix M21 (18-dec-2026)
     (new_root,) = _copy_subtrees(G2, [node2], G1)
     G1.add_edge(parent, new_root, _type=FRAMEWORK)
     for u, k in referrers:

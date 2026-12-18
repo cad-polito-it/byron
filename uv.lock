@@ -160,6 +160,7 @@ all = [
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "psutil" },
+    { name = "sympy" },
 ]
 
 [package.dev-dependencies]
@@ -170,7 +171,6 @@ dev = [
     { name = "jupyter" },
     { name = "pytest" },
     { name = "pytest-emoji" },
-    { name = "sympy" },
     { name = "ty" },
 ]
 
@@ -183,6 +183,7 @@ requires-dist = [
     { name = "psutil", marker = "extra == 'all'", specifier = ">=7.2.2" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "scipy", specifier = ">=1.18.1" },
+    { name = "sympy", marker = "extra == 'all'", specifier = ">=1.14.0" },
 ]
 provides-extras = ["all"]
 
@@ -194,7 +195,6 @@ dev = [
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-emoji", specifier = ">=0.2.0" },
-    { name = "sympy", specifier = ">=1.14.0" },
     { name = "ty", specifier = ">=1.4.0" },
 ]
 

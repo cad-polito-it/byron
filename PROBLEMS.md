@@ -3,7 +3,7 @@
 - **Scope:** `src/byron` at commit `5942e66` (branch `exp/squillero`), checked on 2026-12-18 with Python 3.15.3 and the dependencies locked in `uv.lock`. The first review, at commit `4e5f1e2` (2026-11-11), read every module of the package; this one re-verified every item at the current commit, and read the code added since, in particular frame parameters, the crossovers, the shuffle mutations, shared parameters, the JSON checkpoints and the Rich logging. Each item was reproduced with a small script unless it says "by reading the code". Unless noted otherwise, a problem occurs both with and without `-O`.
 - **Relation to `extras/known-bugs.md`:** that list was last updated on 17-Dec-2026 (commit `6a2f294`) and holds M3, M8, M13, L5, L7–L12, L14 and L15. All of them are here, with the same IDs, except its M13, *Seeded runs differ between processes*, which is not repeated here: the M13 of this file is a different problem, which the notes in `docs/src/` cite as `PROBLEMS.md M13`. Items added by these reviews are marked **(new)**. Line numbers refer to the current source and are links.
 - **Severity:** **Critical** crashes or corrupts a run of the main EAs with default settings or documented options on common grammars. **High**: a documented feature is unusable or silently wrong. **Medium**: wrong behavior in specific situations, usually with a workaround. **Low**: minor defects, dead code, misleading documentation, cosmetic or performance issues.
-- **Totals:** 0 critical + 0 high + 12 medium + 25 low = 37 items. Resolved and removed later: H2, M10 and M11, by the JSON checkpoints; C1, C2, C3, M1, M4, L2, L4 and L25, by the fixes of December 2026; L28, by the switch from mypy to ty on 13-Dec-2026; M7, L1 and M15, by removing the tournament cost functions and `topk_tournament_ea`; L3, by removing `vanilla_ea` on 16-Dec-2026; H1, H3, H4, M2, M5, M6, M9, L6, L13 and L16, by the fixes of 17-Dec-2026; H5, by the fix of 18-Dec-2026, which made the order of the edges the order of the children everywhere.
+- **Totals:** 0 critical + 0 high + 7 medium + 25 low = 32 items. Resolved and removed later: H2, M10 and M11, by the JSON checkpoints; C1, C2, C3, M1, M4, L2, L4 and L25, by the fixes of December 2026; L28, by the switch from mypy to ty on 13-Dec-2026; M7, L1 and M15, by removing the tournament cost functions and `topk_tournament_ea`; L3, by removing `vanilla_ea` on 16-Dec-2026; H1, H3, H4, M2, M5, M6, M9, L6, L13 and L16, by the fixes of 17-Dec-2026; H5, M14, M17, M20 and M21, by the fixes of 18-Dec-2026: the order of the edges is the order of the children everywhere, the random generator survives its errors, a reference with no zeal never creates a target to change, a frame name cannot be defined again, and a shared value passes to another instance when its owner is removed.
 - **Test suite:** `uv run pytest` passes (520 passed, 48 skipped, 3 xfailed): the affected code is either not exercised, or exercised only by skipped or `avoidable` tests, or checked in a way that misses the problem. 24 short runs of `simple_ea` on grammars with frame parameters, global and local references and recursive `bnf` rules raised no exception, with and without `-O`.
 
 ## Critical
@@ -48,14 +48,6 @@ None at the moment.
 
 **Fix:** define success as "fitter than every parent" (or than the best parent) and failure as "worse than every parent", and simplify the condition.
 
-### M14. The random generator is unusable after any exception inside it **(new)**
-
-**Where:** [randy/main.py:120-124](src/byron/randy/main.py#L120-L124), [:139-148](src/byron/randy/main.py#L139-L148), [:164-174](src/byron/randy/main.py#L164-L174), [:177-181](src/byron/randy/main.py#L177-L181).
-
-**What happens:** `random_int` and `random_float` increment `_calls` before drawing and record the state only on success. If the draw raises, the recorded state is stale and every later call fails the paranoia check `Randy the Random internal state has been modified`. Two library paths raise: `random_int(a, a)` (`ValueError: empty range in randint(0, -1)`), which `remove_macro_from_bunch(strength=0)` triggers (L14), and `choice(seq, loc=k, strength=None)`, where `_strength_to_scale(None)` raises `TypeError` (reproduced: after either call, `rrandom.random_int(0, 10)` raised the assertion). With `-O` only the original exception shows.
-
-**Fix:** treat `strength=None` as 1.0, reject `a == b` with a clear error before touching the state, and save the state in a `finally` block.
-
 ### M16. The type of a `MakefileEvaluator` fitness depends on the program's output text **(new)**
 
 **Where:** [evaluator.py:519](src/byron/classes/evaluator.py#L519).
@@ -63,14 +55,6 @@ None at the moment.
 **What happens:** Each token of the standard output becomes an `int` unless it contains a `.`, so a single value is an `Integer` for `3` and a `Scalar` for `3.0`; two individuals whose programs print numbers in different formats cannot be compared (`AssertionError: Different Fitness types`; with `-O`, a `TypeError` in `super(T, other)`); the target of `simple_ea` is converted to the type of the first fitness since 17-Dec-2026 (M2), but the individuals themselves still differ. The script evaluators always use `float`, so a problem ported from `ScriptEvaluator` to `MakefileEvaluator` changes its fitness type.
 
 **Fix:** parse every token with `float` (or always with the same conversion) and let `stdout_cleaner` handle special formats.
-
-### M17. `global_reference(creative_zeal=0)` still creates new targets **(new)**
-
-**Where:** [parameter_structural_global.py:115-134](src/byron/framework/parameter_structural_global.py#L115-L134), [:136-185](src/byron/framework/parameter_structural_global.py#L136-L185).
-
-**What happens:** `mutate()` removes the current target from the candidates to force a change. When the current target is the only one, the candidate list is empty, `target` is `None`, and the method takes the creation branch (grow a bunch or unroll a new subtree) regardless of `creative_zeal`. Reproduced on a grammar with one subroutine and `first_macro=True`: 40 of 40 mutations of a zeal-0 reference added nodes. With `first_macro=False` the reference grows the bunch of its target instead.
-
-**Fix:** with zeal 0 and no alternative target, raise `ByronOperatorFailure` instead of creating.
 
 ### M18. `import byron` reconfigures logging and warnings, and misdetects notebooks **(new)**
 
@@ -87,32 +71,6 @@ None at the moment.
 **What happens:** `_copy_subtrees` copies subtrees of the structure tree, and a structural parameter of the copy keeps its target only if the target was copied too. The packed tree of a frame parameter hangs from node zero, never inside the copied subtree, so every frame parameter of a copied macro is left unset, and `_repair_references` gives it a new random tree. A crossover thus takes the donor's statements but throws away their expressions, conditions or blocks, and acts on them as a large mutation. Reproduced with `bunch_onepoint_crossover` on statements `y = {e}`, whose expression is a frame parameter: over 200 crossovers, 301 lines of the offspring came from neither parent, and 5 from the donor. `subtree_crossover` does the same to the macros inside the copied frame, and `swap_selement`, which does copy the packed tree of a swapped frame parameter, does it to the frame parameters nested in that tree (both by reading the code). The fix of 17-Dec-2026 in `subtree_crossover` covers only the case where the replaced frame is itself the root of a packed tree.
 
 **Fix:** let `_copy_subtrees` also copy the packed trees that the copied macros reference, recursively, hang them from node zero of the offspring, and point the frame parameters of the copy to them.
-
-### M20. A frame defined again with the same name keeps its old definition **(new)**
-
-**Where:** [framework.py:124-130](src/byron/framework/framework.py#L124-L130), [:159-167](src/byron/framework/framework.py#L159-L167), [:264-274](src/byron/framework/framework.py#L264-L274), [bnf.py:124-128](src/byron/framework/bnf.py#L124-L128), [graph_tools.py:147-148](src/byron/operators/graph_tools.py#L147-L148), [signature.py:176-179](src/byron/framework/signature.py#L176-L179).
-
-**What happens:** A frame referenced by name, as in `global_reference('proc')` or `frame_parameter('expr')`, is looked up in `SE_DIRECTORY`, a set hashed by class id, and the id of a named frame is its name. Running again the code that builds a grammar, e.g. a notebook cell after an edit, creates a second frame with the same name. For `sequence`, `alternative` and `bunch`, paranoia mode stops with `AssertionError: ... Can't add Frame❰proc❱: already in SE_DIRECTORY`, so the kernel must be restarted; with `-O` the new frame is not added, and the references unroll the old one (reproduced: a call to the redefined `proc` wrote the old body). For `bnf`, which renames the frame after adding it (L18), there is no error even in paranoia mode, both frames stay in the set, and the lookup returns the old or the new one depending on the hash seed of the process (reproduced: `frame_parameter('expr')` wrote the new rule with `PYTHONHASHSEED` 1, 5 and 6, and the old one with 2, 3 and 4).
-
-**Fix:** keep a dictionary from names to frames, in which a new definition replaces the old one with a warning, as `genetic_operator` does for operators since the fix of H4, and resolve names through it.
-
-### M21. A shared value freezes when the macro of its owner is removed **(new)**
-
-**Where:** [shared.py:82-119](src/byron/framework/shared.py#L82-L119).
-
-**What happens:** In a genome, only the owner of a shared parameter, the first instance bound to it, can change the shared value; the other instances ignore `mutate` and the setter. When an operator removes the macro that holds the owner (`remove_macro_from_bunch`, a crossover that replaces it, or `discard_useless_components`), the value keeps a reference to the removed instance: no instance left in the genome, nor any added later, is the owner, and the value can never change again in that individual and in its offspring. Reproduced: in 9 of 9 offspring of `remove_macro_from_bunch` that had lost the owner, 10 calls of `generic_parameter_mutation` all aborted.
-
-**Fix:** let any instance in the genome change the value, or pass the ownership on when the owner is no longer in the genome (e.g., `is_owner` checks that the owner is still the attribute of a node).
-
-### M22. `frame_parameter(strip='sympy')` gives names a meaning, and crashes on some text **(new)**
-
-**Where:** [individual.py:780-783](src/byron/classes/individual.py#L780-L783), [parameter_structural_global.py:418-425](src/byron/framework/parameter_structural_global.py#L418-L425).
-
-**What happens:** The text of the packed tree goes through `sympy.parse_expr` with the default settings, which evaluate it as Python code in SymPy's namespace. Names that SymPy defines change meaning: `I*I` becomes `-1` (the imaginary unit) and `E-E` becomes `0`; others make the dump raise: `S+1` and `N*2` give `TypeError`, and a Python keyword such as `lambda` gives `SyntaxError` (all reproduced). The exception comes out of `Individual.dump`, that is, out of the evaluator, and stops the run. `^` is a XOR, not a power, and constant arithmetic is evaluated exactly: `9**9**7` alone takes 1.5 seconds, and each further level is far worse. SymPy is in the `dev` group only, not in `byron[all]`, so after `pip install byron[all]` the option is ignored with a warning.
-
-**Fix:** pass `local_dict` with a `Symbol` for every name of the text, limit or avoid the evaluation of constants, fall back to the stripped text with a warning when parsing fails, and add SymPy to `byron[all]`.
-
-## Low
 
 ### L5. Removing individuals from a population is slow
 
@@ -140,11 +98,11 @@ None at the moment.
 
 ### L12. Broken, duplicated, or debugging helpers are still exported
 
-`get_dfs_subtree` in [graph.py:327-338](src/byron/tools/graph.py#L327-L338) calls `deque.pop()` unbound, reads `_kind` instead of `_type`, and reverses a generator. `discard_useless_components` in [graph.py:264-300](src/byron/tools/graph.py#L264-L300) is a second, unused implementation of the `Individual` method, and picks an arbitrary ancestor as "tree parent". `get_parent_frame_dictionary` and `make_digraph_cached` ([graph.py:303-324](src/byron/tools/graph.py#L303-L324)) are unused and cache by graph identity, so they return stale results after edits. `get_all_parameters` raises `NotImplementedError` and `get_all_successors` is a stub ([graph.py:205-209](src/byron/tools/graph.py#L205-L209)). `calculate_delta_entropy` in [entropy.py:42-54](src/byron/tools/entropy.py#L42-L54) prints its results and returns `None`. `merge_individuals` in [unused_tools.py:177-197](src/byron/operators/unused_tools.py#L177-L197) relabels nodes to plain integers instead of `Node` objects, and `group_selements` ([:72-128](src/byron/operators/unused_tools.py#L72-L128)) computes "paths" over LINK edges; both moved there from `ea_tools.py`, and `byron.operators` still exports them. Each `@fitness_function` keeps a `FitnessLog` of its last 10,000 results ([registry.py:129-135](src/byron/registry.py#L129-L135)) that nothing reads and no API exposes, since it is a default argument of the wrapper. None of them is used by the package.
+`get_dfs_subtree` in [graph.py:350-361](src/byron/tools/graph.py#L350-L361) calls `deque.pop()` unbound, reads `_kind` instead of `_type`, and reverses a generator. `discard_useless_components` in [graph.py:287-323](src/byron/tools/graph.py#L287-L323) is a second, unused implementation of the `Individual` method, and picks an arbitrary ancestor as "tree parent". `get_parent_frame_dictionary` and `make_digraph_cached` ([graph.py:326-347](src/byron/tools/graph.py#L326-L347)) are unused and cache by graph identity, so they return stale results after edits. `get_all_parameters` raises `NotImplementedError` and `get_all_successors` is a stub ([graph.py:228-232](src/byron/tools/graph.py#L228-L232)). `calculate_delta_entropy` in [entropy.py:42-54](src/byron/tools/entropy.py#L42-L54) prints its results and returns `None`. `merge_individuals` in [unused_tools.py:177-197](src/byron/operators/unused_tools.py#L177-L197) relabels nodes to plain integers instead of `Node` objects, and `group_selements` ([:72-128](src/byron/operators/unused_tools.py#L72-L128)) computes "paths" over LINK edges; both moved there from `ea_tools.py`, and `byron.operators` still exports them. Each `@fitness_function` keeps a `FitnessLog` of its last 10,000 results ([registry.py:129-135](src/byron/registry.py#L129-L135)) that nothing reads and no API exposes, since it is a default argument of the wrapper. None of them is used by the package.
 
 ### L14. `remove_macro_from_bunch` with zero strength raises `ValueError`
 
-In [mutations.py:239](src/byron/operators/mutations.py#L239), `remove_macro_from_bunch` with `strength=0` selects from an empty slice, and `rrandom.choice` raises `ValueError: empty range in randint(0, -1)` instead of `ByronOperatorFailure` (reproduced), after which the generator is dead (M14). The docstring of `generic_parameter_mutation`, the other half of this item, was corrected and now matches the code.
+In [mutations.py:239](src/byron/operators/mutations.py#L239), `remove_macro_from_bunch` with `strength=0` selects from an empty slice, and `rrandom.choice` raises `ValueError: empty range in randint(0, -1)` instead of `ByronOperatorFailure` (reproduced); since 18-Dec-2026 the generator survives the error. The docstring of `generic_parameter_mutation`, the other half of this item, was corrected and now matches the code.
 
 ### L15. Inaccurate documentation
 
@@ -156,7 +114,7 @@ In [evaluator.py:122-134](src/byron/classes/evaluator.py#L122-L134) and [:186-19
 
 ### L18. Renaming a frame after creation corrupts `SE_DIRECTORY` **(new)**
 
-[bnf.py:124-128](src/byron/framework/bnf.py#L124-L128), [selement.py:89-90](src/byron/classes/selement.py#L89-L90), [:95-96](src/byron/classes/selement.py#L95-L96), [framework.py:129-130](src/byron/framework/framework.py#L129-L130). `SE_DIRECTORY` is a set hashed by `BYRON_CLASS_ID`. `bnf(..., name=...)` and the public `baptize()` change the ID after the class was added, so `frame in SE_DIRECTORY` is `False` while a linear scan still finds it (reproduced). Lookups by name work only because `_recursive_unroll` and `signature` scan the set linearly; the same renaming lets two `bnf` frames with the same name coexist (M20).
+[selement.py:89-90](src/byron/classes/selement.py#L89-L90), [:95-96](src/byron/classes/selement.py#L95-L96), [framework.py:129](src/byron/framework/framework.py#L129). `SE_DIRECTORY` is a set hashed by `BYRON_CLASS_ID`. The public `baptize()` changes the ID after the class was added, so `frame in SE_DIRECTORY` is `False` while a linear scan still finds it (reproduced). Lookups by name work only because `_recursive_unroll` and `signature` scan the set linearly; until 18-Dec-2026 `bnf(..., name=...)` renamed its frame in the same way, which let two `bnf` frames with the same name coexist.
 
 ### L19. `safe_format=True` drops format specifications **(new)**
 
@@ -196,7 +154,7 @@ The `bnf()` example ([bnf.py:107-108](src/byron/framework/bnf.py#L107-L108)) pas
 
 ### L30. Performance hot spots **(new)**
 
-By reading the code: every evaluation clones and relabels each new individual (`Population.dump_individual` → `canonic_representation`, [population.py:290](src/byron/classes/population.py#L290)); `_check_instances_number` ([framework.py:278-282](src/byron/framework/framework.py#L278-L282)) scans the whole genome for every node of that class on every validity check, so `max_instances` makes validation quadratic; `get_structure` ([graph.py:341-356](src/byron/tools/graph.py#L341-L356)) sorts all nodes, and hashes them with all the edges, on every call before hitting its cache; `Population.sort()` compares every pair of individuals per front; and the operator wrapper validates every offspring twice ([registry.py:204](src/byron/registry.py#L204), then the paranoia checks in `Population.__iadd__`, [population.py:255](src/byron/classes/population.py#L255)).
+By reading the code: every evaluation clones and relabels each new individual (`Population.dump_individual` → `canonic_representation`, [population.py:290](src/byron/classes/population.py#L290)); `_check_instances_number` ([framework.py:299-303](src/byron/framework/framework.py#L299-L303)) scans the whole genome for every node of that class on every validity check, so `max_instances` makes validation quadratic; `get_structure` ([graph.py:364-379](src/byron/tools/graph.py#L364-L379)) sorts all nodes, and hashes them with all the edges, on every call before hitting its cache; `Population.sort()` compares every pair of individuals per front; and the operator wrapper validates every offspring twice ([registry.py:204](src/byron/registry.py#L204), then the paranoia checks in `Population.__iadd__`, [population.py:255](src/byron/classes/population.py#L255)).
 
 ### L31. A declared runtime dependency is never imported **(new)**
 

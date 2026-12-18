@@ -164,6 +164,29 @@ def test_strip_sympy_simplifies_the_expression() -> None:
     assert body(individual) == f'a = {sympy.parse_expr(text)}\n'
 
 
+@pytest.mark.parametrize(
+    ('text', 'expected'),
+    [
+        ('I*I', 'I**2'),  # I is a symbol, not the imaginary unit
+        ('N*2', '2*N'),  # N is a symbol, not SymPy's numeric evaluation
+        ('S+1', 'S + 1'),  # S is a symbol, not the singleton registry
+        ('x^2', 'x**2'),  # ^ is a power, not an exclusive or
+        ('x*x+x*x*(3+2)', '6*x**2'),
+    ],
+)
+def test_sympy_reads_the_names_of_the_grammar(text: str, expected: str) -> None:
+    """SymPy's own names keep the meaning of the grammar (M22)."""
+    pytest.importorskip('sympy')
+    assert Individual._simplify_with_sympy(text) == expected
+
+
+def test_sympy_keeps_a_text_it_cannot_parse() -> None:
+    """A text that is not an expression is kept, with a warning (M22)."""
+    pytest.importorskip('sympy')
+    with pytest.warns(UserWarning, match='SymPy can'):
+        assert Individual._simplify_with_sympy('lambda') == 'lambda'
+
+
 def test_strip_sympy_without_sympy_warns(monkeypatch: pytest.MonkeyPatch) -> None:
     """Without SymPy, `'sympy'` warns and does not strip the tree."""
     import importlib.util
