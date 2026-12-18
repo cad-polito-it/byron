@@ -37,7 +37,6 @@
     dependencies = [
         "networkx>=3.7",
         "rich>=15.0.0",
-        "scipy>=1.18.1",
     ]
 
     [project.optional-dependencies]

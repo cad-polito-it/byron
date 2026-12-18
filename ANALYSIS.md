@@ -70,7 +70,7 @@ Generated and local artifacts such as `.venv`, Python caches, coverage output, `
 - supported Python versions: `>=3.14,<4.0`;
 - build backend: `uv_build` (`>=0.13.5,<0.14`);
 - source package discovery through the `src/` layout;
-- primary dependencies: NetworkX, Rich, and SciPy, with minimum versions equal to the locked ones;
+- primary dependencies: NetworkX and Rich, with minimum versions equal to the locked ones;
 - optional integrations (`byron[all]`): joblib, matplotlib, NumPy, and psutil;
 - development group: pytest, pytest-emoji, coverage, and Jupyter (Ruff, mypy, and bumpver are run through `uvx`);
 - pytest test path: `test`;
