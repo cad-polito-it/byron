@@ -36,12 +36,13 @@ It is chosen with an import, which also gives the package:
 
 A plain `import byron` applies the profile 'auto', the same as
 `from byron.auto import byron`: 'notebook' in a notebook, 'production' with
-`-O` or `-OO`, 'debug' otherwise. The profile 'auto' keeps a level the
-application has already set, and never warns. A profile chosen explicitly
-sets the level, and warns if it does not suit the interpreter: 'notebook'
-with `-O` or outside a notebook, 'debug' with `-O`, 'production' without it.
-Since `import byron` always runs first, the explicit profile replaces the one
-that 'auto' picked.
+`-O` or `-OO`, 'debug' otherwise, and never warns about a mismatch. A
+profile chosen explicitly sets the level, and warns if it does not suit the
+interpreter: 'notebook' with `-O` or outside a notebook, 'debug' with `-O` or
+in a notebook, 'production' without it. Since `import byron` always runs
+first, the explicit profile replaces the one that 'auto' picked. No profile
+changes a level that the application has set, or the level of an
+application that set up logging before importing Byron.
 
 The paranoia checks are `assert` statements, so only `-O` turns them off: a
 profile cannot. When the checks are on and the user did not choose a profile,
@@ -131,6 +132,11 @@ PROFILES = {
                 "Profile 'debug' with optimization: expected 'PYTHONOPTIMIZE=0'"
                 + " — the paranoia checks and the friendly hints are asserts, so they are disabled",
             ),
+            # NOTE[CC]: warn in a notebook too (19-dec-2026)
+            (
+                lambda: global_symbols.notebook_mode,
+                "Profile 'debug' in a notebook: expected a script — use 'from byron.notebook import byron'",
+            ),
         ),
     ),
     'production': Profile(
@@ -183,8 +189,10 @@ def apply_profile(name: str) -> None:
     With 'auto', the profile is picked by `auto_profile`, the level of the
     logger is left as it is (`setup_logger` set it, or the application did),
     and the only warnings are those of `_paranoia_warning` and
-    `_package_warnings`. Any other profile sets the level, and warns once for
-    each way it does not suit the interpreter. The filter on the friendly
+    `_package_warnings`. Any other profile sets the level, unless the
+    application did (`byron.logging._set_own_level`), warns once for each
+    way it does not suit the interpreter, and about the missing packages
+    (`_package_warnings`). The filter on the friendly
     hints is not installed if Python was given warning options (`-W`), as for
     the other filters of Byron.
 
@@ -202,7 +210,9 @@ def apply_profile(name: str) -> None:
     profile = PROFILES[name]
 
     if not auto:
-        byron_logging.set_level(profile.level)
+        # NOTE[CC]: the level of the application is kept; the profile set it
+        # in any case until 19-dec-2026 (19-dec-2026)
+        byron_logging._set_own_level(profile.level)
     if not sys.warnoptions:
         # The new filter goes first, so it wins over those of the previous
         # profiles; filterwarnings drops an identical one, so at most one
@@ -222,6 +232,10 @@ def apply_profile(name: str) -> None:
     for mismatch, message in profile.mismatches:
         if mismatch():
             warnings.warn(_indent_msg(message), RuntimeWarning, skip_file_prefixes=_SKIPPED_FRAMES)
+    # NOTE[CC]: after a plain 'import byron' with '-O', which picked
+    # 'production', an explicit profile reported no missing package
+    # (19-dec-2026)
+    _package_warnings(name)
 
 
 def current_profile() -> str | None:
@@ -305,8 +319,9 @@ def _paranoia_warning(*, explicit: bool) -> None:
 def _package_warnings(profile: str) -> None:
     """Warns once about each missing optional package, except in production.
 
-    Called by `apply_profile('auto')`, with the profile that will be applied
-    in the end: the explicit one being imported, or the one 'auto' picks. The
+    Called by `apply_profile`: with 'auto', with the profile that will be
+    applied in the end, the explicit one being imported or the one 'auto'
+    picks; with an explicit profile, with its name. The
     warnings are shown for 'notebook' and 'debug', not for 'production', and
     point at the line of the import.
 

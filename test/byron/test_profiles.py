@@ -23,6 +23,7 @@ def restore(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     profile state."""
     level = byron_logging.get_level()
     monkeypatch.setattr(profiles, '_state', profiles._State())
+    monkeypatch.setattr(byron_logging, '_own_level', byron_logging._own_level)
     monkeypatch.setattr(byron_logging, '_notebook_default_width', byron_logging._notebook_default_width)
     with warnings.catch_warnings():
         yield
@@ -43,13 +44,49 @@ def test_auto_profile(monkeypatch: pytest.MonkeyPatch, notebook: bool, paranoia:
     ('name', 'level'),
     [('notebook', byron_logging.INFO), ('debug', byron_logging.INFO), ('production', byron_logging.WARNING)],
 )
-def test_explicit_profile_sets_the_level(name: str, level: int) -> None:
+def test_explicit_profile_sets_the_level(monkeypatch: pytest.MonkeyPatch, name: str, level: int) -> None:
     byron_logging.set_level(byron_logging.CRITICAL)
+    monkeypatch.setattr(byron_logging, '_own_level', byron_logging.CRITICAL)  # as if Byron set it
     with warnings.catch_warnings():
         warnings.simplefilter('ignore')  # the mismatch warnings
         profiles.apply_profile(name)
     assert byron_logging.get_level() == level
     assert profiles.current_profile() == name
+
+
+@pytest.mark.parametrize('name', ['notebook', 'debug', 'production'])
+def test_explicit_profile_keeps_the_level_of_the_application(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    monkeypatch.setattr(byron_logging, '_own_level', byron_logging.INFO)
+    byron_logging.set_level(byron_logging.CRITICAL)  # set by the application
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')  # the mismatch warnings
+        profiles.apply_profile(name)
+    assert byron_logging.get_level() == byron_logging.CRITICAL
+
+
+@pytest.mark.parametrize(
+    ('setup', 'expected'),
+    [
+        ('', 'INFO'),
+        ("import logging; logging.getLogger('byron').setLevel('ERROR'); ", 'ERROR'),
+        ("import logging; logging.basicConfig(level='ERROR'); ", 'ERROR'),
+    ],
+)
+def test_import_keeps_the_level_of_the_application(setup: str, expected: str) -> None:
+    """An explicit profile does not change a level set before the import."""
+    statement = (
+        f"{setup}from byron.debug import byron; import logging; "
+        + "print(logging.getLevelName(logging.getLogger('byron').getEffectiveLevel()))"
+    )
+    result = subprocess.run(
+        [sys.executable, '-c', statement],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env={k: v for k, v in os.environ.items() if k != 'PYTHONOPTIMIZE'},
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == expected, result.stderr
 
 
 def test_auto_keeps_the_level() -> None:
@@ -109,6 +146,46 @@ def test_import_reports_missing_packages(statement: str, shown: bool) -> None:
     )
     assert result.returncode == 0, result.stderr
     assert ("No 'matplotlib'" in result.stderr) == shown, result.stderr
+
+
+def test_explicit_profile_after_import_reports_missing_packages() -> None:
+    """With '-O', 'import byron' picks 'production', which reports nothing;
+    an explicit 'notebook' or 'debug' applied later still does."""
+    statement = "import sys; sys.modules['matplotlib'] = None; import byron; from byron.debug import byron"
+    result = subprocess.run(
+        [sys.executable, '-O', '-c', statement],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env={k: v for k, v in os.environ.items() if k != 'PYTHONOPTIMIZE'},
+    )
+    assert result.returncode == 0, result.stderr
+    assert "No 'matplotlib'" in result.stderr, result.stderr
+
+
+@pytest.mark.parametrize(
+    ('name', 'notebook', 'paranoia', 'expected'),
+    [
+        ('debug', False, True, []),
+        ('debug', True, True, ["Profile 'debug' in a notebook"]),
+        ('debug', True, False, ["Profile 'debug' with optimization", "Profile 'debug' in a notebook"]),
+        ('notebook', True, True, []),
+        ('notebook', False, True, ["Profile 'notebook' outside a notebook"]),
+    ],
+)
+def test_mismatches(
+    monkeypatch: pytest.MonkeyPatch, name: str, notebook: bool, paranoia: bool, expected: list[str]
+) -> None:
+    """Each way a profile does not suit the interpreter gives a warning."""
+    monkeypatch.setattr(global_symbols, 'notebook_mode', notebook)
+    monkeypatch.setattr(global_symbols, 'paranoia_mode', paranoia)
+    monkeypatch.setattr(profiles, '_package_warnings', lambda profile: None)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        profiles.apply_profile(name)
+    messages = [str(w.message) for w in caught if issubclass(w.category, RuntimeWarning)]
+    assert len(messages) == len(expected)
+    assert all(e in m for e, m in zip(expected, messages, strict=True))
 
 
 @pytest.mark.parametrize(

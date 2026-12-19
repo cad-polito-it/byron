@@ -28,7 +28,7 @@
 
 Logs at INFO and shows every friendly hint, once per location; warns if
 Python runs with `-O` or `-OO`, which disables the paranoia checks and the
-hints (see `byron.profiles`).
+hints, or in a notebook, which has its own profile (see `byron.profiles`).
 
 >>> from byron.debug import byron
 """

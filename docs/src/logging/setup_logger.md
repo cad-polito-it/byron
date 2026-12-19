@@ -13,11 +13,11 @@ Sets up the logging of Byron. The logger `'byron'` gets Byron's `RichHandler`, w
 ```text
 if _handler not in handlers of 'byron': add _handler                         # (1)
 'byron'.propagate ← False                                                    # (2)
-if level of 'byron' is NOTSET: set it to _default_level()                    # (3)
+if level of 'byron' is NOTSET: _own_level ← _default_level(); set it         # (3)
 ```
 
 ## Steps
 
 1. Add the handler of Byron's messages, unless it is already there; other handlers of `'byron'` are kept.
 2. Stop the propagation, so that a handler of the root logger does not show each message twice.
-3. Set the default level only if none was set, the level of the profile that `'auto'` picks: INFO in paranoia mode or in a notebook, WARNING with `-O` or under pytest (`_default_level`).
+3. Set the default level only if none was set, the level of the profile that `'auto'` picks: INFO in paranoia mode or in a notebook, WARNING with `-O` or under pytest (`_default_level`). Record it in `_own_level`, so that `_set_own_level` knows that the level is Byron's; a level that the application set is not recorded.

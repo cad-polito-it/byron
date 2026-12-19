@@ -194,6 +194,10 @@ else:
 
 logger = logging.getLogger('byron')
 
+# The level that Byron set last on 'byron', in setup_logger or with a profile;
+# None if Byron never set it, i.e., the application did
+_own_level: int | None = None
+
 # Alternative symbols: ⍄ ┊
 # NOTE[CC]: a RichHandler on the shared console in notebooks too, so that
 # messages look the same; it renders the markup of Byron (17-dec-2026)
@@ -251,11 +255,32 @@ def setup_logger() -> None:
     if _handler not in logger.handlers:
         logger.addHandler(_handler)
     logger.propagate = False
+    global _own_level
     if logger.level == logging.NOTSET:
-        logger.setLevel(_default_level())
+        _own_level = _default_level()
+        logger.setLevel(_own_level)
     # NOTE[CC]: the Python warnings are no longer captured on the logger
     # 'py.warnings' (logging.captureWarnings): Python shows them as usual
     # (19-dec-2026)
+
+
+def _set_own_level(level: int) -> None:
+    """Sets the level of the logger 'byron', unless the application did.
+
+    The level belongs to Byron only while it is the one that Byron set last,
+    in `setup_logger` or here: an application that set up logging, or set
+    the level of 'byron' before or after the import, keeps its level.
+
+    Parameters
+    ----------
+    level
+        The new level, such as `byron.logging.INFO`.
+    """
+    global _own_level
+    if _own_level is None or logger.level != _own_level:
+        return
+    _own_level = level
+    logger.setLevel(level)
 
 
 def _logging_is_set_up() -> bool:
