@@ -22,10 +22,7 @@ def top_level_folders() -> list[Path]:
 @pytest.mark.parametrize('folder', top_level_folders(), ids=lambda p: p.name)
 def test_top_level_folder_has_its_page(folder: Path) -> None:
     """Each top-level folder of the notes has its page."""
-    banner = (DOCS.parent / '.claude/skills/banner/banner.md').read_text(encoding='utf-8')
-    expected = (
-        f"---\ntitle: byron.{folder.name}\n---\n\n{banner}\n# `byron.{folder.name}`\n\n{{% include folder.html %}}\n"
-    )
+    expected = f"---\ntitle: byron.{folder.name}\n---\n\n# `byron.{folder.name}`\n\n{{% include folder.html %}}\n"
     assert (folder / 'index.md').read_text(encoding='utf-8') == expected
 
 
