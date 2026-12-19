@@ -1,7 +1,3 @@
-> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
-> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
-> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
-
 # Profiles
 
 A profile presets how verbose Byron is for a use: the level of its log, the friendly hints about likely mistakes in the grammar, and the width of the output in a notebook. Choose one with the import that gives you the package:

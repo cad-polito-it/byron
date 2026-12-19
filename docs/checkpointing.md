@@ -1,7 +1,3 @@
-> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
-> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
-> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
-
 # Checkpoints
 
 Byron saves the whole status of a run at the end of each generation, so that the run can be stopped, by choice or by accident, and resumed later, possibly in another process or on another machine, exactly where it left off. Checkpoints are JSON files, written through the `Jsonable` interface (`byron.classes.jsonable`), readable without Byron.

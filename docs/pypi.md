@@ -1,7 +1,3 @@
-> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
-> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
-> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
-
 [![Codename](https://img.shields.io/badge/codename-Don_Juan-pink.svg)](https://en.wikipedia.org/wiki/Don_Juan_(poem))
 [![GitHub License](https://img.shields.io/github/license/squillero/byron)](https://opensource.org/licenses/)
 [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/byron)](https://www.python.org/)
