@@ -16,7 +16,7 @@ from .riscv_registers import RiscvRegisters
 
 
 class RiscvIsaBuilder:
-    def __init__(self):
+    def __init__(self) -> None:
         self._operations: Dict[RiscvInstructionFormat, Set[str]] = dict()
         self._registers: Set[str] = set()
 

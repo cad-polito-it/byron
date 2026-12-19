@@ -30,10 +30,11 @@ Mostly useful in interactive environments such as a Jupyter Notebook.
 
 __all__ = ['SYSINFO', 'get_operators', 'log_operators', 'operators_table', 'state_from_json', 'state_to_json']
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from colorsys import hsv_to_rgb
 from itertools import groupby
 from pprint import pformat
+from typing import Any
 
 from rich.console import Console
 from rich.table import Table
@@ -41,63 +42,63 @@ from rich.table import Table
 from byron import logging as byron_logging
 from byron import registry
 from byron.classes.ids import IDS
-from byron.global_symbols import PARANOIA_SYSTEM_ERROR
-from byron.randy import rrandom
 
 # NOTE: get_operators() scans this module globals, star-imports are deliberate
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_SYSTEM_ERROR
 from byron.operators import *
+from byron.randy import rrandom
 
 
 class View:
-    def __init__(self, data: dict):
+    def __init__(self, data: dict) -> None:
         try:
             self._data = dict(sorted(data.items()))
         except TypeError:
             self._data = dict(sorted(data.items(), key=lambda k: str(k)))
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Any]:
         return iter(self._data)
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: Any) -> Any:
         if item not in self._data:
             raise KeyError(item)
         return self._data[item]
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "⟦" + pformat(self._data)[1:-1] + "⟧"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "⟦" + ", ".join(k for k in self._data.keys()) + "⟧"
 
-    def items(self):
+    def items(self) -> tuple[tuple[Any, Any], ...]:
         return tuple(self._data.items())
 
-    def keys(self):
+    def keys(self) -> tuple[Any, ...]:
         return tuple(self._data.keys())
 
-    def values(self):
+    def values(self) -> tuple[Any, ...]:
         return tuple(self._data.values())
 
 
 class SysInfo:
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
     # NOTE[CC]: fix H4, these read the globals of byron.sys, not the user's;
     # they now read the registry filled by the decorators (17-dec-2026)
 
     @property
-    def genetic_operators(self):
+    def genetic_operators(self) -> View:
         """Shows all the genetic operators, built-in and registered."""
         return View({op.__name__: op for op in get_operators()})
 
     @property
-    def fitness_functions(self):
+    def fitness_functions(self) -> View:
         """Shows all the registered fitness functions."""
         return View({f.__name__: f for f in registry.FITNESS_FUNCTIONS.values()})
 
-    def show(self, object):
+    def show(self, object: Any) -> None:
         """Gives some information about a byron object.
 
         The name (string) of a genetic operator or of a fitness function can
@@ -175,7 +176,7 @@ def state_from_json(state: dict, *, nodes: Iterable[int] = (), individuals: Iter
             op.stats.from_json(saved[op.__name__])
 
 
-def log_operators():
+def log_operators() -> None:
     all_ops = sorted(get_operators(), key=lambda o: (o.num_parents if o.num_parents is not None else -1, o.__name__))
 
     descr = {None: 'init', 1: 'mut', 2: 'xover'}

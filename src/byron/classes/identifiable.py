@@ -27,18 +27,19 @@
 __all__ = ['IdentifiableABC']
 
 from abc import ABC, abstractmethod
+from collections.abc import Hashable
 
 
 class IdentifiableABC(ABC):
     @property
     @abstractmethod
-    def _identity(self):
+    def _identity(self) -> Hashable:
         pass
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(self._identity)
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         if other is None or not isinstance(other, self.__class__):
             return False
         else:

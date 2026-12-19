@@ -27,14 +27,14 @@
 __all__ = ["StopperABC"]
 
 import abc
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from byron.classes.population import Population
 
 
 class StopperABC(abc.ABC):
-    def __call__(self, *args, **kwargs):
+    def __call__(self, *args: Any, **kwargs: Any) -> bool:
         return self.stop(*args, **kwargs)
 
     @abc.abstractmethod

@@ -64,13 +64,14 @@ def _global_reference(
         FIRST_MACRO = first_macro
         CREATIVE_ZEAL = creative_zeal
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
             # NOTE[GX] if target_frame is a string it works thanks to selement
             # string magic!
             self._target_frame = target_frame
 
-        def get_potential_targets(self, T: nx.DiGraph):
+        # (None: the sentinel for a new target, see mutate)
+        def get_potential_targets(self, T: nx.DiGraph) -> list[int | None]:
             r"""
             Gets the potential targets for the global reference.
 
@@ -210,7 +211,7 @@ def _global_reference(
 
 
 def global_reference(
-    target_frame: str | type[SElement], *, creative_zeal=0, first_macro: bool = False
+    target_frame: str | type[SElement], *, creative_zeal: float = 0, first_macro: bool = False
 ) -> type[ParameterStructuralABC]:
     assert isinstance(creative_zeal, int) or 0.0 <= creative_zeal <= 1.0, (
         f"{PARANOIA_VALUE_ERROR}: invalid creative zeal {creative_zeal!r}: expected an int or a float in [0, 1]"

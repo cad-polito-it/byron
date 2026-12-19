@@ -29,6 +29,8 @@
 
 __all__ = ['as_forest', 'as_lgp']
 
+from typing import Any
+
 import networkx as nx
 
 from byron.classes.node import NODE_ZERO
@@ -57,7 +59,7 @@ SHARP_COLORS_PALETTE = [
 ]
 
 
-def as_forest(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -> None:
+def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs) -> None:
     r"""Draws the structure tree of the individual.
 
     Generate a figure representing the individual using NetworkX's
@@ -99,7 +101,7 @@ def as_forest(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -
         self.canonic_representation._draw_forest(zoom)
 
 
-def as_lgp(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -> None:
+def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs) -> None:
     r"""Draws the individual as an LGP genome.
 
     Generate a figure representing the individual using NetworkX's
@@ -143,7 +145,7 @@ def as_lgp(self, filename: str | None = None, *, zoom: int = 1.0, **kwargs) -> N
         self.canonic_representation._draw_multipartite(zoom)
 
 
-def _draw_forest(self, zoom):
+def _draw_forest(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
     """Draws the individual using multipartite_layout."""
 
     assert matplotlib_available, (
@@ -222,7 +224,7 @@ def _draw_forest(self, zoom):
     return fig
 
 
-def _draw_multipartite(self, zoom: int) -> None:
+def _draw_multipartite(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
     """Draws the individual using multipartite_layout."""
 
     assert matplotlib_available, (
@@ -332,7 +334,7 @@ def _draw_multipartite(self, zoom: int) -> None:
 def patch_pos(
     G: nx.DiGraph,
     pos: dict,
-):
+) -> None:
     # NOTE[CC]: fix L16, each pair of branches repeated the same comparison, so
     # plots were always flipped vertically, never horizontally. The preorder
     # should read left to right and top to bottom: an axis is flipped if the

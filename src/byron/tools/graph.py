@@ -227,7 +227,7 @@ def get_node_color_dict(G: nx.MultiDiGraph) -> dict[int, int]:
     return colors
 
 
-def get_all_successors(ref: NodeReference, with_path: bool = True, filter_type: SElement | None = None): ...
+def get_all_successors(ref: NodeReference, with_path: bool = True, filter_type: SElement | None = None) -> None: ...
 
 
 def get_all_parameters(G: nx.classes.MultiDiGraph, root: int | None = None) -> tuple:
@@ -280,7 +280,7 @@ def _get_node_list(G: nx.classes.MultiDiGraph, *, root: int | None, type_: str |
         return tuple(n for n in nx.dfs_preorder_nodes(tree, root) if type_ is None or G.nodes[n]['_type'] == type_)
 
 
-def fasten_subtree_parameters(node_reference: NodeReference):
+def fasten_subtree_parameters(node_reference: NodeReference) -> None:
     for n, p in get_node_parameters(node_reference.graph, node_reference.node):
         if isinstance(p, ParameterStructuralABC):
             p.fasten(NodeReference(node_reference.graph, n))
@@ -291,7 +291,7 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
 
     # generate a MultiDiGraph with the provided edges and unconnect all the tree
     # except the first
-    def multi_di_graph_with_unconnected_zero(edges):
+    def multi_di_graph_with_unconnected_zero(edges: Iterable[tuple]) -> nx.MultiDiGraph:
         h = nx.MultiDiGraph()
         h.add_edges_from(edges)
         h.remove_node(NODE_ZERO)
@@ -337,7 +337,7 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
 
 def get_parent_frame_dictionary(genome: nx.MultiDiGraph) -> dict:
     @lru_cache(1024)
-    def get_parent_frame_dictionary_cached(G, nodes_list) -> dict:
+    def get_parent_frame_dictionary_cached(G: nx.MultiDiGraph, nodes_list: tuple[int, ...]) -> dict:
         tree = make_digraph_cached(tuple(G.nodes), tuple((u, v) for u, v, k in G.edges(data='_type') if k == FRAMEWORK))
         assert nx.is_branching(tree) and nx.is_weakly_connected(tree), f"{PARANOIA_SYSTEM_ERROR}: Not a valid genome"
         parent_frames = dict()
@@ -349,7 +349,7 @@ def get_parent_frame_dictionary(genome: nx.MultiDiGraph) -> dict:
 
 
 @lru_cache(1024)
-def make_digraph_cached(nodes, edges):
+def make_digraph_cached(nodes: tuple[int, ...], edges: tuple[tuple[int, int], ...]) -> nx.DiGraph:
     """Creates a directed graph from a list of nodes and a list of edges,
     trying to exploit lru_cache using hashable nodes and edges"""
     # TODO[gx]: the use frozen_set for nodes/edge should be evaluated
@@ -359,7 +359,7 @@ def make_digraph_cached(nodes, edges):
     return tree
 
 
-def get_dfs_subtree(G: nx.MultiDiGraph, root: Node):
+def get_dfs_subtree(G: nx.MultiDiGraph, root: Node) -> list:
     subtree = list()
     queue = deque([root])
     index = 0
@@ -390,7 +390,7 @@ def get_structure(G: nx.MultiDiGraph) -> nx.DiGraph:
 
 
 @lru_cache(1024)
-def _mk_digraph_cached(nodes, edges):
+def _mk_digraph_cached(nodes: Iterable[int], edges: Iterable[tuple[int, int]]) -> nx.DiGraph:
     tree = nx.DiGraph()
     tree.add_nodes_from(nodes)
     tree.add_edges_from(edges)

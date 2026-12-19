@@ -14,21 +14,21 @@ FITNESS_TYPE = byron.fitness.reverse_fitness(byron.fitness.Scalar)
 
 
 @byron.fitness_function(type_=FITNESS_TYPE)
-def fitness(genotype):
+def fitness(genotype: str) -> int:
     """Vanilla 1-max"""
     return sum(b == '1' for b in genotype)
 
 
 class Stopper(byron.classes.StopperABC):
-    def __init__(self):
+    def __init__(self) -> None:
         self._stop = False
 
-    def stop(self, population):
+    def stop(self, population: byron.classes.Population) -> bool:
         print(population)
         return self._stop
 
 
-def main():
+def main() -> None:
     byron.welcome()
 
     macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS + 1))

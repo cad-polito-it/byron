@@ -38,11 +38,11 @@ class FrameABC(SElement, Paranoid):
     # by bnf, checked by _recursive_unroll
     DEPTH_LIMIT: int | None = None
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self._checks = list()
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.__class__.__name__
 
     @property

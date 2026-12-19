@@ -27,6 +27,8 @@
 __all__ = ["USER_PARAMETER", "ValueBag"]
 
 import re
+from collections.abc import ItemsView, Iterable, Iterator, KeysView, Mapping, ValuesView
+from typing import Any
 
 from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.user_messages import *
@@ -56,7 +58,7 @@ class ValueBag(dict):
     SAFE_KEY = re.compile(r"[a-z_][a-z_0-9]*", re.IGNORECASE)
     VALID_KEY = re.compile(r"[a-z_$][a-z_0-9]*", re.IGNORECASE)
 
-    def __init__(self, init=None, **items):
+    def __init__(self, init: Mapping[Any, Any] | Iterable[tuple[Any, Any]] | None = None, **items: Any) -> None:
         if init and isinstance(init, ValueBag):
             super().__init__(init._items(), **items)
         elif init:
@@ -64,31 +66,31 @@ class ValueBag(dict):
         else:
             super().__init__(**items)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "{{" + ", ".join(f"{k!r}: {self[k]!r}" for k in sorted(super().keys())) + "}}"
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"<{self.__class__.__module__}.{self.__class__.__name__} @ {hex(id(self))}>"
 
-    def __setitem__(self, key, value):
+    def __setitem__(self, key: Any, value: Any) -> None:
         # super().__setitem__(key, value)
         raise NotImplementedError(f"{self!r} is read-only: can't set {key!r} to {value!r}")
 
-    def __delitem__(self, key):
+    def __delitem__(self, key: Any) -> None:
         raise NotImplementedError(f"{self!r} is read-only: can't delete {key!r}")
 
-    def __setattr__(self, key: str, value):
+    def __setattr__(self, key: str, value: Any) -> None:
         # super().__setitem__(key, value)
         raise NotImplementedError(f"{self!r} is read-only: can't set {key!r} to {value!r}")
 
-    def __delattr__(self, key: str):
+    def __delattr__(self, key: str) -> None:
         # assert check_valid_types(key, str)
         # assert ValueBag.SAFE_KEY.fullmatch(key), \
         #     f"KeyError (paranoia check): invalid key: {key!r}"
         # del self[key]
         raise NotImplementedError(f"ValueBag is read-only: can't delete {key!r}")
 
-    def __missing__(self, key):
+    def __missing__(self, key: str) -> bool | None:
         if ValueBag.FLAG_KEY.fullmatch(key):
             return False
         else:
@@ -103,15 +105,15 @@ class ValueBag(dict):
     #    except KeyError:
     #        return None
 
-    def __getattr__(self, key: str):
+    def __getattr__(self, key: str) -> Any:
         assert check_valid_type(key, str)
         assert ValueBag.SAFE_KEY.fullmatch(key), f"{PARANOIA_VALUE_ERROR}: invalid key: {key!r}"
         return self[key]
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Any]:
         return super().__iter__()
 
-    def __or__(self, other) -> ValueBag:
+    def __or__(self, other: Mapping[Any, Any]) -> ValueBag:
         new = ValueBag(self._items())
         if isinstance(other, ValueBag):
             new.update(other._items())
@@ -119,37 +121,39 @@ class ValueBag(dict):
             new.update(other.items())
         return new
 
-    def __ior__(self, other) -> ValueBag:
+    # (Any: as in dict.update, any mapping)
+    def __ior__(self, other: Any) -> ValueBag:
         if isinstance(other, ValueBag):
             super().update(other._items())
         else:
             super().update(other.items())
         return self
 
-    def keys(self):
+    # returns a list, not a view as dict does, by design
+    def keys(self) -> list[Any]:  # ty: ignore[incompatible-method-override]
         """Same as dict.keys(), but for safe keys only."""
         return [k for k in super().keys() if ValueBag.SAFE_KEY.fullmatch(k)]
 
-    def values(self):
+    def values(self) -> list[Any]:  # ty: ignore[incompatible-method-override]
         """Same as dict.values(), but for safe keys only."""
         return [v for k, v in super().items() if ValueBag.SAFE_KEY.fullmatch(k)]
 
-    def items(self):
+    def items(self) -> list[tuple[Any, Any]]:  # ty: ignore[incompatible-method-override]
         """Same as dict.items(), but for safe keys only."""
         return [(k, v) for k, v in super().items() if ValueBag.SAFE_KEY.fullmatch(k)]
 
-    def _keys(self):
+    def _keys(self) -> KeysView[Any]:
         """Same as dict.keys()."""
         return super().keys()
 
-    def _values(self):
+    def _values(self) -> ValuesView[Any]:
         """Same as dict.values()."""
         return super().values()
 
-    def _items(self):
+    def _items(self) -> ItemsView[Any, Any]:
         """Same as dict.items()."""
         return super().items()
 
     # todo
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(tuple(sorted(self.items())))

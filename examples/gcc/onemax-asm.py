@@ -19,7 +19,7 @@ else:
 SCRIPT_NAME = {"Linux": "./evaluate-all.sh", "Darwin": "./evaluate-all.sh", "Windows": "evaluate-all.cmd"}
 
 
-def main():
+def main() -> None:
     top_frame = library.define_frame()
 
     evaluator = byron.evaluator.ScriptEvaluator(SCRIPT_NAME[platform.system()], filename_format="individual{i:06}.s")
@@ -34,11 +34,11 @@ def main():
         population_extra_parameters={"_comment": library.COMMENT, '$dump_node_info': True},
     )
 
-    for i, I in final_population:
-        I.as_lgp(f'final-individual_{I.id}.png')
-        with open(f'final-individual_{I.id}.s', 'w') as out:
+    for i, ind in final_population:
+        ind.as_lgp(f'final-individual_{ind.id}.png')
+        with open(f'final-individual_{ind.id}.s', 'w') as out:
             out.write(final_population.dump_individual(i))
-        print(I.describe(max_recursion=None))
+        print(ind.describe(max_recursion=None))
 
 
 if __name__ == "__main__":

@@ -11,14 +11,14 @@ from .riscv_isa_operation_set_data import RiscvIsaOperationSetData, RiscvOperati
 
 
 class RiscvIsaOperationSet(RiscvIsaOperationSetData, Enum):
-    def __init__(self, set_name: str, operations: List[RiscvOperation]):
+    def __init__(self, set_name: str, operations: List[RiscvOperation]) -> None:
         self._set_name = set_name
         self._operations = operations
 
     @property
-    def set_name(self):
+    def set_name(self) -> str:
         return self._set_name
 
     @property
-    def operations(self):
+    def operations(self) -> List[RiscvOperation]:
         return self._operations

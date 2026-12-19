@@ -45,7 +45,7 @@ class Byron:
     def __str__(self) -> str:
         return f'This is Byron v{__version__} "{__codename__}"'
 
-    def __getattr__(self, item):
+    def __getattr__(self, item: str) -> str:
         try:
             if item == 'byron' or item == 'version':
                 return f'{__version__} "{__codename__}"'

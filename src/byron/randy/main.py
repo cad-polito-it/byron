@@ -55,15 +55,15 @@ class Randy(Jsonable):
     def __str__(self) -> str:
         return f"Randy @ {hex(id(self))} (state={self.state})"
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return self.boolean()
 
     @property
-    def state(self):
+    def state(self) -> tuple[Any, int]:
         return self._generator.getstate(), self._calls
 
     @state.setter
-    def state(self, state):
+    def state(self, state: tuple[Any, int]) -> None:
         self._generator.setstate(state[0])
         self._calls = state[1]
         assert self._save_state()
@@ -103,7 +103,8 @@ class Randy(Jsonable):
         assert self._save_state()
 
     @staticmethod
-    def _check_parameters(a, b, *, loc: float | None = None, strength: float | None = None):
+    # (Any: a and b may be None in the callers' annotations, see random_float)
+    def _check_parameters(a: Any, b: Any, *, loc: float | None = None, strength: float | None = None) -> bool:
         assert a <= b, f"{PARANOIA_VALUE_ERROR}: 'a' must precede 'b': found ({a}, {b})"
         assert strength is None or 0 <= strength <= 1, (
             f"{PARANOIA_VALUE_ERROR}: invalid strength (σ) {strength}: expected a value in [0, 1]"

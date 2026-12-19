@@ -8,7 +8,7 @@ import byron
 COMMENT = '#'
 
 
-def define_frame():
+def define_frame() -> type[byron.classes.FrameABC]:
     register = byron.f.choice_parameter([f"${x}" for x in range(4, 27)])
     int8 = byron.f.integer_parameter(0, 2**8)
 

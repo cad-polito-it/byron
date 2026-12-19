@@ -28,6 +28,7 @@ __all__ = ["FitnessLog"]
 
 from collections import deque
 from datetime import datetime
+from typing import Self
 
 
 class FitnessLog:
@@ -38,7 +39,7 @@ class FitnessLog:
 
     DEFAULT_MAX_SIZE = 10_000  # Keep last 10k entries by default, None for unlimited
 
-    def __init__(self, backend: str, max_size: int | None = DEFAULT_MAX_SIZE):
+    def __init__(self, backend: str, max_size: int | None = DEFAULT_MAX_SIZE) -> None:
         """Initializes the fitness log.
 
         Parameters
@@ -59,16 +60,16 @@ class FitnessLog:
         else:
             raise NotImplementedError
 
-    def __iadd__(self, value):
+    def __iadd__(self, value: object) -> Self:
         self._log.append((datetime.now(), value))
         return self  # Fix: __iadd__ must return self
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "[" + ",\n ".join(f"({d}, {v})" for d, v in self._log) + "]"
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._log)
 
-    def clear(self):
+    def clear(self) -> None:
         """Clears all entries from the log."""
         self._log.clear()

@@ -54,7 +54,7 @@ from byron.user_messages.messaging import ByronFriendlyWarning, logger  # noqa: 
 # Welcome!
 
 
-def welcome(level=logging.INFO) -> bool:
+def welcome(level: int = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
     v, d = __version__.rsplit(".", maxsplit=1)
     __welcome__ = (
         f'[bold]This is Byron v{v} "[italic]{__codename__}[/italic]" ({d} @ {__date__})[/]\n'

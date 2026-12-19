@@ -31,7 +31,7 @@ DEFINING METACLASS."""
 __all__ = ['SElement', 'SElementMeta']
 
 from collections.abc import Callable, Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from byron import logging as byron_logging
 from byron.classes.ids import IDS
@@ -56,10 +56,10 @@ class SElementMeta(type):
     # Chaining @classmethod and @property was deprecated in Python 3.11 and
     # completely removed in Python 3.13.
     @property
-    def name(cls):
+    def name(cls) -> str:
         return cls.__name__
 
-    def __new__(cls, name, *args, **kwargs):
+    def __new__(cls, name: str, *args: Any, **kwargs: Any) -> type:
         # new_cls = super(SElementMeta, cls).__new__(cls, name, *args, **kwargs)
         new_cls = super().__new__(cls, name, *args, **kwargs)
         new_cls.BYRON_CLASS_NAME = name
@@ -70,7 +70,7 @@ class SElementMeta(type):
         new_cls.FORCED_PARENT = None
         return new_cls
 
-    def __eq__(cls, other):
+    def __eq__(cls, other: object) -> bool:
         # print(
         #     f"SElementMeta.__eq__:: cls: {cls} ({cls!r})"
         #     + f" =?= other: {other} ({other!r})"
@@ -87,10 +87,10 @@ class SElementMeta(type):
         else:
             return cls.BYRON_CLASS_ID == other.BYRON_CLASS_ID
 
-    def __hash__(cls):
+    def __hash__(cls) -> int:
         return hash(cls.BYRON_CLASS_ID)
 
-    def __repr__(cls):
+    def __repr__(cls) -> str:
         return cls.BYRON_CLASS_NAME
 
     def baptize(cls, name: str) -> None:
@@ -140,7 +140,7 @@ class SElementMeta(type):
         kind: str | None = None,
         tag: str | Sequence[str] = (),
         custom_class_id: str | None = None,
-    ):
+    ) -> None:
         from byron.classes.frame import FrameABC
         from byron.classes.macro import Macro
         from byron.classes.parameter import ParameterABC
@@ -188,7 +188,7 @@ class SElementMeta(type):
 
         cls.BYRON_CLASS_TAGS = tuple(tag)
 
-    def force_parent(cls, parent):
+    def force_parent(cls, parent: type | None) -> None:
         cls.FORCED_PARENT = parent
 
 
@@ -209,16 +209,16 @@ class SElement(metaclass=SElementMeta):
     # these are immutable to avoid any problem with aliasing
     NODE_CHECKS: tuple[Callable] = tuple()
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         # BRACKETS: ⁅ ⁆ 〈 〉❬ ❭
         lst = list(self.__class__.BYRON_CLASS_TAGS)
         lst.append(repr(self.__class__))
         return f'''<{'.'.join(lst)} at {hex(id(self))}>'''
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         return id(self) == id(other)
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return id(self)
         # todo shouldn't this be self??
 

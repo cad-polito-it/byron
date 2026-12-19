@@ -133,7 +133,7 @@ def macro(text: str, *, safe_format: bool = False, **parameters) -> type[Macro]:
     return _macro(text, tuple(sorted(macro_parameters)), extra_parameters, types, safe_format)
 
 
-def _check_parameters(node_view: NodeView):
+def _check_parameters(node_view: NodeView) -> bool:
     # skip type and _selement because you don't need to check them
     return all(
         node_view.node_attributes[p].is_correct(node_view.node_attributes[p].value)

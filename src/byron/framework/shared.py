@@ -75,7 +75,7 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
 
         WRAPPED = parameter
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
             self._shared = None
 
@@ -130,16 +130,16 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
             return self._shared
 
         @property
-        def value(self):
+        def value(self) -> Any:  # (Any: the value depends on the parameter)
             return self._value_holder.parameter.value
 
         @value.setter
-        def value(self, new_value):
+        def value(self, new_value: Any) -> None:
             if self.is_owner:
                 self._value_holder.parameter.value = new_value
 
         @property
-        def is_owner(self):
+        def is_owner(self) -> bool:
             return self._value_holder.owner is self
 
         def mutate(self, strength: float = 1.0) -> None:

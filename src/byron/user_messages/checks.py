@@ -35,7 +35,7 @@ from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from .exception import *
 
 
-def check_valid_type(obj, valid: type, subclass: bool = False) -> bool:
+def check_valid_type(obj: object, valid: type, subclass: bool = False) -> bool:
     """Checks if obj type is valid, raises an error on failure.
 
     Subclasses are not valid by default.
@@ -59,7 +59,7 @@ def check_valid_type(obj, valid: type, subclass: bool = False) -> bool:
     raise ByronError(PARANOIA_TYPE_ERROR)
 
 
-def check_valid_types(obj, *valid_types: type, subclass: bool = False) -> bool:
+def check_valid_types(obj: object, *valid_types: type, subclass: bool = False) -> bool:
     """Checks if obj type is valid."""
     for valid in valid_types:
         if (not subclass and isinstance(obj, valid)) or (subclass and isinstance(obj, type) and issubclass(obj, valid)):

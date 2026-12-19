@@ -33,7 +33,7 @@ from byron.global_symbols import ATTRIBUTE_PROVIDERS, PARANOIA_VALUE_ERROR
 from byron.tools.graph import get_structure
 
 
-def calculate_paths(G: nx.MultiDiGraph):
+def calculate_paths(G: nx.MultiDiGraph) -> None:
     T = get_structure(G)
     for node, path in nx.single_source_dijkstra_path(T, NODE_ZERO).items():
         G.nodes[node]['_path'] = tuple(G.nodes[n]['_selement'] for n in path)

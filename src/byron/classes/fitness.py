@@ -28,6 +28,7 @@
 __all__ = ["FitnessABC"]
 
 from abc import ABC, abstractmethod
+from typing import Any
 
 # from byron.classes.paranoid import Paranoid
 from byron.global_symbols import *
@@ -77,7 +78,7 @@ class FitnessABC(ABC):
         assert self.check_comparable(other)
         return super().__ne__(other)
 
-    def check_comparable(self, other: FitnessABC):
+    def check_comparable(self, other: FitnessABC) -> bool:
         assert self.__class__ == other.__class__, (
             f"{PARANOIA_TYPE_ERROR}: Different Fitness types: {self.__class__} and {other.__class__}."
         )
@@ -89,31 +90,32 @@ class FitnessABC(ABC):
 
     # FINAL/WARNINGS
 
-    def __eq__(self, other) -> bool:
+    # (Any: as in object.__eq__; mixins such as float define other types)
+    def __eq__(self, other: Any) -> bool:
         return not self.is_distinguishable(other)
 
-    def __ne__(self, other) -> bool:
+    def __ne__(self, other: Any) -> bool:
         return self.is_distinguishable(other)
 
-    def __gt__(self, other) -> bool:
+    def __gt__(self, other: Any) -> bool:
         return self.is_fitter(other)
 
-    def __lt__(self, other) -> bool:
+    def __lt__(self, other: Any) -> bool:
         return other.is_fitter(self)
 
-    def __ge__(self, other) -> bool:
+    def __ge__(self, other: Any) -> bool:
         return not self.__lt__(other)
 
-    def __le__(self, other) -> bool:
+    def __le__(self, other: Any) -> bool:
         return not self.__gt__(other)
 
-    def __rshift__(self, other) -> bool:
+    def __rshift__(self, other: Any) -> bool:
         return self.is_dominant(other)
 
-    def __lshift__(self, other) -> bool:
+    def __lshift__(self, other: Any) -> bool:
         return other.is_dominant(self)
 
-    def __str__(self):
+    def __str__(self) -> str:
         # Double parentheses: ⸨ ⸩  (U+2E28, U+2E29)
         # White parentheses: ⦅ ⦆  (U+2985, U+2986)
         # Fullwidth white parentheses:｟ ｠ (U+FF5F, U+FF60)
@@ -122,7 +124,7 @@ class FitnessABC(ABC):
         # Curved angled bracket: ⧼ ⧽
         return self._decorate() + "Ƒ"
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"<{self.__class__.__module__}.{self.__class__.__name__} @ {hex(id(self))}>"
 
     def __hash__(self) -> int:

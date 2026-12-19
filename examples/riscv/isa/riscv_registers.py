@@ -20,7 +20,7 @@ class RiscvRegisters(RiscvRegistersData, Enum):
     SAVED = ("s", 12)
     ARGUMENTS = ("a", 8)
 
-    def __init__(self, type: str, count=1):
+    def __init__(self, type: str, count: int = 1) -> None:
         self._type = type
         self._count = count
 

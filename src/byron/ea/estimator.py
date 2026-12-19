@@ -55,20 +55,20 @@ class Estimator(Jsonable):
         UCB: float
         LCB: float
 
-        def __init__(self, operator: Callable, UCB: float, LCB: float):
+        def __init__(self, operator: Callable, UCB: float, LCB: float) -> None:
             self.operator = operator
             self.UCB = UCB
             self.LCB = LCB
 
     def __init__(
         self,
-        population,
+        population: Population,
         time_horizon: int,
         rewards: Sequence[float] = (0.7, 0.3),
         operators: list[Callable] = None,
         fitness: FitnessABC | None = None,
         temperature: float = 0.85,
-    ):
+    ) -> None:
         self._population = population
         self._operators = dict([[o.__name__, self.I(o, 0, 0)] for o in operators])
         assert time_horizon > 0, (
@@ -122,7 +122,7 @@ class Estimator(Jsonable):
         self._temperature = state['temperature']
         self._best = fitness_from_json(state['best'])
 
-    def _compute_confidence_interval(self, op, max_l) -> float:
+    def _compute_confidence_interval(self, op: int, max_l: float) -> float:
         if self._operators[op].operator.stats.calls == 0:
             self._operators[op].UCB = 0
             self._operators[op].LCB = 0
@@ -144,7 +144,7 @@ class Estimator(Jsonable):
         else:
             return max_l
 
-    def _update(self):
+    def _update(self) -> None:
         if self._time < self._population.generation:
             self._time = self._population.generation
 
@@ -174,7 +174,7 @@ class Estimator(Jsonable):
         ].operator
 
     # TODO: Remove use_entropy when entropy will be fully implemented
-    def strength(self, use_entropy) -> float:
+    def strength(self, use_entropy: bool) -> float:
         self._update()
         # check fitness but also check entropy to avoid excessive reduction in
         # diversity in the population

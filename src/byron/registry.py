@@ -30,9 +30,9 @@ __all__ = ["Statistics", "fitness_function", "genetic_operator", "get_byron_type
 
 import weakref
 from collections.abc import Callable
-from typing import Any
 from dataclasses import dataclass
 from functools import wraps
+from typing import Any
 
 from byron import fitness
 from byron.classes import monitor
@@ -56,7 +56,7 @@ GENETIC_OPERATORS: dict[tuple[str, str], Any] = dict()
 FITNESS_FUNCTIONS: dict[tuple[str, str], Any] = dict()
 
 
-def _genetic_operator_mutation_proto(parent: Individual, strength=1.0) -> list[Individual] | None:
+def _genetic_operator_mutation_proto(parent: Individual, strength: float = 1.0) -> list[Individual] | None:
     """Example of signature for a mutation genetic operator"""
     raise NotImplementedError
 
@@ -71,7 +71,8 @@ def _genetic_operator_initializer_proto(top_frame: FrameABC) -> list[Individual]
     raise NotImplementedError
 
 
-def get_byron_type(object):
+def get_byron_type(object: Any) -> str | None:  # (Any: any object, its attributes are unknown)
+    """Returns the `type` attribute of a Byron-decorated object, or `None`."""
     if not hasattr(object, '_byron_') or object._byron_ != BYRON_TAG or not hasattr(object, "type"):
         return None
     return object.type
@@ -96,7 +97,7 @@ class Statistics(Jsonable):
             setattr(self, key, value)
 
     @staticmethod
-    def nice(number, tag):
+    def nice(number: int, tag: str) -> str:
         if number == 0:
             return f"no {tag}s"
         elif number == 1:
@@ -104,7 +105,7 @@ class Statistics(Jsonable):
         else:
             return f"{number:,} {tag}s"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             Statistics.nice(self.calls, "call")
             + "; "
@@ -117,19 +118,20 @@ class Statistics(Jsonable):
 
 
 def fitness_function(
-    func: Callable[..., FitnessABC] | None = None,
+    func: Callable[..., Any] | None = None,
     /,
     *,
-    type_: type[FitnessABC] = None,
+    type_: Callable[[Any], FitnessABC] | None = None,
     backend: str | None = 'list',
     max_log_size: int | None = FitnessLog.DEFAULT_MAX_SIZE,
-):
+) -> Callable[..., Any]:
+    # (Any: the wrapper keeps the signature of func, which is not known here)
     if type_ is None:
         type_ = lambda f: fitness.make_fitness(f)
     log_ = FitnessLog(backend, max_size=max_log_size)
 
     @wraps(func)
-    def wrapper(*args, log=log_, **kwargs):
+    def wrapper(*args: Any, log: FitnessLog = log_, **kwargs: Any) -> FitnessABC:
         result = type_(func(*args, **kwargs))
         log += result
         return result
@@ -145,7 +147,7 @@ def fitness_function(
         return wrapper
 
 
-def genetic_operator(*, num_parents: int | None = 1):
+def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     r"""Registers a function as a "genetic operator"
 
     A genetic operator creates individuals. A genetic operator is given
@@ -175,10 +177,11 @@ def genetic_operator(*, num_parents: int | None = 1):
 
     assert num_parents is None or check_value_range(num_parents, 0)  # allow 0 parents
 
-    def decorator(func):
+    # (Any: func is any function, and its __qualname__ is used as key)
+    def decorator(func: Any) -> Callable[..., Any]:
         @monitor.failure_rate
         @wraps(func)
-        def wrapper(*args: Individual | FrameABC, **kwargs):
+        def wrapper(*args: Individual | FrameABC, **kwargs: Any) -> list[Individual]:
             assert all(i.__class__ == args[0].__class__ for i in args), (
                 f"{PARANOIA_VALUE_ERROR}: Can't mate different objects: {args}"
             )

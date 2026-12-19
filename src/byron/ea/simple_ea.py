@@ -41,22 +41,21 @@ from byron.classes.fitness import FitnessABC
 from byron.classes.frame import *
 from byron.classes.population import Population
 from byron.fitness import fitness_like
-from byron.global_symbols import PARANOIA_TYPE_ERROR
-from byron.registry import Statistics
 from byron.global_symbols import *
+from byron.global_symbols import PARANOIA_TYPE_ERROR
 from byron.operators import *
+from byron.operators.initializers import MAX_ATTEMPTS
 from byron.randy import rrandom
+from byron.registry import Statistics
 from byron.sys import *
 from byron.user_messages import *
 
-from byron.operators.initializers import MAX_ATTEMPTS
-
-from .estimator import Estimator
 from .checkpoint import Checkpointer
+from .estimator import Estimator
 from .selection import *
 
 
-def _elapsed(start, *, process: bool = False, steps: int = 0):
+def _elapsed(start: Sequence[int], *, process: bool = False, steps: int = 0) -> str:
     data = list()
     end = [process_time_ns(), perf_counter_ns()][::-1]
     e = str(timedelta(microseconds=(end[0] - start[0]) // 1e3)) + '.0000000000'
@@ -92,12 +91,12 @@ def simple_ea(
     max_generation: int = 100,
     max_fitness: FitnessABC | float | Sequence[float] | None = None,
     num_heroes: int = 0,
-    lifespan: int = None,
-    operators: list[Callable] = None,
+    lifespan: int | None = None,
+    operators: list[Callable] | None = None,
     rewards: Sequence[float] = (0.7, 0.3),
     temperature: float = 0.85,
     entropy: bool = False,
-    population_extra_parameters: dict = None,
+    population_extra_parameters: dict | None = None,
     population: Population | None = None,
     stopper: Callable | None = None,
     checkpoint_file: str | Path | bool | None = True,

@@ -118,20 +118,20 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         register_count: int,
         immediate_len: None | int = None,
         is_local_reference: None | bool = None,
-    ):
+    ) -> None:
         self._macro_lambda = macro_lambda
         self._representation = representation
         self._register_count = register_count
         self._immediate_len = immediate_len
         self._is_local_reference = is_local_reference
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(self.name)
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         return self.name == self.name
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.name}-type"
 
     def create_operations_pool(

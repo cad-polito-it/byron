@@ -195,7 +195,7 @@ def _is_compressed(filepath: Path) -> bool:
     return filepath.name.endswith('.gz')
 
 
-def _open(filepath: Path, mode: str, *, compressed: bool):
+def _open(filepath: Path, mode: str, *, compressed: bool) -> Any:  # (Any: a GzipFile or a text file, by compressed)
     """Opens a text file, possibly compressed with gzip."""
     if compressed:
         return gzip.open(filepath, mode + 't', encoding='utf-8')

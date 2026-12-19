@@ -55,7 +55,7 @@ class ByronFriendlyWarning(SyntaxWarning):
     pass
 
 
-def _indent_msg(message):
+def _indent_msg(message: str) -> str:
     return "\n  " + message.replace("\n", "\n  ")
 
 

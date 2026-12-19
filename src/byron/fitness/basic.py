@@ -27,9 +27,9 @@
 __all__ = ["Float", "Integer", "Lexicographic", "Scalar", "Vector", "fitness_from_json", "fitness_like", "make_fitness"]
 
 import numbers
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from math import isclose
-from typing import Any
+from typing import Any, Self
 
 from byron.classes.fitness import FitnessABC
 from byron.classes.jsonable import SerializationError
@@ -41,14 +41,14 @@ from byron.user_messages import *
 class Float(FitnessABC, float):
     """A single numeric value -- Larger is better."""
 
-    def __new__(cls, *args, **kw):
+    def __new__(cls, *args: Any, **kw: Any) -> Self:
         syntax_warning_hint(
             "'Float' fitness values suffer from Floating Point Arithmetic issues and limitations"
             + " (e.g., .1+.1+.1 != .3) — consider using 'Scalar'"
         )
         return float.__new__(cls, *args, **kw)
 
-    def _decorate(self):
+    def _decorate(self) -> str:
         return "ℝ" + str(float(self))
 
     def to_json(self) -> dict:
@@ -60,10 +60,10 @@ class Float(FitnessABC, float):
 class Integer(FitnessABC, int):
     """A single numeric value -- Larger is better."""
 
-    def __new__(cls, *args, **kw):
+    def __new__(cls, *args: Any, **kw: Any) -> Self:
         return int.__new__(cls, *args, **kw)
 
-    def _decorate(self):
+    def _decorate(self) -> str:
         return str(int(self))
 
     def to_json(self) -> dict:
@@ -75,10 +75,10 @@ class Integer(FitnessABC, int):
 class Scalar(FitnessABC, float):
     """A floating-point value with approximate equality -- Larger is better."""
 
-    def __new__(cls, *args, **kw):
+    def __new__(cls, *args: Any, **kw: Any) -> Self:
         return float.__new__(cls, *args, **kw)
 
-    def __init__(self, argument, rel_tol: float = 1e-09, abs_tol: float = 0):
+    def __init__(self, argument: float, rel_tol: float = 1e-09, abs_tol: float = 0) -> None:
         """See the documentation of math.isclose() and PEP485."""
         # super(Scalar, self).__init__()
         self._rel_tol = rel_tol
@@ -100,7 +100,7 @@ class Scalar(FitnessABC, float):
         assert self.check_comparable(other)
         return self != other and float(self) > float(other)
 
-    def check_comparable(self, other: Scalar):
+    def check_comparable(self, other: Scalar) -> bool:
         assert super().check_comparable(other)
         assert not isinstance(other, self.__class__) or self._abs_tol == other._abs_tol, (
             f"{PARANOIA_VALUE_ERROR}: Different absolute tolerance:"
@@ -122,7 +122,7 @@ class Vector(FitnessABC):
     def __init__(self, values: Sequence[FitnessABC]) -> None:
         self._values = tuple(values)
 
-    def cheeck_comparable(self, other: Vector):
+    def cheeck_comparable(self, other: Vector) -> bool:
         assert len(self._values) == len(other._values), (
             f"{PARANOIA_VALUE_ERROR}: can't compare fitness vectors of different sizes ({self} vs. {other})"
         )
@@ -144,7 +144,7 @@ class Vector(FitnessABC):
     def _decorate(self) -> str:
         return "(" + ", ".join(e._decorate() for e in self) + ")"
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[FitnessABC]:
         return iter(self._values)
 
     def to_json(self) -> dict:
@@ -153,7 +153,7 @@ class Vector(FitnessABC):
         _check_serializable(self, Lexicographic if isinstance(self, Lexicographic) else Vector)
         return {'type': name, 'values': [v.to_json() for v in self._values]}
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(self._values)
 
     def __mul__(self, other: float) -> Vector:
@@ -178,7 +178,7 @@ class Lexicographic(Vector):
 
     """
 
-    def __init__(self, values: Sequence, type_: type[FitnessABC] = Scalar):
+    def __init__(self, values: Sequence[Any], type_: type[FitnessABC] = Scalar) -> None:
         assert check_valid_types(values, Sequence)
         assert values, f"{PARANOIA_VALUE_ERROR}: Can't convert empty sequence {values} to Lexicographic Fitness"
         fitness_values = [type_(v) for v in values]

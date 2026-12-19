@@ -54,7 +54,7 @@ class NodeView:
         return str(self.node)
 
     @property
-    def safe_dump(self):
+    def safe_dump(self) -> str:
         if self.ref.graph.nodes[self.ref.node]['_type'] == MACRO:
             extra_parameters = DEFAULT_EXTRA_PARAMETERS | self.ref.graph.nodes[self.ref.node]
             extra_parameters |= {'_node': NodeView(self.ref)}
@@ -137,12 +137,12 @@ class NodeView:
         return tuple(reversed(path))
 
     @cached_property
-    def out_degree(self):
+    def out_degree(self) -> int:
         """Number of successors in the structure tree"""
         return sum(1 for u, v, k in self.ref.graph.out_edges(self.ref.node, data='_type') if k == FRAMEWORK)
 
     @property
-    def fields(self):
+    def fields(self) -> list[str]:
         return sorted(k for k in self.__dir__() if k[0] != '_')
 
     @staticmethod

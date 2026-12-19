@@ -65,7 +65,7 @@ def _local_reference(
         FORWARD = forward
 
         @property
-        def potential_targets(self):
+        def potential_targets(self) -> list[int]:
             siblings = get_siblings(self._node_reference)
             i = siblings.index(self._node_reference.node)
             r = list()

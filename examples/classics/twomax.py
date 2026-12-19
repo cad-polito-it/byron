@@ -12,12 +12,12 @@ NUM_BITS = 500
 
 
 @byron.fitness_function
-def fitness(genotype):
+def fitness(genotype: str) -> int:
     """2-max"""
     return max(sum(b == '1' for b in genotype), sum(b == '0' for b in genotype))
 
 
-def main():
+def main() -> None:
     macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS + 1))
     top_frame = byron.f.sequence([macro])
 

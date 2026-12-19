@@ -22,7 +22,7 @@ VALUES = [70, 20, 39, 37, 7, 5, 10]
 
 
 @byron.fitness_function
-def fitness(genotype):
+def fitness(genotype: str) -> list[int]:
     """Knapsack value"""
     fitness = [0, 0]
     max_v = 0
@@ -38,7 +38,7 @@ def fitness(genotype):
     return fitness
 
 
-def main():
+def main() -> None:
     macro1 = byron.f.macro('{v}', v=byron.f.integer_parameter(1, 3))
     macro2 = byron.f.macro('{v}', v=byron.f.integer_parameter(3, 6))
     macro3 = byron.f.macro('{v}', v=byron.f.integer_parameter(6, 8))

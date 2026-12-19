@@ -67,14 +67,14 @@ class RiscvOperation(RiscvOperationData, Enum):
     PSEUDO_JR = ("JR", RiscvInstructionFormat.PSEUDO_only_register)
     PSEUDO_JALR = ("JALR", RiscvInstructionFormat.PSEUDO_only_register)
 
-    def __init__(self, op_name: str, op_format: RiscvInstructionFormat):
+    def __init__(self, op_name: str, op_format: RiscvInstructionFormat) -> None:
         self._op_name = op_name
         self._op_format = op_format
 
     @property
-    def op_name(self):
+    def op_name(self) -> str:
         return self._op_name
 
     @property
-    def op_format(self):
+    def op_format(self) -> RiscvInstructionFormat:
         return self._op_format

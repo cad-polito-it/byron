@@ -11,7 +11,7 @@ import byron
 COMMENT = '#'
 
 
-def define_frame():
+def define_frame() -> type[byron.classes.FrameABC]:
     prologue_main = byron.f.macro(
         r"""# [prologue_main]
 .global asm_call

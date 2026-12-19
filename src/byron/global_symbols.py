@@ -99,7 +99,7 @@ else:
 
 joblib_available = False
 try:
-    import joblib
+    import joblib  # noqa: F401 (availability check only)
 
     joblib_available = True
 except ModuleNotFoundError:
@@ -107,7 +107,7 @@ except ModuleNotFoundError:
 
 matplotlib_available = False
 try:
-    import matplotlib
+    import matplotlib  # noqa: F401 (availability check only)
 
     matplotlib_available = True
 except ModuleNotFoundError:
@@ -115,7 +115,7 @@ except ModuleNotFoundError:
 
 psutil_available = False
 try:
-    import psutil
+    import psutil  # noqa: F401 (availability check only)
 
     psutil_available = True
 except ModuleNotFoundError:
@@ -128,13 +128,14 @@ debug_mode = __debug__
 # PARANOID MODE
 
 
-def _check_assert():
+def _check_assert() -> bool:
     global paranoia_mode
     paranoia_mode = True
+    return True
 
 
 paranoia_mode = False
-assert _check_assert() or True
+assert _check_assert()
 
 #####################################################################################################################
 # "Global" constants

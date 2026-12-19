@@ -9,7 +9,7 @@ import byron
 COMMENT = '#'
 
 
-def define_frame():
+def define_frame() -> type[byron.classes.FrameABC]:
     prologue = byron.f.macro(
         """
     .text

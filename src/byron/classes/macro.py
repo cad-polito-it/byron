@@ -44,7 +44,7 @@ class Macro(SElement, Paranoid):
     EXTRA_PARAMETERS: dict[str, Any]
     SAFE_FORMAT: bool = False  # If True, use safe substitution that ignores unknown {placeholders}
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
     # PEDANTIC
@@ -76,7 +76,7 @@ class Macro(SElement, Paranoid):
             # Use regex-based substitution to only replace valid parameter
             # placeholders. This avoids KeyError when text contains literal
             # braces (e.g., JSON content)
-            def replace_param(match):
+            def replace_param(match: re.Match[str]) -> str:
                 key = match.group(1)
                 if key in parameters:
                     return str(parameters[key])

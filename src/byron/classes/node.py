@@ -26,6 +26,8 @@
 
 __all__ = ['NODE_ZERO', 'Node']
 
+from typing import Self
+
 import networkx as nx
 
 from byron.classes.ids import IDS
@@ -36,12 +38,12 @@ class Node(int):
 
     __slots__ = []
 
-    def __new__(cls, node_id: int | None = None):
+    def __new__(cls, node_id: int | None = None) -> Self:
         if node_id is not None:
             return int.__new__(cls, node_id)
         return int.__new__(cls, IDS.next('node'))  # NOTE[CC]: see ids.py (17-dec-2026)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'n{int(self)}'
 
     @staticmethod

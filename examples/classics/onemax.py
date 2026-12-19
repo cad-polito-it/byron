@@ -12,12 +12,12 @@ NUM_BITS = 16
 
 
 @byron.fitness_function
-def fitness(genotype):
+def fitness(genotype: str) -> int:
     """Vanilla 1-max"""
     return sum(b == '1' for b in genotype)
 
 
-def main():
+def main() -> None:
     byron.welcome()
 
     macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS))

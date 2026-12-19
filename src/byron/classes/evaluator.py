@@ -149,7 +149,7 @@ class EvaluatorABC(ABC):
     _max_workers: int | None = None
     cook: Callable[[str], str]
 
-    def __init__(self, strip_phenotypes: bool = False, max_workers: int | None = None):
+    def __init__(self, strip_phenotypes: bool = False, max_workers: int | None = None) -> None:
         r"""
         Parameters
         ----------
@@ -315,7 +315,8 @@ class PythonEvaluator(EvaluatorABC):
 
         super().__init__(**kwargs)
         assert get_byron_type(fitness_function) == FITNESS_FUNCTION, (
-            f"{PARANOIA_TYPE_ERROR}: {fitness_function} is not a fitness function: expected a function decorated with @byron.fitness_function"
+            f"{PARANOIA_TYPE_ERROR}: {fitness_function} is not a fitness function:"
+            + " expected a function decorated with @byron.fitness_function"
         )
 
         if not backend or (self._max_workers is not None and self._max_workers < 2):
@@ -326,7 +327,7 @@ class PythonEvaluator(EvaluatorABC):
         self._backend = backend
         self._fitness_function_name = fitness_function.__qualname__
 
-    def __str__(self):
+    def __str__(self) -> str:
         if not self._backend:
             return f"{self.__class__.__name__}❬{self._fitness_function_name}❭"
         elif self._backend == 'thread_pool':
@@ -338,7 +339,7 @@ class PythonEvaluator(EvaluatorABC):
 
     def evaluate_population(self, population: Population) -> None:
         individuals = [
-            (i, I, self.cook(population.dump_individual(i))) for i, I in population.not_finalized_individuals
+            (i, ind, self.cook(population.dump_individual(i))) for i, ind in population.not_finalized_individuals
         ]
         if not individuals:
             byron_logging.debug("PythonEvaluator: All individuals in the population have already been finalized")
@@ -346,24 +347,24 @@ class PythonEvaluator(EvaluatorABC):
 
         if self._max_workers == 1 or not self._backend:
             # Simple, sequential, Python evaluator
-            for _, I, P in individuals:
+            for _, ind, P in individuals:
                 self._fitness_calls += 1
-                I.fitness = self._fitness_function(P)
+                ind.fitness = self._fitness_function(P)
         elif self._backend == 'thread_pool':
             with ThreadPoolExecutor(
                 max_workers=self._max_workers, thread_name_prefix=self._fitness_function_name
             ) as pool:
-                for I, f in zip(
-                    (I for _, I, _ in individuals), pool.map(self._fitness_function, (P for _, _, P in individuals))
+                for ind, f in zip(
+                    (ind for _, ind, _ in individuals), pool.map(self._fitness_function, (P for _, _, P in individuals))
                 ):
                     self._fitness_calls += 1
-                    I.fitness = f
+                    ind.fitness = f
         elif self._backend == 'joblib':
             jobs = list(joblib.delayed(self._fitness_function)(P) for _, _, P in individuals)
             values = joblib.Parallel(n_jobs=self._max_workers if self._max_workers else -1, return_as="generator")(jobs)
-            for I, f in zip((I for _, I, _ in individuals), values):
+            for ind, f in zip((ind for _, ind, _ in individuals), values):
                 self._fitness_calls += 1
-                I.fitness = f
+                ind.fitness = f
         else:
             raise NotImplementedError(self._backend)
 
@@ -420,9 +421,9 @@ class MakefileEvaluator(EvaluatorABC):
 
     _filename: str
     _make_command: str
-    _make_flags: tuple[str]
+    _make_flags: tuple[str, ...]
     _makefile: str
-    _required_files: tuple[str]
+    _required_files: tuple[str, ...]
     _stdout_cleaner: Callable[[str], Sequence[float] | float] | None
     _byron_base_dir: str
     _timeout: int | None
@@ -432,9 +433,9 @@ class MakefileEvaluator(EvaluatorABC):
         filename: str,
         *,
         required_files: Sequence[str] = (),
-        make_command='make',
+        make_command: str = 'make',
         make_flags: Sequence[str] = ('-s',),
-        makefile='Makefile',
+        makefile: str = 'Makefile',
         stdout_cleaner: Callable[[str], Sequence[float] | float] | None = None,
         timeout: int | None = 60,
         default_result: str = '',
@@ -486,10 +487,10 @@ class MakefileEvaluator(EvaluatorABC):
                     capture_output=True,
                 )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.__class__.__name__}❬{self._filename}❭"
 
-    def _evaluate(self, phenotype: str):
+    def _evaluate(self, phenotype: str) -> DebugInfo:
         with tempfile.TemporaryDirectory(prefix="byron_", ignore_cleanup_errors=True) as tmp_dir:
             for f in [self._makefile, *self._required_files]:
                 assert os.path.exists(f), (
@@ -603,7 +604,7 @@ class ScriptEvaluator(EvaluatorABC):
         self._timeout = timeout
         self._default_result = default_result
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.__class__.__name__}❬{self._script_name}❭"
 
     def evaluate_population(self, population: Population) -> None:
@@ -686,8 +687,8 @@ class ParallelScriptEvaluator(EvaluatorABC):
 
     _script: str
     _filename: str
-    _flags: tuple[str]
-    _other_required_files: tuple[str]
+    _flags: tuple[str, ...]
+    _other_required_files: tuple[str, ...]
     _byron_base_dir: str
     _timeout: int | None
 
@@ -731,7 +732,7 @@ class ParallelScriptEvaluator(EvaluatorABC):
         self._default_result = default_result
         self._byron_base_dir = os.getcwd()
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.__class__.__name__}❬{self._filename}❭"
 
     def _evaluate(self, phenotype: str) -> DebugInfo:

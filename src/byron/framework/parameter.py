@@ -40,7 +40,8 @@ from byron.user_messages import *
 
 
 @cache
-def _numeric(*, type_, min_, max_):
+# (Any: min_ and max_ are int or float, by type_)
+def _numeric(*, type_: type, min_: Any, max_: Any) -> type[ParameterNumericABC]:
     class T(ParameterNumericABC):
         """A numeric parameter in a half-open range [MIN, MAX)."""
 
@@ -50,7 +51,7 @@ def _numeric(*, type_, min_, max_):
         MIN = min_
         MAX = max_
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
 
         def run_paranoia_checks(self) -> bool:
@@ -60,20 +61,20 @@ def _numeric(*, type_, min_, max_):
         def is_correct(self, obj: Any) -> bool:
             return isinstance(obj, type_) and min_ <= obj < max_
 
-        if type_ == int:
+        if type_ is int:
 
             def mutate(self, strength: float = 1.0) -> None:
                 self.value = rrandom.random_int(min_, max_, loc=self._value, strength=strength)
 
-        elif type_ == float:
+        elif type_ is float:
 
             def mutate(self, strength: float = 1.0) -> None:
                 self.value = rrandom.random_float(min_, max_, loc=self._value, strength=strength)
 
-    if type_ == int and min_ == 0 and any(max_ == 2**n for n in range(4, 128 + 1)):
+    if type_ is int and min_ == 0 and any(max_ == 2**n for n in range(4, 128 + 1)):
         p = next(n for n in range(4, 128 + 1) if max_ == 2**n)
         T._patch_info(name=f'{type_.__name__.title()}[{p}bit]')
-    elif type_ == int:
+    elif type_ is int:
         T._patch_info(name=f'{type_.__name__.title()}[{min_}..{max_ - 1}]')
     else:
         T._patch_info(name=f'{type_.__name__.title()}[{min_}–{max_})')
@@ -83,7 +84,7 @@ def _numeric(*, type_, min_, max_):
 def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
     r"""An Int parameter: an integer in the half-open range [min_, max_)."""
 
-    def check_range():
+    def check_range() -> bool:
         if max_ - min_ == 1:
             syntax_warning_hint(
                 f"Parameter ranges are half-open: the value can only be {min_:,}"
@@ -136,7 +137,7 @@ def _choice_parameter(alternatives: tuple[Hashable], types: tuple[type, ...]) ->
         ALTERNATIVES: tuple[Hashable] = alternatives
         NUM_ALTERNATIVES: int = len(alternatives)
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
 
         def to_json(self) -> dict:
@@ -172,7 +173,7 @@ def _choice_parameter(alternatives: tuple[Hashable], types: tuple[type, ...]) ->
 def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterABC]:
     r"""A Choice parameter: an element from a fixed list of alternatives."""
 
-    def check_size():
+    def check_size() -> bool:
         if len(alternatives) > 999:
             syntax_warning_hint(
                 "Choice parameters with many alternatives impair performances"
@@ -209,7 +210,7 @@ def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[Par
         LENGTH = length
         SEP = sep
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
             self._raw_value = None
 
@@ -248,7 +249,7 @@ def _array_parameter_range(min_: int, max_: int, length: int, sep: str) -> type[
         LENGTH = length
         SEP = sep
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
             self._raw_value = None
 
@@ -305,7 +306,7 @@ def counter_parameter() -> type[ParameterABC]:
         __slots__ = []  # Preventing the automatic creation of __dict__
         COUNTER = 0
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
 
         def is_correct(self, obj: Any) -> bool:

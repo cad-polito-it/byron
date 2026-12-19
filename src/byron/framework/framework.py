@@ -111,11 +111,11 @@ def alternative(
         EXTRA_PARAMETERS = dict(extra_parameters) if extra_parameters else dict()
         MAX_INSTANCES = max_instances
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
 
         @property
-        def successors(self):
+        def successors(self) -> list[type[SElement]]:
             return [rrandom.choice(T.ALTERNATIVES)]
 
     if max_instances:
@@ -145,11 +145,11 @@ def sequence(
         EXTRA_PARAMETERS = dict(extra_parameters) if extra_parameters else dict()
         MAX_INSTANCES = max_instances
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
 
         @property
-        def successors(self):
+        def successors(self) -> list[type[SElement]]:
             return T.SEQUENCE
 
     if max_instances:
@@ -177,7 +177,7 @@ def bunch(
     extra_parameters: dict | None = None,
     **kwargs,
 ) -> type[FrameABC]:
-    def _debug_hints():
+    def _debug_hints() -> bool:
         if not isinstance(original_size, int) and size[0] + 1 == size[1]:
             syntax_warning_hint(
                 f"Ranges are half open: the size of this macro bunch is always {size[0]}"
@@ -236,11 +236,11 @@ def bunch(
 
         __slots__ = []  # Preventing the automatic creation of __dict__
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
 
         @property
-        def successors(self):
+        def successors(self) -> list[type[SElement]]:
             if len(size) == 3:
                 n_macros = size[2]
             else:
@@ -296,12 +296,12 @@ def _add_to_directory(frame: type[FrameABC]) -> None:
     SE_DIRECTORY.add(frame)
 
 
-def _check_instances_number(node_ref: NodeReference, max_instances: int):
+def _check_instances_number(node_ref: NodeReference, max_instances: int) -> bool:
     return (
         len([se for n, se in node_ref.graph.nodes(data='_selement') if type(se) == type(node_ref.selement)])
         <= max_instances
     )
 
 
-def _check_out_degree(node_ref: NodeReference, min_: int, max_: int):
+def _check_out_degree(node_ref: NodeReference, min_: int, max_: int) -> bool:
     return min_ <= node_ref.out_degree < max_

@@ -36,6 +36,7 @@ from collections.abc import Callable
 from copy import copy, deepcopy
 from dataclasses import dataclass
 from itertools import chain
+from typing import Any, Self
 
 import networkx as nx
 
@@ -43,8 +44,8 @@ from byron import logging as byron_logging
 from byron.classes.byron import Byron
 from byron.classes.dump import *
 from byron.classes.fitness import FitnessABC
-from byron.classes.ids import IDS
 from byron.classes.frame import FrameABC
+from byron.classes.ids import IDS
 from byron.classes.jsonable import Jsonable, SerializationError
 from byron.classes.macro import Macro
 from byron.classes.node import *
@@ -66,7 +67,7 @@ class Lineage:
     operator: Callable | None
     parents: tuple
 
-    def __str__(self):
+    def __str__(self) -> str:
         parents = list()
         for p in self.parents:
             try:
@@ -92,11 +93,11 @@ class Age(Jsonable):
     def from_json(self, data: dict) -> None:
         self.birth, self.apparent_age = data['birth'], data['apparent_age']
 
-    def __iadd__(self, generations):
+    def __iadd__(self, generations: int) -> Self:
         self.apparent_age += generations
         return self
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f'⚝{self.birth}' + (f' (⌛ {self.apparent_age})' if self.apparent_age else '')
 
 
@@ -155,7 +156,7 @@ class Individual(Paranoid, Jsonable):
     def __del__(self) -> None:
         self._genome.clear()  # NOTE[GX]: I guess it's useless...
 
-    def __str__(self):
+    def __str__(self) -> str:
         # return (
         #     f"𝕚{self._id}"
         #     + " | "
@@ -166,9 +167,10 @@ class Individual(Paranoid, Jsonable):
         # NOTE[CC]: read _fitness, as the getter asserts it is set (16-dec-2026)
         return f"{'𝐢' if self.finalized else '𝕚'}{self._id} ({self._fitness} / {self.age})"
 
-    def __eq__(self, other) -> bool:
+    # (Any: as in object.__eq__, any value is compared)
+    def __eq__(self, other: Any) -> bool:
         return (
-            type(self) == type(other)
+            type(self) == type(other)  # noqa: E721 (classes compare by id, see SElementMeta)
             and self._fitness == other._fitness
             and nx.isomorphism.is_isomorphic(
                 self._genome, other._genome, node_match=operator.eq, edge_match=operator.eq
@@ -216,19 +218,19 @@ class Individual(Paranoid, Jsonable):
     def clone(self) -> Individual:
         scratch = self._fitness, self._lineage
         self._fitness, self._lineage = None, None
-        I = deepcopy(self)
-        I._id = IDS.next('individual')  # NOTE[CC]: see ids.py (17-dec-2026)
+        new = deepcopy(self)
+        new._id = IDS.next('individual')  # NOTE[CC]: see ids.py (17-dec-2026)
         self._fitness, self._lineage = scratch
-        I._age = Age()
-        I._lineage = Lineage(None, (self,))
-        Node.reset_labels(I.genome)
-        return I
+        new._age = Age()
+        new._lineage = Lineage(None, (self,))
+        Node.reset_labels(new.genome)
+        return new
 
     @property
     def canonic_representation(self) -> Individual:
-        I = self.clone
-        I._genome = Node.relabel_to_canonic_form(I._genome)
-        return I
+        new = self.clone
+        new._genome = Node.relabel_to_canonic_form(new._genome)
+        return new
 
     @property
     def nodes(self) -> tuple[int]:
@@ -236,7 +238,7 @@ class Individual(Paranoid, Jsonable):
         return tuple(nx.dfs_preorder_nodes(self.structure_tree))
 
     @property
-    def nx_nodes(self):
+    def nx_nodes(self) -> nx.classes.reportviews.NodeView:
         """Mirror NetworkX's nodes"""
         return self._genome.nodes
 
@@ -262,22 +264,22 @@ class Individual(Paranoid, Jsonable):
         return self._genome
 
     @genome.setter
-    def genome(self, new_genome: nx.classes.MultiDiGraph):
+    def genome(self, new_genome: nx.classes.MultiDiGraph) -> None:
         """Sets the individual's genome (i.e., the NetworkX MultiDiGraph)."""
         self._genome = new_genome
         self._fitness = None
 
     @property
-    def lineage(self):
+    def lineage(self) -> Lineage | None:
         return self._lineage
 
     @property
-    def age(self):
+    def age(self) -> Age:
         """The age of the individual"""
         return self._age
 
     @age.setter
-    def age(self, value: Age):
+    def age(self, value: Age) -> None:
         assert value is not None, f"{PARANOIA_VALUE_ERROR}: invalid age: expected an Age, found None"
         self._age = value
 
@@ -287,7 +289,7 @@ class Individual(Paranoid, Jsonable):
         assert self.finalized, f"{PARANOIA_VALUE_ERROR}: Individual not marked as final, fitness value not set"
         return self._fitness
 
-    def _check_fitness(self, value) -> bool:
+    def _check_fitness(self, value: FitnessABC) -> bool:
         check_valid_types(value, FitnessABC)
         assert not self.finalized, (
             f"{PARANOIA_VALUE_ERROR}: Individual marked as final, fitness value already set to {self._fitness}"
@@ -462,7 +464,7 @@ class Individual(Paranoid, Jsonable):
         operator = next((op for op in get_operators() if op.__name__ == data['lineage']['operator']), None)
         self._lineage = Lineage(operator, ())
 
-    def aging(self, step: int = 1):
+    def aging(self, step: int = 1) -> None:
         self.age += step
 
     def run_paranoia_checks(self) -> bool:
@@ -575,7 +577,7 @@ class Individual(Paranoid, Jsonable):
         include_lineage: bool = True,
         max_recursion: int = 0,
         _indent_level: str = '',
-    ):
+    ) -> str:
         desc = str(self)
         delem = list()
         if include_fitness:
@@ -872,7 +874,7 @@ class Individual(Paranoid, Jsonable):
         return dump
 
     @staticmethod
-    def _dump_node_recursive(nr: NodeReference, T: nx.DiGraph, extra_parameters: dict, dump: str):
+    def _dump_node_recursive(nr: NodeReference, T: nx.DiGraph, extra_parameters: dict, dump: str) -> str:
         local_parameters = extra_parameters | nr.graph.nodes[nr.node]
         local_parameters |= {'_node': NodeView(nr)}
         local_parameters |= {'_byron': Individual.BYRON}

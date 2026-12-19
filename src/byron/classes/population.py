@@ -27,9 +27,9 @@
 
 __all__ = ["Population"]
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from copy import copy
-from typing import Any
+from typing import Any, Self, overload
 
 from byron import logging as byron_logging
 from byron.classes.fitness import FitnessABC
@@ -55,7 +55,9 @@ class Population(Iterable, Jsonable):
     _operators_gen0: list[Callable[[], list[Individual]]]
     _operators: list[Callable[[], list[Individual]]]
 
-    def __init__(self, top_frame: type[SElement], extra_parameters: dict | None = None, *, memory: bool = False):
+    def __init__(
+        self, top_frame: type[SElement], extra_parameters: dict | None = None, *, memory: bool = False
+    ) -> None:
         assert check_valid_types(top_frame, SElement, subclass=True)
         assert extra_parameters is None or check_valid_type(extra_parameters, dict)
         self._top_frame = top_frame
@@ -77,7 +79,7 @@ class Population(Iterable, Jsonable):
         return self._operators_gen0
 
     @operators_gen0.setter
-    def operators_gen0(self, value: list[Callable[[], list[Individual]]]):
+    def operators_gen0(self, value: list[Callable[[], list[Individual]]]) -> None:
         assert value, f"{PARANOIA_VALUE_ERROR}: No initializers"
         self._operators_gen0 = list(value)
 
@@ -86,12 +88,12 @@ class Population(Iterable, Jsonable):
         return self._operators
 
     @operators.setter
-    def operators(self, value: list[Callable[[], list[Individual]]]):
+    def operators(self, value: list[Callable[[], list[Individual]]]) -> None:
         assert value, f"{PARANOIA_VALUE_ERROR}: No genetic operators"
         self._operators = list(value)
 
     @property
-    def top_frame(self):
+    def top_frame(self) -> type[SElement]:
         return self._top_frame
 
     @property
@@ -116,37 +118,43 @@ class Population(Iterable, Jsonable):
         self._population_extra_parameters |= extra_parameters
 
     @property
-    def generation(self):
+    def generation(self) -> int:
         return self._generation
 
     @generation.setter
-    def generation(self, value):
+    def generation(self, value: int) -> None:
         self._generation = value
 
-    def __iter__(self) -> tuple[int, Individual]:
+    def __iter__(self) -> Iterator[tuple[int, Individual]]:
         return enumerate(self._individuals)
 
     @property
-    def not_finalized_individuals(self):
+    def not_finalized_individuals(self) -> tuple[tuple[int, Individual], ...]:
         return tuple(filter(lambda x: not x[1].finalized, enumerate(self._individuals)))
 
     @property
-    def finalized_individuals(self):
+    def finalized_individuals(self) -> tuple[tuple[int, Individual], ...]:
         return tuple(filter(lambda x: x[1].finalized, enumerate(self._individuals)))
 
     @property
-    def entropy(self):
+    def entropy(self) -> float:
         # calculate_delta_entropy(i.as_message for i in self._individuals)
         return calculate_entropy(i.as_message for i in self._individuals)
 
-    def __getitem__(self, item):
+    @overload
+    def __getitem__(self, item: int) -> Individual: ...
+
+    @overload
+    def __getitem__(self, item: slice) -> list[Individual]: ...
+
+    def __getitem__(self, item: int | slice) -> Individual | list[Individual]:
         return self._individuals[item]
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._individuals)
 
     @staticmethod
-    def _count_components(i):
+    def _count_components(i: Individual) -> int:
         import networkx as nx
 
         G = nx.MultiDiGraph()
@@ -272,7 +280,7 @@ class Population(Iterable, Jsonable):
                 + " — was the grammar changed after creating them?"
             )
 
-    def __iadd__(self, individual: Sequence[Individual]):
+    def __iadd__(self, individual: Sequence[Individual]) -> Self:
         assert check_valid_types(individual, Sequence)
         assert all(check_valid_types(i, Individual) for i in individual)
         assert all(i.run_paranoia_checks() for i in individual)
@@ -286,7 +294,7 @@ class Population(Iterable, Jsonable):
             self._memory |= set(individual)
         return self
 
-    def __isub__(self, individual):
+    def __isub__(self, individual: Sequence[Individual]) -> Self:
         assert check_valid_types(individual, Sequence)
         assert all(check_valid_types(i, Individual) for i in individual)
         assert all(i.valid for i in individual), f"{PARANOIA_VALUE_ERROR}: invalid individual"
@@ -297,7 +305,7 @@ class Population(Iterable, Jsonable):
                 pass
         return self
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             f"{self.__class__.__name__} @ {hex(id(self))} (top frame: {self.top_frame.__name__})"
             + "\n• "
@@ -313,7 +321,7 @@ class Population(Iterable, Jsonable):
         return ind.canonic_representation.dump(self.population_extra_parameters | extra_parameters)
         # return ind.dump(self.population_extra_parameters | extra_parameters)
 
-    def evaluate(self):
+    def evaluate(self) -> None:
         raise NotImplementedError
         whole_pop = [self.dump_individual(i) for i in self.individuals]
         result = self._evaluator._evaluate(whole_pop)
@@ -323,7 +331,7 @@ class Population(Iterable, Jsonable):
         for i, f in zip(self.individuals, result):
             i.fitness = f
 
-    def sort(self):
+    def sort(self) -> None:
         fronts = list()
         sorted_ = list()
         individuals = set(self._individuals)
@@ -340,14 +348,14 @@ class Population(Iterable, Jsonable):
 
         self._individuals = sorted_
 
-    def aging(self, step: int = 1, num_heroes: int = None):
+    def aging(self, step: int = 1, num_heroes: int | None = None) -> None:
         for i in self._individuals[num_heroes:]:
             i.aging(step)
 
-    def get_elders(self, lifespan: int, num_heroes: int = None) -> list[Individual]:
+    def get_elders(self, lifespan: int, num_heroes: int | None = None) -> list[Individual]:
         return [i for i in self._individuals[num_heroes:] if i.age.apparent_age > lifespan]
 
-    def life_cycle(self, lifespan: int, step: int = 1, num_heroes: int = None):
+    def life_cycle(self, lifespan: int, step: int = 1, num_heroes: int | None = None) -> None:
         self.aging(step, num_heroes)
         self -= self.get_elders(lifespan, num_heroes)
 

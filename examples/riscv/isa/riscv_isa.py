@@ -12,7 +12,7 @@ from .riscv_instruction_format import RiscvInstructionFormat
 
 
 class RiscvIsa:
-    def __init__(self, operations: Dict[RiscvInstructionFormat, Collection[str]], registers: Collection[str]):
+    def __init__(self, operations: Dict[RiscvInstructionFormat, Collection[str]], registers: Collection[str]) -> None:
         assert len(registers) > 0, "No registers initialized"
         # self._registers = byron.f.choice_parameter(registers)
         self._registers = registers

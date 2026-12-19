@@ -36,13 +36,15 @@ __all__ = ["failure_rate"]
 
 from collections import Counter
 from functools import wraps
+from typing import Any
 
 from byron.user_messages import ByronOperatorFailure, performance_warning
 
 _STAT = Counter()
 
 
-def failure_rate(func):
+# (Any: the wrapper gets the attributes that the decorators add to it)
+def failure_rate(func: Any) -> Any:  # (Any: func is any function)
     """Generates sporadic RuntimeWarnings if the failure rate is above 90%
 
     The function *fails* if it raises an exception, or if the returned value is
@@ -50,7 +52,7 @@ def failure_rate(func):
     """
 
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         exception = None
         try:
             result = func(*args, **kwargs)

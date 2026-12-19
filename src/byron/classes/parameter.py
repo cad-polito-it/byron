@@ -58,35 +58,35 @@ class ParameterABC(SElement, Paranoid, Jsonable):
     def generate_new_key() -> int:
         return IDS.next('parameter')  # NOTE[CC]: see ids.py (17-dec-2026)
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._key = ParameterABC.generate_new_key()
         self._value = None
 
     def __eq__(self, other: ParameterABC) -> bool:
-        if type(self) != type(other):
+        if type(self) != type(other):  # noqa: E721 (classes compare by id, see SElementMeta)
             return False
         else:
             return self.key == other.key and self.value == other.value
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash((self.__class__, self.key, self.value))
 
-    def __str__(self):
+    def __str__(self) -> str:
         return str(self.value)
 
-    def __format__(self, format_spec):
+    def __format__(self, format_spec: str) -> str:
         return format(self.value, format_spec)
 
     @property
-    def key(self):
+    def key(self) -> int:
         return self._key
 
     @property
-    def value(self):
+    def value(self) -> Any:  # (Any: the value depends on the parameter)
         return self._value
 
     @value.setter
-    def value(self, new_value):
+    def value(self, new_value: Any) -> None:
         assert self.is_correct(new_value), f"{PARANOIA_VALUE_ERROR}: Invalid value: {new_value}"
         self._value = new_value
 
@@ -157,11 +157,11 @@ class ParameterStructuralABC(ParameterABC):
 
     _node_reference: NodeReference | None
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self._node_reference = None
 
-    def fasten(self, node_reference):
+    def fasten(self, node_reference: NodeReference) -> None:
         assert check_valid_type(node_reference, NodeReference)
         assert check_valid_type(node_reference.graph, MultiDiGraph)
         assert check_valid_type(node_reference.node, int)
@@ -176,7 +176,7 @@ class ParameterStructuralABC(ParameterABC):
         if old_value:
             self.value = old_value
 
-    def unfasten(self):
+    def unfasten(self) -> None:
         self._node_reference = None
 
     def to_json(self) -> dict:
@@ -193,12 +193,12 @@ class ParameterStructuralABC(ParameterABC):
         self.value = None if target is None else Node(target)
 
     @property
-    def graph(self):
+    def graph(self) -> MultiDiGraph:
         assert self.is_fastened, f"{PARANOIA_VALUE_ERROR}: Structural parameter is not fastened"
         return self._node_reference.graph
 
     @property
-    def node(self):
+    def node(self) -> int:
         assert self.is_fastened, f"{PARANOIA_VALUE_ERROR}: Structural parameter is not fastened"
         return self._node_reference.node
 
@@ -207,7 +207,7 @@ class ParameterStructuralABC(ParameterABC):
         return self._node_reference is not None
 
     @property
-    def value(self):
+    def value(self) -> Any:  # (Any: the target node, or None)
         assert self.is_fastened, (
             f"{PARANOIA_VALUE_ERROR}: Attempt to access the value of an unfastened structural parameter"
         )
@@ -219,7 +219,7 @@ class ParameterStructuralABC(ParameterABC):
         )
 
     @value.setter
-    def value(self, target):
+    def value(self, target: Any) -> None:
         old_target_node = self.value
         if isinstance(target, NodeReference):
             target_node = target.node
@@ -231,10 +231,10 @@ class ParameterStructuralABC(ParameterABC):
         if target_node is not None:
             self._node_reference.graph.add_edge(self._node_reference.node, target_node, key=self.key, _type=LINK)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return format(self, '')
 
-    def __format__(self, format_spec):
+    def __format__(self, format_spec: str) -> str:
         target = self.value
         return format(self.value, format_spec) if target is not None else "*UNSET*"
 
