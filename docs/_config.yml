@@ -6,6 +6,46 @@ remote_theme: pages-themes/cayman@v0.2.0
 plugins:
 - jekyll-remote-theme
 
+# The navigation bar of every page (_includes/navigation.html): the pages at
+# the top of the site, in order; the description is shown as a tooltip
+navigation:
+  - title: Home
+    url: /
+    description: What Byron is, how to install it, contacts and license
+  - title: Profiles
+    url: /profiles
+    description: Presets of the log and of the hints for notebooks, debugging and production runs
+  - title: Terminology
+    url: /terminology
+    description: The terms used in the code, the documentation and the examples
+  - title: Data
+    url: /data
+    description: How an individual stores its genome as a typed directed multigraph
+  - title: References
+    url: /references
+    description: Local and global references, LINK edges, labels, and what the dump writes
+  - title: Operators
+    url: /operators
+    description: The built-in genetic operators, what they do and when they fail
+  - title: Checkpoints
+    url: /checkpointing
+    description: Saving, loading and resuming a run
+  - title: Paranoia
+    url: /paranoia
+    description: The consistency checks that run unless Python is started with -O
+  - title: Functions
+    url: /src/
+    description: One note for each function and method of the package
+  - title: Evolution
+    url: /evolution
+    description: A primer on evolutionary computation and its jargon
+  - title: History
+    url: /history
+    description: From MicroGP1 to Byron
+  - title: Credits
+    url: /contributors
+    description: The people who contributed to the project
+
 # Jekyll skips the names that start with '_': publish those of the notes in
 # src/ (each pattern matches the name of a file or folder, not its path)
 include:

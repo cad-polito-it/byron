@@ -1,0 +1,24 @@
+<!--
+# The navigation bar: the pages listed under 'navigation' in _config.yml, with
+# their description as a tooltip. The link of the current page is marked; the
+# function notes count as one page, so any page under src/ marks 'Functions'.
+-->
+<style>
+  .site-nav { margin-top: 1rem; font-size: 0.9rem; line-height: 2; }
+  .site-nav a { color: rgba(255, 255, 255, 0.8); margin: 0 0.5rem; white-space: nowrap; }
+  .site-nav a:hover { color: #fff; text-decoration: none; border-bottom: 1px solid #fff; }
+  .site-nav a.current { color: #fff; font-weight: bold; }
+</style>
+<nav class="site-nav" aria-label="Pages">
+{%- assign nav_url = page.url | remove: '.html' -%}
+{%- for item in site.navigation -%}
+{%- assign nav_current = false -%}
+{%- if item.url == '/src/' -%}
+{%- assign nav_head = nav_url | slice: 0, 5 -%}
+{%- if nav_head == '/src/' -%}{%- assign nav_current = true -%}{%- endif -%}
+{%- elsif item.url == nav_url or item.url == '/' and nav_url == '/index' -%}
+{%- assign nav_current = true -%}
+{%- endif %}
+  <a href="{{ item.url | relative_url }}" title="{{ item.description | escape }}"{% if nav_current %} class="current" aria-current="page"{% endif %}>{{ item.title }}</a>
+{%- endfor %}
+</nav>
