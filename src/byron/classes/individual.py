@@ -575,7 +575,7 @@ class Individual(Paranoid, Jsonable):
         include_structure: bool = True,
         include_age: bool = True,
         include_lineage: bool = True,
-        max_recursion: int = 0,
+        max_recursion: int | None = 0,
         _indent_level: str = '',
     ) -> str:
         desc = str(self)
@@ -609,7 +609,9 @@ class Individual(Paranoid, Jsonable):
         if max_recursion is None or max_recursion > 0:
             if max_recursion is not None:
                 max_recursion -= 1
-            for p in self.lineage.parents:
+            # NOTE[CC]: an individual built directly has no lineage, and the
+            # loop raised AttributeError on None (19-dec-2026)
+            for p in self.lineage.parents if self.lineage else ():
                 try:
                     descr += '\n' + p.describe(
                         include_fitness=include_fitness,

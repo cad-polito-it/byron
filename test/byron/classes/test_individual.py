@@ -78,6 +78,14 @@ def test_clone(individual: Individual) -> None:
     assert clone.dump({'$dump_header': False}) != original
 
 
+def test_describe_without_lineage() -> None:
+    """An individual built directly has no lineage, hence no parents."""
+    individual = Individual(byron.f.sequence([byron.f.macro('nop')]))
+    assert individual.lineage is None
+    description = individual.describe(include_fitness=False, max_recursion=None)
+    assert '\n' not in description and description.endswith(' / None')
+
+
 def test_global_extra_parameters(individual: Individual) -> None:
     lines = body(individual, DEFAULT_EXTRA_PARAMETERS | {'_text_before_macro': '\t', '_text_after_macro': ' ;\n'})
     assert lines[0] == '\tbegin ;'

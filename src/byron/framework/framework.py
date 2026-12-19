@@ -150,7 +150,7 @@ def sequence(
 
         @property
         def successors(self) -> list[type[SElement]]:
-            return T.SEQUENCE
+            return list(T.SEQUENCE)
 
     if max_instances:
         T.add_node_check(partial(_check_instances_number, max_instances=max_instances))

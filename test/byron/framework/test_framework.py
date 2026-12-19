@@ -77,7 +77,7 @@ class TestSequence:
         FrameClass = framework.sequence(seq=[Dummy1, Dummy2])
         instance = FrameClass()
 
-        assert instance.successors == (Dummy1, Dummy2)
+        assert instance.successors == [Dummy1, Dummy2]
 
     @patch('byron.classes.frame.FrameABC._patch_info')
     def test_naming_logic(self, mock_patch_info, mock_se_dir):
