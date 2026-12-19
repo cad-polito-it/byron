@@ -1,39 +1,45 @@
 ---
 name: publish
-description: Publish the current branch of the Byron repo. "publish to alpha" commits and pushes pending changes, merges the branch into alpha, pushes alpha, and merges alpha back into the branch. "publish to pypi" does the same, then bumps the version, builds the package and uploads it to PyPI. Use it when the user runs /publish, or asks to publish the current branch to alpha or to PyPI.
+description: Publish the current branch of the Byron repo. "publish to alpha" commits and pushes the branch, merges it into alpha, pushes alpha, and merges alpha back. "publish to pypi" also runs the tests, bumps the version on alpha, pushes it, builds the package and uploads it to PyPI. Use it when the user runs /publish, or asks to publish the current branch to alpha or to PyPI.
 model: haiku
 effort: low
 ---
 
 # Publish
 
-Run every git operation below through the `github` skill. Repo `~/Repos/byron`, remote `origin`.
+Repo `~/Repos/byron`, remote `origin`. Run every git operation through the `github` skill, and follow its hard rules: let git sign (use `--no-gpg-sign` only after signing has failed), never credit Claude, never amend, force or rewrite history.
+
+`alpha` is protected (changes should go through a pull request), but the user pushes to it directly: a push that GitHub reports as "Bypassed rule violations" has succeeded. Report the notice, and go on.
 
 ## Publish to alpha
 
-1. Note the current branch. Stop if it is `alpha` or detached.
-2. If the tree has changes, commit them and push the branch.
-3. Fetch, switch to `alpha`, and fast-forward it to `origin/alpha`. Stop if it is not a fast-forward.
-4. Merge the branch into `alpha`, and push `alpha`.
-5. Switch back to the branch and merge `alpha` into it. Do not push the branch.
+1. Record the current branch as `BRANCH`. Stop if it is `alpha` or detached.
+2. Look at the pending changes. Commit those that belong to the work, staging files by name, and push `BRANCH`. If a change looks unrelated or accidental (local kernel metadata in a notebook, a file the user is editing, build output), leave it out, and say so in the report; if you cannot tell, stop and ask. If `BRANCH` is ahead of `origin/BRANCH`, push it.
+3. Fetch, switch to `alpha`, and fast-forward it to `origin/alpha`. Stop if `alpha` and `origin/alpha` have diverged.
+4. Merge `BRANCH` into `alpha`, and push `alpha`.
+5. Switch back to `BRANCH`, and merge `alpha` into it. Do not push `BRANCH`.
 
-On a merge conflict, abort the merge, switch back to the branch, and stop.
+On a merge conflict, abort the merge, switch back to `BRANCH`, and stop.
 
 ## Publish to PyPI
 
-1. Publish to alpha, as above.
-2. Switch to `alpha`.
-3. Bump the version: `uvx bumpver update`. It commits the bump on `alpha`.
-4. Build: `rm dist/*; uv build`.
-5. Upload: `UV_PUBLISH_TOKEN=$(security find-generic-password -a "$USER" -s "pypi-token" -w) uv publish`. The token is read from the macOS keychain; never print it or write it anywhere.
-6. Switch back to the original branch and merge `alpha` into it, so that it gets the version bump. Do not push the branch.
+An upload cannot be undone, and a version number cannot be uploaded twice: stop at the first failure.
 
-Stop at the first failing step. If the upload fails after the bump, report it and leave `alpha` as it is: do not revert or force anything.
+1. Publish to alpha, steps 1 to 4 above. Stay on `alpha`.
+2. Run `uv run pytest` (what CI runs). Stop if anything fails.
+3. Bump the version: `uvx bumpver update`, never with `--allow-dirty`. `bumpver` refuses to run on a dirty tree, e.g. with the changes left out in step 2 of "Publish to alpha": then stop, and report which files are dirty and why they were left out, so the user can commit, stash or discard them. `bumpver` commits the bump itself (`style(bumpver): Bump version to X`) and does not push: check that its commit touches only `pyproject.toml`, `docs/index.md` and `src/byron/global_symbols.py`.
+4. Push `alpha`.
+5. Build: `rm -f dist/*.whl dist/*.tar.gz; uv build`. `dist/` must then hold exactly the wheel and the sdist of the new version.
+6. Upload: `UV_PUBLISH_TOKEN=$(security find-generic-password -a "$USER" -s "pypi-token" -w) uv publish`. The token comes from the macOS keychain: never print it, log it or write it anywhere. Check the exit status, and that `https://pypi.org/pypi/byron/json` shows the new version.
+7. Switch back to `BRANCH`, and merge `alpha` into it, so that it gets the bump. Do not push `BRANCH`.
+
+If anything fails after the bump, report it and leave `alpha` as it is: do not revert, reset or force anything.
 
 ## Report
 
-- The merge into `alpha` and the merge back: fast-forward, merge commit, or already up to date, with hashes.
-- For PyPI: the new version, the built files in `dist/`, and the upload output verbatim.
-- The commits made, and whether each is signed.
-- The push output, verbatim, including any branch-protection notice from GitHub.
-- Anything that failed, verbatim.
+- `BRANCH`, and the changes left out of the commits, with the reason.
+- The commits made, with hash, subject and signature status.
+- Each merge (fast-forward, merge commit, or already up to date), with hashes.
+- Each push output, verbatim, with any notice from GitHub.
+- For PyPI: the test summary, the new version, the files in `dist/`, the `uv publish` output and exit status, and the version PyPI shows.
+- Anything that failed: the command, its output verbatim, the step it stopped at, the likely cause, and what the user can do about it.

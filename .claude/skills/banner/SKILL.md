@@ -15,7 +15,8 @@ Check and update banners using the example files in this directory: `banner.py`,
 - Under `src/byron/`: use `banner.py`.
 - Under `tutorials/`, `examples/`, `test/`: use `banner.ipynb` for notebooks (its only cell becomes the first cell), `banner.txt` for code files.
 - Other files that support comments: use `banner.txt`.
-- Markdown (`.md`) outside `.claude/`, `CLAUDE.md` included: use `banner.md`, as the first lines, or right after the YAML front matter if there is one. Exception: `README.md` and `CONTRIBUTING.md` get no banner.
+- Markdown (`.md`) outside `.claude/` and `docs/`, `CLAUDE.md` included: use `banner.md`, as the first lines, or right after the YAML front matter if there is one. Exception: `README.md` and `CONTRIBUTING.md` get no banner.
+- Markdown (`.md`) under `docs/`: no banner, whatever the file. The pages of the Jekyll site start with their front matter or their title.
 - Anything under `.claude/`: no banner at all, whatever its type.
 - JSON, `uv.lock`, `LICENSE`, `AUTHORS`: no banner.
 
