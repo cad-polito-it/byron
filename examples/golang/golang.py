@@ -72,11 +72,15 @@ def framework() -> type:
     # new one; the target is named, as 'function' is not defined yet. A
     # recursion never ends: the program overflows its stack
     subs_call = byron.f.macro(
-        'foo = {sub}(foo)', sub=byron.f.global_reference('function', creative_zeal=1, first_macro=True)
+        'foo = {sub}(foo)',
+        sub=byron.f.global_reference('function', creative_zeal=1, first_macro=True),
     )
     subs_epilogue = byron.f.macro('\treturn foo\n}}')
     subs_body = byron.f.bunch(
-        [subs_math, subs_call], weights=(6, 1), size=(2, 10), extra_parameters={'_text_before_macro': '\t'}
+        [subs_math, subs_call],
+        weights=(6, 1),
+        size=(2, 10),
+        extra_parameters={'_text_before_macro': '\t'},
     )
     subs = byron.f.sequence([subs_prologue, subs_body, subs_epilogue], name='function')
 
@@ -98,4 +102,6 @@ def framework() -> type:
         name='body',
         extra_parameters={'_text_before_macro': '\t'},
     )
-    return byron.f.sequence((header, few_default_vars, main_prologue, code, main_epilogue), max_instances=1)
+    return byron.f.sequence(
+        (header, few_default_vars, main_prologue, code, main_epilogue), max_instances=1
+    )
