@@ -1,3 +1,7 @@
+> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
+> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
+> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
+
 # THIRD PARTY LICENSES
 
 This software includes or depends on third-party packages. The following notices are provided to comply with the applicable license requirements of those packages.

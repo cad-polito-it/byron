@@ -1,3 +1,7 @@
+> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
+> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
+> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
+
 # Onemax in Go
 
 Byron evolves Go programs. Each individual defines `evolved_function() uint64`; `main.go` calls it and prints the number of 1 bits in the result, which is the fitness to maximize (at most 64).

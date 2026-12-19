@@ -1,3 +1,7 @@
+> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
+> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
+> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
+
 # Checkpoint examples
 
 At the end of each generation, the EAs save the full status of the run in `checkpoint_{generation}.json` and, once it is saved, delete the checkpoint of the previous generation; `resume=True` resumes the latest one. The files are JSON, written through `Jsonable` (`byron.classes.jsonable`). See `docs/checkpointing.md` for the details.

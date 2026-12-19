@@ -1,3 +1,7 @@
+> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
+> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
+> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
+
 # Known bugs
 
 This catalogue lists the defects of `src/byron`, and the behaviors that are surprising but do not give wrong results on the documented features. Each item was reproduced with a small script, unless it says that it was checked by reading the code. Its status was checked on 18-Dec-2026; a fixed item is removed, and its ID is not reused. Fixed on 18-Dec-2026, after the check: M19, M23, L7, L9, L11, L18, L32, L33, L34 and W4. `uv run pytest` passes on that date (561 passed, 48 skipped, 3 xfailed). Unless noted otherwise, a problem occurs both with and without `-O`.

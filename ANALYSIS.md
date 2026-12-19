@@ -1,3 +1,7 @@
+> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
+> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
+> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
+
 # Project Structure Analysis
 
 This analysis describes the code at commit `b4aa326` (branch `exp/squillero`, October 25, 2026). Figures were measured on Python 3.15.1 with the dependencies locked in `uv.lock`.

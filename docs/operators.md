@@ -1,3 +1,7 @@
+> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
+> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
+> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
+
 # Genetic Operators
 
 This page summarizes the built-in genetic operators of Byron: what each one does to the genome, when it fails, and which arguments it ignores. The operators are in `src/byron/operators/`; the note of each one, linked below, gives its pseudocode and its steps in detail. The helpers they call have their own notes in the same folders of [the function notes](src/), and each says which operators use it; the helpers that no operator uses are in `src/byron/operators/unused_tools.py`, with their notes in `docs/src/operators/unused_tools/`.

@@ -1,3 +1,7 @@
+> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
+> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
+> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
+
 # Data Structure
 
 This page describes how Byron represents candidate solutions: how a grammar becomes a set of classes, and how an individual stores its genome as a typed directed multigraph. It is meant for those who write genetic operators, evaluators or tools that read or change individuals.
