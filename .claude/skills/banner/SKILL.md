@@ -1,6 +1,6 @@
 ---
 name: banner
-description: Check and write the license banner of a Byron file from the example files in this skill: the full banner with a HISTORY block in src/byron, the short banner in notebooks, and the text-only block for code in tutorials, examples and test and for other files that support comments. Use it when creating a file in the Byron repo, when a file lacks a banner or has an outdated one, or when the user asks for a banner or HISTORY entry.
+description: Check and write the license banner of a Byron file from the example files in this skill: the full banner with a HISTORY block in src/byron, the short banner in notebooks, and the text-only block for code in examples and test and for other files that support comments. Use it when creating a file in the Byron repo, when a file lacks a banner or has an outdated one, or when the user asks for a banner or HISTORY entry.
 argument-hint: FILE
 model: haiku
 effort: low
@@ -13,7 +13,7 @@ effort: low
 Check and update banners using the example files in this directory: `banner.py`, `banner.ipynb`, `banner.md`, `banner.txt`. They are separate examples: `banner.ipynb` says "This notebook is part of", `banner.md` and `banner.txt` say "This file is part of"; never merge them or copy the wording of one into another.
 
 - Under `src/byron/`: use `banner.py`.
-- Under `tutorials/`, `examples/`, `test/`: use `banner.ipynb` for notebooks (its only cell becomes the first cell), `banner.txt` for code files.
+- Under `examples/`, `test/`: use `banner.ipynb` for notebooks (its only cell becomes the first cell), `banner.txt` for code files.
 - Other files that support comments: use `banner.txt`.
 - Markdown (`.md`) outside `.claude/` and `docs/`, `CLAUDE.md` included: use `banner.md`, as the first lines, or right after the YAML front matter if there is one. Exception: `README.md` and `CONTRIBUTING.md` get no banner.
 - Markdown (`.md`) under `docs/`: no banner, whatever the file. The pages of the Jekyll site start with their front matter or their title.

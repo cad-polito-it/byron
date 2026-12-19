@@ -102,7 +102,7 @@ population = byron.ea.simple_ea(top_frame, evaluator, max_generation=500, checkp
 
 ### Several sessions
 
-Run a few generations at a time, each session resuming the previous one: `examples/checkpoints/multi_session_evolution.py` does it, with `--status` and `--reset`. The same pattern fits batch jobs with a time limit: each job resumes the latest checkpoint and raises `max_generation`; a job killed in the middle of a generation loses only that generation.
+Run a few generations at a time, each session resuming the previous one: `examples/demos/checkpoints/multi_session_evolution.py` does it, with `--status` and `--reset`. The same pattern fits batch jobs with a time limit: each job resumes the latest checkpoint and raises `max_generation`; a job killed in the middle of a generation loses only that generation.
 
 ```python
 template = 'runs/exp1_{generation}.json'
@@ -132,6 +132,6 @@ Every `Jsonable` can be saved and loaded on its own: `obj.save_json(filepath)` a
 
 ## See also
 
-- `examples/checkpoints/multi_session_evolution.py`: one run across several sessions.
-- `examples/checkpoints/checkpoint_example.py`: saving and loading by hand, and seeding a new run.
+- `examples/demos/checkpoints/multi_session_evolution.py`: one run across several sessions.
+- `examples/demos/checkpoints/checkpoint_example.py`: saving and loading by hand, and seeding a new run.
 - `docs/data.md`: the data structure of individuals, which checkpoints save.

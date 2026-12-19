@@ -2,7 +2,7 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
-"""Smoke test for the Go example in `examples/golang`."""
+"""Smoke test for the Go example in `examples/demos/golang`."""
 
 import importlib.util
 import re
