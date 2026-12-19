@@ -32,22 +32,24 @@ and `log` write a message, `set_level` and `get_level` handle the threshold;
 `hesitant_log` drops a message that comes too soon after the previous one.
 
 `setup_logger` sets up the logging of Byron: a handler on the logger
-'byron', and one for the Python warnings, captured on the logger
-'py.warnings'. `import byron` calls it only if the application has not set up
-logging yet, i.e., if neither the root logger, nor 'byron', nor 'py.warnings'
-has a handler; otherwise, Byron's messages go to the handlers of the
-application. Calling it again does no harm.
+'byron'. `import byron` calls it only if the application has not set up
+logging yet, i.e., if neither the root logger nor 'byron' has a handler;
+otherwise, Byron's messages go to the handlers of the application. Calling it
+again does no harm. Python warnings do not go through the logging: Python
+shows them as usual.
 
 `start_progress` shows a progress bar, `progress` updates it, `stop_progress`
 removes it. While a bar is shown, the messages, and anything printed, scroll
 above it. In a notebook, the bars are not drawn: their state is logged when
 they start and stop, and when they move by 10% or after 60 seconds.
 
-The messages, the progress bars and the Python warnings share one Rich
-console, in a terminal and in a notebook alike. In a terminal, the console
-follows the width of the terminal; in a notebook, which has no width that the
-kernel can read, the width is read again at every output from the variable
-`JUPYTER_COLUMNS`, or `COLUMNS`, or is 115.
+The messages and the progress bars share one Rich console, in a terminal and
+in a notebook alike; the Python warnings, written by Python on stderr, still
+scroll above the bars, since the bars redirect stdout and stderr. In a
+terminal, the console follows the width of the terminal; in a notebook, which
+has no width that the kernel can read, the width is read again at every
+output from the variable `JUPYTER_COLUMNS`, or `COLUMNS`, or is the width set
+by `set_notebook_width`, 115 by default.
 
 A bar started while another one is shown is nested inside it, so a
 function can show its own bar without knowing whether its caller shows one:
@@ -88,6 +90,7 @@ __all__ = [
     'progress',
     'reset',
     'set_level',
+    'set_notebook_width',
     'setup_logger',
     'start_progress',
     'stop_progress',
@@ -117,7 +120,7 @@ from rich.progress import (
 )
 from rich.text import Text
 
-from byron.global_symbols import LOG_LAPSES, PARANOIA_SYSTEM_ERROR, notebook_mode, test_mode
+from byron.global_symbols import LOG_LAPSES, PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR, notebook_mode, test_mode
 
 DEBUG = logging.DEBUG
 INFO = logging.INFO
@@ -125,14 +128,37 @@ WARNING = logging.WARNING
 ERROR = logging.ERROR
 CRITICAL = logging.CRITICAL
 
-# The logger messages, the warnings and the progress bars share one console:
+# The logger messages and the progress bars share one console:
 # Rich prints the messages above the bars only if they go through the same
 # console
 
 
+# The width in a notebook when the environment gives none, see
+# set_notebook_width
+_notebook_default_width = 115
+
+
 def _notebook_width() -> int:
     """The width of the console in a notebook, read from the environment."""
-    return int(os.environ.get('JUPYTER_COLUMNS') or os.environ.get('COLUMNS') or 115)
+    # NOTE[CC]: the fallback is set by set_notebook_width, e.g., by the profile
+    # 'notebook', instead of a fixed 115 (19-dec-2026)
+    return int(os.environ.get('JUPYTER_COLUMNS') or os.environ.get('COLUMNS') or _notebook_default_width)
+
+
+def set_notebook_width(columns: int) -> None:
+    """Sets the width of the output in a notebook when none is given.
+
+    The variables `JUPYTER_COLUMNS` and `COLUMNS`, if set, still win. The
+    width takes effect at the next output; it has no effect in a terminal.
+
+    Parameters
+    ----------
+    columns
+        The number of columns, at least 1.
+    """
+    global _notebook_default_width
+    assert columns >= 1, f"{PARANOIA_VALUE_ERROR}: invalid width {columns}: expected at least 1 column"
+    _notebook_default_width = columns
 
 
 class _NotebookConsole(Console):
@@ -184,64 +210,34 @@ _handler.setFormatter(logging.Formatter('▷ %(message)s'))
 
 
 def _default_level() -> int:
-    """The level of the logger 'byron' when Byron sets it up."""
+    """The level of the logger 'byron' when Byron sets it up.
+
+    It is the level of the profile that 'auto' picks (see `byron.profiles`),
+    WARNING under pytest.
+    """
     if test_mode:
         return WARNING
     if notebook_mode:
         return INFO
-    return DEBUG if __debug__ else INFO
+    # NOTE[CC]: the levels of the profiles 'debug' and 'production'; it was
+    # DEBUG with the paranoia checks, INFO without (19-dec-2026)
+    return INFO if __debug__ else WARNING
 
-
-#############################################################################
-# Warnings
-
-
-def _strip_warning(record: logging.LogRecord) -> bool:
-    """Removes the white space around a warning formatted by `warnings`.
-
-    Byron's warnings start with a newline, and `warnings.formatwarning`
-    ends each one with a newline: Rich would show them as empty lines.
-
-    Returns
-    -------
-    bool
-        Always True: the record is kept.
-    """
-    record.msg = record.getMessage().strip()
-    record.args = ()
-    return True
-
-
-# NOTE[CC]: Python warnings are logged on 'py.warnings' by the standard
-# logging.captureWarnings, instead of a replacement of warnings.showwarning;
-# the handler is on the shared console, so they scroll above the progress
-# bars, and without markup, since a warning may hold [brackets] (17-dec-2026)
-_warnings_handler = RichHandler(
-    console=_console,
-    log_time_format='%H:%M:%S',
-    omit_repeated_times=False,
-    show_path=False,
-    markup=False,
-    highlighter=NullHighlighter(),
-)
-_warnings_handler.addFilter(_strip_warning)
-_warnings_logger = logging.getLogger('py.warnings')
 
 #############################################################################
 # Setup
 
 
 def setup_logger() -> None:
-    """Sets up the logging of Byron: its messages and the Python warnings.
+    """Sets up the logging of Byron.
 
     The logger 'byron' gets Byron's handler, which writes on the console of
     the progress bars, and stops propagating to the root logger; its level
-    is set only if it has none, i.e., DEBUG in paranoia mode and INFO
-    otherwise, INFO in a notebook, WARNING under pytest. The Python warnings
-    are captured on the logger 'py.warnings' (`logging.captureWarnings`),
-    which gets Byron's handler for warnings, next to the handlers it already
-    has, and stops propagating. Nothing else is touched: the root logger and
-    the other loggers of the application keep their configuration.
+    is set only if it has none, to the level of the profile that 'auto'
+    picks: INFO in a notebook, INFO in paranoia mode, WARNING otherwise, and
+    WARNING under pytest. Nothing else is touched: the root logger, the
+    other loggers of the application and the Python warnings keep their
+    configuration.
 
     `import byron` calls it only if the application has not set up logging
     yet; an application that has may call it to use Byron's console anyway.
@@ -257,19 +253,17 @@ def setup_logger() -> None:
     logger.propagate = False
     if logger.level == logging.NOTSET:
         logger.setLevel(_default_level())
-    if _warnings_handler not in _warnings_logger.handlers:
-        _warnings_logger.addHandler(_warnings_handler)
-    _warnings_logger.propagate = False
-    logging.captureWarnings(True)
+    # NOTE[CC]: the Python warnings are no longer captured on the logger
+    # 'py.warnings' (logging.captureWarnings): Python shows them as usual
+    # (19-dec-2026)
 
 
 def _logging_is_set_up() -> bool:
     """Tells whether the application has already set up logging.
 
-    It has if the root logger, the logger 'byron' or the logger
-    'py.warnings' has a handler.
+    It has if the root logger or the logger 'byron' has a handler.
     """
-    return any(logging.getLogger(name).handlers for name in ('', 'byron', 'py.warnings'))
+    return any(logging.getLogger(name).handlers for name in ('', 'byron'))
 
 
 #############################################################################

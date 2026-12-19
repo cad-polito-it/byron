@@ -24,9 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-import logging as _std_logging
-
-from byron import classes, ea, framework, logging, operators, sys, user_messages  # noqa: F401
+from byron import classes, ea, framework, logging, operators, profiles, sys, user_messages  # noqa: F401
 from byron import classes as C  # noqa: F401
 from byron import evaluator_ as evaluator  # noqa: F401
 from byron import fitness_ as fit  # noqa: F401
@@ -38,6 +36,7 @@ from byron.ea import checkpoint  # noqa: F401
 from byron.fitness_log import *  # noqa: F403
 from byron.global_symbols import *  # noqa: F403
 from byron.logging import setup_logger  # noqa: F401
+from byron.profiles import current_profile  # noqa: F401
 from byron.randy import rrandom  # noqa: F401
 from byron.registry import *  # noqa: F403
 from byron.sys import SYSINFO as sysinfo  # noqa: F401
@@ -89,28 +88,13 @@ def welcome(level: int = logging.INFO) -> bool | None:  # (None: notebook mode r
 #############################################################################
 # Warnings
 
-if notebook_mode and _std_logging.getLogger().level <= logging.WARNING and paranoia_mode:
-    assert (
-        test_mode
-        or not main_process
-        or user_messages.performance_warning(
-            "Paranoia checks are enabled in this notebook: performances can be significantly impaired\n"
-            + "[see https://cad-polito-it.github.io/byron/paranoia for details]"
-        )
-    )
-elif not notebook_mode:
-    assert (
-        test_mode
-        or not main_process
-        or user_messages.performance_warning(
-            "Paranoia checks are enabled: performances can be significantly impaired — consider using '-O'\n"
-            + "[see https://cad-polito-it.github.io/byron/paranoia for details]"
-        )
-    )
+# NOTE[CC]: the warnings on the missing optional packages moved to
+# profiles._package_warnings, shown in the profiles 'notebook' and 'debug'
+# only (19-dec-2026)
 
-if not matplotlib_available:
-    user_messages.runtime_warning("No 'matplotlib': plotting of individuals will not be available.")
-if not joblib_available:
-    user_messages.runtime_warning("No 'joblib': process-based parallel evaluators will not be available.")
-if not psutil_available:
-    user_messages.runtime_warning("No 'psutil': comprehensive machine information will not be available.")
+#############################################################################
+# Profile
+
+# A plain 'import byron' applies the profile 'auto'; 'from byron.debug import
+# byron' and the like apply theirs after it, see byron.profiles
+profiles.apply_profile('auto')

@@ -6,7 +6,6 @@ import logging
 import subprocess
 import sys
 import textwrap
-import warnings
 from collections.abc import Iterator
 
 import pytest
@@ -240,38 +239,15 @@ def test_progress_refreshes_on_every_change() -> None:
         byron_logging.reset()
 
 
-def test_warnings_go_through_the_logger(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Warnings are logged on 'py.warnings', on the console of Byron."""
-    handler = byron_logging._warnings_handler
-    assert handler in byron_logging._warnings_logger.handlers
-    assert handler.console is byron_logging._handler.console  # one console
-    assert not handler.markup  # a warning may hold [brackets]
-    records = list()
-    recorder = _ListHandler(records)
-    recorder.addFilter(byron_logging._strip_warning)
-    monkeypatch.setattr(byron_logging._warnings_logger, 'handlers', [recorder])
-    with warnings.catch_warnings():
-        warnings.simplefilter('always')
-        # pytest records the warnings of a test by replacing showwarning:
-        # put back the function of captureWarnings, which catch_warnings
-        # then restores
-        warnings.showwarning = logging._showwarning  # ty: ignore[unresolved-attribute]
-        warnings.warn("\n  a [bracketed] warning", UserWarning)
-    assert [r.levelno for r in records] == [logging.WARNING]
-    message = records[0].getMessage()
-    assert message == message.strip()
-    assert "UserWarning:" in message and "a [bracketed] warning" in message
-
-
-class _ListHandler(logging.Handler):
-    """Keeps the records it handles."""
-
-    def __init__(self, records: list) -> None:
-        super().__init__()
-        self.records = records
-
-    def emit(self, record: logging.LogRecord) -> None:
-        self.records.append(record)
+def test_warnings_do_not_go_through_the_logger() -> None:
+    """Byron leaves the Python warnings alone: they are not logged."""
+    out = _run("""
+        import logging
+        import byron
+        # logging.captureWarnings(True) keeps the replaced function here
+        print(logging.getLogger('py.warnings').handlers == [], logging._warnings_showwarning is None)
+    """)
+    assert out == "True True"
 
 
 @pytest.fixture
@@ -353,11 +329,10 @@ def test_import_sets_up_logging() -> None:
         import logging
         import byron
         from byron import logging as bl
-        b, w = logging.getLogger('byron'), logging.getLogger('py.warnings')
-        print(logging.getLogger().handlers == [], b.handlers == [bl._handler],
-              b.propagate, w.handlers == [bl._warnings_handler], w.propagate)
+        b = logging.getLogger('byron')
+        print(logging.getLogger().handlers == [], b.handlers == [bl._handler], b.propagate)
     """)
-    assert out == "True True False True False"
+    assert out == "True True False"
 
 
 def test_import_keeps_the_setup_of_the_host() -> None:
@@ -390,7 +365,7 @@ def test_setup_logger_is_idempotent() -> None:
         byron.setup_logger()
         b, w = logging.getLogger('byron'), logging.getLogger('py.warnings')
         print(len(logging.getLogger().handlers), b.handlers == [bl._handler],
-              b.level == bl.ERROR, w.handlers == [mine, bl._warnings_handler])
+              b.level == bl.ERROR, w.handlers == [mine])
     """)
     assert out == "1 True True True"
 

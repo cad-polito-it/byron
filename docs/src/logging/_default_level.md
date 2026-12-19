@@ -8,18 +8,18 @@ Function, defined in `src/byron/logging.py`.
 
 ## Overview
 
-Returns the level that `setup_logger` gives to the logger `'byron'` when it has none. Added on 18-Dec-2026, when the level moved from the import into `setup_logger`.
+Returns the level that `setup_logger` gives to the logger `'byron'` when it has none. It is the level of the profile that `'auto'` picks (see `byron.profiles`). Added on 18-Dec-2026, when the level moved from the import into `setup_logger`.
 
 ## Pseudocode
 
 ```text
 if test_mode: return WARNING      # (1)
 if notebook_mode: return INFO     # (2)
-return DEBUG if __debug__ else INFO  # (3)
+return INFO if __debug__ else WARNING  # (3)
 ```
 
 ## Steps
 
 1. Under pytest, only warnings and errors are shown.
 2. In a notebook, INFO.
-3. Otherwise DEBUG in paranoia mode, i.e., without `-O`, and INFO with it.
+3. Otherwise INFO in paranoia mode, i.e., without `-O` (the profile `'debug'`), and WARNING with it (the profile `'production'`). Until 19-Dec-2026, they were DEBUG and INFO.

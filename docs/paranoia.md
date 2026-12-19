@@ -16,9 +16,11 @@ In **production**, Byron is typically run from a non-interactive script, for exa
 
 Byron's *paranoia checks* are computationally intensive routines that thoroughly analyze and verify both the integrity of internal data structures and parameter values, and provide error messages and hints. *Paranoia checks* are intended to be used during setup and are automatically removed when an optimization flag is specified..
 
+The [profiles](profiles) build on this: `from byron.notebook import byron` and `from byron.debug import byron` are meant for setup and warn under `-O`, `from byron.production import byron` is meant for production and warns without it.
+
 ## Terminal
 
-If *paranoia checks* are enabled, the user is warned of the potential, indeed almost certain, loss in performance:
+If *paranoia checks* are enabled and no [profile](profiles) was chosen, i.e., with a plain `import byron`, the user is warned of the potential, indeed almost certain, loss in performance:
 
 > Paranoia checks are enabled: performances can be significantly impaired
 
@@ -42,7 +44,7 @@ $ PYTHONOPTIMIZE=1 python ./super-fuzzer.py
 
 ## Jupyter Notebooks
 
-By default, code run in IPython is not optimized. Byron should detect when it is executed within a Jupyter Notebook and show a warning:
+By default, code run in IPython is not optimized. Byron should detect when it is executed within a Jupyter Notebook, and a plain `import byron` shows a warning:
 
 > Paranoia checks are enabled in this notebook: performances can be significantly impaired
 
