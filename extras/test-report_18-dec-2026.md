@@ -1,3 +1,7 @@
+> This file is part of [**Byron v0.8**](https://pypi.org/project/byron/)\
+> Copyright ©️ 2023-26 Giovanni Squillero and Alberto Tonda\
+> SPDX-License-Identifier: [Apache-2.0](https://opensource.org/license/apache-2-0/)
+
 # Test run: 18-Dec-2026, 23:26 CET
 
 Commit under test: `d1f29cd` on `exp/squillero`, plus the uncommitted marker changes to `test/conftest.py` and to the tests of the paranoia checks (see below). The working tree also has `tutorials/examples/bnf.ipynb` (modified, not ours) and `ANTYGRAVITY.md` (untracked), which are not part of the run.
