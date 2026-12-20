@@ -25,7 +25,7 @@
 # v1 / August 2023 / Squillero (GX)
 # v1.1 / December 2026 / Claude Code (CC)
 
-__all__ = ["alternative", "bunch", "sequence"]
+__all__ = ["FrameLike", "alternative", "as_frame", "bunch", "sequence"]
 
 from collections import abc
 from collections.abc import Sequence
@@ -35,6 +35,8 @@ from typing import Any
 from byron.classes.frame import *
 from byron.classes.macro import Macro
 from byron.classes.node_reference import NodeReference
+from byron.classes.readymade_frames import SELF
+from byron.classes.readymade_macros import MacroZero
 from byron.classes.selement import SElement
 from byron.framework.macro import MaybeMacro, as_macro
 from byron.framework.utilities import cook_extra_parameters, cook_selement_list
@@ -43,9 +45,154 @@ from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
 from byron.user_messages import *
 
+# NOTE[CC]: a math-like notation for frames: a list or a tuple is a sequence,
+# a set an alternative, `A - B` a sequence and `A | B` an alternative
+# (20-dec-2026)
+type FrameLike = type[SElement] | str | list | tuple | set | frozenset
+"""An element of the framework, or something cast to one: a string is a
+fixed macro, a list or a tuple a sequence, a set an alternative."""
+
+# The classes that may appear in annotations, as in `SElement | None`: they
+# are not elements of a framework, and `|` keeps building a union type
+_ABSTRACT_ELEMENTS = (SElement, Macro, FrameABC, MacroZero, SELF)
+
+# The sequences of one macro made by `as_frame`, one per macro
+_UPSCALED_MACROS: dict[type[Macro], type[FrameABC]] = dict()
+
+
+def _is_frame_like(element: object) -> bool:
+    """Tells whether an element can be an operand of `|` and `-`."""
+    if isinstance(element, (str, list, tuple, set, frozenset)):
+        return True
+    return (
+        isinstance(element, type)
+        and issubclass(element, (Macro, FrameABC))
+        and not any(element is a for a in _ABSTRACT_ELEMENTS)
+    )
+
+
+def _sort_key(element: object) -> tuple:
+    """Gives a key that orders the elements of a set the same in every run.
+
+    Sets iterate in hash order, and the hash of a string changes from run to
+    run (`PYTHONHASHSEED`): strings are ordered by their text, classes by
+    their ids, which are the same from run to run, and tuples and frozensets
+    by the keys of their elements.
+    """
+    if isinstance(element, str):
+        return 0, element
+    if isinstance(element, type) and issubclass(element, SElement):
+        return 1, element.BYRON_CLASS_ID
+    if isinstance(element, tuple):
+        return 2, tuple(_sort_key(e) for e in element)
+    if isinstance(element, frozenset):
+        return 3, tuple(sorted(_sort_key(e) for e in element))
+    return 4, repr(element)
+
+
+def _sorted_set(elements: abc.Collection) -> list:
+    """Lists the elements of a set in an order that does not change."""
+    if isinstance(elements, (set, frozenset)):
+        return sorted(elements, key=_sort_key)
+    return list(elements)
+
+
+def _cast_nested(element: Any) -> Any:
+    """Casts a list or a tuple to a sequence, and a set to an alternative.
+
+    Anything else is returned as it is, and checked by the factory.
+    """
+    if isinstance(element, (list, tuple)):
+        return sequence(list(element))
+    if isinstance(element, (set, frozenset)):
+        return alternative(_sorted_set(element))
+    return element
+
+
+def as_frame(element: FrameLike) -> type[FrameABC]:
+    """Casts an element of the framework to a frame.
+
+    A frame is returned as it is. A macro, or a string, which is cast to a
+    fixed macro by `as_macro`, becomes a sequence of one macro: the same
+    macro always gives the same sequence. A list or a tuple becomes a
+    sequence, and a set an alternative, its elements ordered by text or by
+    id, so that the alternative is the same in every run.
+
+    Parameters
+    ----------
+    element : FrameLike
+        A frame, a macro, a string, a list, a tuple or a set.
+
+    Returns
+    -------
+    type[FrameABC]
+        The frame class.
+
+    Examples
+    --------
+    >>> as_frame('nop')  # a sequence of the fixed macro 'nop'
+    >>> as_frame(['push', {'add', 'sub'}, 'pop'])
+    """
+    if isinstance(element, (list, tuple, set, frozenset)):
+        return _cast_nested(element)
+    if isinstance(element, str) or issubclass(element, Macro):
+        macro_ = as_macro(element)
+        if macro_ not in _UPSCALED_MACROS:
+            _UPSCALED_MACROS[macro_] = sequence([macro_])
+        return _UPSCALED_MACROS[macro_]
+    assert check_valid_types(element, FrameABC, subclass=True)
+    return element  # ty: ignore[invalid-explicit-return]
+
+
+def _operands(operator: str, element: Any) -> list:
+    """Lists the elements an operand brings to the frame of `operator`.
+
+    An operand of the same kind is spliced, so that `A | B | C` is one
+    alternative of three and `A - B - C` one sequence of three: a set for
+    `|`, a list or a tuple for `-`, and a frame built by the same operator
+    that has kept its automatic name.
+    """
+    if operator == '|' and isinstance(element, (set, frozenset)):
+        return _sorted_set(element)
+    if operator == '-' and isinstance(element, (list, tuple)):
+        return list(element)
+    if isinstance(element, type) and element.__dict__.get('BYRON_OPERATOR') == (operator, element.BYRON_CLASS_ID):
+        return list(element.ALTERNATIVES if operator == '|' else element.SEQUENCE)
+    return [element]
+
+
+def combine_elements(operator: str, left: Any, right: Any) -> type[FrameABC] | Any:
+    """Builds the frame of `left | right` or of `left - right`.
+
+    `|` builds an alternative, `-` a sequence. Both operands must be
+    elements of a framework, strings, lists, tuples or sets; otherwise the
+    result is `NotImplemented`, and Python goes on as usual (e.g., building a
+    union type for `SElement | None`). The frame is marked with the operator
+    and its id, so that a later operator of the same kind splices its
+    elements, until the frame gets a name of its own.
+
+    Parameters
+    ----------
+    operator : str
+        Either ``'|'`` or ``'-'``.
+    left, right :
+        The operands.
+
+    Returns
+    -------
+    type[FrameABC]
+        The new frame, or `NotImplemented`.
+    """
+    if not (_is_frame_like(left) and _is_frame_like(right)):
+        return NotImplemented
+    elements = _operands(operator, left) + _operands(operator, right)
+    frame = alternative(elements) if operator == '|' else sequence(elements)
+    frame.BYRON_OPERATOR = (operator, frame.BYRON_CLASS_ID)
+    return frame
+
 
 def alternative(
-    alternatives: abc.Collection[type[SElement] | MaybeMacro],
+    alternatives: abc.Collection[FrameLike | MaybeMacro],
     *,
     name: str | None = None,
     max_instances: int | None = None,
@@ -57,7 +204,11 @@ def alternative(
     An ``alternative`` is a frame that can take different forms,
 
     The `alternatives` is the collection of different forms, either ``FrameABC``
-    or `Macro`. The different forms are atomic and equally probable.
+    or `Macro`. The different forms are atomic and equally probable. A string
+    is a fixed macro; a nested list or tuple, a sequence; a nested set, an
+    alternative. A set of alternatives is ordered by text or by id, so that
+    it is the same in every run. ``A | B | C`` is a shorthand for
+    ``alternative([A, B, C])``.
 
     The `name` identifies the frame, allowing to refer to it in other portions
     of the code.
@@ -107,7 +258,10 @@ def alternative(
     ----------
     .. [1] https://en.wikipedia.org/wiki/Backus%E2%80%93Naur_form
     """
-    cooked_alternatives = cook_selement_list(alternatives)
+    # NOTE[CC]: a nested list or tuple is a sequence, a nested set an
+    # alternative; a set of alternatives is ordered by text or id, the same
+    # in every run (20-dec-2026)
+    cooked_alternatives = cook_selement_list([_cast_nested(a) for a in _sorted_set(alternatives)])
     # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
@@ -140,14 +294,16 @@ def alternative(
 
 
 def sequence(
-    seq: abc.Sequence[type[SElement] | MaybeMacro],
+    seq: abc.Sequence[FrameLike | MaybeMacro],
     *,
     name: str | None = None,
     max_instances: int | None = None,
     extra_parameters: dict | None = None,
     **kwargs: Any,
 ) -> type[FrameABC]:
-    cooked_seq = cook_selement_list(seq)
+    # NOTE[CC]: a nested list or tuple is a sequence, a nested set an
+    # alternative (20-dec-2026)
+    cooked_seq = cook_selement_list([_cast_nested(e) for e in seq])
     # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
@@ -179,7 +335,7 @@ def sequence(
 
 
 def bunch(
-    pool: MaybeMacro | abc.Collection[type[SElement] | MaybeMacro],
+    pool: MaybeMacro | abc.Collection[FrameLike | MaybeMacro],
     size: tuple[int, int, int] | tuple[int, int] | int = 1,
     *,
     name: str | None = None,
@@ -209,7 +365,12 @@ def bunch(
     # collection too (20-dec-2026)
     if isinstance(pool, str) or (isinstance(pool, type) and issubclass(pool, Macro)):
         pool = [pool]
-    pool = [as_macro(e) if isinstance(e, str) else e for e in pool]
+    pool = [as_macro(e) if isinstance(e, str) else _cast_nested(e) for e in _sorted_set(pool)]
+    # NOTE[CC]: a pool that mixes frames and macros was rejected; each macro
+    # now becomes a sequence of one macro, and the bunch a frame bunch, which
+    # all operators already handle (20-dec-2026)
+    if any(issubclass(e, FrameABC) for e in pool) and any(issubclass(e, Macro) for e in pool):
+        pool = [as_frame(e) if issubclass(e, Macro) else e for e in pool]
     assert not pool or any(check_valid_type(t, SElement, subclass=True) for t in pool)
     assert check_valid_length(pool, 1)
 
@@ -240,7 +401,7 @@ def bunch(
     elif all(issubclass(e, FrameABC) for e in pool):
         class_type = FrameBunch
     else:
-        assert False, f"{PARANOIA_VALUE_ERROR}: Mixed Frame/Macro bunches are not yet supported"
+        assert False, f"{PARANOIA_VALUE_ERROR}: invalid element in pool: expected frames, macros or strings"
 
     class T(class_type, FrameABC):
         SIZE = size
