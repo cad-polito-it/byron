@@ -10,7 +10,7 @@ Gives the result of a failed external evaluation: the `default_result` of the ev
 
 ```text
 D ← the evaluator's _default_result, '' if it has none                      # (1)
-if D: log info 'failed to evaluate <what> (<reason>)';  log debug details;  return D  # (2)
+if D: log debug 'failed to evaluate <what> (<reason>)';  log debug details;  return D # (2)
 log error with the command, the directory, the reason and the standard error  # (3)
 raise ValueError, suggesting to set default_result                          # (3)
 ```
@@ -18,5 +18,5 @@ raise ValueError, suggesting to set default_result                          # (3
 ## Steps
 
 1. Read the default result; an evaluator that does not define one has none.
-2. With a default result, log the failure at INFO level, and the command, the directory and the standard error at DEBUG level, then return it. The caller parses it as if the program had printed it.
+2. With a default result, log the failure, and the command, the directory and the standard error, at DEBUG level (the failure was at INFO until 20-Dec-2026), then return it. The caller parses it as if the program had printed it.
 3. Without one, log the details at ERROR level and raise `ValueError`, naming what failed and why, and suggesting `default_result`.

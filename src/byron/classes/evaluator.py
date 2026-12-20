@@ -228,7 +228,9 @@ class EvaluatorABC(ABC):
         default_result = getattr(self, '_default_result', '')
         details = f"command \"{result.cmdline}\" in {result.cwd}: {reason}\n---\n{result.stderr}\n---"
         if default_result:
-            byron_logging.info("%s: failed to evaluate %s (%s): using the default result", self, what, reason)
+            # NOTE[CC]: at DEBUG, not INFO: a tolerated failure is expected
+            # (20-dec-2026)
+            byron_logging.debug("%s: failed to evaluate %s (%s): using the default result", self, what, reason)
             byron_logging.debug("%s: %s", self, details)
             return default_result
         byron_logging.error("%s: failed to evaluate %s: %s", self, what, details)
