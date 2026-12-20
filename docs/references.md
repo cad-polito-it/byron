@@ -5,6 +5,7 @@ This page explains how one part of a Byron program refers to another: the three 
 ## Table of Contents
 
 - [Three kinds of reference](#three-kinds-of-reference)
+- [Scopes](#scopes)
 - [LINK edges](#link-edges)
 - [What a reference writes](#what-a-reference-writes)
 - [Labels](#labels)
@@ -20,10 +21,38 @@ A *reference* is a structural parameter (`ParameterStructuralABC`): a parameter 
 | Kind | Factory | Target | In the macro, `{p}` writes | The target is written |
 |---|---|---|---|---|
 | Local reference | `byron.f.local_reference(backward, loop, forward)` | A sibling of the macro: another child of the same frame, or the macro itself | the name of the target, e.g. `n36` | in its place, with a label |
-| Global reference | `byron.f.global_reference(frame, first_macro, creative_zeal)` | A macro inside an instance of `frame`, anywhere in the individual, or a macro of a class; a new instance may be created for it | the name of the target | in its place, with a label; a new instance of a frame is a separate tree, written after the program; a new macro is added to a bunch that can hold it |
+| Global reference | `byron.f.global_reference(frame, first_macro, creative_zeal, scope)` | A macro inside an instance of `frame`, anywhere in the individual, or a macro of a class; a new instance may be created for it | the name of the target | in its place, with a label; a new instance of a frame is a separate tree, written after the program; a new macro is added to a bunch that can hold it |
 | Frame parameter | `byron.f.frame_parameter(frame, creative_zeal, strip)` | The root of a separate instance of `frame`, its *packed tree* | the text of the packed tree | only inside the macros of its frame parameters, never on its own |
 
 Local references are jumps within a block, such as loops and branches. Global references are calls, such as a call to a subroutine. A frame parameter is a piece of program used as a value, such as the condition of an `if` or the body of a loop.
+
+## Scopes
+
+A global reference sees the whole individual: a variable used in a subroutine may be declared in another function. `scope` restricts it to the subtree of one enclosing frame. The existing targets must lie inside it, new macros are created only in the bunches inside it, and a new instance of a frame, which would hang from node zero, outside any scope, is never created. After a crossover, a reference whose target is no longer in its scope gets a new one.
+
+- `scope=k`, an integer: the frames that enclose the macro of the reference are counted from the nearest, which is 0. Every frame counts, bunches and alternatives included, as well as the frames that the notation for frames creates. An integer larger than the number of enclosing frames picks the outermost one.
+- `scope='name'`: the nearest enclosing frame with that name (`name=` or `baptize`). The name is resolved when the individuals are built, so it may name a frame defined after the reference. If no enclosing frame has the name, the reference fails, and so does the unrolling: `random_individual` gives up with a `ByronError` that names the scope.
+- A frame class works as a name, but a class exists only after the elements it contains, so it can never enclose the reference: use a level or a name.
+- `scope=None`, the default: no restriction.
+
+A level is relative, so one macro can be used in several places. In the Go demo (`examples/demos/golang/lgp-go.ipynb`), `imath` sits in a bunch, inside either the main function or a subroutine, and `scope=1` is the function it is in, in both places:
+
+{% raw %}
+```python
+imath = byron.f.macro('{var} {op}= {num}', var=byron.f.global_reference(variable, scope=1), op=math_op, num=int8)
+subroutine = byron.f.sequence(
+    [
+        byron.f.macro('func {_node}(foo int8) {{', _label=''),
+        byron.f.macro('{var} = foo', var=byron.f.global_reference(variable, scope=0)),
+        byron.f.bunch([variable], size=(0, 10, 0)),
+        byron.f.bunch([imath], size=(1, 10)),
+        byron.f.macro('return {var}\n}}', var=byron.f.global_reference(variable, scope=0)),
+    ]
+)
+```
+{% endraw %}
+
+A name does not depend on the depth, so it survives a change of the grammar that adds or removes a frame around the macro.
 
 ## LINK edges
 

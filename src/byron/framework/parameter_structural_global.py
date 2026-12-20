@@ -64,6 +64,7 @@ def _global_reference(
     target_frame: type[SElement] | None = None,
     first_macro: bool | None = None,
     creative_zeal: float = 1,
+    scope: int | str | type[FrameABC] | None = None,
 ) -> type[ParameterStructuralABC]:
     class T(ParameterStructuralABC):
         __slots__ = ["_target_frame"]  # Preventing the automatic creation of __dict__
@@ -71,6 +72,7 @@ def _global_reference(
         TARGET_FRAME = target_frame
         FIRST_MACRO = first_macro
         CREATIVE_ZEAL = creative_zeal
+        SCOPE = scope
 
         def __init__(self) -> None:
             super().__init__()
@@ -88,6 +90,40 @@ def _global_reference(
             if first_macro is None:
                 return _macro_target(self._target_frame) is None
             return first_macro
+
+        # NOTE[CC]: a scope restricts the targets, and the bunches where new
+        # targets are created, to the subtree of an enclosing frame
+        # (20-dec-2026)
+        def _scope_instance(self) -> SElement | None:
+            """Returns the enclosing frame that bounds the targets, if any.
+
+            The frames that enclose the macro of the reference are counted
+            from the nearest one, which is 0. An integer scope picks one of
+            them, the outermost if it is larger than their number; a name or
+            a class picks the nearest frame of that class. The `_path` tags of
+            the genome must be up to date.
+
+            Raises
+            ------
+            ByronOperatorFailure
+                If no enclosing frame has the name or the class of the scope.
+            """
+            if scope is None:
+                return None
+            reference = self._node_reference
+            assert reference is not None, f"{PARANOIA_VALUE_ERROR}: Node is unfastened"
+            path = reference.graph.nodes[reference.node]['_path']
+            ancestors = path[-2:0:-1]  # nearest first, without the macro and node zero
+            if isinstance(scope, int):
+                return ancestors[min(scope, len(ancestors) - 1)] if ancestors else None
+            # `==`: a class equals its id, so a name works as the class
+            enclosing = next((a for a in ancestors if type(a) == scope), None)  # noqa: E721
+            if enclosing is None:
+                raise ByronOperatorFailure(
+                    f"no frame {scope!r} encloses the global reference: expected an enclosing frame"
+                    + " — check the 'scope' of the reference, or use an integer"
+                )
+            return enclosing
 
         # (None: the sentinel for a new target, see mutate)
         def get_potential_targets(self, T: nx.DiGraph) -> list[int | None]:
@@ -114,6 +150,10 @@ def _global_reference(
                 for n in T.nodes
                 if G.nodes[n]['_type'] == MACRO and target_frame in G.nodes[n]['_typepath']
             ]
+            # NOTE[CC]: with a scope, only the targets inside it (20-dec-2026)
+            enclosing = self._scope_instance() if scope is not None else None
+            if enclosing is not None:
+                targets = [(n, p) for n, p in targets if enclosing in G.nodes[n]['_path']]
             if self._first_macro():
                 tmp = list()
                 for n, p in targets:
@@ -138,6 +178,8 @@ def _global_reference(
 
             # first try -- if needed add None
             potential_targets = self.get_potential_targets(tree)
+            # the tags are up to date: `get_potential_targets` has just set them
+            enclosing = self._scope_instance() if scope is not None else None
             # NOTE[CC]: fix, the targets that existed before a creation were
             # taken from `potential_targets`, which a forced creation turns
             # into `[None]`: an old target could be chosen instead of the new
@@ -151,9 +193,7 @@ def _global_reference(
                 # target; an unset or illegal reference still creates one, as
                 # it must have a target (18-dec-2026)
                 if not potential_targets and not creative_zeal:
-                    raise ByronOperatorFailure(
-                        "No other target for a global reference with no creative zeal"
-                    )
+                    raise ByronOperatorFailure("No other target for a global reference with no creative zeal")
 
             if not potential_targets and creative_zeal > 0:
                 potential_targets = [None]
@@ -176,7 +216,7 @@ def _global_reference(
                 # hung from node zero, outside any frame; without such a
                 # bunch, or if all are full, the reference fails
                 # (19-dec-2026)
-                hosts = _host_nodes(G, tree, macro)
+                hosts = _host_nodes(G, tree, macro, enclosing)
                 if hosts:
                     target = _add_to_bunch(G, rrandom.choice(hosts), macro).node
             elif target is None:
@@ -192,14 +232,20 @@ def _global_reference(
                     if not self._first_macro()
                     and self._target_frame in p
                     and isinstance(G.nodes[n]['_selement'], MacroBunch)
-                    and G.nodes[n]['_selement'].SIZE[0]
-                    <= G.out_degree(n)
-                    < G.nodes[n]['_selement'].SIZE[1] - 1
+                    and G.nodes[n]['_selement'].SIZE[0] <= G.out_degree(n) < G.nodes[n]['_selement'].SIZE[1] - 1
+                    # NOTE[CC]: with a scope, only the bunches inside it
+                    # (20-dec-2026)
+                    and (enclosing is None or enclosing in G.nodes[n]['_path'])
                 ]
                 if growable_nodes:
                     node = rrandom.choice(growable_nodes)[0]
                     new_macro_type = rrandom.choice(G.nodes[node]['_selement'].POOL)
-                    target = _add_to_bunch(G, node, new_macro_type)
+                    target = _add_to_bunch(G, node, new_macro_type).node
+                elif enclosing is not None:
+                    # NOTE[CC]: a new tree hangs from node zero, outside any
+                    # scope, so a scoped reference cannot create one
+                    # (20-dec-2026)
+                    pass
                 else:
                     # The new target will be a new tree in the forest
                     new_node = unroll_selement(self._target_frame, self._node_reference.graph)
@@ -229,22 +275,61 @@ def _global_reference(
                     # the ownership patch depends on it (18-dec-2026)
                     remove_nodes(self.graph, sorted(ccomp))  # NOTE[CC]: fix M21 (18-dec-2026)
 
-    if isinstance(target_frame, str):
-        T._patch_info(name=f"GlobalReference['{target_frame}']")
-    else:
-        T._patch_info(name=f"GlobalReference[{target_frame}]")
+    target = f"'{target_frame}'" if isinstance(target_frame, str) else f"{target_frame}"
+    if scope is not None:
+        # NOTE[CC]: the scope in the name, e.g., [x @1] (20-dec-2026)
+        target += f" @{scope!r}" if isinstance(scope, str) else f" @{scope}"
+    T._patch_info(name=f"GlobalReference[{target}]")
     return T
 
 
 def global_reference(
-    target_frame: str | type[SElement], *, creative_zeal: float = 1, first_macro: bool | None = None
+    target_frame: str | type[SElement],
+    *,
+    creative_zeal: float = 1,
+    first_macro: bool | None = None,
+    scope: int | str | type[FrameABC] | None = None,
 ) -> type[ParameterStructuralABC]:
+    """Creates a structural parameter that references an element anywhere.
+
+    The target is a macro, or the first macro of an instance of a frame, of
+    the given class, or of the class with the given name. With
+    `creative_zeal`, new targets are created: new macros in the bunches that
+    can hold them, new frames as trees hung from node zero.
+
+    Parameters
+    ----------
+    target_frame : str or type[SElement]
+        The class of the targets, or its name.
+    creative_zeal : int or float, optional
+        An int adds that many chances to create a new target to the
+        existing ones; a float in [0, 1] is the probability of creating one.
+    first_macro : bool, optional
+        Whether only the first macro of each instance of a frame is a
+        target; by default, true for a frame and meaningless for a macro.
+    scope : int, str or type[FrameABC], optional
+        Restricts the targets, and the bunches where new ones are created,
+        to the subtree of an enclosing frame: an int counts the enclosing
+        frames from the nearest, which is 0, and stops at the outermost; a
+        name or a class picks the nearest frame of that class, and without
+        one the reference fails. None, the default, means no restriction.
+
+    Returns
+    -------
+    type[ParameterStructuralABC]
+        The parameter class.
+
+    Examples
+    --------
+    >>> var = byron.f.macro('var {_node} int', _label='')
+    >>> ref = byron.f.global_reference(var, scope='function')
+    >>> use = byron.f.macro('{v}++', v=ref)
+    """
+
     def _debug_hints() -> bool:
         # a bunch defined later is fine: new targets are created only when
         # the individuals are, so this is just a suggestion
-        if macro is not None and not any(
-            issubclass(b, MacroBunch) and macro in b.POOL for b in SE_DIRECTORY
-        ):
+        if macro is not None and not any(issubclass(b, MacroBunch) and macro in b.POOL for b in SE_DIRECTORY):
             syntax_warning_hint(
                 f"New targets are created in macro bunches that can contain a {macro!r}"
                 + " — define one with 'size=(0, 42, 0)'",
@@ -267,8 +352,15 @@ def global_reference(
     # first macro of each instance for a frame, meaningless for a macro
     # (20-dec-2026)
     first_macro = None if first_macro is None else bool(first_macro)
+    # NOTE[CC]: a scope, by level, by name or by class (20-dec-2026)
+    assert (
+        scope is None
+        or (isinstance(scope, int) and not isinstance(scope, bool) and scope >= 0)
+        or isinstance(scope, str)
+        or (isinstance(scope, type) and issubclass(scope, FrameABC))
+    ), f"{PARANOIA_TYPE_ERROR}: invalid scope {scope!r}: expected an int ≥ 0, the name of a frame, or a frame class"
     return _global_reference(
-        target_frame=target_frame, first_macro=first_macro, creative_zeal=creative_zeal
+        target_frame=target_frame, first_macro=first_macro, creative_zeal=creative_zeal, scope=scope
     )
 
 
@@ -285,16 +377,23 @@ def _macro_target(target: str | type[SElement] | None) -> type[Macro] | None:
     return target if isinstance(target, type) and issubclass(target, Macro) else None
 
 
-def _host_nodes(G: nx.MultiDiGraph, tree: nx.DiGraph, macro: type[Macro]) -> list[int]:
+def _host_nodes(
+    G: nx.MultiDiGraph, tree: nx.DiGraph, macro: type[Macro], enclosing: SElement | None = None
+) -> list[int]:
     """Lists the bunches of an individual that can take one more `macro`.
 
     A host is a macro bunch reachable from node zero, whose pool contains
-    the macro, and below its maximum size. The list is sorted, so that the
-    draw among the hosts does not depend on the order of a set.
+    the macro, and below its maximum size; with `enclosing`, the instance of
+    the frame that bounds the scope of the reference, only the bunches
+    inside it, whose `_path` tags must be up to date. The list is sorted, so
+    that the draw among the hosts does not depend on the order of a set.
     """
     hosts = list()
     for n in sorted(nx.descendants(tree, NODE_ZERO)):
         element = G.nodes[n]['_selement']
+        # NOTE[CC]: with a scope, only the bunches inside it (20-dec-2026)
+        if enclosing is not None and enclosing not in G.nodes[n]['_path']:
+            continue
         if isinstance(element, MacroBunch) and macro in element.POOL:
             # the sizes are a half-open range: [SIZE[0], SIZE[1])
             if len(get_successors(NodeReference(G, n))) + 1 < element.SIZE[1]:
@@ -311,9 +410,7 @@ def _add_to_bunch(G: nx.MultiDiGraph, bunch: int, macro_type: type[Macro]) -> No
     # that its local references see their true siblings (18-dec-2026)
     if macros_in_bunch:
         i = rrandom.random_int(0, len(macros_in_bunch) + 1)  # NOTE[CC]: fix L13 (17-dec-2026)
-        set_successors_order(
-            NodeReference(G, bunch), macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:]
-        )
+        set_successors_order(NodeReference(G, bunch), macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:])
     initialize_subtree(new_macro)
     return new_macro
 
@@ -509,9 +606,7 @@ def frame_parameter(
     >>> expr = bnf([[var], [var, op, SELF]], name='expr')
     >>> assignment = macro('y = {e}', e=frame_parameter(expr, strip='sympy'))
     """
-    assert isinstance(target_frame, str) or (
-        isinstance(target_frame, type) and issubclass(target_frame, FrameABC)
-    ), (
+    assert isinstance(target_frame, str) or (isinstance(target_frame, type) and issubclass(target_frame, FrameABC)), (
         f"{PARANOIA_TYPE_ERROR}: invalid target frame {target_frame!r}: expected a frame or the name of a frame"
     )
     assert (isinstance(creative_zeal, int) and creative_zeal >= 0) or (
@@ -597,9 +692,7 @@ def _mutate_packed_tree(G: nx.MultiDiGraph, root: int, strength: float) -> None:
             candidates.append((node, parameters))
         elif isinstance(selement, FrameAlternative):
             (child,) = _children(G, node)
-            options = [
-                a for a in type(selement).ALTERNATIVES if a is not type(G.nodes[child]['_selement'])
-            ]
+            options = [a for a in type(selement).ALTERNATIVES if a is not type(G.nodes[child]['_selement'])]
             if options:
                 candidates.append((node, options))
     if not candidates:
@@ -654,6 +747,4 @@ def _packing_view(G: nx.MultiDiGraph) -> nx.MultiDiGraph:
     reaches.
     """
     keys = {p.key for _, p in get_node_parameters(G) if isinstance(p, ParameterFrameABC)}
-    return nx.subgraph_view(
-        G, filter_edge=lambda u, v, k: G.edges[u, v, k]['_type'] == FRAMEWORK or k in keys
-    )
+    return nx.subgraph_view(G, filter_edge=lambda u, v, k: G.edges[u, v, k]['_type'] == FRAMEWORK or k in keys)
