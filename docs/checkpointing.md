@@ -122,7 +122,7 @@ print(data['individuals'][0]['phenotype'])
 
 ## The command line
 
-The command `byron`, installed with the extra `cli` (`pip install 'byron[cli]'`, or `uv run byron` in the repository), inspects checkpoints and saves their individuals. It reads only the population part of a checkpoint, with the phenotypes, so it needs no grammar.
+The command `byron`, installed with the extra `cli` (`pip install 'byron[cli]'`, or `uv run byron` in the repository), inspects checkpoints, saves their individuals and plots them. It needs no grammar written in Python (`x = byron.f.…`): each checkpoint holds its grammar (the framework, from the top frame, as described by `byron.f.signature`) with the population and the phenotypes, and the command takes the grammar from the file it reads, so checkpoints of different grammars can be inspected side by side.
 
 ```shell
 byron                                     # list the checkpoints in the current directory
@@ -131,10 +131,12 @@ byron show                                # the latest checkpoint, and its 10 be
 byron show 'run_{generation}.json' -n 0   # the latest of a template, all its individuals
 byron export -t go checkpoint_42.json best --best 5
 byron export checkpoint_42.json picked --id 812 --id 907 --name 'ind_{id}.go'
+byron export -ff checkpoint_42.json plots -b 3      # the 3 best, as forests (png)
+byron export -fl checkpoint_42.json plots -t svg    # all, as LGP genomes, in svg
 byron version
 ```
 
-`byron export` writes one file per individual, best first, named `individual_{rank:03d}_{id}` with the extension given by `--type`/`-t` (`txt` by default; `go` and `.go` alike, `''` for none), or by `--name`, the whole name, a template of `rank`, `id` and `generation` that sets the type to `''` (a `--type` given with it is ignored, with a warning), and an `index.csv` with the rank, id, fitness, birth, age and operator of each. It does not overwrite existing files without `--force`. A file without phenotypes, written by an older Byron, is refused: load it and save it again with `save_checkpoint`. `byron --help` and `byron COMMAND --help` (or `-h`) list all the options.
+`byron export` writes one file per individual, best first, and an `index.csv` with the rank, id, fitness, birth, age and operator of each, in a directory, the current one if omitted. `--format`/`-f` says what: `src`, the phenotype (the default), or `forest` or `lgp`, the image of the individual as `as_forest` and `as_lgp` draw it; a prefix is enough, so `-ff` is `--format forest`. The nodes are numbered in the order of the phenotype (`n1`, `n2`…), as in the canonic form that the evaluators dump; `--no-normalize` keeps the ids of the checkpoint. The files are named `individual_{rank:03d}_{id}` (`individual_{rank:03d}_{id}_forest` or `_lgp` for images) with the extension given by `--type`/`-t` (`txt`, or `png` for images; `go` and `.go` alike, `''` for none), or by `--name`, the whole name, a template of `rank`, `id` and `generation` that sets the type to `''` (a `--type` given with it is ignored, with a warning). Existing files are not overwritten without `--force`. The images are drawn from the checkpoint alone: the genome is rebuilt from the saved nodes, and the texts of the macros from the description of the grammar the checkpoint holds. A file without phenotypes, written by an older Byron, is refused: load it and save it again with `save_checkpoint`. `byron --help` and `byron COMMAND --help` (or `-h`) list all the options.
 
 ## A different grammar
 

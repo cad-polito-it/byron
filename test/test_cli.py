@@ -142,3 +142,87 @@ def test_name_sets_the_type_to_empty(run_dir: Path, caplog: pytest.LogCaptureFix
     row = next(csv.DictReader((out / 'index.csv').open()))
     assert row['file'] == f"ind_{row['id']}"
     assert any(r.levelname == 'WARNING' and 'ignored' in r.getMessage() for r in caplog.records)
+
+
+def test_export_defaults_to_the_current_directory(run_dir: Path) -> None:
+    assert runner.invoke(app, ['export', 'checkpoint_3.json', '-b', '1']).exit_code == 0
+    row = next(csv.DictReader((run_dir / 'index.csv').open()))
+    assert (run_dir / row['file']).exists()
+
+
+@pytest.mark.parametrize(('format_', 'kind'), [('-ff', 'forest'), ('--format=lgp', 'lgp'), ('-fl', 'lgp')])
+def test_export_images(run_dir: Path, format_: str, kind: str) -> None:
+    """One image per individual, named by rank, id and kind; '-t' sets the
+    format of the image."""
+    pytest.importorskip('matplotlib')
+    out = run_dir / 'images'
+    assert runner.invoke(app, ['export', format_, 'checkpoint_3.json', str(out), '-b', '2']).exit_code == 0
+    names = sorted(f.name for f in out.iterdir() if f.name != 'index.csv')
+    assert len(names) == 2 and all(n.startswith('individual_00') and n.endswith(f'_{kind}.png') for n in names)
+    assert runner.invoke(app, ['export', format_, 'checkpoint_3.json', str(out), '-b', '1']).exit_code == 1
+    result = runner.invoke(app, ['export', format_, 'checkpoint_3.json', str(out), '-b', '1', '-t', 'svg'])
+    assert result.exit_code == 0
+    assert any(f.suffix == '.svg' and f.read_text().startswith('<?xml') for f in out.iterdir())
+
+
+@pytest.mark.parametrize('format_', ['x', 'sf', ''])
+def test_export_rejects_an_unknown_format(run_dir: Path, format_: str) -> None:
+    assert runner.invoke(app, ['export', '-f', format_, 'checkpoint_3.json']).exit_code != 0
+
+
+@pytest.fixture
+def references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[byron.classes.population.Population, dict]:
+    """A population with references and choices, and its checkpoint."""
+    monkeypatch.chdir(tmp_path)
+    var = byron.f.macro('var {_node} = {v}', v=byron.f.integer_parameter(0, 10))
+    use = byron.f.macro(
+        '{x} {op}= {y}',
+        x=byron.f.global_reference(var),
+        op=byron.f.choice_parameter(['+', '-', '*']),
+        y=byron.f.integer_parameter(0, 9),
+    )
+    top_frame = byron.f.sequence([byron.f.bunch([var], size=(1, 3)), byron.f.bunch([use], size=(1, 4))])
+    byron.rrandom.seed(7)
+    evaluator = byron.evaluator.PythonEvaluator(ones)
+    population = byron.ea.simple_ea(top_frame, evaluator, max_generation=2, mu=4, lambda_=2, checkpoint_file=None)
+    byron.ea.save_checkpoint(population, 'saved.json')
+    return population, json.loads(Path('saved.json').read_text())
+
+
+def test_genome_matches_the_canonic_individual(references: tuple) -> None:
+    """The genome rebuilt from a checkpoint, without the grammar, has the
+    nodes, the edges and the texts of the canonic form of the individual."""
+    from byron.classes.node_reference import NodeReference
+    from byron.classes.node_view import NodeView
+    from byron.cli import _canonic_ids, _genome
+    from byron.global_symbols import MACRO
+
+    population, data = references
+    for individual, saved in zip(population.individuals, data['individuals']):
+        # the Individual must live: its __del__ clears the genome
+        twin = individual.canonic_representation
+        canonic = twin.G
+        G, colors, texts = _genome(data, saved, _canonic_ids(saved))
+        assert set(G.nodes) == set(canonic.nodes)
+        for kind in ('framework', 'link'):
+            expected = sorted((u, v) for u, v, k in canonic.edges(data='_type') if k == kind)
+            assert sorted((u, v) for u, v, k in G.edges(data='_type') if k == kind) == expected
+        macros = [n for n in canonic if n and canonic.nodes[n]['_type'] == MACRO]
+        assert {n: texts[n] for n in macros} == {n: NodeView(NodeReference(canonic, n)).safe_dump for n in macros}
+        # one color per element
+        assert len(set(colors.values())) == len({type(canonic.nodes[n]['_selement']) for n in canonic})
+
+
+def test_export_normalizes_the_ids(references: tuple) -> None:
+    """By default, the phenotype of the canonic form; with --no-normalize, as
+    saved. The first line, the header, holds the time of the dump."""
+    population, data = references
+    extra = population.population_extra_parameters
+    for flag, out in (([], 'normal'), (['--no-normalize'], 'saved')):
+        assert runner.invoke(app, ['export', 'saved.json', out, *flag]).exit_code == 0
+    for row in csv.DictReader(open('normal/index.csv')):
+        individual = next(i for i in population.individuals if str(i.id) == row['id'])
+        body = Path('normal', row['file']).read_text().split('\n', 1)[1]
+        assert body == individual.canonic_representation.dump(extra).split('\n', 1)[1]
+        body = Path('saved', row['file']).read_text().split('\n', 1)[1]
+        assert body == individual.dump(extra).split('\n', 1)[1]

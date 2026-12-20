@@ -4,33 +4,31 @@ Function, the command `byron export`, defined in `src/byron/cli.py`.
 
 ## Overview
 
-Saves the individuals of a checkpoint in a directory, created if needed, one phenotype per file, best first, with an `index.csv` that lists the file, rank, id, fitness, birth, age and operator of each. `--best N` saves the N best, `--id` the given individuals (repeatable; not with `--best`). By default the files are named `individual_{rank:03d}_{id}` with the extension given by `--type`/`-t` (`txt`; `go` and `.go` alike, `''` for none). `--name` is instead the whole name of each file, a template of `rank`, `id` and `generation`, and sets the type to `''`: a type given with it is ignored, with a warning. The phenotypes come from the checkpoint (`_phenotypes`). Existing files are not overwritten without `--force`.
+Saves the individuals of a checkpoint in a directory (the current one by default), created if needed, one file per individual, best first, with an `index.csv` that lists the file, rank, id, fitness, birth, age and operator of each. `--format`/`-f` says what to save: `src`, the phenotype (the default); `forest` or `lgp`, the image of the individual as `as_forest` and `as_lgp` draw it (`_draw`). A prefix is enough (`_format`): `-ff` is `--format forest`. By default the nodes are numbered in the order of the phenotype, as in the canonic form that the evaluators dump (`_canonic_ids`, `_renamed`), `n1`, `n2`…; `--no-normalize` keeps the saved ids. `--best N` saves the N best, `--id` the given individuals (repeatable; not with `--best`). The files are named `individual_{rank:03d}_{id}` (with `_forest` or `_lgp` for images) with the extension given by `--type`/`-t` (`txt`, or `png` for images; `go` and `.go` alike, `''` for none), or by `--name`, the whole name, a template of `rank`, `id` and `generation`, which sets the type to `''`. `--zoom`/`-z` scales the images. Existing files are not overwritten without `--force`, which has no short form since `-f` is the format. Since 20-Dec-2026 it replaces the commands `plot` and `plot-lgp`.
 
 ## Pseudocode
 
 ```text
-if best and ids: _fail                                              # (1)
-path, data ← _load(checkpoint)                                      # (2)
-ranked ← enumerate(_ranked(data.individuals), start=1)              # (3)
-if ids: fail on missing ids; keep only ids                          # (4)
-elif best: keep the first best                                      # (4)
-texts ← _phenotypes(path, data)                                    # (5)
-if name and type: warn that the type is ignored                     # (6)
-name ← name or 'individual_{rank:03d}_{id}' + '.' + (type or 'txt') # (6)
-files ← [directory / name.format(rank, id, generation)]             # (6)
-if any file exists and not force: _fail                             # (7)
-mkdir directory; write each text in its file                        # (8)
-write index.csv; log info "Saved"                                   # (9)
+path, data ← _load(checkpoint)                                        # (1)
+selected ← _select(path, data, best, ids)                             # (2)
+files ← _files(directory, …, stem and default type of the format)     # (3)
+if src: phenotypes ← _phenotypes(path, data)                          # (4)
+elif matplotlib is missing: _fail                                     # (4)
+mkdir directory                                                       # (5)
+for each (file, individual), with a progress bar:                     # (6)
+    ids ← _canonic_ids(individual) if normalize else the saved ids    # (6)
+    src: write _renamed(phenotype, ids), or the phenotype as saved    # (7)
+    forest, lgp: _draw(format, data, individual, ids, file, zoom)     # (7)
+write index.csv; log info "Saved"                                     # (8)
 ```
 
 ## Steps
 
-1. Refuse `--best` and `--id` together.
-2. Load the checkpoint.
-3. Rank its individuals, best first, numbering them from 1.
-4. Keep the requested individuals, failing on an id that is not there, or the best ones.
-5. Get their phenotypes from the checkpoint, failing if it holds none.
-6. Name their files: by `--name`, which sets the type to `''`, or by default with the type as extension (without its leading dots, none if empty); fail on a malformed template.
-7. Refuse to overwrite existing files without `--force`.
-8. Create the directory and write the phenotypes.
-9. Write the index and log what was saved.
+1. Load the checkpoint.
+2. Select the individuals, ranked best first: all, the `--best` ones or those of `--id` (`_select`).
+3. Name their files (`_files`): `individual_{rank:03d}_{id}` with the type, `txt` by default, for `src`; `individual_{rank:03d}_{id}_<format>` with the type, `png` by default, for images; or by `--name`. Refuse to overwrite existing files without `--force`.
+4. For `src`, get the phenotypes from the checkpoint, failing if it holds none; for images, fail without Matplotlib.
+5. Create the directory.
+6. For each individual, number its nodes: canonic by default, as saved with `--no-normalize`.
+7. Write the phenotype with the nodes renamed, or draw the image.
+8. Write the index and log what was saved.

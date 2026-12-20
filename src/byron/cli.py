@@ -28,15 +28,17 @@
 
 Installed as the command ``byron`` (it needs the extra ``cli``, i.e., Typer).
 Without arguments, it lists the checkpoints in the current directory; see
-``byron --help`` for the other commands. A checkpoint is the whole state of
-a run (the grammar, the population, the parameters, the state of the run);
-the command line reads only the population part, with the phenotype of each
-individual, so it needs no grammar.
+``byron --help`` for the other commands. It needs no grammar written in
+Python (``x = byron.f....``): a checkpoint is the whole state of a run, and
+holds its grammar (the description of the framework, from the top frame) with
+the population; each command takes the grammar from the file it reads, so
+checkpoints of different grammars can be handled side by side.
 """
 
 __all__ = ['app', 'main']
 
 import csv
+import re
 from datetime import datetime
 from functools import cmp_to_key
 from pathlib import Path
@@ -46,6 +48,7 @@ try:
     import typer
 except ImportError as problem:  # the extra 'cli' is missing
     raise SystemExit("byron: Typer is not installed: expected the extra 'cli' — pip install 'byron[cli]'") from problem
+import networkx as nx
 from rich.table import Table
 
 import byron
@@ -55,9 +58,10 @@ from byron.classes.jsonable import Jsonable
 from byron.classes.population import POPULATION_FORMAT
 from byron.ea.checkpoint import Checkpointer, _fields
 from byron.fitness import fitness_from_json
+from byron.global_symbols import FRAME, FRAMEWORK, LINK, MACRO, matplotlib_available
 
 app = typer.Typer(
-    help="Byron, an evolutionary source-code fuzzer: inspect checkpoints and save their individuals.",
+    help="Byron, an evolutionary source-code fuzzer: inspect checkpoints, save and plot their individuals.",
     no_args_is_help=False,
     add_completion=False,
     # '-h' as well as '--help', for the app and every command
@@ -214,53 +218,53 @@ def show(
     console.print(table)
 
 
-@app.command('export')
-def export(
-    checkpoint: Annotated[str, typer.Argument(help="File, or template such as 'run_{generation}.json'.")],
-    directory: Annotated[Path, typer.Argument(help="Directory for the individuals, created if needed.")],
-    best: Annotated[int | None, typer.Option('--best', '-b', help="Save only the N best individuals.")] = None,
-    ids: Annotated[list[int] | None, typer.Option('--id', help="Save only this individual (repeatable).")] = None,
-    name: Annotated[
-        str | None,
-        typer.Option(
-            help="Whole name of each file, a template of {rank}, {id} and {generation}, e.g. 'ind_{id}.go';"
-            + " it sets the type to ''. Default: individual_{rank:03d}_{id}, with the type as extension."
-        ),
-    ] = None,
-    type_: Annotated[
-        str | None,
-        typer.Option('--type', '-t', help="Type of the files, i.e. their extension, e.g. 'go' or 's' (default: txt)."),
-    ] = None,
-    force: Annotated[bool, typer.Option('--force', '-f', help="Overwrite existing files.")] = False,
-) -> None:
-    """Saves the individuals of a checkpoint, one per file, best first.
+def _select(
+    path: Path, data: dict, best: int | None, ids: list[int] | None
+) -> list[tuple[int, dict, FitnessABC | None]]:
+    """The individuals asked for, as (rank, individual, fitness), best first.
 
-    An 'index.csv' in the directory lists the files, with the id, the fitness,
-    the birth, the age and the operator of each individual.
+    All of them, the `best` ones, or those with the given `ids`; fails if both
+    are given, or if an id is not in the checkpoint.
     """
     if best is not None and ids:
         _fail("Both '--best' and '--id' given: expected at most one of them")
-    path, data = _load(checkpoint)
-    ranked = list(enumerate(_ranked(data['individuals']), start=1))
+    ranked = [(rank, i, f) for rank, (i, f) in enumerate(_ranked(data['individuals']), start=1)]
     if ids:
-        missing = sorted(set(ids) - {i['id'] for _, (i, _) in ranked})
+        missing = sorted(set(ids) - {i['id'] for _, i, _ in ranked})
         if missing:
             _fail(f"No individual {', '.join(map(str, missing))} in {path}: expected the id of an individual")
-        ranked = [r for r in ranked if r[1][0]['id'] in ids]
-    elif best is not None:
-        ranked = ranked[:best]
-    phenotypes = _phenotypes(path, data)
+        return [r for r in ranked if r[1]['id'] in ids]
+    return ranked if best is None else ranked[:best]
+
+
+def _files(
+    directory: Path,
+    data: dict,
+    selected: list[tuple[int, dict, FitnessABC | None]],
+    name: str | None,
+    type_: str | None,
+    *,
+    stem: str,
+    default_type: str,
+    force: bool,
+) -> list[tuple[Path, int, dict, FitnessABC | None]]:
+    """The file of each selected individual: (file, rank, individual, fitness).
+
+    `name` is the whole name, a template of `rank`, `id` and `generation`,
+    and sets the type to ''; otherwise the name is `stem` with the type, or
+    `default_type`, as extension. Fails on a malformed name, or if a file
+    exists and `force` is False.
+    """
     # NOTE[CC]: '--name' is the whole name, and sets the type to ''
     # (20-dec-2026)
     if name is not None and type_ is not None:
         byron_logging.warning("Both '--name' and '--type' given: the type %r is ignored — put it in the name", type_)
     if name is None:
         # 'go' and '.go' alike; an empty type gives no extension
-        extension = ('txt' if type_ is None else type_).lstrip('.')
-        name = 'individual_{rank:03d}_{id}' + (f'.{extension}' if extension else '')
-
+        extension = (default_type if type_ is None else type_).lstrip('.')
+        name = stem + (f'.{extension}' if extension else '')
     files = list()
-    for rank, (individual, fitness) in ranked:
+    for rank, individual, fitness in selected:
         try:
             filename = name.format(rank=rank, id=individual['id'], generation=data['generation'])
         except (KeyError, IndexError, ValueError) as problem:
@@ -270,10 +274,183 @@ def export(
     existing = [str(f) for f, *_ in files if f.exists()]
     if existing and not force:
         _fail(f"Files already exist, e.g. {existing[0]}: expected new files — pass '--force' to overwrite them")
+    return files
+
+
+class _Missing(dict):
+    """The values of a macro, leaving the unknown placeholders as they are."""
+
+    def __missing__(self, key: str) -> str:
+        return '{' + key + '}'
+
+
+def _canonic_ids(individual: dict) -> dict[int, int]:
+    """The canonic id of each node of a saved individual.
+
+    As `Node.relabel_to_canonic_form` numbers them: in the depth-first
+    preorder of the structure from node zero, i.e., in the order of the
+    phenotype, then the nodes it does not reach, in the order of the genome.
+    """
+    children = {n['id']: n['children'] for n in individual['nodes']}
+    order: list[int] = list()
+    stack = [0] if 0 in children else []
+    while stack:
+        node = stack.pop()
+        order.append(node)
+        stack.extend(reversed(children[node]))
+    reached = set(order)
+    order += [n['id'] for n in individual['nodes'] if n['id'] not in reached]
+    return {old: new for new, old in enumerate(order)}
+
+
+def _renamed(text: str, ids: dict[int, int]) -> str:
+    """A phenotype with its nodes renamed, e.g. `n92780` to `n4`.
+
+    The dump names a node `n` and its id; only the names of the nodes of the
+    individual are changed, in one pass.
+    """
+    return re.sub(r'\bn(\d+)\b', lambda m: f'n{ids.get(int(m[1]), m[1])}', text)
+
+
+def _macro_text(elements: list[dict], node: dict, ids: dict[int, int]) -> str:
+    """The text of a macro node, rebuilt from the description of the grammar.
+
+    Nodes are named as in the dump, `n` and their id in `ids`; a reference
+    shows the name of its target, a choice its alternative. A placeholder
+    that cannot be filled is left as it is.
+    """
+    element = elements[node['element']]
+    values = _Missing(_node=f"n{ids[node['id']]}")
+    for key, parameter in node.get('parameters', dict()).items():
+        if 'target' in parameter:
+            values[key] = (
+                '?' if parameter['target'] is None else f"n{ids.get(parameter['target'], parameter['target'])}"
+            )
+        elif 'index' in parameter:
+            ref = element.get('parameters', dict()).get(key)
+            alternatives = elements[ref].get('alternatives') if isinstance(ref, int) else None
+            values[key] = alternatives[parameter['index']] if alternatives else parameter['index']
+        elif 'value' in parameter:
+            values[key] = parameter['value']
+    try:
+        return element['text'].format_map(values)
+    except KeyError, IndexError, ValueError, TypeError:
+        return element['text']
+
+
+def _genome(
+    data: dict, individual: dict, ids: dict[int, int]
+) -> tuple[nx.MultiDiGraph, dict[int, int], dict[int, str]]:
+    """The genome of a saved individual, its colors and the text of its macros.
+
+    The genome holds only what the plots need: the `_type` of each node
+    (`MACRO` or `FRAME`, from the description of the grammar) and of each
+    edge (`FRAMEWORK` for the children, in order, `LINK` for references).
+    The nodes are numbered by `ids`; each element of the grammar gets its own
+    color.
+    """
+    elements = data['grammar']['elements']
+    G = nx.MultiDiGraph()
+    colors: dict[int, int] = dict()
+    known: dict[int | str, int] = dict()
+    texts: dict[int, str] = dict()
+    for node in individual['nodes']:
+        element, n = node['element'], ids[node['id']]
+        # node zero, the root, is a macro as in an Individual
+        macro = element == 'zero' or elements[element]['kind'] == 'macro'
+        G.add_node(n, _type=MACRO if macro else FRAME)
+        colors[n] = known.setdefault(element, len(known))
+        if macro and element != 'zero':
+            texts[n] = _macro_text(elements, node, ids)
+    for node in individual['nodes']:
+        for child in node['children']:
+            G.add_edge(ids[node['id']], ids[child], _type=FRAMEWORK)
+        for parameter in node.get('parameters', dict()).values():
+            if parameter.get('target') is not None:
+                G.add_edge(ids[node['id']], ids[parameter['target']], _type=LINK)
+    return G, colors, texts
+
+
+FORMATS = ('src', 'forest', 'lgp')
+
+
+def _format(value: str) -> str:
+    """The format named by a prefix of 'src', 'forest' or 'lgp', e.g. 'f'."""
+    matches = [f for f in FORMATS if value and f.startswith(value.lower())]
+    if len(matches) != 1:
+        raise typer.BadParameter(f"{value!r}: expected one of {', '.join(FORMATS)}, or a prefix of one, e.g. 'f'")
+    return matches[0]
+
+
+@app.command('export')
+def export(
+    checkpoint: Annotated[str, typer.Argument(help="File, or template such as 'run_{generation}.json'.")],
+    directory: Annotated[
+        Path, typer.Argument(help="Directory for the files, created if needed (default: the current one).")
+    ] = Path('.'),
+    format_: Annotated[
+        str,
+        typer.Option(
+            '--format',
+            '-f',
+            callback=_format,
+            help="What to save: src (the phenotype), forest or lgp (images); a prefix is enough, e.g. -ff.",
+        ),
+    ] = 'src',
+    best: Annotated[int | None, typer.Option('--best', '-b', help="Only the N best individuals.")] = None,
+    ids: Annotated[list[int] | None, typer.Option('--id', help="Only this individual (repeatable).")] = None,
+    normalize: Annotated[
+        bool, typer.Option(help="Number the nodes in the order of the phenotype (n1, n2…), not as saved.")
+    ] = True,
+    name: Annotated[
+        str | None,
+        typer.Option(
+            help="Whole name of each file, a template of {rank}, {id} and {generation}, e.g. 'ind_{id}.go';"
+            + " it sets the type to ''."
+        ),
+    ] = None,
+    type_: Annotated[
+        str | None,
+        typer.Option(
+            '--type', '-t', help="Type of the files, i.e. their extension, e.g. 'go' (default: txt, or png for images)."
+        ),
+    ] = None,
+    zoom: Annotated[float, typer.Option('--zoom', '-z', help="Scale factor of the images.")] = 1.0,
+    force: Annotated[bool, typer.Option('--force', help="Overwrite existing files.")] = False,
+) -> None:
+    """Saves the individuals of a checkpoint, one per file, best first.
+
+    With '-f src', the default, the phenotypes, named individual_{rank:03d}_{id}
+    with the type as extension; with '-f forest' or '-f lgp', the images of
+    the individuals, as 'as_forest' and 'as_lgp' draw them, named
+    individual_{rank:03d}_{id}_forest.png or ..._lgp.png. An 'index.csv' in the
+    directory lists the files, with the id, the fitness, the birth, the age
+    and the operator of each individual.
+    """
+    path, data = _load(checkpoint)
+    selected = _select(path, data, best, ids)
+    if format_ == 'src':
+        stem, default_type = 'individual_{rank:03d}_{id}', 'txt'
+    else:
+        stem, default_type = f'individual_{{rank:03d}}_{{id}}_{format_}', 'png'
+    files = _files(directory, data, selected, name, type_, stem=stem, default_type=default_type, force=force)
+    if format_ == 'src':
+        phenotypes = _phenotypes(path, data)
+    elif not matplotlib_available:
+        _fail("Images need matplotlib: expected it installed — pip install 'byron[all]'")
 
     directory.mkdir(parents=True, exist_ok=True)
-    for file, _, individual, _ in files:
-        file.write_text(phenotypes[individual['id']])
+    # NOTE[CC]: one command for the phenotypes and the images, with the nodes
+    # numbered as in the canonic form by default (20-dec-2026)
+    with byron_logging.start_progress(f"Exporting ({format_})", total=len(files)):
+        for count, (file, _, individual, _) in enumerate(files, start=1):
+            renumber = _canonic_ids(individual) if normalize else {n['id']: n['id'] for n in individual['nodes']}
+            if format_ == 'src':
+                text = phenotypes[individual['id']]
+                file.write_text(_renamed(text, renumber) if normalize else text)
+            else:
+                _draw(format_, data, individual, renumber, file, zoom)
+            byron_logging.progress(completed=count)
     with open(directory / 'index.csv', 'w', newline='') as index:
         writer = csv.writer(index)
         writer.writerow(['file', 'rank', 'id', 'fitness', 'birth', 'age', 'operator'])
@@ -284,8 +461,25 @@ def export(
                 [file.name, rank, individual['id'], fitness, age.get('birth'), age.get('apparent_age'), operator]
             )
     byron_logging.info(
-        "Saved %d individuals of %s (generation %s) to %s", len(files), path, data['generation'], directory
+        "Saved %d individuals of %s (generation %s, %s) to %s", len(files), path, data['generation'], format_, directory
     )
+
+
+def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Path, zoom: float) -> None:
+    """Draws a saved individual as a forest or as LGP, in an image file.
+
+    The genome is rebuilt from the checkpoint alone (`_genome`), with the
+    nodes numbered by `ids`; Matplotlib draws without a window.
+    """
+    import matplotlib.pyplot as plt
+
+    from byron.classes._individual_as import forest_figure, lgp_figure
+
+    plt.switch_backend('agg')  # files only, no window
+    G, colors, texts = _genome(data, individual, ids)
+    figure = forest_figure(G, colors, zoom) if kind == 'forest' else lgp_figure(G, colors, texts, zoom)
+    figure.savefig(file, bbox_inches='tight')
+    plt.close(figure)
 
 
 @app.command('version')
