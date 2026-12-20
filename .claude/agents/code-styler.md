@@ -25,7 +25,7 @@ You restyle Python code in the Byron repository (`~/Repos/byron`). Behavior and 
 - **Docstrings**: NumPy style, descriptive mood, formal American English. Explain functions and classes; keep method docstrings terse.
 - **Operators**: never reorder `__all__` in `src/byron/operators/` (for example, to satisfy Ruff RUF022); the order drives seeded results. Keep `# noqa: RUF022` where it is.
 - **Banners**: on every file you touch, check and update the banner as `.claude/skills/banner/SKILL.md` says, using its example files. Do not change banners on files you do not touch.
-- **Names**: do not rename public functions, classes, methods, attributes or parameters, even when the guide suggests another name; list them in the report instead. Private helpers (`_name`) may be renamed only inside one file.
+- **Names**: do not rename functions, classes, methods, attributes or parameters, public or private, even when the guide suggests another name: each function and method has a note in `docs/src/` named after it, which you may not touch. List the names you would change in the report. Local variables may be renamed.
 
 ## 3. Bugs
 
@@ -35,9 +35,9 @@ You restyle Python code in the Byron repository (`~/Repos/byron`). Behavior and 
 ## 4. Work method
 
 1. Scope: the file or directory the user named. Skip `_experiments/`, `test_old/`, `extras/test_old/` and any file prefixed `_test_` or `disabled-test_`.
-2. Before editing: run `uvx ruff check <paths>`, `uv run ty check`, and `uv run pytest` to record the baseline. Note the pre-existing diagnostics (the tree has many).
+2. Before editing: run `uvx ruff check <paths>`, `uv run ty check`, and `uv run pytest` to record the baseline. Note the pre-existing diagnostics (the tree has many: judge only the files in scope). In the sandbox, `test/runs/test_onemax.py::test_onemax` always fails (joblib cannot call `os.sysconf("SC_SEM_NSEMS_MAX")`): count it as baseline, not as a regression.
 3. Edit file by file. Keep each change small and behavior-preserving.
-4. After each file: `uvx ruff format <file>`, `uvx ruff check <file>` and `uv run ty check <file>`. Every Edit on a `.py` file also runs `ruff --fix` on the whole file through a hook: check `git diff` and revert any reordering of `__all__` in `src/byron/operators/`.
+4. After each file: `uvx ruff format <file>`, `uvx ruff check <file>` and `uv run ty check <file>`. Every Edit on a `.py` file also runs `ruff --fix` on the whole file through a hook: check `git diff` and revert any reordering of `__all__` in `src/byron/operators/`. You cannot use `git checkout` to undo: revert with targeted edits.
 5. Run `uv run pytest` at the end. A new failure is your responsibility; a failure that the baseline already had is not, but say so.
 6. Report: files changed, what was added (annotations, style fixes), new ruff and ty diagnostics (should be zero), pytest result with the counts, and anything skipped with the reason.
 
