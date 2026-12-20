@@ -16,7 +16,7 @@ import pytest
 import byron
 from byron.operators.initializers import random_individual
 
-EXAMPLE_DIR = Path(__file__).resolve().parents[2] / 'examples' / 'golang'
+EXAMPLE_DIR = Path(__file__).resolve().parents[2] / 'examples' / 'demos' / 'golang'
 NUM_INDIVIDUALS = 20
 
 
