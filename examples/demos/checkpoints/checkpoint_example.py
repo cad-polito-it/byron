@@ -54,10 +54,10 @@ def main() -> None:
     )
     print(f"Generation {population.generation}: best fitness {population[0].fitness}")
 
-    # the whole status of the run, as the EAs save it, with the phenotypes;
-    # and again without them, compressed ('.gz')
+    # the whole status of the run, as the EAs save it; and again, compressed
+    # ('.gz'), still complete
     byron.ea.save_checkpoint(population, OUTPUT / 'final.json')
-    byron.ea.save_checkpoint(population, OUTPUT / 'final.json.gz', phenotypes=False)
+    byron.ea.save_checkpoint(population, OUTPUT / 'final.json.gz')
     print(f"Saved: {sorted(f.name for f in OUTPUT.iterdir())}")
 
     # the files are plain JSON, readable without Byron

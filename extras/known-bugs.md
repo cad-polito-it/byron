@@ -128,7 +128,7 @@ By reading the code: every evaluation clones and relabels each new individual (`
 
 ### W2. Reports and snapshots ignore the caller's configuration
 
-[simple_ea.py:355-357](src/byron/ea/simple_ea.py#L355-L357) and [check.py:37-48](src/byron/ea/check.py#L37-L48) report the statistics of every operator listed by `get_operators()`, built-in and registered, not of the `operators=[...]` actually used. [population.py:63](src/byron/classes/population.py#L63) snapshots `DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS` at construction, so `f.set_global_parameter()` called after the `Population` exists has no effect on its dumps, while `NodeView.safe_dump` reads the live defaults.
+[check.py:37-48](src/byron/ea/check.py#L37-L48) reports the statistics of every operator listed by `get_operators()`, built-in and registered, not of the `operators=[...]` actually used. [population.py:63](src/byron/classes/population.py#L63) snapshots `DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS` at construction, so `f.set_global_parameter()` called after the `Population` exists has no effect on its dumps, while `NodeView.safe_dump` reads the live defaults.
 
 ### W3. Plot helpers write files silently
 

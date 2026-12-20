@@ -17,7 +17,8 @@ def pytest_addoption(parser):
 def pytest_configure(config):
     config.addinivalue_line("markers", "avoidable: mark test as avoidable (require --all)")
     config.addinivalue_line("markers", "paranoia: test of the paranoia checks, expected to fail under -O and -OO")
-    # the EAs save a checkpoint by default, and refuse to start if one exists:
+    # the EAs save checkpoints only when asked, and refuse to start if one
+    # exists: with no default name, `checkpoint_file=True` saves nothing, and
     # tests that check checkpoints name their own files
     from byron.global_symbols import DEFAULT_OPTIONS
 

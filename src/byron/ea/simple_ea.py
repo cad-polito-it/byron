@@ -39,8 +39,10 @@ from byron import logging as byron_logging
 from byron.classes.evaluator import *
 from byron.classes.fitness import FitnessABC
 from byron.classes.frame import *
+from byron.classes.macro import Macro
 from byron.classes.population import Population
 from byron.fitness import fitness_like
+from byron.framework.framework import FrameLike, as_frame
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_TYPE_ERROR
 from byron.operators import *
@@ -84,7 +86,7 @@ def _new_best(population: Population, evaluator: EvaluatorABC) -> None:
 
 
 def simple_ea(
-    top_frame: type[FrameABC],
+    top_frame: FrameLike,
     evaluator: EvaluatorABC,
     mu: int = 10,
     lambda_: int = 20,
@@ -109,7 +111,8 @@ def simple_ea(
     Parameters
     ----------
     top_frame
-        The top_frame of individuals
+        The top_frame of individuals; anything `as_frame` casts to a frame
+        (a macro or a string, with a hint, a list, a tuple or a set)
     evaluator
         The evaluator used to evaluate individuals
     mu
@@ -147,13 +150,13 @@ def simple_ea(
     stopper
         Custom stopping condition function
     checkpoint_file
-        The checkpoint saved at each generation: True for the global option
-        '$checkpoint_file' ('checkpoint_{generation}.json'); None, False or ''
-        for none. The name is a `str.format` template of the symbols of
-        `byron.ea.CHECKPOINT_SYMBOLS`, such as '{generation}' or '{date}';
-        when it changes, each checkpoint is a new file, and the previous one
-        is deleted once it is saved. The run stops at once if a checkpoint
-        already exists and `resume` is False.
+        The checkpoint saved at each generation: True (the default) for the
+        global option '$checkpoint_file' ('checkpoint_{generation}.json');
+        None, False or '' for none; or a name, a `str.format` template of the
+        symbols of `byron.ea.CHECKPOINT_SYMBOLS`, such as '{generation}' or
+        '{date}'. When the name changes, each checkpoint is a new file, and
+        the previous one is deleted once it is saved. Unless `resume` is
+        given, a run starts by deleting the existing checkpoints of its name.
     resume
         True to resume from the latest checkpoint, or the name of the
         checkpoint to resume from.
@@ -192,6 +195,16 @@ def simple_ea(
     ...     top_frame, evaluator, max_generation=100, resume=True
     ... )
     """
+
+    # NOTE[CC]: the top frame may be a macro or a string, used as a sequence
+    # of one macro, with a hint; or a list, a tuple or a set, cast to a
+    # sequence or an alternative (20-dec-2026)
+    if isinstance(top_frame, str) or (isinstance(top_frame, type) and issubclass(top_frame, Macro)):
+        assert syntax_warning_hint(
+            "top_frame is a macro: expected a frame — it is used as a sequence of one macro",
+            stacklevel_offset=1,
+        )
+    top_frame = as_frame(top_frame)
 
     start = perf_counter_ns(), process_time_ns()
     silent_pause = 1
@@ -267,48 +280,53 @@ def simple_ea(
     if is_resuming and 'estimator' in population.ea_state:
         ext.from_json(population.ea_state['estimator'])
 
-    # Only initialize population if not resuming from checkpoint
-    if not is_resuming:
-        gen0 = list()
-        # NOTE[CC]: fix L33, stop when the initializers keep failing, instead of
-        # looping forever (18-dec-2026)
-        failures = 0
-        while len(gen0) < mu:
-            o = rrandom.choice(population.operators_gen0)
-            new = o(top_frame=top_frame)
-            failures = 0 if new else failures + 1
-            if failures >= MAX_ATTEMPTS:
-                raise ByronError(
-                    f"SimpleEA: the initializers gave no valid individual in {MAX_ATTEMPTS:,} calls in a row:"
-                    + " expected a grammar that can produce one"
-                    + " — check the recursion and the `depth_limit` of the frames, and checks such as `max_instances`"
-                )
-            gen0 += new
-        population += gen0
-        evaluator(population)
-        population.sort()
-        best = population[0]
-        _set_target(best.fitness)
-        _new_best(population, evaluator)
-
-        _save_checkpoint(population)
-
-        # Custom callback
-        if checkpoint_callback:
-            try:
-                checkpoint_callback(population, population.generation)
-            except Exception as e:
-                byron_logging.error("SimpleEA: Checkpoint callback error: %s", e)
-    else:
-        # When resuming, best is already in population[0] after loading
-        best = population[0]
-        _set_target(best.fitness)
-        byron_logging.info("SimpleEA: Resumed with best fitness: %s", best.fitness)
-
-    # begin evolution!
     # NOTE[CC]: a progress bar of the generations, at level INFO; without
     # max_generation it pulses (16-dec-2026)
-    with byron_logging.start_progress("SimpleEA: Generations", total=max_generation, completed=population.generation):
+    # NOTE[CC]: the bar starts before generation 0, which may take long, so
+    # that it shows at once; a new population is at generation -1 until then
+    # (20-dec-2026)
+    with byron_logging.start_progress(
+        "SimpleEA: Generations", total=max_generation, completed=max(population.generation, 0)
+    ):
+        # Only initialize population if not resuming from checkpoint
+        if not is_resuming:
+            gen0 = list()
+            # NOTE[CC]: fix L33, stop when the initializers keep failing,
+            # instead of looping forever (18-dec-2026)
+            failures = 0
+            while len(gen0) < mu:
+                o = rrandom.choice(population.operators_gen0)
+                new = o(top_frame=top_frame)
+                failures = 0 if new else failures + 1
+                if failures >= MAX_ATTEMPTS:
+                    raise ByronError(
+                        f"SimpleEA: the initializers gave no valid individual in {MAX_ATTEMPTS:,} calls in a row:"
+                        + " expected a grammar that can produce one"
+                        + " — check the recursion and the `depth_limit` of the frames, and checks such as `max_instances`"
+                    )
+                gen0 += new
+            population += gen0
+            evaluator(population)
+            population.sort()
+            best = population[0]
+            _set_target(best.fitness)
+            _new_best(population, evaluator)
+
+            _save_checkpoint(population)
+
+            # Custom callback
+            if checkpoint_callback:
+                try:
+                    checkpoint_callback(population, population.generation)
+                except Exception as e:
+                    byron_logging.error("SimpleEA: Checkpoint callback error: %s", e)
+        else:
+            # When resuming, best is already in population[0] after loading
+            best = population[0]
+            _set_target(best.fitness)
+            byron_logging.info("SimpleEA: Resumed with best fitness: %s", best.fitness)
+
+        # begin evolution!
         while not any(s() for s in stopping_conditions):
             new_individuals = list()
             strength = ext.strength(entropy)
@@ -373,7 +391,6 @@ def simple_ea(
         "SimpleEA: 🏆 %s",
         population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=True),
     )
-    byron_logging.info("SimpleEA: Genetic operators statistics:")
-    for op in get_operators():
-        byron_logging.info("SimpleEA: * %s: %s", op.__qualname__, op.stats)
+    # NOTE[CC]: no statistics of the operators at the end: see
+    # byron.sys.operators_stats (20-dec-2026)
     return population

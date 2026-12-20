@@ -17,7 +17,7 @@ population = byron.ea.simple_ea(top_frame, evaluator, max_generation=100)
 population = byron.ea.simple_ea(top_frame, evaluator, max_generation=200, resume=True)
 ```
 
-A run does not start if a checkpoint already exists: it stops at once with an error, so that a previous run is never overwritten by mistake. Resume it with `resume=True`, or remove the file to start over. A resumed run goes on exactly as the uninterrupted run would have (but see known bug M13 for runs in different processes).
+A run that does not resume starts by deleting the existing checkpoints of its name, with an INFO message for each: copy or rename a checkpoint you want to keep. Resume a run with `resume=True`. A resumed run goes on exactly as the uninterrupted run would have (but see known bug M13 for runs in different processes).
 
 ## Options
 
@@ -52,11 +52,11 @@ population = byron.ea.simple_ea(top_frame, evaluator, checkpoint_file='runs/exp1
 
 ## What is saved
 
-A checkpoint is the population saved with `save_json`:
+A checkpoint is always the whole state of a run, the population saved with `save_json`; there is no option to leave anything out:
 
-- the format, the version of Byron, and the description of the grammar (see `byron.f.signature`);
+- the format, the version of Byron, and the description of the grammar, the framework from the top frame (see `byron.f.signature`);
 - the generation, the extra parameters, and `population.ea_state`, where the EAs keep what they need to resume (e.g. the state of the `Estimator` of `simple_ea`);
-- each individual: its nodes, in order, each naming its element by its number in the grammar description, with its children and the values of its parameters; its fitness, age and lineage (parents by id); and its phenotype, for the reader only;
+- each individual: its nodes, in order, each naming its element by its number in the grammar description, with its children and the values of its parameters; its fitness, age and lineage (parents by id); and its phenotype, for the reader and the command line;
 - the state of the run: the random generator, the global counters of nodes, parameters and individuals, and the statistics of the operators.
 
 Classes and functions are never saved: the grammar, the fitness function and the evaluator must be built again, by the same code, before loading.
@@ -65,14 +65,14 @@ Classes and functions are never saved: the grammar, the fitness function and the
 
 All the functions are in `byron.ea` (module `byron.ea.checkpoint`, also available as `byron.checkpoint`).
 
-- `byron.ea.save_checkpoint(population, filename=None, *, phenotypes=True)` saves a checkpoint at any time. The symbols in the name are filled in for the population, e.g. `{generation}` with its generation; without a name, it uses `$checkpoint_file`. `phenotypes=False` leaves out the phenotypes, making the file smaller.
+- `byron.ea.save_checkpoint(population, filename=None)` saves a checkpoint at any time, always complete. The symbols in the name are filled in for the population, e.g. `{generation}` with its generation; without a name, it uses `$checkpoint_file`. A name ending with `.gz` makes the file smaller.
 - `byron.ea.load_checkpoint(filename, top_frame, *, restore_state=True)` loads a checkpoint into a new `Population`. A name with symbols, or `None`, loads the latest file it matches. With `restore_state=False`, it leaves the random generator and the statistics of the operators alone, e.g. to inspect a checkpoint in the middle of another run, or to take individuals from it.
 
 A `Population` is `Jsonable` (see below), so a checkpoint is just a population saved to JSON: to keep only some individuals, take them from a population, e.g. `population.individuals[:5]`, the five fittest when it is sorted, as the EAs return it.
 
 ```python
-# the whole run, compressed and without phenotypes
-byron.ea.save_checkpoint(population, 'final.json.gz', phenotypes=False)
+# the whole run, compressed
+byron.ea.save_checkpoint(population, 'final.json.gz')
 
 # later: inspect the latest checkpoint of a run, without disturbing anything
 population = byron.ea.load_checkpoint('checkpoint_{generation}.json', top_frame, restore_state=False)
@@ -119,6 +119,22 @@ data = json.loads(Path('checkpoint_42.json').read_text())
 print(data['generation'], data['individuals'][0]['fitness'])
 print(data['individuals'][0]['phenotype'])
 ```
+
+## The command line
+
+The command `byron`, installed with the extra `cli` (`pip install 'byron[cli]'`, or `uv run byron` in the repository), inspects checkpoints and saves their individuals. It reads only the population part of a checkpoint, with the phenotypes, so it needs no grammar.
+
+```shell
+byron                                     # list the checkpoints in the current directory
+byron list runs -r                        # ... in runs/ and its subdirectories
+byron show                                # the latest checkpoint, and its 10 best individuals
+byron show 'run_{generation}.json' -n 0   # the latest of a template, all its individuals
+byron export -t go checkpoint_42.json best --best 5
+byron export checkpoint_42.json picked --id 812 --id 907 --name 'ind_{id}.go'
+byron version
+```
+
+`byron export` writes one file per individual, best first, named `individual_{rank:03d}_{id}` with the extension given by `--type`/`-t` (`txt` by default; `go` and `.go` alike, `''` for none), or by `--name`, the whole name, a template of `rank`, `id` and `generation` that sets the type to `''` (a `--type` given with it is ignored, with a warning), and an `index.csv` with the rank, id, fitness, birth, age and operator of each. It does not overwrite existing files without `--force`. A file without phenotypes, written by an older Byron, is refused: load it and save it again with `save_checkpoint`. `byron --help` and `byron COMMAND --help` (or `-h`) list all the options.
 
 ## A different grammar
 

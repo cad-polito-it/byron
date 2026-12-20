@@ -120,8 +120,14 @@ def test_checkpoint_is_readable_json(run: tuple[type, Population], tmp_path: Pat
     assert [d['phenotype'] for d in data['individuals']] == [
         i.dump(population.population_extra_parameters) for i in population.individuals
     ]
-    save_checkpoint(population, tmp_path / 'short.json', phenotypes=False)
-    assert 'phenotype' not in json.loads((tmp_path / 'short.json').read_text())['individuals'][0]
+    # always the whole state: grammar, population, parameters, run
+    assert {'grammar', 'generation', 'extra_parameters', 'ea_state', 'individuals', 'state'} <= data.keys()
+
+
+def test_checkpoint_has_no_option_to_leave_out_phenotypes(run: tuple[type, Population], tmp_path: Path) -> None:
+    _, population = run
+    with pytest.raises(TypeError):
+        save_checkpoint(population, tmp_path / 'short.json', phenotypes=False)  # ty: ignore[unknown-argument]
 
 
 @pytest.mark.parametrize(
@@ -273,7 +279,7 @@ def test_saving_leaves_the_random_engine_alone(run: tuple[type, Population], tmp
     scramble()
     before = byron.rrandom.state
     save_checkpoint(population, tmp_path / 'checkpoint_{generation}.json')
-    save_checkpoint(population, tmp_path / 'checkpoint.json.gz', phenotypes=False)
+    save_checkpoint(population, tmp_path / 'checkpoint.json.gz')
     assert byron.rrandom.state == before
 
 
@@ -382,6 +388,17 @@ def test_default_checkpoint(name: str, tmp_path: Path, monkeypatch: pytest.Monke
     assert json.loads((tmp_path / 'checkpoint_3.json').read_text())['generation'] == 3
 
 
+@pytest.mark.parametrize('name', EAS)
+def test_no_checkpoints_when_off(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """With `checkpoint_file=None`, nothing is saved, even with a default
+    name."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setitem(DEFAULT_OPTIONS, '$checkpoint_file', 'checkpoint_{generation}.json')
+    byron.rrandom.seed(42)
+    run_ea(name, make_plain_grammar(), 3, checkpoint_file=None)
+    assert list(tmp_path.iterdir()) == []
+
+
 @pytest.mark.parametrize('name', ['simple_ea'])
 def test_previous_checkpoint_is_deleted_after_saving(name: str, tmp_path: Path) -> None:
     """At the end of each generation, only the checkpoint just saved is left."""
@@ -405,13 +422,17 @@ def test_numbered_checkpoints_keep_only_the_latest(name: str, tmp_path: Path) ->
 
 
 @pytest.mark.parametrize('name', EAS)
-def test_existing_checkpoint_stops_the_run(name: str, tmp_path: Path) -> None:
-    (tmp_path / 'checkpoint.json').write_text('{}')
-    calls = byron.operators.initializers.random_individual.stats.calls
-    with pytest.raises(ByronError, match="already exists.*resume=True"):
-        run_ea(name, make_plain_grammar(), 3, checkpoint_file=tmp_path / 'checkpoint.json')
-    assert byron.operators.initializers.random_individual.stats.calls == calls  # nothing was done
-    assert (tmp_path / 'checkpoint.json').read_text() == '{}'
+def test_new_run_removes_old_checkpoints(name: str, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """A run that does not resume deletes the checkpoints of its name, with
+    an INFO message for each, and leaves the other files alone."""
+    for old in ('run_7.json', 'run_12.json', 'other_3.json'):
+        (tmp_path / old).write_text('{}')
+    byron.rrandom.seed(42)
+    with caplog.at_level(logging.INFO, logger='byron'):
+        run_ea(name, make_plain_grammar(), 2, checkpoint_file=tmp_path / 'run_{generation}.json')
+    assert sorted(f.name for f in tmp_path.iterdir()) == ['other_3.json', 'run_2.json']
+    removed = [r for r in caplog.records if r.levelno == logging.INFO and 'run_7.json' in r.getMessage()]
+    assert len(removed) == 1
 
 
 @pytest.mark.parametrize('name', EAS)

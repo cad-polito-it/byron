@@ -27,16 +27,18 @@
 """Checkpoints: saving the status of a run, and loading it to resume.
 
 A checkpoint is a `Population` saved with `save_json` (see
-`byron.classes.jsonable`): the individuals, the grammar, and the state of the
-run. The EAs save and load it through `Checkpointer`; `save_checkpoint` and
-`load_checkpoint` do the same, with a couple of options.
+`byron.classes.jsonable`), and always the whole state of a run: the grammar
+(the framework, from the top frame), the individuals with their phenotypes,
+the global and extra parameters, and the state of the run. The EAs save and
+load it through `Checkpointer`; `save_checkpoint` and `load_checkpoint` do the
+same, by hand.
 
 By default, the EAs save a checkpoint at the end of each generation, in a new
 file named by the global option `$checkpoint_file`,
 `checkpoint_{generation}.json` (e.g. `checkpoint_7.json`), and delete the file
 of the previous generation once the new one is saved, so that only the latest
-is on disk. A run does not start if a checkpoint already exists: pass `resume`
-to resume it, or remove the file to start over.
+is on disk. A run starts by deleting the existing checkpoints of its name,
+unless `resume` asks to resume from one.
 
 The name of a checkpoint is a `str.format` template, filled with the symbols
 of `CHECKPOINT_SYMBOLS` when the file is saved: `generation`, the generation
@@ -155,12 +157,7 @@ def _patterns(template: str) -> tuple[str, re.Pattern]:
     return pattern, re.compile(regex)
 
 
-def _strip_phenotypes(data: dict) -> None:
-    """Removes the phenotype of each individual from serialized data."""
-    data['individuals'] = [{k: v for k, v in i.items() if k != 'phenotype'} for i in data['individuals']]
-
-
-def save_checkpoint(population: Population, filename: str | Path | None = None, *, phenotypes: bool = True) -> None:
+def save_checkpoint(population: Population, filename: str | Path | None = None) -> None:
     """Saves the status of a population, and of its run, under a given name.
 
     Parameters
@@ -172,8 +169,6 @@ def save_checkpoint(population: Population, filename: str | Path | None = None, 
         filled with the symbols of `CHECKPOINT_SYMBOLS`, such as
         `{generation}`. If None, the global option `$checkpoint_file`, or
         `checkpoint_{generation}.json` when that is None.
-    phenotypes : bool
-        Whether to save the phenotype of each individual too, for the reader.
 
     Raises
     ------
@@ -182,13 +177,10 @@ def save_checkpoint(population: Population, filename: str | Path | None = None, 
     SerializationError
         If part of the population cannot be serialized.
     """
+    # NOTE[CC]: a checkpoint is always complete, with the phenotypes: the
+    # option to leave them out is gone (20-dec-2026)
     filename = _numbered(_template(filename), population)
-    if phenotypes:
-        population.save_json(filename)
-    else:
-        data = population.to_json()
-        _strip_phenotypes(data)
-        population.save_status(filename, data)
+    population.save_json(filename)
     byron_logging.info(
         "Checkpoint: Saved population (gen %s, %s individuals) to %s", population.generation, len(population), filename
     )
@@ -279,19 +271,16 @@ class Checkpointer:
         self._ea = ea
         self._previous: Path | None = None
 
-    @property
-    def latest(self) -> Path | None:
-        """The latest checkpoint on disk, or None.
+    def _existing(self) -> list[tuple[int, float, str]]:
+        """The checkpoints on disk: (generation, mtime, name) for each.
 
-        With symbols in the name, the existing file it matches with the
-        highest generation, if the name has `{generation}`, and then the most
-        recently modified.
+        The generation is -1 if the name has no `{generation}`.
         """
         if self._template is None:
-            return None
+            return list()
         if not _fields(self._template):
             path = Path(self._template.format())  # '{{' and '}}' are braces
-            return path if path.exists() else None
+            return [(-1, path.stat().st_mtime, str(path))] if path.exists() else list()
         # NOTE[CC]: match any symbol, not only {generation} (16-dec-2026)
         pattern, regex = _patterns(self._template)
         found = list()
@@ -300,16 +289,28 @@ class Checkpointer:
                 digits = match.groupdict().get('generation')
                 generation = int(re.sub(r'\D', '', digits)) if digits else -1
                 found.append((generation, os.path.getmtime(name), name))
+        return found
+
+    @property
+    def latest(self) -> Path | None:
+        """The latest checkpoint on disk, or None.
+
+        With symbols in the name, the existing file it matches with the
+        highest generation, if the name has `{generation}`, and then the most
+        recently modified.
+        """
+        found = self._existing()
         return Path(max(found)[2]) if found else None
 
     def start(self, top_frame: type, population: Population | None, resume: bool | str | Path) -> Population | None:
         """Returns the population to start from, loading it to resume.
 
+        Unless resuming, it deletes the existing checkpoints of the name.
+
         Raises
         ------
         ByronError
-            If a checkpoint exists and `resume` is False, or if there is no
-            checkpoint to resume.
+            If there is no checkpoint to resume.
         """
         if resume:
             assert population is None, f"{PARANOIA_VALUE_ERROR}: Can't both resume and start from a population"
@@ -324,11 +325,11 @@ class Checkpointer:
             population = Population(top_frame)
             population.load_json(filename)
             return population
-        if self.latest is not None:
-            raise ByronError(
-                f"{self._ea}: Checkpoint {self.latest} already exists: expected no checkpoint"
-                + " — pass 'resume=True' to resume that run, or remove the file to start over"
-            )
+        # NOTE[CC]: a new run deletes the old checkpoints, instead of refusing
+        # to start (20-dec-2026)
+        for _, _, name in sorted(self._existing()):
+            byron_logging.info("%s: Removing old checkpoint %s", self._ea, name)
+            Path(name).unlink(missing_ok=True)
         return population
 
     def save(self, population: Population) -> None:
