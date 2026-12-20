@@ -102,6 +102,4 @@ def framework() -> type:
         name='body',
         _text_before_macro='\t',
     )
-    return byron.f.sequence(
-        (header, few_default_vars, main_prologue, code, main_epilogue), max_instances=1
-    )
+    return byron.f.sequence((header, few_default_vars, main_prologue, code, main_epilogue), max_instances=1)
