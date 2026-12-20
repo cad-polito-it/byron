@@ -14,7 +14,8 @@ import byron
 def test_operators_table() -> None:
     """One section per kind, headed by its label, one row per operator."""
     console = Console(record=True, width=200)
-    table = byron.sys.operators_table(console)
+    assert byron.sys.operators_stats(console) is None  # shown once in notebooks
+    table = byron.sys._operators_table()
     ops = byron.sys.get_operators()
     labels = ['Initializers', 'Mutations', 'Crossovers']
     cells = list(table.columns[0].cells)
@@ -37,7 +38,7 @@ def _row(op: Callable, calls: int, aborts: int, offspring: int, successes: int, 
     saved = op.stats.to_json()
     try:
         op.stats.from_json(data)
-        table = byron.sys.operators_table(Console(record=True, width=200))
+        table = byron.sys._operators_table()
     finally:
         op.stats.from_json(saved)
     row = list(table.columns[0].cells).index(op.__name__)

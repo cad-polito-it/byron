@@ -35,7 +35,12 @@ def main(args: argparse.Namespace) -> None:
     # 'go run onemax.go main.go' in a temporary directory; a program that does
     # not compile, panics or times out gets a fitness of -1
     evaluator = byron.evaluator.ParallelScriptEvaluator(
-        'go', 'onemax.go', other_required_files=('main.go',), flags=('run',), timeout=300, default_result='-1'
+        'go',
+        'onemax.go',
+        other_required_files=('onemax_main.go',),
+        flags=('run',),
+        timeout=300,
+        default_result='-1',
     )
     # a checkpoint at each generation, in the output folder; the run stops if
     # one exists, unless --resume is given
@@ -62,7 +67,7 @@ def main(args: argparse.Namespace) -> None:
     byron.logger.info("OneMaxGo: final population saved in '%s'", output)
 
     byron.sys.log_operators()
-    byron.sys.operators_table()
+    byron.sys.operators_stats()
 
 
 if __name__ == '__main__':
@@ -73,7 +78,10 @@ if __name__ == '__main__':
     parser.add_argument('--lambda', dest='lambda_', type=int, default=20, help="offspring per generation")
     parser.add_argument('-s', '--seed', type=int, default=42, help="seed of the random generator")
     parser.add_argument(
-        '-o', '--output', default=OUTPUT, help=f"folder for the checkpoint and the final population (default: {OUTPUT})"
+        '-o',
+        '--output',
+        default=OUTPUT,
+        help=f"folder for the checkpoint and the final population (default: {OUTPUT})",
     )
     # the checkpoint that --resume would use, with the default output folder
     latest = byron.ea.Checkpointer(Path(__file__).resolve().parent / OUTPUT / CHECKPOINT, 'OneMaxGo').latest
@@ -86,10 +94,21 @@ if __name__ == '__main__':
         + (f" ({latest.name})" if latest else ''),
     )
     parser.add_argument(
-        '-v', '--verbose', action='store_const', dest='verbose', const=2, default=1, help="log debug messages"
+        '-v',
+        '--verbose',
+        action='store_const',
+        dest='verbose',
+        const=2,
+        default=1,
+        help="log debug messages",
     )
     parser.add_argument(
-        '-q', '--quiet', action='store_const', dest='verbose', const=0, help="log only warning messages"
+        '-q',
+        '--quiet',
+        action='store_const',
+        dest='verbose',
+        const=0,
+        help="log only warning messages",
     )
     args = parser.parse_args()
     if isinstance(args.resume, str):

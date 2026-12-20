@@ -1,10 +1,10 @@
-# operators_table
+# _operators_table
 
 Function, defined in `src/byron/sys.py`.
 
 ## Overview
 
-Prints the built-in genetic operators with their statistics as a `rich` table, and returns the table: the alternative to `log_operators`, which logs one line per operator. The table has one section per kind of operator (initializers, mutations, crossovers, in this order), each headed by a bold blue label row and sorted by name. Operators with 0 or more than 2 parents get a generic `<n>-parent operators` section instead of raising `KeyError`. Calls and offspring are counts, with thousands separators. Aborts are a percentage of the calls, successes and failures a percentage of the offspring, with one decimal, each colored on a hue scale from red through yellow to green: red is 100% aborts or failures, or no successes; green is no aborts or failures, or 50% successes and more. A percentage of zero calls or zero offspring is a dash. Initializers have no parents to beat, so they never count a success or a failure, and those two cells are blank. Rows of operators never called are dimmed, and the note, in a centered column, is 😱 when every call aborted. The table has no outer border, so that it fits in 80 columns. It goes to the given console, or to a new one on standard output.
+Builds the `rich` table of the built-in genetic operators with their statistics, which `operators_stats` prints (until 20-Dec-2026 it was `operators_table`, which printed the table and also returned it, so a notebook showed it twice). The table has one section per kind of operator (initializers, mutations, crossovers, in this order), each headed by a bold blue label row and sorted by name. Operators with 0 or more than 2 parents get a generic `<n>-parent operators` section instead of raising `KeyError`. Calls and offspring are counts, with thousands separators. Aborts are a percentage of the calls, successes and failures a percentage of the offspring, with one decimal, each colored on a hue scale from red through yellow to green: red is 100% aborts or failures, or no successes; green is no aborts or failures, or 50% successes and more. A percentage of zero calls or zero offspring is a dash. Initializers have no parents to beat, so they never count a success or a failure, and those two cells are blank. Rows of operators never called are dimmed, and the note, in a centered column, is 😱 when every call aborted. The table has no outer border, so that it fits in 80 columns.
 
 ## Pseudocode
 
@@ -27,8 +27,7 @@ for each run G of ops with the same num_parents:                    # (5)
                  '😱' if s.calls > 0 and s.calls = s.aborts)
         dim the row if s.calls = 0
     close the section
-print T on console (new Console if none)                            # (7)
-return T
+return T                                                            # (7)
 ```
 
 ## Steps
@@ -39,4 +38,4 @@ return T
 4. Create the table, titled "Genetic Operators". The operator column never wraps and is as wide as the longest name, and the percentage columns are at least 6 characters wide (`100.0%`), so narrow terminals shorten the headers instead; without the outer border, the table fits in 80 columns.
 5. For each kind, add a bold blue label row, then its operators, then a section line.
 6. Each operator row holds the name, the counts and the colored percentages of its `Statistics`, and the note.
-7. Print the table on the console and return it.
+7. Return the table.

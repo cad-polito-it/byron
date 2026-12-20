@@ -28,7 +28,7 @@
 Mostly useful in interactive environments such as a Jupyter Notebook.
 """
 
-__all__ = ['SYSINFO', 'get_operators', 'log_operators', 'operators_table', 'state_from_json', 'state_to_json']
+__all__ = ['SYSINFO', 'get_operators', 'log_operators', 'operators_stats', 'state_from_json', 'state_to_json']
 
 from collections.abc import Callable, Iterable, Iterator
 from colorsys import hsv_to_rgb
@@ -187,8 +187,24 @@ def log_operators() -> None:
         byron_logging.info("[blue]*[/blue] %s: %s", format(name, '.<50s'), op.stats)
 
 
-def operators_table(console: Console | None = None) -> Table:
+def operators_stats(console: Console | None = None) -> None:
     """Prints the genetic operators and their statistics as a Rich table.
+
+    It returns nothing, so that a notebook does not show the table twice,
+    once printed and once as the value of the cell.
+
+    Parameters
+    ----------
+    console : Console, optional
+        The Rich console to print to; a new one on standard output if None.
+    """
+    # NOTE[CC]: was operators_table, which returned the table too, shown twice
+    # in a notebook (20-dec-2026)
+    (console or Console()).print(_operators_table())
+
+
+def _operators_table() -> Table:
+    """The genetic operators and their statistics, as a Rich table.
 
     The alternative to `log_operators`: one section per kind of operator
     (initializers, mutations, crossovers), each headed by its label and
@@ -200,15 +216,10 @@ def operators_table(console: Console | None = None) -> Table:
     blank. A percentage of nothing is a dash. The note is 😱 when every call
     aborted.
 
-    Parameters
-    ----------
-    console : Console, optional
-        The Rich console to print to; a new one on standard output if None.
-
     Returns
     -------
     Table
-        The table printed.
+        The table, for `operators_stats`.
     """
     all_ops = sorted(get_operators(), key=lambda o: (o.num_parents if o.num_parents is not None else -1, o.__name__))
     descr = {None: "Initializers", 1: "Mutations", 2: "Crossovers"}
@@ -261,7 +272,6 @@ def operators_table(console: Console | None = None) -> Table:
             )
         table.add_section()
 
-    (console or Console()).print(table)
     return table
 
 
