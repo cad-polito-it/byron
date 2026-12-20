@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 # NOTE[GX]: This file contains code that some programmer may find upsetting
 
@@ -104,45 +105,37 @@ def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs)
 def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs) -> None:
     r"""Draws the individual as an LGP genome.
 
-    Generate a figure representing the individual using NetworkX's
-    `multipartite_layout` [1]_ showing only the macros. The representation
-    resembles those of an individual in a Linear Genetic Programming [2]_
-    framework, composed of multiple linear segments.
-
-    The `figsize` argument is forwarded to pyplot's `figure`.
+    Generates a figure with one column of macros for each tree hung from
+    `NODE_ZERO`, resembling an individual in a Linear Genetic Programming [1]_
+    framework. In each column the macros follow the order of the phenotype,
+    chained by light-gray arrows; references (`LINK` edges) are drawn as
+    colored arrows, and a reference to a frame points to its first macro.
 
     If `filename` is not None, instead of displaying it, the figure is saved
-    using pyplot's savefig [3]_. The format is chosen by the extension.
-
-    Possible `kwargs`, are passed to pyplot's ``savefig``.
-
-    Notes
-    -----
-        Consider using ``bbox_inches='tight'`` to trim the empty border.
+    using pyplot's savefig [2]_. The format is chosen by the extension.
 
     Parameters
     ----------
-    figsize: tuple
-        pyplot's ``figsize`` in inches
     filename: str
         name of the file (format based on extension)
+    zoom: float
+        scale factor of the figure
     kwargs:
         optional arguments for pyplot's ``savefig``
 
     References
     ----------
-    .. [1] https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.multipartite_layout.html
-    .. [2] https://en.wikipedia.org/wiki/Linear_genetic_programming
-    .. [3] https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.savefig.html
+    .. [1] https://en.wikipedia.org/wiki/Linear_genetic_programming
+    .. [2] https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.savefig.html
 
     """
 
     if filename:
-        fig = self.canonic_representation._draw_multipartite(zoom)
+        fig = self.canonic_representation._draw_lgp(zoom)
         fig.savefig(filename, bbox_inches='tight', **kwargs)
         plt.close()
     else:
-        self.canonic_representation._draw_multipartite(zoom)
+        self.canonic_representation._draw_lgp(zoom)
 
 
 def _draw_forest(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
@@ -224,109 +217,104 @@ def _draw_forest(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
     return fig
 
 
-def _draw_multipartite(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
-    """Draws the individual using multipartite_layout."""
+def _lgp_columns(self) -> tuple[list[list[int]], list[tuple[int, int]]]:
+    """Returns the columns of macros and the references drawn by `as_lgp`.
+
+    Each column lists the macros of a tree hung from `NODE_ZERO`, in
+    depth-first preorder; trees without macros give no column. Each
+    reference is a `(source, target)` pair of macros, in the order of the
+    `LINK` edges of the genome, without repetitions: a reference to a frame
+    is replaced by a reference to its first macro, and it is dropped if the
+    frame has none, or if it would point to its own source.
+    """
+
+    T = self.structure_tree
+
+    # one column per child of NODE_ZERO, in the order of the children
+    columns = [
+        [n for n in nx.dfs_preorder_nodes(T, head) if self.G.nodes[n]['_type'] == MACRO]
+        for _, head in T.edges(NODE_ZERO)
+    ]
+    columns = [c for c in columns if c]
+
+    # dict.fromkeys drops the repetitions and keeps the order
+    links = dict.fromkeys((u, _get_first_macro(v, self.G, T)) for u, v, k in self.G.edges(data='_type') if k == LINK)
+    return columns, [(u, v) for u, v in links if v is not None and u != v]
+
+
+def _draw_lgp(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
+    """Draws the macros of the individual in columns, with references."""
 
     assert matplotlib_available, (
         f"{PARANOIA_SYSTEM_ERROR}: plotting of individuals is not available: expected matplotlib — install it"
     )
 
-    T = self.structure_tree.copy()
-    extra_heads = list()
-    for node in list(v for _, v in T.edges(NODE_ZERO) if self.genome.nodes[v]['_selement'].FORCED_PARENT):
-        if self.genome.nodes[node]['_type'] == MACRO:
-            extra_heads.append(node)
-        target = self.genome.nodes[node]['_selement'].FORCED_PARENT
-        T.remove_edge(NODE_ZERO, node)
-        parent = next(n for n, f in self.genome.nodes(data='_selement') if f.__class__ == target)
-        T.add_edge(parent, node)
+    columns, links = self._lgp_columns()
 
-    G = nx.DiGraph()
-    sub_graphs = list()
-    for s, head in enumerate(n for _, n in T.edges(0)):
-        nodes = [n for n in nx.dfs_preorder_nodes(T, head) if self.G.nodes[n]['_type'] == MACRO]
-        sub_graphs.append(nodes)
-        G.add_nodes_from(nodes)
-        for n1, n2 in zip(nodes, nodes[1:]):
-            G.add_edge(n1, n2)
-        for n in nodes:
-            G.nodes[n]["subset"] = s
+    # columns left to right, macros top to bottom
+    pos = {n: (float(c), -float(r)) for c, column in enumerate(columns) for r, n in enumerate(column)}
+    column_of = {n: c for c, column in enumerate(columns) for n in column}
 
-    colors = get_node_color_dict(self.G)
-    pos = nx.multipartite_layout(G)
-    patch_pos(self.structure_tree, pos)
-
-    nodelist = list(G.nodes)
-
-    # figsize
     fig = plt.figure(
-        # layout='constrained',
-        figsize=(7 + 5 * zoom + zoom * len(sub_graphs) * 2.0, zoom * max(len(s) for s in sub_graphs) * 1.2),
+        figsize=(
+            7 + 5 * zoom + zoom * len(columns) * 2.0,
+            2 + zoom * max((len(c) for c in columns), default=1) * 0.8,
+        )
     )
     ax = fig.add_subplot()
 
-    # draw heads
-    heads = [s[0] for s in sub_graphs] + extra_heads
-    nx.draw_networkx_nodes(G, pos, nodelist=heads[0:1], node_size=800, node_color="gold", ax=ax)
-    nx.draw_networkx_nodes(G, pos, nodelist=heads, node_size=600, node_color="yellow", ax=ax)
-    nx.draw(
-        G,
-        pos,
-        node_color=[colors[n] for n in nodelist],
-        cmap=plt.cm.tab20,
-        node_size=400,
-        with_labels=True,
-        edge_color="lightgray",
-        style=":",
-        ax=ax,
+    # the macros, chained in each column by FRAMEWORK edges
+    G = nx.DiGraph()
+    G.add_nodes_from(pos)
+    G.add_edges_from((a, b) for column in columns for a, b in zip(column, column[1:]))
+    colors = get_node_color_dict(self.G)
+    nx.draw_networkx_edges(
+        G, pos, edge_color='lightgray', node_size=600, arrowstyle='-|>,head_length=.4,head_width=0.15', ax=ax
     )
+    nx.draw_networkx_nodes(
+        G, pos, node_color=[colors[n] for n in G], cmap=plt.cm.tab20, vmin=0, vmax=19, node_size=600, ax=ax
+    )
+    nx.draw_networkx_labels(G, pos, ax=ax)
 
+    # the first line of the text of each macro, to its right
     labels = dict()
-    for n in [_ for _ in pos if self.genome.nodes[n]['_type'] == MACRO]:
-        pos[n] = (pos[n][0], pos[n][1])
+    for n in G:
         d = NodeView(NodeReference(self.genome, n)).safe_dump
-        labels[n] = '     ' + d.split('\n')[0].strip() + (' …' if '\n' in d else '')
-    nx.draw_networkx_labels(G, pos, horizontalalignment='left', labels=labels)
+        labels[n] = '      ' + d.split('\n')[0].strip() + (' …' if '\n' in d else '')
+    nx.draw_networkx_labels(G, pos, labels=labels, horizontalalignment='left', ax=ax)
 
-    # draw "local" references
-    G.remove_edges_from(tuple(G.edges))
-    for s in sub_graphs:
-        G.add_edges_from(
-            (u, v)
-            for u, v, k in self.G.edges(data='_type')
-            if k == LINK and self.G.nodes[u]['_type'] == MACRO and u in s and v in s
+    # the references, each in its own color: those within a column bulge to
+    # the left, away from the text of the macros, so the sign of the curvature
+    # follows the direction of the arrow; backward ones bulge further, not to
+    # overlap a forward one between the same macros
+    link_colors = {e: SHARP_COLORS_PALETTE[i % SHARP_COLORS_NUM] for i, e in enumerate(links)}
+    forward, backward, across = 'arc3,rad=0.3', 'arc3,rad=-0.6', 'arc3,rad=-0.1'
+    groups: dict[str, list[tuple[int, int]]] = {forward: list(), backward: list(), across: list()}
+    for u, v in links:
+        if column_of[u] != column_of[v]:
+            groups[across].append((u, v))
+        elif pos[v][1] < pos[u][1]:
+            groups[forward].append((u, v))
+        else:
+            groups[backward].append((u, v))
+    for style, edges in groups.items():
+        if not edges:
+            continue
+        L = nx.DiGraph(edges)
+        nx.draw_networkx_edges(
+            L,
+            pos,
+            edgelist=edges,
+            edge_color=[link_colors[e] for e in edges],
+            width=2.0,
+            alpha=0.7,
+            node_size=600,
+            connectionstyle=style,
+            arrowstyle='-|>,head_length=.7,head_width=0.3',
+            ax=ax,
         )
-    nx.draw_networkx_edges(
-        G,
-        pos,
-        edge_color=[SHARP_COLORS_PALETTE[n % SHARP_COLORS_NUM] for n in range(G.number_of_edges())],
-        width=2.0,
-        alpha=0.5,
-        connectionstyle="arc3,rad=-.4",
-        arrowstyle="-|>,head_length=.6,head_width=0.2",
-        ax=ax,
-    )
-    # draw "global" references
-    G.remove_edges_from(tuple(G.edges))
-    for s in sub_graphs:
-        G.add_edges_from(
-            (u, v)
-            for u, v, k in self.G.edges(data='_type')
-            if k == LINK and ((u in s and v not in s) or (u not in s and v in s))
-        )
-    nx.draw_networkx_edges(
-        G,
-        pos,
-        edge_color=[SHARP_COLORS_PALETTE[n % SHARP_COLORS_NUM] for n in range(G.number_of_edges())],
-        width=2.0,
-        alpha=0.5,
-        connectionstyle="arc3,rad=-.1",
-        arrowstyle="-|>,head_length=.7,head_width=0.3",
-        ax=ax,
-    )
 
-    # plt.title(f'Individual: {self}')
-    plt.tight_layout()
+    plt.box(False)
 
     return fig
 

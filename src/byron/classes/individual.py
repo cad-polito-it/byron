@@ -132,7 +132,13 @@ class Individual(Paranoid, Jsonable):
 
     BYRON: Byron = Byron()
 
-    from ._individual_as import _draw_forest, _draw_multipartite, as_forest, as_lgp
+    from ._individual_as import (
+        _draw_forest,
+        _draw_lgp,
+        _lgp_columns,
+        as_forest,
+        as_lgp,
+    )
 
     def __init__(self, top_frame: type[FrameABC], genome: nx.MultiDiGraph | None = None) -> None:
         self._id = IDS.next('individual')  # NOTE[CC]: see ids.py (17-dec-2026)

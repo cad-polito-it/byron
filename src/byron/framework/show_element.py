@@ -36,7 +36,6 @@ from byron.global_symbols import *
 from byron.operators.initializers import *
 from byron.randy import rrandom
 from byron.sys import *
-from byron.user_messages.messaging import known_bug_warning
 
 
 # TODO[GX]: remove performance warnings during all as_* and simply giveup after
@@ -45,7 +44,7 @@ def as_text(
     element: Individual | type[SElement],
     *,
     seed: int | None = 42,
-    node_info: bool = True,
+    node_info: bool | None = None,
     extra_parameters: dict | None = None,
 ) -> str | None:
     if isinstance(element, type) and issubclass(element, ParameterABC):
@@ -88,8 +87,10 @@ def as_text(
     if extra_parameters is None:
         extra_parameters = dict()
     parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | extra_parameters
-    if node_info:
-        parameters |= {'$dump_node_info': True}
+    # NOTE[CC]: follow $dump_node_info unless node_info is given; the default
+    # node_info=True always overrode the option (20-dec-2026)
+    if node_info is not None:
+        parameters['$dump_node_info'] = node_info
     individual.genome.nodes[NODE_ZERO]['$omit_from_dump'] = True
     dump = individual.dump(parameters)
     del individual.genome.nodes[NODE_ZERO]['$omit_from_dump']
@@ -106,10 +107,6 @@ def as_lgp(
     *,
     seed: int | None = 42,
 ) -> None:
-
-    # NOTE[CC]: warn, as_lgp has known bugs (20-dec-2026)
-    known_bug_warning("as_lgp()")
-
     if isinstance(element, Individual):
         individual = element
     else:

@@ -4,7 +4,7 @@ Private function, defined in `src/byron/tools/graph.py`.
 
 ## Overview
 
-Returns the first `MACRO` node met by a depth-first, preorder visit of a tree from `root`, or `None` if there is none. The docstring calls it "quick n' dirty". Nothing in Byron calls it, but it is exported.
+Returns the first `MACRO` node met by a depth-first, preorder visit of a tree from `root`, or `None` if there is none. The docstring calls it "quick n' dirty". `Individual._lgp_columns` uses it to redirect the references to frames drawn by `as_lgp`.
 
 ## Pseudocode
 

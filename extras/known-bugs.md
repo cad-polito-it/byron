@@ -132,4 +132,4 @@ By reading the code: every evaluation clones and relabels each new individual (`
 
 ### W3. Plot helpers write files silently
 
-[show_element.py:107-110](src/byron/framework/show_element.py#L107-L110), [:123-126](src/byron/framework/show_element.py#L123-L126). Outside a notebook, `f.as_lgp()` and `f.as_forest()` write `byron_lgp.svg` / `byron_forest.svg` into the current directory without saying so, overwriting previous files. `f.estimate_size()` is broken (L7).
+[show_element.py:112-115](src/byron/framework/show_element.py#L112-L115), [:127-130](src/byron/framework/show_element.py#L127-L130). Outside a notebook, `f.as_lgp()` and `f.as_forest()` write `byron_lgp.svg` / `byron_forest.svg` into the current directory without saying so, overwriting previous files. `f.estimate_size()` is broken (L7).
