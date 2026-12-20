@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -23,8 +23,9 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
-__all__ = ["macro"]
+__all__ = ["MaybeMacro", "as_macro", "macro"]
 
 from functools import lru_cache
 from typing import Any
@@ -35,7 +36,11 @@ from byron.classes.parameter import ParameterABC
 from byron.global_symbols import PARANOIA_VALUE_ERROR
 
 # from byron.user_messages import *
-from byron.user_messages import check_valid_type
+from byron.user_messages import check_valid_type, check_valid_types
+
+# NOTE[CC]: what a factory accepts where it needs a macro: a macro class, or
+# a string that `as_macro` turns into a fixed macro (20-dec-2026)
+type MaybeMacro = type[Macro] | str
 
 
 # NOTE[CC]: fix, @cache gave the class of _w=1 for _w=1.0: `types` is in the
@@ -47,6 +52,8 @@ def _macro(
     extra_parameters: tuple[tuple[str, Any]],
     types: tuple[type, ...],
     safe_format: bool = False,
+    *,
+    auto: bool = False,
 ) -> type[Macro]:
     class M(Macro):
         TEXT = text
@@ -56,8 +63,12 @@ def _macro(
 
         __slots__ = []  # Preventing the automatic creation of __dict__
 
-    if not macro_parameters:
-        M._patch_info(name='Text#')
+    # NOTE[CC]: `auto` is part of the cache key, so a string cast by
+    # `as_macro` gets a class of its own, named once, here (20-dec-2026)
+    if auto:
+        M._patch_info(name='Auto#')
+    elif not macro_parameters:
+        M._patch_info(name='Fixed#')
     else:
         M._patch_info(name='User#')
 
@@ -131,6 +142,31 @@ def macro(text: str, *, safe_format: bool = False, **parameters) -> type[Macro]:
     extra_parameters = tuple(sorted(extra_parameters))
     types = tuple(type(v) for _, v in extra_parameters)
     return _macro(text, tuple(sorted(macro_parameters)), extra_parameters, types, safe_format)
+
+
+def as_macro(element: MaybeMacro) -> type[Macro]:
+    """Casts a string to a fixed macro; returns a macro class as it is.
+
+    A string becomes a macro without parameters, with the string as its text,
+    named `Auto#n`; like any macro, it can be the target of a global
+    reference. The text is still formatted with
+    `str.format()`, so literal braces must be doubled (`'{{'`). Equal strings
+    give the same class.
+
+    Parameters
+    ----------
+    element : MaybeMacro
+        A macro class or a string.
+
+    Returns
+    -------
+    type[Macro]
+        The macro class.
+    """
+    if isinstance(element, str):
+        return _macro(element, (), (), (), False, auto=True)
+    assert check_valid_types(element, Macro, subclass=True)
+    return element
 
 
 def _check_parameters(node_view: NodeView) -> bool:

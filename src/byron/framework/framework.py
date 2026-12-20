@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -23,18 +23,21 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 __all__ = ["alternative", "bunch", "sequence"]
 
 from collections import abc
 from collections.abc import Sequence
 from functools import partial
+from typing import Any
 
 from byron.classes.frame import *
 from byron.classes.macro import Macro
 from byron.classes.node_reference import NodeReference
 from byron.classes.selement import SElement
-from byron.framework.utilities import cook_selement_list
+from byron.framework.macro import MaybeMacro, as_macro
+from byron.framework.utilities import cook_extra_parameters, cook_selement_list
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
@@ -42,12 +45,12 @@ from byron.user_messages import *
 
 
 def alternative(
-    alternatives: abc.Collection[type[SElement]],
+    alternatives: abc.Collection[type[SElement] | MaybeMacro],
     *,
     name: str | None = None,
     max_instances: int | None = None,
     extra_parameters: dict | None = None,
-    **kwargs,
+    **kwargs: Any,
 ) -> type[FrameABC]:
     r"""Creates the class for a frame that can have alternative forms.
 
@@ -72,6 +75,9 @@ def alternative(
         maximum number of instances of the given frame
     extra_parameters : dict, optional
         dictionary of parameters.
+    **kwargs :
+        extra parameters, whose names start with '_', e.g., ``_order=1``;
+        any other keyword fails a paranoia check.
 
     Returns
     -------
@@ -102,13 +108,16 @@ def alternative(
     .. [1] https://en.wikipedia.org/wiki/Backus%E2%80%93Naur_form
     """
     cooked_alternatives = cook_selement_list(alternatives)
+    # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
+    # (20-dec-2026)
+    cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
     assert check_valid_type(cooked_alternatives, abc.Collection)
     assert all(check_valid_types(a, FrameABC, Macro, subclass=True) for a in cooked_alternatives)
     assert check_valid_length(cooked_alternatives, 1)
 
     class T(FrameAlternative, FrameABC):
         ALTERNATIVES = tuple(cooked_alternatives)
-        EXTRA_PARAMETERS = dict(extra_parameters) if extra_parameters else dict()
+        EXTRA_PARAMETERS = cooked_extra_parameters
         MAX_INSTANCES = max_instances
 
         def __init__(self) -> None:
@@ -131,18 +140,21 @@ def alternative(
 
 
 def sequence(
-    seq: abc.Sequence[type[SElement] | str],
+    seq: abc.Sequence[type[SElement] | MaybeMacro],
     *,
     name: str | None = None,
     max_instances: int | None = None,
     extra_parameters: dict | None = None,
-    **kwargs,
+    **kwargs: Any,
 ) -> type[FrameABC]:
     cooked_seq = cook_selement_list(seq)
+    # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
+    # (20-dec-2026)
+    cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
 
     class T(FrameSequence, FrameABC):
         SEQUENCE = tuple(cooked_seq)
-        EXTRA_PARAMETERS = dict(extra_parameters) if extra_parameters else dict()
+        EXTRA_PARAMETERS = cooked_extra_parameters
         MAX_INSTANCES = max_instances
 
         def __init__(self) -> None:
@@ -167,7 +179,7 @@ def sequence(
 
 
 def bunch(
-    pool: Macro | abc.Collection[type[Macro]],
+    pool: MaybeMacro | abc.Collection[type[SElement] | MaybeMacro],
     size: tuple[int, int, int] | tuple[int, int] | int = 1,
     *,
     name: str | None = None,
@@ -175,7 +187,7 @@ def bunch(
     weights: Sequence[int] | None = None,
     separator: str | None = None,
     extra_parameters: dict | None = None,
-    **kwargs,
+    **kwargs: Any,
 ) -> type[FrameABC]:
     def _debug_hints() -> bool:
         if not isinstance(original_size, int) and size[0] + 1 == size[1]:
@@ -192,13 +204,13 @@ def bunch(
         return True
 
     assert check_valid_types(size, int, abc.Collection)
-    assert (
-        (not isinstance(pool, abc.Collection) and check_valid_type(pool, Macro, subclass=True))
-        or isinstance(pool, abc.Collection)
-        and (not pool or any(check_valid_type(t, SElement, subclass=True) for t in pool))
-    )
-    if isinstance(pool, type) and issubclass(pool, Macro):
+    # NOTE[CC]: a string is a macro, cast by `as_macro`, both as the whole
+    # pool and as an element of it; it is checked first, as a `str` is a
+    # collection too (20-dec-2026)
+    if isinstance(pool, str) or (isinstance(pool, type) and issubclass(pool, Macro)):
         pool = [pool]
+    pool = [as_macro(e) if isinstance(e, str) else e for e in pool]
+    assert not pool or any(check_valid_type(t, SElement, subclass=True) for t in pool)
     assert check_valid_length(pool, 1)
 
     original_size = size
@@ -214,6 +226,9 @@ def bunch(
     )
 
     assert _debug_hints()
+    # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
+    # (20-dec-2026)
+    cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
 
     if weights is None:
         weights = [1] * len(pool)
@@ -230,7 +245,7 @@ def bunch(
     class T(class_type, FrameABC):
         SIZE = size
         POOL = tuple(sum(([m] * w for m, w in zip(pool, weights)), start=list()))
-        EXTRA_PARAMETERS = dict(extra_parameters) if extra_parameters else dict()
+        EXTRA_PARAMETERS = cooked_extra_parameters
         MAX_INSTANCES = max_instances
         SEPARATOR = separator
 

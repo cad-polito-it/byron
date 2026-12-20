@@ -129,7 +129,7 @@ def test_stripped_global_option(individual: Individual, monkeypatch: pytest.Monk
 
 def test_stripped_keeps_the_extra_parameters_of_the_frames() -> None:
     integer = byron.f.macro('{v}', v=byron.f.integer_parameter(0, 10))
-    top_frame = byron.f.bunch([integer], size=3, extra_parameters={'_text_after_macro': ' '})
+    top_frame = byron.f.bunch([integer], size=3, _text_after_macro=' ')
     byron.rrandom.seed(42)
     individual = random_individual(top_frame=top_frame)[0]
     assert individual.dump({'$stripped': True}) == ' '.join(body(individual)).strip() + ' '
@@ -162,3 +162,25 @@ def test_macro_extra_parameters() -> None:
     byron.rrandom.seed(42)
     individual = random_individual(top_frame=top_frame)[0]
     assert body(individual) == ['label:', '    nop', '    nop', '']
+
+
+@pytest.mark.paranoia
+def test_edge_keys_are_checked() -> None:
+    """FRAMEWORK edges have key 0; LINK edges, the key of a parameter (>= 1)."""
+    target = byron.f.macro('t_keys')
+    ref = byron.f.macro('r_keys {p}', p=byron.f.global_reference(target, first_macro=False))
+    top_frame = byron.f.sequence([byron.f.bunch([target], size=2), byron.f.bunch([ref], size=1)])
+    byron.rrandom.seed(42)
+    individual = random_individual(top_frame=top_frame)[0]
+    assert individual.run_paranoia_checks()
+    G = individual.genome
+
+    u, v, k = next((u, v, k) for u, v, k, d in G.edges(keys=True, data='_type') if d == FRAMEWORK and u != 0)
+    data = G.edges[u, v, k]
+    G.remove_edge(u, v, k)
+    G.add_edge(u, v, key=3, **data)
+    with pytest.raises(AssertionError, match='other than 0'):
+        individual.run_paranoia_checks()
+    G.remove_edge(u, v, 3)
+    G.add_edge(u, v, key=0, **data)
+    assert individual.run_paranoia_checks()

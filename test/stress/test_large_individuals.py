@@ -27,7 +27,7 @@ def get_base_macros():
 @pytest.mark.avoidable
 @pytest.mark.parametrize('generator,size', itertools.product(generators, test_sizes))
 def test_individual_creation(individuals, generator, size):
-    bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{generator}_{size}'))
+    bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{generator}_{size}', first_macro=False))
     bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{generator}_{size}', first_macro=True))
     bunch1 = byron.f.bunch(get_base_macros() + [bar2], size=size // 2, name=f'bunch1_{generator}_{size}')
     bunch2 = byron.f.bunch(get_base_macros() + [bar1], size=size // 2, name=f'bunch2_{generator}_{size}')
@@ -39,8 +39,8 @@ def test_individual_creation(individuals, generator, size):
 @pytest.mark.avoidable
 @pytest.mark.parametrize('mutation,size', itertools.product(mutations, test_sizes))
 def test_mutation(individuals, mutation, size):
-    bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{mutation}_{size}'))
-    bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{mutation}_{size}'))
+    bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{mutation}_{size}', first_macro=False))
+    bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{mutation}_{size}', first_macro=False))
     bunch1 = byron.f.bunch(
         get_base_macros() + [bar2], size=(round(size * 0.8), round(size * 1.2)), name=f'bunch1_{mutation}_{size}'
     )
@@ -54,8 +54,8 @@ def test_mutation(individuals, mutation, size):
 @pytest.mark.avoidable
 @pytest.mark.parametrize('xover,size', itertools.product(xovers, test_sizes))
 def test_crossover(individuals, xover, size):
-    bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{xover}_{size}'))
-    bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{xover}_{size}'))
+    bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{xover}_{size}', first_macro=False))
+    bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{xover}_{size}', first_macro=False))
     bunch1 = byron.f.bunch(
         get_base_macros() + [bar2], size=(round(size * 0.8), round(size * 1.2)), name=f'bunch1_{xover}_{size}'
     )

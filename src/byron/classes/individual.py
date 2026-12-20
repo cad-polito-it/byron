@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -112,7 +112,7 @@ class Individual(Paranoid, Jsonable):
     All tree root nodes are connected to "Node Zero" -- thus, technically, it is
     not a forest, but a single tree :$
 
-    Edges of `kind=FRAMEWORK` store the structure, while edges of `kind=LINK`
+    Edges of `_type=FRAMEWORK` store the structure, while edges of `_type=LINK`
     store parameters and other references -- thus, technically, the individual
     is not even a tree, but a weakly-connected multigraph that may contain loops
     ://)
@@ -510,6 +510,17 @@ class Individual(Paranoid, Jsonable):
         )
         tree_edges = [(u, v) for u, v, k, d in edges if d['_type'] == FRAMEWORK]
         assert len(tree_edges) == len(set(tree_edges)), f"{PARANOIA_VALUE_ERROR}: duplicated framework edge"
+        # NOTE[CC]: the key of a FRAMEWORK edge is 0, the first key networkx
+        # gives (it cannot store None, which means "choose one"); the keys of
+        # the LINK edges are parameter ids, which start at 1, so they never
+        # collide with it (20-dec-2026)
+        assert all(k == 0 for u, v, k, d in edges if d['_type'] == FRAMEWORK), (
+            f"{PARANOIA_VALUE_ERROR}: framework edge with a key other than 0: expected key 0"
+            + " — the keys of the structure and of the references must not collide"
+        )
+        assert all(isinstance(k, int) and k >= 1 for u, v, k, d in edges if d['_type'] == LINK), (
+            f"{PARANOIA_VALUE_ERROR}: link edge with a key that is not a parameter key: expected an int >= 1"
+        )
 
         # ==[check nodes (semantic)]=========================================
         assert all('_selement' in d for n, d in self._genome.nodes(data=True)), (

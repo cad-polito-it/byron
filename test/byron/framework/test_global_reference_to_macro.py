@@ -68,7 +68,7 @@ def test_hint_until_a_bunch_can_hold_the_macro(mock_hint):
     variable = byron.f.macro('decl_e {_node}', _label='')
     use = byron.f.macro('use_e {v}', v=byron.f.global_reference(variable, creative_zeal=1))
     assert mock_hint.call_count == 1
-    assert 'No macro bunch can hold' in mock_hint.call_args.args[0]
+    assert 'No existing macro bunch can contain' in mock_hint.call_args.args[0]
     # the bunch may come later: then the hint is gone, and everything works
     declarations = byron.f.bunch([variable], size=(1, 5))
     byron.f.global_reference(variable, creative_zeal=1)

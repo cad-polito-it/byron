@@ -4,14 +4,15 @@ Factory function, defined in `src/byron/framework/framework.py`.
 
 ## Overview
 
-Creates the class of a frame made of a fixed sequence of elements: each instance unrolls into all the elements of `seq`, in order. Strings and parameter classes are turned into macros. The class can be named, limited to `max_instances` occurrences in an individual, and given `extra_parameters` inherited by its subtree. The factory is not cached (known bug L15).
+Creates the class of a frame made of a fixed sequence of elements: each instance unrolls into all the elements of `seq`, in order. Strings become fixed macros named `Auto#n` (`as_macro`), and parameter classes one-parameter macros. The class can be named, limited to `max_instances` occurrences in an individual, and given extra parameters, inherited by its subtree, as keywords starting with `_` (e.g., `_text_after_macro=' '`) or in `extra_parameters`. The factory is not cached (known bug L15).
 
 ## Pseudocode
 
 ```text
 S ← cook_selement_list(seq)                                             # (1)
+X ← cook_extra_parameters(extra_parameters, kwargs)                     # (1)
 class T(FrameSequence, FrameABC):                                       # (2)
-    SEQUENCE ← tuple(S);  EXTRA_PARAMETERS ← dict(extra_parameters or {})  # (2)
+    SEQUENCE ← tuple(S);  EXTRA_PARAMETERS ← X                    # (2)
     MAX_INSTANCES ← max_instances                                       # (2)
     successors: return list(SEQUENCE)                                   # (3)
 if max_instances: T.add_node_check(_check_instances_number(max_instances))  # (4)
@@ -24,8 +25,8 @@ return T                                                                # (7)
 
 ## Steps
 
-1. Normalize the elements with `cook_selement_list`. Unlike `alternative`, no further check is made, and an empty sequence is accepted.
-2. Create a new frame class with the elements, a copy of the extra parameters and the instance limit. `kwargs` are ignored.
+1. Normalize the elements with `cook_selement_list`. Unlike `alternative`, no further check is made, and an empty sequence is accepted. `kwargs`, the keywords the factory does not name, are cooked with `extra_parameters` by `cook_extra_parameters` (since 20-Dec-2026; before, they were ignored): those starting with `_` are extra parameters, e.g., `_order=1`, and any other one fails a paranoia check.
+2. Create a new frame class with the elements, the extra parameters and the instance limit.
 3. Its `successors` always returns the whole sequence, as a new list built from `SEQUENCE` at each call, so it follows the patches of `bnf`, which rewrites `SEQUENCE`.
 4. With `max_instances`, add a node check that counts the nodes of this class in the genome.
 5. Name the class: with `name`, the name is its id too; otherwise `SingleFrame#n` for one element, `FrameSequence#n` for more.

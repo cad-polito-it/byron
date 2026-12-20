@@ -69,7 +69,7 @@ def test_sort_is_stable_and_missing_order_go_last():
 def test_grandchildren_are_sorted_too():
     def inner(name: str, order: int) -> type:
         macros = [byron.f.macro(f'{name}{p}', _order=p) for p in (2, 1)]
-        return byron.f.sequence(macros, extra_parameters={'_order': order})
+        return byron.f.sequence(macros, _order=order)
 
     top_frame = byron.f.sequence([inner('a', 2), inner('b', 1)])
     individual = scrambled(individual_of(top_frame))
@@ -81,7 +81,7 @@ def test_grandchildren_are_sorted_too():
 def test_order_of_the_parent_is_not_inherited():
     # `x` has no order of its own, so it goes after `y`, even if its frame
     # has a lower _order than that of `y`
-    top_frame = byron.f.sequence([byron.f.macro('x'), byron.f.macro('y', _order=5)], extra_parameters={'_order': 1})
+    top_frame = byron.f.sequence([byron.f.macro('x'), byron.f.macro('y', _order=5)], _order=1)
     individual = individual_of(top_frame)
     reorder(individual.genome)
     assert body(individual) == ['y', 'x']

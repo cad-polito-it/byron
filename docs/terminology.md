@@ -30,7 +30,8 @@ Here `op` is a macro class, `core` a frame class and `top_frame` the top frame (
 
 **Macro.** The atomic element of the constraints: a fragment of text, possibly with **parameters** in curly braces, rendered with `str.format()` (`byron.f.macro`). The format mini-language works, so `{val:#x}` prints an integer in hexadecimal. Literal braces are doubled ({% raw %}`'func f() uint64 {{'`{% endraw %}), or the macro is created with `safe_format=True`, which leaves unknown `{placeholders}` alone (useful for JSON).
 
-- A macro without parameters is a constant piece of text; its default name is `Text#`. Prologues and epilogues are typical examples.
+- A macro without parameters is a constant piece of text; its default name is `Fixed#`. Prologues and epilogues are typical examples.
+- Wherever a factory needs a macro (the elements of `sequence`, `alternative` and `bnf`, the pool of `bunch`), a string is accepted and cast by `byron.f.as_macro` to a fixed macro named `Auto#`, a valid target of global references like any other macro; `byron.f.MaybeMacro` is the type of such arguments, a macro class or a string. The string target of `global_reference` and `frame_parameter` is not cast: it is the name of an element.
 - A macro with parameters has the default name `User#`.
 - In the genotype each macro instance is a node of type `MACRO`, and the values of its parameters are stored in the node.
 
@@ -82,12 +83,11 @@ A rule like `expr`, with two `SELF` in one alternative, can grow very large: `bn
 
 **Local reference.** `byron.f.local_reference(backward=True, loop=True, forward=True)`: a reference to a sibling node, i.e. another child of the same frame, such as an instruction in the same bunch. The three flags allow targets before the node, the node itself and targets after it. `local_reference(backward=True, loop=False, forward=True)` is a branch that can't jump to itself (`examples/demos/mips/library_mips.py`).
 
-**Global reference.** `byron.f.global_reference(target_frame, creative_zeal=0, first_macro=False)`: a reference to any macro, anywhere in the individual, that lies inside a frame of type `target_frame` (a class or its name), or to any macro of a class, if `target_frame` is a macro, such as a variable declaration. A name can refer to a frame that is not defined yet, including the frame that contains the reference: in `examples/demos/golang/golang.py`, `global_reference('function', ...)` lets helper functions call helper functions, themselves included.
+**Global reference.** `byron.f.global_reference(target_frame, creative_zeal=0, first_macro=None)`: a reference to any macro, anywhere in the individual, that lies inside a frame of type `target_frame` (a class or its name), or to any macro of a class, if `target_frame` is a macro, such as a variable declaration. A name can refer to a frame that is not defined yet, including the frame that contains the reference: in `examples/demos/golang/golang.py`, `global_reference('function', ...)` lets helper functions call helper functions, themselves included.
 
-- `first_macro=True` restricts the targets to the first macro of each instance of the frame, e.g. the entry point of a function (`sub=global_reference(subs, first_macro=True)` in `examples/demos/golang/golang.py`).
+- `first_macro=True` restricts the targets to the first macro of each instance of the frame, e.g. the entry point of a function (`sub=global_reference(subs, first_macro=True)` in `examples/demos/golang/golang.py`); `first_macro=False` allows any macro inside it, e.g. a jump target. The default, `None`, is `True` for a frame, and means nothing for a macro. These are the only restrictions: every macro is a valid target, those cast from strings too.
 - `creative_zeal` lets the reference create a new target instead of picking an existing one. An integer `N` adds `N` "creation slots" to the candidate targets; a float `p` forces a creation with probability `p`. For a frame, a creation adds a macro to a macro bunch inside the target frame if one can grow; otherwise it builds a new instance of the target frame, e.g. a new function, attached to node 0. For a macro, a creation adds it to a macro bunch of the individual whose pool contains it, e.g. the bunch of the declarations; if there is none, or all are full, the reference fails, and so does the creation of the individual. The grammar must therefore put the macro in a bunch, e.g. `byron.f.sequence([byron.f.bunch([variable], size=(1, 10)), body])`; `global_reference` shows a friendly hint while no bunch holds it, which may be defined later.
-- With a macro as target, `first_macro` must be false (a paranoia check): every macro is an instance of its own.
-- Macros with the extra parameter `_invalid_target=True` are never chosen as targets.
+- With a macro as target, `first_macro` must not be true (a paranoia check): every macro is an instance of its own.
 
 **Shared parameter.** `byron.f.make_shared_parameter(parameter)`: a parameter whose value is shared by all its occurrences in an individual; each individual has its own value, and the first occurrence, the owner, is the only one that changes it.
 
@@ -105,12 +105,11 @@ Checks are not the paranoia checks: they decide whether an individual is valid, 
 
 ## Extra parameters and options
 
-**Extra parameter.** A value used when writing the phenotype, not evolved. Its name starts with an underscore. It can be given as a keyword argument of `macro()` (e.g. `_label=''`) or through `extra_parameters={...}` on a frame, and it applies to the element and to everything below it in the structure tree. Defaults live in `DEFAULT_EXTRA_PARAMETERS` (`src/byron/global_symbols.py`); they can be changed for the whole run with `byron.f.set_global_parameter('_comment', '//')`, or per population with `population_extra_parameters` in the EAs.
+**Extra parameter.** A value used when writing the phenotype, not evolved. Its name starts with an underscore. It can be given as a keyword argument of any factory, macro or frame (e.g. `macro('...', _label='')`, `sequence([...], _order=1)`), or through `extra_parameters={...}` on a frame, and it applies to the element and to everything below it in the structure tree. Any other unexpected keyword of a frame factory fails a paranoia check. Defaults live in `DEFAULT_EXTRA_PARAMETERS` (`src/byron/global_symbols.py`); they can be changed for the whole run with `byron.f.set_global_parameter('_comment', '//')`, or per population with `population_extra_parameters` in the EAs.
 
 - `_comment`: the comment token of the target language (default `;`).
 - `_label`: the text written before a node that is the target of a reference (default `'{_node}:\n'`). Set it to `''` when the macro writes its own label, as the subroutine prologues in `examples/demos/mips` and `examples/demos/riscv` do with `{_node}:`.
 - `_text_before_macro`, `_text_after_macro` (default a newline), `_text_before_frame`, `_text_after_frame`, `_text_before_node`, `_text_after_node`: text written around each element. For example, `_text_after_macro=''` writes an expression on one line.
-- `_invalid_target`: excludes a macro from global references.
 - `_order`: the place of the element among its siblings in every new individual, which the wrapper of the genetic operators sorts with `byron.tools.graph.reorder`: lower values first, elements without an _order last. Unlike the others, it applies only to the element that declares it, not to its subtree; the values must be comparable with each other.
 
 Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for labels and variable names, and `{_byron}` gives information on the system (`version`, `system`, `machine`, `python`, `networkx`).

@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -200,7 +200,7 @@ def reorder(G: nx.MultiDiGraph) -> None:
     Visits the structure tree from `NODE_ZERO` and, at every node with more
     than one child, sorts the children by the extra parameter `_order` of
     their own element (e.g. `byron.f.macro('nop', _order=1)`, or
-    `extra_parameters={'_order': 1}` on a frame); the values inherited
+    `byron.f.sequence([...], _order=1)` on a frame); the values inherited
     from the ancestors and the defaults are ignored. The sort is stable:
     children with an _order come first, in increasing _order;
     children without one come after; ties keep their current order.

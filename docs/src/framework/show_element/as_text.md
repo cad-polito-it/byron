@@ -17,6 +17,7 @@ else if element is an Individual: I ← element                             # (3
 else: raise NotImplementedError                                           # (3)
 P ← DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | (extra_parameters or {})  # (4)
 if node_info: P.$dump_node_info ← True                                    # (4)
+I ← I.canonic_representation                                              # (5)
 G.nodes[NODE_ZERO].$omit_from_dump ← True                                 # (5)
 text ← I.dump(P)                                                          # (5)
 delete G.nodes[NODE_ZERO].$omit_from_dump                                 # (5)
@@ -30,5 +31,5 @@ return text                                                               # (6)
 2. For a frame or macro class, generate a random individual from it, with seed 42 by default, without changing the state of `rrandom`.
 3. Use an individual as it is; reject anything else with `NotImplementedError`.
 4. Merge the current global defaults and options with `extra_parameters`, and turn on `$dump_node_info` if `node_info` is true.
-5. Mark `NODE_ZERO` so that its header is not printed, dump the individual, and remove the mark. Since node attributes override the defaults in `dump`, the mark applies only to `NODE_ZERO`.
+5. Take the canonical representation of the individual, a copy whose nodes are renumbered from `n0` in the order of the phenotype, as `as_forest` and the evaluators do: the numbers are the same at every call, whereas the raw ids come from a global counter and grew (before 20-Dec-2026 they were dumped as they were; the individual of the caller is not changed). Mark `NODE_ZERO` so that its header is not printed, dump the individual, and remove the mark. Since node attributes override the defaults in `dump`, the mark applies only to `NODE_ZERO`.
 6. In a notebook, print the text and return `None`; otherwise return it.

@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -36,8 +36,11 @@ from byron.global_symbols import *
 from byron.operators.initializers import *
 from byron.randy import rrandom
 from byron.sys import *
+from byron.user_messages.messaging import known_bug_warning
 
 
+# TODO[GX]: remove performance warnings during all as_* and simply giveup after
+# some 1,000 failures (20-dec-2026)
 def as_text(
     element: Individual | type[SElement],
     *,
@@ -77,7 +80,10 @@ def as_text(
     else:
         raise NotImplementedError(f"{__name__}.as_text({element!r})")
 
-    # individual = individual.canonic_representation
+    # NOTE[CC]: dump the canonical form, as `as_forest` and the evaluators do:
+    # the raw ids come from a global counter, and grew at every call
+    # (20-dec-2026)
+    individual = individual.canonic_representation
 
     if extra_parameters is None:
         extra_parameters = dict()
@@ -100,11 +106,14 @@ def as_lgp(
     *,
     seed: int | None = 42,
 ) -> None:
+
+    # NOTE[CC]: warn, as_lgp has known bugs (20-dec-2026)
+    known_bug_warning("as_lgp()")
+
     if isinstance(element, Individual):
         individual = element
     else:
         individual = _generate_random_individual(element, seed=seed)
-    # individual = individual.canonic_representation
     if notebook_mode:
         return individual.as_lgp()
     else:
@@ -120,7 +129,6 @@ def as_forest(
         individual = element
     else:
         individual = _generate_random_individual(element, seed=seed)
-    # individual = individual.canonic_representation
     if notebook_mode:
         return individual.as_forest()
     else:

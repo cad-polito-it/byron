@@ -80,7 +80,7 @@ def framework() -> type:
         [subs_math, subs_call],
         weights=(6, 1),
         size=(2, 10),
-        extra_parameters={'_text_before_macro': '\t'},
+        _text_before_macro='\t',
     )
     subs = byron.f.sequence([subs_prologue, subs_body, subs_epilogue], name='function')
 
@@ -100,7 +100,7 @@ def framework() -> type:
         weights=(3, 3, 1, 1),
         size=(2, 20),
         name='body',
-        extra_parameters={'_text_before_macro': '\t'},
+        _text_before_macro='\t',
     )
     return byron.f.sequence(
         (header, few_default_vars, main_prologue, code, main_epilogue), max_instances=1

@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -62,7 +62,7 @@ def _global_reference(
     *,
     target_name: str | None = None,
     target_frame: type[SElement] | None = None,
-    first_macro: bool = True,
+    first_macro: bool | None = None,
     creative_zeal: float = 0,
 ) -> type[ParameterStructuralABC]:
     class T(ParameterStructuralABC):
@@ -77,6 +77,17 @@ def _global_reference(
             # NOTE[GX] if target_frame is a string it works thanks to selement
             # string magic!
             self._target_frame = target_frame
+
+        # NOTE[CC]: `first_macro=None` is the default of the kind of target,
+        # resolved at use, as a name may be defined after the reference: the
+        # first macro of each instance for a frame; for a macro, every
+        # macro is an instance of its own, so the option means nothing
+        # (20-dec-2026)
+        def _first_macro(self) -> bool:
+            """Tells whether only the first macro of an instance is a target."""
+            if first_macro is None:
+                return _macro_target(self._target_frame) is None
+            return first_macro
 
         # (None: the sentinel for a new target, see mutate)
         def get_potential_targets(self, T: nx.DiGraph) -> list[int | None]:
@@ -96,17 +107,14 @@ def _global_reference(
 
             G = self._node_reference.graph
             provide_tags(G, '_path', '_typepath', force=True)
+            # NOTE[CC]: every macro is a valid target, those cast from strings
+            # too; only `first_macro` restricts them (20-dec-2026)
             targets = [
                 (n, G.nodes[n]['_typepath'])
                 for n in T.nodes
-                if G.nodes[n]['_type'] == MACRO
-                and target_frame in G.nodes[n]['_typepath']
-                and not (
-                    '_invalid_target' in G.nodes[n]['_selement'].EXTRA_PARAMETERS
-                    and G.nodes[n]['_selement'].EXTRA_PARAMETERS['_invalid_target']
-                )
+                if G.nodes[n]['_type'] == MACRO and target_frame in G.nodes[n]['_typepath']
             ]
-            if first_macro:
+            if self._first_macro():
                 tmp = list()
                 for n, p in targets:
                     idx = p.index(target_frame)
@@ -125,11 +133,16 @@ def _global_reference(
             macro = _macro_target(self._target_frame)
             assert macro is None or not first_macro, (
                 f"{PARANOIA_VALUE_ERROR}: global reference to the macro {macro!r} with 'first_macro':"
-                + " expected 'first_macro=False' — every macro is an instance of its own"
+                + " expected no 'first_macro' — every macro is an instance of its own"
             )
 
             # first try -- if needed add None
             potential_targets = self.get_potential_targets(tree)
+            # NOTE[CC]: fix, the targets that existed before a creation were
+            # taken from `potential_targets`, which a forced creation turns
+            # into `[None]`: an old target could be chosen instead of the new
+            # one, which was then removed (20-dec-2026)
+            existing_targets = set(potential_targets)
             if self.value in potential_targets:
                 # Force mutation to be a mutation (i.e., bring some change)
                 potential_targets.remove(self.value)
@@ -176,7 +189,7 @@ def _global_reference(
                 growable_nodes = [
                     (n, p)
                     for n, p in G.nodes(data='_typepath')
-                    if not first_macro
+                    if not self._first_macro()
                     and self._target_frame in p
                     and isinstance(G.nodes[n]['_selement'], MacroBunch)
                     and G.nodes[n]['_selement'].SIZE[0]
@@ -198,7 +211,7 @@ def _global_reference(
                     new_potential_targets = [
                         t
                         for t in self.get_potential_targets(new_tree)
-                        if t not in potential_targets
+                        if t not in existing_targets
                     ]
                     if self.value in new_potential_targets:
                         new_potential_targets.remove(self.value)
@@ -226,7 +239,7 @@ def _global_reference(
 
 
 def global_reference(
-    target_frame: str | type[SElement], *, creative_zeal: float = 0, first_macro: bool = False
+    target_frame: str | type[SElement], *, creative_zeal: float = 0, first_macro: bool | None = None
 ) -> type[ParameterStructuralABC]:
     def _debug_hints() -> bool:
         # a bunch defined later is fine: new targets are created only when
@@ -236,7 +249,7 @@ def global_reference(
         ):
             syntax_warning_hint(
                 f"No existing macro bunch can contain {macro!r}: new targets are created in macro bunches that can hold them"
-                + " — define a suitable macro bunch, e.g., with 'size=(0, 10, 0)'",
+                + " — define a suitable macro bunch, e.g., with 'size=(0, n, 0)'",
                 stacklevel_offset=1,
             )
         return True
@@ -249,11 +262,15 @@ def global_reference(
     macro = _macro_target(target_frame)
     assert macro is None or not first_macro, (
         f"{PARANOIA_VALUE_ERROR}: global reference to the macro {macro!r} with 'first_macro':"
-        + " expected 'first_macro=False' — every macro is an instance of its own"
+        + " expected no 'first_macro' — every macro is an instance of its own"
     )
     assert _debug_hints()
+    # NOTE[CC]: `None` is passed on, and resolved by the class at use: the
+    # first macro of each instance for a frame, meaningless for a macro
+    # (20-dec-2026)
+    first_macro = None if first_macro is None else bool(first_macro)
     return _global_reference(
-        target_frame=target_frame, first_macro=bool(first_macro), creative_zeal=creative_zeal
+        target_frame=target_frame, first_macro=first_macro, creative_zeal=creative_zeal
     )
 
 

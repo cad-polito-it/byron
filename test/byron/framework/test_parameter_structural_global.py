@@ -56,6 +56,7 @@ class TestGlobalReferenceFactory:
     def test_get_potential_targets_filtering(self, mock_provide_tags):
         cls = _global_reference(target_frame="TargetMacro", first_macro=False)
         mock_self = MagicMock()
+        mock_self._first_macro.return_value = False
 
         G = nx.DiGraph()
 
@@ -66,7 +67,7 @@ class TestGlobalReferenceFactory:
         G.add_node(2, _type="NOT_MACRO", _typepath=["TargetMacro"])
 
         selement_mock_3 = MagicMock()
-        selement_mock_3.EXTRA_PARAMETERS = {'_invalid_target': True}
+        selement_mock_3.EXTRA_PARAMETERS = {}
         G.add_node(3, _type=MACRO, _typepath=["TargetMacro"], _selement=selement_mock_3)
 
         mock_self._node_reference.graph = G
@@ -76,7 +77,9 @@ class TestGlobalReferenceFactory:
 
         targets = cls.get_potential_targets(mock_self, T)
 
-        assert targets == [1]
+        # every macro of the target frame is a candidate, only the non-macro is
+        # left out
+        assert targets == [1, 3]
 
     # ==========================================
     # part3 (Mutate)

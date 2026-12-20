@@ -24,7 +24,7 @@ for (u, v, k, d) ∈ E if d is not FRAMEWORK: add edge u → v, key k, with d   
 ## Steps
 
 1. In paranoia mode, check that `new_order` is a `Sequence`.
-2. Collect all the outgoing edges of the node, with keys and attributes. In paranoia mode, check that the `FRAMEWORK` ones have key 0 (no node has two framework edges to the same child) and that their targets are exactly the nodes in `new_order`, each once.
+2. Collect all the outgoing edges of the node, with keys and attributes. In paranoia mode, check that the `FRAMEWORK` ones have key 0 (no node has two framework edges to the same child; `run_paranoia_checks` checks it for every edge) and that their targets are exactly the nodes in `new_order`, each once.
 3. Save the attributes of the `FRAMEWORK` edges by child.
 4. Remove all the outgoing edges, the `LINK` ones too. A multigraph keeps a target in the adjacency of the node while any edge to it is left: had a `LINK` edge to a child survived, the child would have kept its old place.
 5. Add a `FRAMEWORK` edge to each child, in the new order, with its old attributes.

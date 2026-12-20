@@ -85,6 +85,7 @@ class TestShowElement:
     def test_as_text_with_individual(self):
         mock_ind = MagicMock(spec=Individual)
         mock_ind.dump.return_value = "DUMP_TEXT"
+        mock_ind.canonic_representation = mock_ind
 
         from byron.framework.show_element import NODE_ZERO
 
@@ -100,6 +101,7 @@ class TestShowElement:
     def test_as_text_with_parameter(self, mock_macro, mock_gen):
         mock_ind = MagicMock(spec=Individual)
         mock_ind.dump.return_value = "PARAM_DUMP"
+        mock_ind.canonic_representation = mock_ind
 
         from byron.framework.show_element import NODE_ZERO
 
@@ -132,3 +134,30 @@ class TestShowElement:
         mock_rrandom.seed.assert_called_once_with(99)
         assert mock_rrandom.state == "OLD_STATE"
         assert mock_random_ind.call_count == 2
+
+
+def test_as_text_numbers_the_nodes_canonically() -> None:
+    """The numbers do not grow from a call to the next, as in `as_forest`.
+
+    `as_text` used to dump the raw ids, which come from a global counter.
+    """
+
+    sub = byron.f.sequence(['proc_st {_node}:', byron.f.bunch(['A', 'B'], size=2), 'end'])
+    call = byron.f.macro('CALL {p}', p=byron.f.global_reference(sub, creative_zeal=1.0))
+    program = byron.f.bunch([call], size=2)
+    with patch('byron.framework.show_element.notebook_mode', False):
+        first = as_text(program, node_info=False)
+        second = as_text(program, node_info=False)
+    assert first == second
+    # the nodes are numbered from n0 in the order of the phenotype
+    assert 'CALL n' in first
+
+
+def test_as_lgp_warns_about_known_bugs() -> None:
+    from byron.user_messages.messaging import ByronKnownBugWarning
+
+    mock_ind = MagicMock(spec=Individual)
+    with patch('byron.framework.show_element.notebook_mode', True):
+        with pytest.warns(ByronKnownBugWarning, match='known bugs'):
+            as_lgp(mock_ind)
+    mock_ind.as_lgp.assert_called_once_with()
