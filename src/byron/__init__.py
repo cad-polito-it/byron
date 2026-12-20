@@ -61,10 +61,26 @@ def welcome(level: int = logging.INFO) -> bool | None:  # (None: notebook mode r
     )
 
     if notebook_mode:
-        from rich.console import Console
+        # NOTE[CC]: show the portrait of Lord Byron beside the text, as HTML
+        # (20-dec-2026)
+        from html import escape
 
-        console = Console(highlight=False)
-        console.print(__welcome__)
+        from IPython.display import HTML, display
+
+        from byron._portrait import PORTRAIT_PNG_BASE64
+
+        text = (
+            f'<b>This is Byron v{escape(v)} "<i>{escape(__codename__)}</i>" ({escape(d)} @ {escape(__date__)})</b>'
+            + f'<br><b>{escape(__copyright__)}</b>'
+        )
+        display(
+            HTML(
+                '<div style="display: flex; align-items: center; gap: 1em;">'
+                + f'<img src="data:image/png;base64,{PORTRAIT_PNG_BASE64}" alt="Lord Byron"'
+                + ' style="height: 64px; border-radius: 8px;">'
+                + f'<div style="font-family: monospace;">{text}</div></div>'
+            )
+        )
     else:
         from sys import stderr, stdout
 
