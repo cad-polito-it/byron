@@ -35,7 +35,7 @@ return T                                                                      # 
 ## Steps
 
 1. In paranoia mode, check the type of `size`.
-2. Accept a single macro class, or a single string, as a pool of one; a string is checked before anything else, since a `str` is a collection too. Cast every string of the pool to a fixed macro named `Auto#n` with `as_macro`. In paranoia mode, check that the pool holds element classes and is not empty.
+2. Accept a single macro class, or a single string, as a pool of one; a string is checked before anything else, since a `str` is a collection too. Cast every string of the pool to a fixed macro named `Auto#n`, whose braces are literal, with `as_macro`. In paranoia mode, check that the pool holds element classes and is not empty.
 3. Turn an integer size `n` into the range `(n, n + 1)`, i.e., exactly `n`. In paranoia mode, check that the range is well formed and that the initial size, if any, lies in it.
 4. In paranoia mode, emit syntax hints for a range of a single value written as a tuple (`(3, 4)` means always 3) and for duplicate elements in the pool (suggesting `weights`). `kwargs`, the keywords the factory does not name, are cooked with `extra_parameters` by `cook_extra_parameters` (since 20-Dec-2026; before, they were ignored): those starting with `_` are extra parameters, e.g., `_order=1`, and any other one fails a paranoia check.
 5. Default all weights to 1; in paranoia mode, check that there is one weight per element.

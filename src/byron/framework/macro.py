@@ -149,8 +149,9 @@ def as_macro(element: MaybeMacro) -> type[Macro]:
 
     A string becomes a macro without parameters, with the string as its text,
     named `Auto#n`; like any macro, it can be the target of a global
-    reference. The text is still formatted with
-    `str.format()`, so literal braces must be doubled (`'{{'`). Equal strings
+    reference. Braces are literal, e.g., ``'func main() {'``: only a
+    placeholder ``{name}`` that names an extra parameter or an option, such
+    as ``{_node}``, is replaced, and ``'{{'`` stays as it is. Equal strings
     give the same class.
 
     Parameters
@@ -164,7 +165,9 @@ def as_macro(element: MaybeMacro) -> type[Macro]:
         The macro class.
     """
     if isinstance(element, str):
-        return _macro(element, (), (), (), False, auto=True)
+        # NOTE[CC]: safe format, braces in a cast string need no doubling
+        # (20-dec-2026)
+        return _macro(element, (), (), (), True, auto=True)
     assert check_valid_types(element, Macro, subclass=True)
     return element
 

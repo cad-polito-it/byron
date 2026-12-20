@@ -49,6 +49,23 @@ def test_bunches_cast_strings():
     assert set(lines) <= {'cast_x', 'cast_y'}
 
 
+def test_braces_in_a_cast_string_are_literal():
+    top_frame = byron.f.sequence(['func f() {', 'json = {"a": 1}', '}'])
+    assert body(top_frame) == ['func f() {', 'json = {"a": 1}', '}']
+
+
+def test_a_cast_string_still_replaces_known_placeholders():
+    sub = byron.f.sequence(['func {_node}() {', byron.f.bunch(['x++'], size=2), '}'])
+    call = byron.f.macro('call {f}', f=byron.f.global_reference(sub, creative_zeal=1.0))
+    lines = body(byron.f.sequence([call]))
+    assert lines[0].startswith('call n')
+    name = lines[0].removeprefix('call ')
+    assert f'func {name}() {{' in lines
+    assert lines.count('}') == 1
+    assert lines.count('x++') == 2
+    assert not any('{_node}' in line for line in lines)
+
+
 @pytest.mark.paranoia
 def test_anything_else_is_rejected():
     with pytest.raises(Exception):

@@ -25,7 +25,7 @@ return T                                                               # (8)
 
 ## Steps
 
-1. Normalize the alternatives with `cook_selement_list`: strings become fixed macros named `Auto#n` (`as_macro`), parameter classes become one-parameter macros. `kwargs`, the keywords the factory does not name, are cooked with `extra_parameters` by `cook_extra_parameters` (since 20-Dec-2026; before, they were ignored): those starting with `_` are extra parameters, e.g., `_order=1`, and any other one fails a paranoia check.
+1. Normalize the alternatives with `cook_selement_list`: strings become fixed macros named `Auto#n` (`as_macro`), whose braces are literal, parameter classes become one-parameter macros. `kwargs`, the keywords the factory does not name, are cooked with `extra_parameters` by `cook_extra_parameters` (since 20-Dec-2026; before, they were ignored): those starting with `_` are extra parameters, e.g., `_order=1`, and any other one fails a paranoia check.
 2. In paranoia mode, check that they form a collection of at least one frame or macro class.
 3. Create a new frame class with the alternatives, the extra parameters, and the instance limit.
 4. Its `successors` draws one alternative uniformly with `rrandom.choice`, each time a node is unrolled.

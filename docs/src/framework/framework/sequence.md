@@ -4,7 +4,7 @@ Factory function, defined in `src/byron/framework/framework.py`.
 
 ## Overview
 
-Creates the class of a frame made of a fixed sequence of elements: each instance unrolls into all the elements of `seq`, in order. Strings become fixed macros named `Auto#n` (`as_macro`), and parameter classes one-parameter macros. The class can be named, limited to `max_instances` occurrences in an individual, and given extra parameters, inherited by its subtree, as keywords starting with `_` (e.g., `_text_after_macro=' '`) or in `extra_parameters`. The factory is not cached (known bug L15).
+Creates the class of a frame made of a fixed sequence of elements: each instance unrolls into all the elements of `seq`, in order. Strings become fixed macros named `Auto#n` (`as_macro`), whose braces are literal, and parameter classes one-parameter macros. The class can be named, limited to `max_instances` occurrences in an individual, and given extra parameters, inherited by its subtree, as keywords starting with `_` (e.g., `_text_after_macro=' '`) or in `extra_parameters`. The factory is not cached (known bug L15).
 
 ## Pseudocode
 
