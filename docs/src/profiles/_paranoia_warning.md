@@ -18,7 +18,7 @@ warn ByronPerformanceWarning(message + link), at the import line   # (4)
 
 ## Steps
 
-1. Stay silent after the first warning, with `-O`, under pytest, outside the main process, and while an explicit profile is being imported (`explicit`, from `_requested_profile`).
+1. Stay silent after the first warning, with `-O`, under pytest, outside the main process, and while an explicit profile or the command line is being imported (`explicit`, from `_requested_profile` and `_modules_being_imported`).
 2. Remember that the warning was shown, since `from byron.auto import byron` applies `'auto'` twice.
 3. In a notebook, where `-O` is hard to use, state the loss of performance; elsewhere, also suggest `-O`.
 4. Warn, at the user's line that imported Byron.

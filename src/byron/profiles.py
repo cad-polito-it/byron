@@ -226,7 +226,10 @@ def apply_profile(name: str) -> None:
         # 'import byron' runs before an explicit profile: the warnings follow
         # the profile that will be applied in the end
         requested = _requested_profile()
-        _paranoia_warning(explicit=requested is not None)
+        # NOTE[CC]: the command line inspects checkpoints and runs no EA: no
+        # warning about the paranoia checks (20-dec-2026)
+        quiet = requested is not None or 'byron.cli' in _modules_being_imported()
+        _paranoia_warning(explicit=quiet)
         _package_warnings(requested or name)
         return
     for mismatch, message in profile.mismatches:
@@ -268,17 +271,28 @@ def _requested_profile() -> str | None:
         imported, None otherwise.
     """
     explicit = {f'byron.{name}': name for name in PROFILES}
+    return next((explicit[m] for m in _modules_being_imported() if m in explicit), None)
+
+
+def _modules_being_imported() -> list[str]:
+    """Returns the names of the modules being imported, innermost first.
+
+    They are read from the frames of the import machinery on the stack, an
+    implementation detail of CPython: if they cannot be read, the list is
+    empty.
+    """
+    modules = list()
     try:
         frame = sys._getframe()
         while frame is not None:
             if frame.f_code.co_filename.startswith('<frozen importlib'):
                 module = frame.f_locals.get('name')
-                if module in explicit:
-                    return explicit[module]
+                if isinstance(module, str):
+                    modules.append(module)
             frame = frame.f_back
     except AttributeError, ValueError:  # no sys._getframe, or no frame
         pass
-    return None
+    return modules
 
 
 def _paranoia_warning(*, explicit: bool) -> None:
