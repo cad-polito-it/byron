@@ -21,10 +21,6 @@ func div(a, b uint64) uint64 {
 }
 
 func main() {
-	// Claude [16-dec-2026]: a recursion that never ends overflows a 1 MiB
-	// stack at once, instead of taking seconds and 1 GB of memory; a program
-	// that runs for more than 1 second times out
-	debug.SetMaxStack(1 << 20)
 	const timeout = time.Second
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
