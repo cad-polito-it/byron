@@ -91,10 +91,10 @@ def framework() -> type:
         var2=byron.f.global_reference(variable),
     )
 
-    few_default_vars = byron.f.bunch([variable], size=2)
-    # NOTE[GX]: Force all newly created variables to appear after the few
-    # default ones
-    variable.force_parent(few_default_vars)
+    # NOTE[CC]: the global references create the new variables in this bunch,
+    # which must have room for them; `force_parent` is no longer needed, as a
+    # new macro is never a tree of its own (19-dec-2026)
+    few_default_vars = byron.f.bunch([variable], size=(2, 16))
     code = byron.f.bunch(
         [imath, vmath, vdiv, call],
         weights=(3, 3, 1, 1),

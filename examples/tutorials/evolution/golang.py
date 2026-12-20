@@ -16,7 +16,9 @@ def framework():
     int64 = byron.f.integer_parameter(0, 2**64)
     math_op = byron.f.choice_parameter(['+', '-', '*', '/', '&', '^', '|'])
     variable = byron.f.macro('var {_node} uint64', _label='')
-    variable.force_parent('prologue')
+    # NOTE[CC]: the global references create the new variables in a bunch
+    # that can hold them, here right after the prologue (19-dec-2026)
+    declarations = byron.f.bunch([variable], size=(1, 10))
 
     # standard
     main_prologue = byron.f.macro('package main\nfunc evolved_function() uint64 {{')
@@ -29,7 +31,7 @@ def framework():
     )
     vmath = byron.f.macro(
         '{var1} = {var2} {op} {var3}',
-        var1=(byron.f.global_reference(variable, creative_zeal=1, first_macro=True)),
+        var1=(byron.f.global_reference(variable, creative_zeal=1)),
         op=math_op,
         var2=(byron.f.global_reference(variable)),
         var3=(byron.f.global_reference(variable)),
@@ -50,4 +52,4 @@ def framework():
 
     code = byron.f.bunch([imath, vmath, call], size=5, max_instances=1)
     main_epilogue = byron.f.macro('return {var}\n}}', var=byron.f.global_reference(variable))
-    return byron.f.sequence((main_prologue, code, main_epilogue))
+    return byron.f.sequence((main_prologue, declarations, code, main_epilogue))

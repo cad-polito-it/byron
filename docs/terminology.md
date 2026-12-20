@@ -66,7 +66,7 @@ A rule like `expr`, with two `SELF` in one alternative, can grow very large: `bn
 
 **max_instances.** The maximum number of nodes of that frame class in one individual. `examples/demos/golang/golang.py` sets `max_instances=1` on the top frame so that it appears only once. Only a check enforces it: the generator does not avoid exceeding the limit, so individuals that exceed it are built and then discarded.
 
-**force_parent.** `macro.force_parent(frame)` makes macros of that class appear, in the phenotype, under the given frame, even when they were created elsewhere. In `examples/demos/golang/golang.py` it keeps the variable declarations created by global references next to the default ones.
+**force_parent.** `element.force_parent(frame)` makes the trees of that class hung from node zero, the instances that global references create, appear in the phenotype under the given frame, after its children. It changes only the dump, not the genome. It is not needed for macros: a global reference never hangs a new macro from node zero, but adds it to a bunch that can hold it.
 
 ## Parameters
 
@@ -82,10 +82,11 @@ A rule like `expr`, with two `SELF` in one alternative, can grow very large: `bn
 
 **Local reference.** `byron.f.local_reference(backward=True, loop=True, forward=True)`: a reference to a sibling node, i.e. another child of the same frame, such as an instruction in the same bunch. The three flags allow targets before the node, the node itself and targets after it. `local_reference(backward=True, loop=False, forward=True)` is a branch that can't jump to itself (`examples/demos/mips/library_mips.py`).
 
-**Global reference.** `byron.f.global_reference(target_frame, creative_zeal=0, first_macro=False)`: a reference to any macro, anywhere in the individual, that lies inside a frame of type `target_frame` (a class or its name). A name can refer to a frame that is not defined yet, including the frame that contains the reference: in `examples/demos/golang/golang.py`, `global_reference('function', ...)` lets helper functions call helper functions, themselves included.
+**Global reference.** `byron.f.global_reference(target_frame, creative_zeal=0, first_macro=False)`: a reference to any macro, anywhere in the individual, that lies inside a frame of type `target_frame` (a class or its name), or to any macro of a class, if `target_frame` is a macro, such as a variable declaration. A name can refer to a frame that is not defined yet, including the frame that contains the reference: in `examples/demos/golang/golang.py`, `global_reference('function', ...)` lets helper functions call helper functions, themselves included.
 
 - `first_macro=True` restricts the targets to the first macro of each instance of the frame, e.g. the entry point of a function (`sub=global_reference(subs, first_macro=True)` in `examples/demos/golang/golang.py`).
-- `creative_zeal` lets the reference create a new target instead of picking an existing one. An integer `N` adds `N` "creation slots" to the candidate targets; a float `p` forces a creation with probability `p`. A creation adds a macro to a macro bunch inside the target frame if one can grow; otherwise it builds a new instance of the target frame, e.g. a new function, attached to node 0.
+- `creative_zeal` lets the reference create a new target instead of picking an existing one. An integer `N` adds `N` "creation slots" to the candidate targets; a float `p` forces a creation with probability `p`. For a frame, a creation adds a macro to a macro bunch inside the target frame if one can grow; otherwise it builds a new instance of the target frame, e.g. a new function, attached to node 0. For a macro, a creation adds it to a macro bunch of the individual whose pool contains it, e.g. the bunch of the declarations; if there is none, or all are full, the reference fails, and so does the creation of the individual. The grammar must therefore put the macro in a bunch, e.g. `byron.f.sequence([byron.f.bunch([variable], size=(1, 10)), body])`; `global_reference` shows a friendly hint while no bunch holds it, which may be defined later.
+- With a macro as target, `first_macro` must be false (a paranoia check): every macro is an instance of its own.
 - Macros with the extra parameter `_invalid_target=True` are never chosen as targets.
 
 **Shared parameter.** `byron.f.make_shared_parameter(parameter)`: a parameter whose value is shared by all its occurrences in an individual; each individual has its own value, and the first occurrence, the owner, is the only one that changes it.
@@ -110,6 +111,7 @@ Checks are not the paranoia checks: they decide whether an individual is valid, 
 - `_label`: the text written before a node that is the target of a reference (default `'{_node}:\n'`). Set it to `''` when the macro writes its own label, as the subroutine prologues in `examples/demos/mips` and `examples/demos/riscv` do with `{_node}:`.
 - `_text_before_macro`, `_text_after_macro` (default a newline), `_text_before_frame`, `_text_after_frame`, `_text_before_node`, `_text_after_node`: text written around each element. For example, `_text_after_macro=''` writes an expression on one line.
 - `_invalid_target`: excludes a macro from global references.
+- `_order`: the place of the element among its siblings in every new individual, which the wrapper of the genetic operators sorts with `byron.tools.graph.reorder`: lower values first, elements without an _order last. Unlike the others, it applies only to the element that declares it, not to its subtree; the values must be comparable with each other.
 
 Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for labels and variable names, and `{_byron}` gives information on the system (`version`, `system`, `machine`, `python`, `networkx`).
 

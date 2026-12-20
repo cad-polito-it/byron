@@ -33,18 +33,26 @@ from typing import Any
 import networkx as nx
 
 from byron.classes.frame import FrameABC, FrameAlternative, MacroBunch
+from byron.classes.macro import Macro
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterStructuralABC
 from byron.classes.selement import SElement
 from byron.global_symbols import *
-from byron.global_symbols import FRAMEWORK, LINK, PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
+from byron.global_symbols import (
+    FRAMEWORK,
+    LINK,
+    PARANOIA_TYPE_ERROR,
+    PARANOIA_VALUE_ERROR,
+    SE_DIRECTORY,
+)
 from byron.operators.crossovers import _children, _copy_subtrees, _repair_references, _subtree
 from byron.operators.graph_tools import *
 from byron.randy import rrandom
 from byron.tools.graph import *
 from byron.tools.providers import *
 from byron.user_messages import *
+from byron.user_messages.messaging import syntax_warning_hint
 
 __all__ = ["frame_parameter", "global_reference"]
 
@@ -113,6 +121,12 @@ def _global_reference(
             G = self._node_reference.graph
             tree = get_structure(G)
             provide_tags(G, '_typepath')
+            # a name is resolved only now, as its element may be defined later
+            macro = _macro_target(self._target_frame)
+            assert macro is None or not first_macro, (
+                f"{PARANOIA_VALUE_ERROR}: global reference to the macro {macro!r} with 'first_macro':"
+                + " expected 'first_macro=False' — every macro is an instance of its own"
+            )
 
             # first try -- if needed add None
             potential_targets = self.get_potential_targets(tree)
@@ -124,7 +138,9 @@ def _global_reference(
                 # target; an unset or illegal reference still creates one, as
                 # it must have a target (18-dec-2026)
                 if not potential_targets and not creative_zeal:
-                    raise ByronOperatorFailure("No other target for a global reference with no creative zeal")
+                    raise ByronOperatorFailure(
+                        "No other target for a global reference with no creative zeal"
+                    )
 
             if not potential_targets and creative_zeal > 0:
                 potential_targets = [None]
@@ -141,7 +157,16 @@ def _global_reference(
             else:
                 target = None
 
-            if target is None:
+            if target is None and macro is not None:
+                # NOTE[CC]: a new macro is created only in a bunch of the
+                # individual that can hold it, never as a tree of its own
+                # hung from node zero, outside any frame; without such a
+                # bunch, or if all are full, the reference fails
+                # (19-dec-2026)
+                hosts = _host_nodes(G, tree, macro)
+                if hosts:
+                    target = _add_to_bunch(G, rrandom.choice(hosts), macro).node
+            elif target is None:
                 # We need to create a new target
                 # If we don't need the first macro, let's see if we can grow
                 # a pool
@@ -154,26 +179,14 @@ def _global_reference(
                     if not first_macro
                     and self._target_frame in p
                     and isinstance(G.nodes[n]['_selement'], MacroBunch)
-                    and G.nodes[n]['_selement'].SIZE[0] <= G.out_degree(n) < G.nodes[n]['_selement'].SIZE[1] - 1
+                    and G.nodes[n]['_selement'].SIZE[0]
+                    <= G.out_degree(n)
+                    < G.nodes[n]['_selement'].SIZE[1] - 1
                 ]
                 if growable_nodes:
                     node = rrandom.choice(growable_nodes)[0]
-                    macros_in_bunch = list(get_successors(NodeReference(G, node)))
                     new_macro_type = rrandom.choice(G.nodes[node]['_selement'].POOL)
-                    new_macro = unroll_selement(new_macro_type, G)
-
-                    G.add_edge(node, new_macro.node, _type=FRAMEWORK)
-                    # NOTE[CC]: move the new macro to its place before
-                    # initializing it, so that its local references see their
-                    # true siblings (18-dec-2026)
-                    if macros_in_bunch:
-                        i = rrandom.random_int(0, len(macros_in_bunch) + 1)  # NOTE[CC]: fix L13 (17-dec-2026)
-                        set_successors_order(
-                            NodeReference(G, node),
-                            macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:],
-                        )
-                    initialize_subtree(new_macro)
-                    target = new_macro
+                    target = _add_to_bunch(G, node, new_macro_type)
                 else:
                     # The new target will be a new tree in the forest
                     new_node = unroll_selement(self._target_frame, self._node_reference.graph)
@@ -183,7 +196,9 @@ def _global_reference(
 
                     new_tree = get_structure(G)
                     new_potential_targets = [
-                        t for t in self.get_potential_targets(new_tree) if t not in potential_targets
+                        t
+                        for t in self.get_potential_targets(new_tree)
+                        if t not in potential_targets
                     ]
                     if self.value in new_potential_targets:
                         new_potential_targets.remove(self.value)
@@ -213,15 +228,86 @@ def _global_reference(
 def global_reference(
     target_frame: str | type[SElement], *, creative_zeal: float = 0, first_macro: bool = False
 ) -> type[ParameterStructuralABC]:
+    def _debug_hints() -> bool:
+        # a bunch defined later is fine: new targets are created only when
+        # the individuals are, so this is just a suggestion
+        if macro is not None and not any(
+            issubclass(b, MacroBunch) and macro in b.POOL for b in SE_DIRECTORY
+        ):
+            syntax_warning_hint(
+                f"No existing macro bunch can contain {macro!r}: new targets are created in macro bunches that can hold them"
+                + " — define a suitable macro bunch, e.g., with 'size=(0, 10, 0)'",
+                stacklevel_offset=1,
+            )
+        return True
+
     assert isinstance(creative_zeal, int) or 0.0 <= creative_zeal <= 1.0, (
         f"{PARANOIA_VALUE_ERROR}: invalid creative zeal {creative_zeal!r}: expected an int or a float in [0, 1]"
     )
-    return _global_reference(target_frame=target_frame, first_macro=bool(first_macro), creative_zeal=creative_zeal)
+    # NOTE[CC]: a reference to a macro creates its targets in bunches; a name
+    # is checked here only if it already names a macro (19-dec-2026)
+    macro = _macro_target(target_frame)
+    assert macro is None or not first_macro, (
+        f"{PARANOIA_VALUE_ERROR}: global reference to the macro {macro!r} with 'first_macro':"
+        + " expected 'first_macro=False' — every macro is an instance of its own"
+    )
+    assert _debug_hints()
+    return _global_reference(
+        target_frame=target_frame, first_macro=bool(first_macro), creative_zeal=creative_zeal
+    )
+
+
+def _macro_target(target: str | type[SElement] | None) -> type[Macro] | None:
+    """Returns the macro a global reference targets, or None for a frame.
+
+    Macros are not in `SE_DIRECTORY`, so a name is a macro only if a macro
+    bunch of the directory has it in its pool; otherwise it is a frame, or
+    an element not defined yet.
+    """
+    if isinstance(target, str):
+        pools = (b.POOL for b in SE_DIRECTORY if issubclass(b, MacroBunch))
+        return next((m for pool in pools for m in pool if m == target), None)
+    return target if isinstance(target, type) and issubclass(target, Macro) else None
+
+
+def _host_nodes(G: nx.MultiDiGraph, tree: nx.DiGraph, macro: type[Macro]) -> list[int]:
+    """Lists the bunches of an individual that can take one more `macro`.
+
+    A host is a macro bunch reachable from node zero, whose pool contains
+    the macro, and below its maximum size. The list is sorted, so that the
+    draw among the hosts does not depend on the order of a set.
+    """
+    hosts = list()
+    for n in sorted(nx.descendants(tree, NODE_ZERO)):
+        element = G.nodes[n]['_selement']
+        if isinstance(element, MacroBunch) and macro in element.POOL:
+            # the sizes are a half-open range: [SIZE[0], SIZE[1])
+            if len(get_successors(NodeReference(G, n))) + 1 < element.SIZE[1]:
+                hosts.append(n)
+    return hosts
+
+
+def _add_to_bunch(G: nx.MultiDiGraph, bunch: int, macro_type: type[Macro]) -> NodeReference:
+    """Adds a new macro to a bunch, in a random place, and initializes it."""
+    macros_in_bunch = list(get_successors(NodeReference(G, bunch)))
+    new_macro = unroll_selement(macro_type, G)
+    G.add_edge(bunch, new_macro.node, _type=FRAMEWORK)
+    # NOTE[CC]: move the new macro to its place before initializing it, so
+    # that its local references see their true siblings (18-dec-2026)
+    if macros_in_bunch:
+        i = rrandom.random_int(0, len(macros_in_bunch) + 1)  # NOTE[CC]: fix L13 (17-dec-2026)
+        set_successors_order(
+            NodeReference(G, bunch), macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:]
+        )
+    initialize_subtree(new_macro)
+    return new_macro
 
 
 @lru_cache(maxsize=None, typed=True)  # typed: a zeal of 1 is not one of 1.0
 def _frame_parameter(
-    target_frame: str | type[FrameABC], creative_zeal: int | float, strip: str | Callable[[str], str] | None
+    target_frame: str | type[FrameABC],
+    creative_zeal: int | float,
+    strip: str | Callable[[str], str] | None,
 ) -> type[ParameterFrameABC]:
     """Creates the class of a frame parameter, see `frame_parameter`."""
 
@@ -408,7 +494,9 @@ def frame_parameter(
     >>> expr = bnf([[var], [var, op, SELF]], name='expr')
     >>> assignment = macro('y = {e}', e=frame_parameter(expr, strip='sympy'))
     """
-    assert isinstance(target_frame, str) or (isinstance(target_frame, type) and issubclass(target_frame, FrameABC)), (
+    assert isinstance(target_frame, str) or (
+        isinstance(target_frame, type) and issubclass(target_frame, FrameABC)
+    ), (
         f"{PARANOIA_TYPE_ERROR}: invalid target frame {target_frame!r}: expected a frame or the name of a frame"
     )
     assert (isinstance(creative_zeal, int) and creative_zeal >= 0) or (
@@ -423,7 +511,9 @@ def frame_parameter(
     return _frame_parameter(target_frame, creative_zeal, _normalize_strip(strip))
 
 
-def _normalize_strip(strip: bool | str | Callable[[str], str] | None) -> str | Callable[[str], str] | None:
+def _normalize_strip(
+    strip: bool | str | Callable[[str], str] | None,
+) -> str | Callable[[str], str] | None:
     """Reduces the `strip` of `frame_parameter` to `None`, a name or a callable.
 
     Equal options get the same value, and thus the same cached class: `True`
@@ -492,7 +582,9 @@ def _mutate_packed_tree(G: nx.MultiDiGraph, root: int, strength: float) -> None:
             candidates.append((node, parameters))
         elif isinstance(selement, FrameAlternative):
             (child,) = _children(G, node)
-            options = [a for a in type(selement).ALTERNATIVES if a is not type(G.nodes[child]['_selement'])]
+            options = [
+                a for a in type(selement).ALTERNATIVES if a is not type(G.nodes[child]['_selement'])
+            ]
             if options:
                 candidates.append((node, options))
     if not candidates:
@@ -547,4 +639,6 @@ def _packing_view(G: nx.MultiDiGraph) -> nx.MultiDiGraph:
     reaches.
     """
     keys = {p.key for _, p in get_node_parameters(G) if isinstance(p, ParameterFrameABC)}
-    return nx.subgraph_view(G, filter_edge=lambda u, v, k: G.edges[u, v, k]['_type'] == FRAMEWORK or k in keys)
+    return nx.subgraph_view(
+        G, filter_edge=lambda u, v, k: G.edges[u, v, k]['_type'] == FRAMEWORK or k in keys
+    )

@@ -96,15 +96,20 @@ def test_context_of_a_self_reference() -> None:
 
 @pytest.fixture(scope='module')
 def programs_with_globals() -> list[Individual]:
-    """Programs whose global references reach variables in other subtrees.
+    """Programs whose global references reach other subtrees.
 
-    Creating a target adds a new variable as a separate tree below
-    `NODE_ZERO`, so references also cross subtrees.
+    A new variable is added to the bunch of the declarations, while a new
+    procedure is a separate tree below `NODE_ZERO`, so the calls cross
+    subtrees.
     """
     variable = byron.f.macro('var {_node}', _label='')
+    procedure = byron.f.sequence([byron.f.macro('proc {_node}', _label=''), byron.f.macro('ret')])
     use = byron.f.macro('use {v}', v=byron.f.global_reference(variable, creative_zeal=1))
     copy = byron.f.macro('{a} = {b}', a=byron.f.global_reference(variable), b=byron.f.global_reference(variable))
-    top_frame = byron.f.sequence([byron.f.bunch([variable], size=2), byron.f.bunch([use, copy], size=(5, 15))])
+    call = byron.f.macro('call {p}', p=byron.f.global_reference(procedure, creative_zeal=1, first_macro=True))
+    top_frame = byron.f.sequence(
+        [byron.f.bunch([variable], size=(2, 10)), byron.f.bunch([use, copy, call], size=(5, 15))]
+    )
     byron.rrandom.seed(42)
     return [random_individual(top_frame=top_frame)[0] for _ in range(10)]
 
