@@ -55,9 +55,11 @@ from byron.user_messages.messaging import ByronFriendlyWarning, ByronKnownBugWar
 
 def welcome(level: int = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
     v, d = __version__.rsplit(".", maxsplit=1)
+    # the symbol © in the text shown; __copyright__ keeps (c)
+    copyright_ = __copyright__.replace('(c)', '©')
     __welcome__ = (
         f'[bold]This is Byron v{v} "[italic]{__codename__}[/italic]" ({d} @ {__date__})[/]\n'
-        + f"[bold]{__copyright__}[/]"
+        + f"[bold]{copyright_}[/]"
     )
 
     if notebook_mode:
@@ -71,7 +73,7 @@ def welcome(level: int = logging.INFO) -> bool | None:  # (None: notebook mode r
 
         text = (
             f'<b>This is Byron v{escape(v)} "<i>{escape(__codename__)}</i>" ({escape(d)} @ {escape(__date__)})</b>'
-            + f'<br><b>{escape(__copyright__)}</b>'
+            + f'<br><b>{escape(copyright_)}</b>'
         )
         display(
             HTML(
