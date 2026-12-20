@@ -2,6 +2,7 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
+
 class TestObject:
     def __init__(self, key_to_raise=None):
         self.key_to_raise = key_to_raise

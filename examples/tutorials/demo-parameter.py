@@ -52,7 +52,9 @@ subs = byron.f.bunch([zap], size=3, name="whazoo")
 #     "OUTER JUMP TO {ref}",
 #     ref=byron.f.global_reference(target_frame=subs, creative_zeal=1),
 # )
-m_outer = byron.f.macro("OUTER JUMP TO {ref}", ref=byron.f.global_reference(target_frame="whazoo", creative_zeal=1, first_macro=False))
+m_outer = byron.f.macro(
+    "OUTER JUMP TO {ref}", ref=byron.f.global_reference(target_frame="whazoo", creative_zeal=1, first_macro=False)
+)
 block2 = byron.f.sequence([m_int, m_outer])
 
 population = byron.classes.Population(block2)

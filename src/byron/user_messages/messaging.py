@@ -76,23 +76,17 @@ def performance_warning(message: str, stacklevel_offset: int = 0) -> bool:
 
 
 def runtime_warning(message: str, stacklevel_offset: int = 0) -> bool:
-    warnings.warn(
-        f"{_indent_msg(message)}", RuntimeWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset
-    )
+    warnings.warn(f"{_indent_msg(message)}", RuntimeWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
     return True
 
 
 def user_warning(message: str, stacklevel_offset: int = 0) -> bool:
-    warnings.warn(
-        f"{_indent_msg(message)}", UserWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset
-    )
+    warnings.warn(f"{_indent_msg(message)}", UserWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
     return True
 
 
 def syntax_warning(message: str, stacklevel_offset: int = 0) -> bool:
-    warnings.warn(
-        f"{_indent_msg(message)}", SyntaxWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset
-    )
+    warnings.warn(f"{_indent_msg(message)}", SyntaxWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
     return True
 
 
