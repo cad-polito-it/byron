@@ -28,7 +28,7 @@
 # NOTE[GX]: This file contains code that some programmer may find upsetting
 
 
-__all__ = ['as_forest', 'as_lgp']
+__all__ = ['as_forest', 'as_lgp', 'forest_figure', 'lgp_figure']
 
 from typing import Any
 
@@ -140,36 +140,62 @@ def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs) ->
 
 def _draw_forest(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
     """Draws the individual using multipartite_layout."""
+    assert nx.is_arborescence(self.structure_tree), f"{PARANOIA_SYSTEM_ERROR}: Structure tree is not a tree!?"
+    return forest_figure(self.G, get_node_color_dict(self.G), zoom)
 
+
+def forest_figure(G: nx.MultiDiGraph, colors: dict[int, int], zoom: float = 1.0) -> Any:  # (Any: a Figure)
+    """Draws a genome as a forest, with its references.
+
+    The genome needs only the `_type` of its nodes (`MACRO` or `FRAME`) and
+    of its edges (`FRAMEWORK` or `LINK`), so a genome read from a checkpoint
+    can be drawn without its grammar (see `byron.cli`).
+
+    Parameters
+    ----------
+    G
+        The genome, with `NODE_ZERO` as root.
+    colors
+        The index of the color of each node, e.g. by the class of its element.
+    zoom
+        The scale factor of the figure.
+
+    Returns
+    -------
+    Figure
+        The matplotlib figure.
+    """
+    # NOTE[CC]: split from _draw_forest, to draw a genome read from a
+    # checkpoint (20-dec-2026)
     assert matplotlib_available, (
         f"{PARANOIA_SYSTEM_ERROR}: plotting of individuals is not available: expected matplotlib — install it"
     )
 
-    T = self.structure_tree.copy()
+    structure = get_structure(G)
+    T = structure.copy()
 
     for n in T:
         T.nodes[n]["depth"] = len(nx.shortest_path(T, 0, n))
     height = max(T.nodes[n]["depth"] for n in T.nodes)
-    width = sum(1 for n in T if self.G.nodes[n]['_type'] == MACRO)
+    width = sum(1 for n in T if G.nodes[n]['_type'] == MACRO)
     fig = plt.figure(figsize=(10 + zoom * width * 0.8, zoom * height + width / 2))
     ax = fig.add_subplot()
 
     T.remove_node(0)
     pos = nx.multipartite_layout(T, subset_key="depth", align="horizontal")
-    patch_pos(self.structure_tree, pos)
-    colors = get_node_color_dict(self.G)
+    patch_pos(structure, pos)
 
     # draw structure
     nx.draw_networkx_edges(
         T, pos, style=":", edge_color="lightgray", arrowstyle="-|>,head_length=.6,head_width=0.2", ax=ax
     )
     # draw macros
-    nodelist = [n for n in T if self.G.nodes[n]['_type'] == MACRO]
+    nodelist = [n for n in T if G.nodes[n]['_type'] == MACRO]
     nx.draw_networkx_nodes(
         T, pos, nodelist=nodelist, node_color=[colors[n] for n in nodelist], node_size=800, cmap=plt.cm.tab20, ax=ax
     )
     # draw frames
-    nodelist = [n for n in self.G if self.G.nodes[n]['_type'] == FRAME]
+    nodelist = [n for n in G if n != NODE_ZERO and G.nodes[n]['_type'] == FRAME]
     nx.draw_networkx_nodes(
         T,
         pos,
@@ -187,7 +213,7 @@ def _draw_forest(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
     T.remove_edges_from(tuple(T.edges))
     T.add_edges_from(
         (u, v)
-        for u, v, k in self.G.edges(data='_type')
+        for u, v, k in G.edges(data='_type')
         if u != v and k == LINK and T.nodes[u]["depth"] == T.nodes[v]["depth"]
     )
     nx.draw_networkx_edges(
@@ -201,7 +227,7 @@ def _draw_forest(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
 
     T.remove_edges_from(tuple(T.edges))
     T.add_edges_from(
-        (u, v) for u, v, k in self.G.edges(data='_type') if k == LINK and T.nodes[u]["depth"] != T.nodes[v]["depth"]
+        (u, v) for u, v, k in G.edges(data='_type') if k == LINK and T.nodes[u]["depth"] != T.nodes[v]["depth"]
     )
     nx.draw_networkx_edges(
         T,
@@ -218,7 +244,12 @@ def _draw_forest(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
 
 
 def _lgp_columns(self) -> tuple[list[list[int]], list[tuple[int, int]]]:
-    """Returns the columns of macros and the references drawn by `as_lgp`.
+    """Returns the columns of macros and the references drawn by `as_lgp`."""
+    return _genome_lgp_columns(self.G)
+
+
+def _genome_lgp_columns(G: nx.MultiDiGraph) -> tuple[list[list[int]], list[tuple[int, int]]]:
+    """Returns the columns of macros and the references of a genome.
 
     Each column lists the macros of a tree hung from `NODE_ZERO`, in
     depth-first preorder; trees without macros give no column. Each
@@ -228,28 +259,55 @@ def _lgp_columns(self) -> tuple[list[list[int]], list[tuple[int, int]]]:
     frame has none, or if it would point to its own source.
     """
 
-    T = self.structure_tree
+    T = get_structure(G)
 
     # one column per child of NODE_ZERO, in the order of the children
     columns = [
-        [n for n in nx.dfs_preorder_nodes(T, head) if self.G.nodes[n]['_type'] == MACRO]
-        for _, head in T.edges(NODE_ZERO)
+        [n for n in nx.dfs_preorder_nodes(T, head) if G.nodes[n]['_type'] == MACRO] for _, head in T.edges(NODE_ZERO)
     ]
     columns = [c for c in columns if c]
 
     # dict.fromkeys drops the repetitions and keeps the order
-    links = dict.fromkeys((u, _get_first_macro(v, self.G, T)) for u, v, k in self.G.edges(data='_type') if k == LINK)
+    links = dict.fromkeys((u, _get_first_macro(v, G, T)) for u, v, k in G.edges(data='_type') if k == LINK)
     return columns, [(u, v) for u, v in links if v is not None and u != v]
 
 
 def _draw_lgp(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
     """Draws the macros of the individual in columns, with references."""
+    texts = {n: NodeView(NodeReference(self.genome, n)).safe_dump for n in self.G if self.G.nodes[n]['_type'] == MACRO}
+    return lgp_figure(self.G, get_node_color_dict(self.G), texts, zoom)
 
+
+def lgp_figure(G: nx.MultiDiGraph, colors: dict[int, int], texts: dict[int, str], zoom: float = 1.0) -> Any:
+    """Draws the macros of a genome in columns, with references.
+
+    The genome needs only the `_type` of its nodes and edges, as for
+    `forest_figure`; the text of each macro, written to its right, is given
+    apart.
+
+    Parameters
+    ----------
+    G
+        The genome, with `NODE_ZERO` as root.
+    colors
+        The index of the color of each node, e.g. by the class of its element.
+    texts
+        The text of each macro; its first line is shown.
+    zoom
+        The scale factor of the figure.
+
+    Returns
+    -------
+    Figure
+        The matplotlib figure.
+    """
+    # NOTE[CC]: split from _draw_lgp, to draw a genome read from a
+    # checkpoint (20-dec-2026)
     assert matplotlib_available, (
         f"{PARANOIA_SYSTEM_ERROR}: plotting of individuals is not available: expected matplotlib — install it"
     )
 
-    columns, links = self._lgp_columns()
+    columns, links = _genome_lgp_columns(G)
 
     # columns left to right, macros top to bottom
     pos = {n: (float(c), -float(r)) for c, column in enumerate(columns) for r, n in enumerate(column)}
@@ -264,24 +322,23 @@ def _draw_lgp(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
     ax = fig.add_subplot()
 
     # the macros, chained in each column by FRAMEWORK edges
-    G = nx.DiGraph()
-    G.add_nodes_from(pos)
-    G.add_edges_from((a, b) for column in columns for a, b in zip(column, column[1:]))
-    colors = get_node_color_dict(self.G)
+    C = nx.DiGraph()
+    C.add_nodes_from(pos)
+    C.add_edges_from((a, b) for column in columns for a, b in zip(column, column[1:]))
     nx.draw_networkx_edges(
-        G, pos, edge_color='lightgray', node_size=600, arrowstyle='-|>,head_length=.4,head_width=0.15', ax=ax
+        C, pos, edge_color='lightgray', node_size=600, arrowstyle='-|>,head_length=.4,head_width=0.15', ax=ax
     )
     nx.draw_networkx_nodes(
-        G, pos, node_color=[colors[n] for n in G], cmap=plt.cm.tab20, vmin=0, vmax=19, node_size=600, ax=ax
+        C, pos, node_color=[colors[n] for n in C], cmap=plt.cm.tab20, vmin=0, vmax=19, node_size=600, ax=ax
     )
-    nx.draw_networkx_labels(G, pos, ax=ax)
+    nx.draw_networkx_labels(C, pos, ax=ax)
 
     # the first line of the text of each macro, to its right
     labels = dict()
-    for n in G:
-        d = NodeView(NodeReference(self.genome, n)).safe_dump
+    for n in C:
+        d = texts.get(n, '')
         labels[n] = '      ' + d.split('\n')[0].strip() + (' …' if '\n' in d else '')
-    nx.draw_networkx_labels(G, pos, labels=labels, horizontalalignment='left', ax=ax)
+    nx.draw_networkx_labels(C, pos, labels=labels, horizontalalignment='left', ax=ax)
 
     # the references, each in its own color: those within a column bulge to
     # the left, away from the text of the macros, so the sign of the curvature

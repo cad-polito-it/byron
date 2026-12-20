@@ -4,22 +4,14 @@ Private function, defined in `src/byron/classes/_individual_as.py`, and bound as
 
 ## Overview
 
-Returns what `as_lgp` draws, without drawing it: the columns of macros, one for each tree hung from `NODE_ZERO`, and the references between macros. A reference to a frame becomes a reference to the first macro of the frame, found with `_get_first_macro`. It needs no Matplotlib.
+Returns what `as_lgp` draws, without drawing it: the columns of macros, one for each tree hung from `NODE_ZERO`, and the references between macros, computed on the genome by `_genome_lgp_columns`. It needs no Matplotlib.
 
 ## Pseudocode
 
 ```text
-T ← self.structure_tree                                                              # (1)
-columns ← [macros of dfs_preorder(T, h) for each child h of NODE_ZERO]               # (2)
-drop the empty columns                                                               # (2)
-links ← [(u, _get_first_macro(v, G, T)) for each LINK edge (u, v) of G]              # (3)
-remove the repetitions, keeping the order                                            # (3)
-return columns, [(u, v) in links with v ≠ None and u ≠ v]                            # (4)
+return _genome_lgp_columns(self.G)   # (1)
 ```
 
 ## Steps
 
-1. Take the structure tree, made of the `FRAMEWORK` edges only.
-2. For each child of `NODE_ZERO`, in the order of the children, list the macros of its subtree in depth-first preorder, the order of the phenotype; in the canonic representation their ids are increasing. The trees of frame parameters hang from `NODE_ZERO` too, so they get a column. A tree without macros gives no column.
-3. Map the target of each `LINK` edge, in graph order, to the first macro of its subtree: a macro is its own first macro, a frame is replaced by its first macro, or by `None` if it holds none. Repeated pairs, such as two parameters of a macro that reference the same node, are kept once.
-4. Drop the references to frames without macros and those that would point to their own source, as `_draw_forest` does, and return the columns and the references.
+1. Compute the columns and the references of the genome.
