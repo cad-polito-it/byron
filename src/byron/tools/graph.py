@@ -45,6 +45,7 @@ __all__ = [
     'get_successors',
     'make_digraph_cached',
     'remove_nodes',
+    'reorder',
     'set_successors_order',
 ]
 
@@ -191,6 +192,47 @@ def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
     G.remove_edges_from([(u, v, k) for u, v, k, _ in edges])
     G.add_edges_from((ref.node, v, 0, attributes[v]) for v in new_order)
     G.add_edges_from((u, v, k, d) for u, v, k, d in edges if d['_type'] != FRAMEWORK)
+
+
+def reorder(G: nx.MultiDiGraph) -> None:
+    """Sorts the children of every node of the structure tree by `_order`.
+
+    Visits the structure tree from `NODE_ZERO` and, at every node with more
+    than one child, sorts the children by the extra parameter `_order` of
+    their own element (e.g. `byron.f.macro('nop', _order=1)`, or
+    `extra_parameters={'_order': 1}` on a frame); the values inherited
+    from the ancestors and the defaults are ignored. The sort is stable:
+    children with an _order come first, in increasing _order;
+    children without one come after; ties keep their current order.
+
+    _order values are not checked: values that cannot be compared with each
+    other, such as `'A'` and `(2, 3)`, make `sorted` raise `TypeError`.
+
+    The genome is changed in place. Neither the order of the children of a
+    `FrameSequence` nor the direction of local references is checked, so
+    _order values on those elements can give individuals that the grammar
+    would not generate.
+
+    Parameters
+    ----------
+    G : nx.MultiDiGraph
+        The genome of an individual.
+    """
+    # an explicit stack instead of recursion: deep trees do not hit the
+    # recursion limit, and the order of the visit does not matter
+    stack: list[int] = [NODE_ZERO]
+    while stack:
+        ref = NodeReference(G, stack.pop())
+        children = get_successors(ref)
+        if len(children) > 1:
+            order_value = {c: G.nodes[c]['_selement'].EXTRA_PARAMETERS.get('_order') for c in children}
+            # `sorted` is stable; `None` is kept out of the comparisons
+            first = sorted((c for c in children if order_value[c] is not None), key=order_value.get)
+            last = [c for c in children if order_value[c] is None]
+            new_order = first + last
+            if new_order != list(children):
+                set_successors_order(ref, new_order)
+        stack.extend(children)
 
 
 def remove_nodes(G: nx.MultiDiGraph, nodes: Iterable[int]) -> None:

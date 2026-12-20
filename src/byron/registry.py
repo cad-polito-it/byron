@@ -43,6 +43,7 @@ from byron.classes.jsonable import Jsonable
 from byron.fitness_log import *
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
+from byron.tools.graph import reorder
 from byron.user_messages import *
 
 FAMILYTREE_FILENAME = 'genealogy.db'
@@ -209,6 +210,11 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
             # they no longer count, e.g., for `max_instances` (18-dec-2026)
             for i in offspring:
                 i.discard_useless_components()
+                # NOTE[CC]: sort the children of every node by the `_order`
+                # of their element, before the checks, so that an order the
+                # grammar forbids is dropped like any other invalid offspring
+                # (19-dec-2026)
+                reorder(i.genome)
             offspring = [i for i in offspring if i.valid]
             for i in offspring:
                 # NOTE[CC]: fix M9, only individuals are parents: an initializer
