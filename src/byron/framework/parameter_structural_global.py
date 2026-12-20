@@ -63,7 +63,7 @@ def _global_reference(
     target_name: str | None = None,
     target_frame: type[SElement] | None = None,
     first_macro: bool | None = None,
-    creative_zeal: float = 0,
+    creative_zeal: float = 1,
 ) -> type[ParameterStructuralABC]:
     class T(ParameterStructuralABC):
         __slots__ = ["_target_frame"]  # Preventing the automatic creation of __dict__
@@ -209,9 +209,7 @@ def _global_reference(
 
                     new_tree = get_structure(G)
                     new_potential_targets = [
-                        t
-                        for t in self.get_potential_targets(new_tree)
-                        if t not in existing_targets
+                        t for t in self.get_potential_targets(new_tree) if t not in existing_targets
                     ]
                     if self.value in new_potential_targets:
                         new_potential_targets.remove(self.value)
@@ -239,7 +237,7 @@ def _global_reference(
 
 
 def global_reference(
-    target_frame: str | type[SElement], *, creative_zeal: float = 0, first_macro: bool | None = None
+    target_frame: str | type[SElement], *, creative_zeal: float = 1, first_macro: bool | None = None
 ) -> type[ParameterStructuralABC]:
     def _debug_hints() -> bool:
         # a bunch defined later is fine: new targets are created only when
@@ -248,8 +246,8 @@ def global_reference(
             issubclass(b, MacroBunch) and macro in b.POOL for b in SE_DIRECTORY
         ):
             syntax_warning_hint(
-                f"No existing macro bunch can contain {macro!r}: new targets are created in macro bunches that can hold them"
-                + " — define a suitable macro bunch, e.g., with 'size=(0, n, 0)'",
+                f"New targets are created in macro bunches that can contain a {macro!r}"
+                + " — define one with 'size=(0, 42, 0)'",
                 stacklevel_offset=1,
             )
         return True
