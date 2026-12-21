@@ -2,7 +2,7 @@
 name: describe-function
 description: Describe one Byron function or method in a doc page under docs/src, following the structure of the existing function notes (title, kind and location, Overview, Pseudocode with step references, Steps). Creates the note, or updates it if it exists, and checks the docs tree with test/test_docs_pages.py. Use it when the user runs /describe-function NAME or asks to document a function or method of Byron.
 argument-hint: NAME or PATH::NAME
-model: opus
+model: sonnet
 effort: high
 ---
 
