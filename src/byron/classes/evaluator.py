@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 __all__ = [
     'EvaluatorABC',
@@ -36,6 +37,8 @@ import os
 import re
 import subprocess
 import tempfile
+import time
+import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -45,6 +48,13 @@ from byron.global_symbols import *
 
 if joblib_available:
     import joblib
+if scipy_available:
+    import numpy
+    import scipy.stats
+
+from rich import box
+from rich.console import Console
+from rich.table import Table
 
 from byron import logging as byron_logging
 from byron.classes.fitness import FitnessABC
@@ -58,6 +68,11 @@ from byron.user_messages import *
 # the header written by MacroZero (see its TEXT), whatever the comment token,
 # the version and the date
 _HEADER = re.compile(r'.*Automagically written by Byron v\S+ on \S+ at \S+\s*')
+
+# the seed of the generator that bootstraps the evaluation times, see
+# EvaluatorABC._time_interval; it is not Randy's, so that the statistics
+# never change the run
+_STATS_SEED = 42
 
 
 def _without_header(raw_dump: str) -> str:
@@ -73,6 +88,7 @@ class DebugInfo:
     stderr: str
     returncode: int | None  # None if the command timed out
     cwd: str
+    elapsed: float = 0.0  # wall-clock seconds of the command
 
 
 def _run(command: Sequence[str], *, cwd: str | None, timeout: int | None) -> DebugInfo:
@@ -81,6 +97,7 @@ def _run(command: Sequence[str], *, cwd: str | None, timeout: int | None) -> Deb
     A non-zero exit status or a timeout is reported, never raised: the
     caller decides what a failed evaluation is worth (see `_failure`).
     """
+    start = time.perf_counter()
     try:
         result = subprocess.run(
             list(command), cwd=cwd, shell=False, check=False, text=True, timeout=timeout, capture_output=True
@@ -89,7 +106,12 @@ def _run(command: Sequence[str], *, cwd: str | None, timeout: int | None) -> Deb
     except subprocess.TimeoutExpired:
         returncode, stdout, stderr = None, '', f"timed out after {timeout} seconds"
     return DebugInfo(
-        cmdline=' '.join(command), stdout=stdout, stderr=stderr, returncode=returncode, cwd=cwd or os.getcwd()
+        cmdline=' '.join(command),
+        stdout=stdout,
+        stderr=stderr,
+        returncode=returncode,
+        cwd=cwd or os.getcwd(),
+        elapsed=time.perf_counter() - start,
     )
 
 
@@ -139,6 +161,11 @@ class EvaluatorABC(ABC):
         a *reasonable* number is used, usually chosen considering the CPU cores
         or other characteristics of the system.
 
+    *   **stats**: Evaluators that record their evaluations (for now,
+        `ParallelScriptEvaluator`) count them, with their failures and
+        times; ``evaluator.stats()`` prints them as a table, with a bootstrap
+        confidence interval of the mean time.
+
     Attributes
     ----------
     fitness_calls
@@ -165,6 +192,10 @@ class EvaluatorABC(ABC):
             self.cook = lambda g: g
         assert max_workers is None or check_value_range(max_workers, 1)
         self._max_workers = max_workers
+        # statistics, per instance: see _record_evaluation and stats
+        self._eval_times: list[float] = list()
+        self._eval_failures: int = 0
+        self._stats_rng = None
 
     @abstractmethod
     def evaluate_population(self, population: Population) -> None:
@@ -179,6 +210,115 @@ class EvaluatorABC(ABC):
     def __call__(self, population: Population) -> None:
         r"""Evaluates the individuals without a fitness value."""
         self.evaluate_population(population)
+
+    def _record_evaluation(self, elapsed: float, failed: bool) -> None:
+        """Records one evaluation, its time and whether it failed.
+
+        Called by the subclasses, from the main thread only.
+
+        Parameters
+        ----------
+        elapsed
+            Wall-clock seconds of the evaluation
+        failed
+            ``True`` if the evaluation failed (see `_failure`)
+        """
+        self._eval_times.append(elapsed)
+        self._eval_failures += failed
+
+    def _time_interval(self) -> tuple[float, float, float] | None:
+        """The mean evaluation time and its 95% confidence interval.
+
+        The interval is bootstrapped (BCa) with `scipy.stats.bootstrap`, on a
+        NumPy generator of the evaluator, seeded with `_STATS_SEED` at the
+        first call and kept afterwards: two calls resample differently, yet
+        the whole sequence is reproducible, and Randy is never touched.
+
+        Returns
+        -------
+        tuple[float, float, float] | None
+            The mean, the lower and the upper bound, in seconds; ``None``
+            with fewer than two evaluations, or without scipy.
+        """
+        if len(self._eval_times) < 2 or not scipy_available:
+            return None
+        mean = sum(self._eval_times) / len(self._eval_times)
+        if min(self._eval_times) == max(self._eval_times):
+            # degenerate data: scipy warns and returns NaN
+            return mean, mean, mean
+        if self._stats_rng is None:
+            # NOTE[CC]: numpy.random here, not Randy: the draws only report,
+            # and asking for statistics must not change the run (21-dec-2026)
+            self._stats_rng = numpy.random.default_rng(_STATS_SEED)
+        for method in ('BCa', 'percentile'):
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore')
+                ci = scipy.stats.bootstrap(
+                    (self._eval_times,),
+                    numpy.mean,
+                    confidence_level=0.95,
+                    method=method,
+                    batch=1000,  # bounds the memory of the BCa jackknife
+                    rng=self._stats_rng,
+                ).confidence_interval
+            if not (numpy.isnan(ci.low) or numpy.isnan(ci.high)):
+                break
+        return mean, float(ci.low), float(ci.high)
+
+    def _stats_table(self) -> Table:
+        """The statistics of the evaluator, as a Rich table.
+
+        Titled with the name of the evaluator; one row, never wrapped: the
+        evaluations, the failures (red above 99%, dark yellow
+        above 10%, as a percentage of the evaluations), the mean time with
+        its 95% confidence interval (see `_time_interval`), and the total
+        time. A missing value is a dash.
+
+        Returns
+        -------
+        Table
+            The table, for `stats`.
+        """
+        n = len(self._eval_times)
+        # the name is the title, so the numbers fit on a narrow terminal
+        table = Table(title=str(self), title_style='bold', box=box.SQUARE)
+        for header in ("Evaluated", "Failures", "Mean time", "95% CI", "Total time"):
+            table.add_column(header, justify='right', no_wrap=True)
+
+        if n:
+            fraction = self._eval_failures / n
+            color = 'red' if fraction > 0.99 else '#b58900' if fraction > 0.1 else ''
+            text = f'{self._eval_failures:,} ({100 * fraction:.1f}%)'
+            failures = f'[{color}]{text}[/]' if color else text
+        else:
+            failures = '–'
+        interval = self._time_interval()
+        if interval is not None:
+            mean, low, high = interval
+            mean_text, ci_text = f'{mean:.3g}s', f'{low:.3g}s – {high:.3g}s'
+        elif n:
+            # one evaluation is its own mean; no interval without scipy
+            mean_text = f'{sum(self._eval_times) / n:.3g}s'
+            ci_text = '–' if scipy_available else '[dim]needs scipy[/]'
+        else:
+            mean_text, ci_text = '–', '–'
+        total = f'{sum(self._eval_times):.3g}s' if n else '–'
+        table.add_row(f'{n:,}', failures, mean_text, ci_text, total, style=None if n else 'dim')
+        return table
+
+    def stats(self, console: Console | None = None) -> None:
+        """Prints the statistics of the evaluator as a Rich table.
+
+        It returns nothing, so that a notebook does not show the table twice,
+        once printed and once as the value of the cell.
+
+        Parameters
+        ----------
+        console : Console, optional
+            The Rich console to print to; a new one on standard output if
+            None.
+        """
+        (console or Console()).print(self._stats_table())
 
     @staticmethod
     def strip_phenotypes(raw_dump: str) -> str:
@@ -770,6 +910,9 @@ class ParallelScriptEvaluator(EvaluatorABC):
             for i, result in zip(indexes, pool.map(self._evaluate, phenotypes)):
                 self._fitness_calls += 1
                 reason = _failure(result)
+                # NOTE[CC]: record the evaluation before _fallback, which may
+                # raise, so that a fatal failure is counted too (21-dec-2026)
+                self._record_evaluation(result.elapsed, reason is not None)
                 if reason is not None:
                     result.stdout = self._fallback(population[i], reason, result)
                 value = [float(r) for r in result.stdout.split()]

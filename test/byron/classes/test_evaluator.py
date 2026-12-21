@@ -4,10 +4,12 @@
 
 # v1.1 / December 2026 / Claude Code (CC)
 
+import io
 import shutil
 from pathlib import Path
 
 import pytest
+from rich.console import Console
 
 import byron
 from byron.classes.evaluator import EvaluatorABC
@@ -267,3 +269,125 @@ def test_makefile_evaluator_parses_floats(
     else:
         assert isinstance(fitness, byron.fitness.Scalar)
         assert float(fitness) == expected
+
+
+# Statistics of the evaluators (EvaluatorABC.stats), fed by ParallelScriptEvaluator
+
+needs_sh = pytest.mark.skipif(shutil.which('sh') is None, reason="needs sh")
+
+
+def make_varied_population(size: int) -> Population:
+    """Returns a population of `size` individuals, each a random integer."""
+    top_frame = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
+    population = Population(top_frame)
+    for _ in range(size):
+        population += random_individual(top_frame=top_frame)
+    return population
+
+
+def make_script(directory: Path, body: str) -> str:
+    """Writes an executable sh script and returns its path."""
+    script = directory / 'fitness.sh'
+    script.write_text(f'#!/bin/sh\n{body}\n')
+    script.chmod(0o755)
+    return str(script)
+
+
+def stats_evaluator(times: list[float], failures: int = 0) -> MockEvaluator:
+    """Returns an evaluator with the given times and failures recorded."""
+    evaluator = MockEvaluator()
+    for k, t in enumerate(times):
+        evaluator._record_evaluation(t, k < failures)
+    return evaluator
+
+
+@needs_sh
+def test_parallel_script_evaluator_records_evaluations(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    evaluator = byron.evaluator.ParallelScriptEvaluator(make_script(tmp_path, 'echo 1'), 'phenotype.txt')
+    evaluator(make_varied_population(5))
+    assert evaluator.fitness_calls == 5
+    assert len(evaluator._eval_times) == 5
+    assert all(t > 0 for t in evaluator._eval_times)
+    assert evaluator._eval_failures == 0
+
+
+@needs_sh
+def test_parallel_script_evaluator_counts_failures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    # the individuals whose number is odd fail
+    script = make_script(tmp_path, 'case $(tail -n 1 "$1") in *[13579]) exit 1;; esac\necho 1')
+    population = make_varied_population(8)
+    expected = sum(int(population.dump_individual(i).split()[-1]) % 2 for i in range(len(population)))
+    evaluator = byron.evaluator.ParallelScriptEvaluator(script, 'phenotype.txt', default_result='-1')
+    evaluator(population)
+    assert len(evaluator._eval_times) == 8
+    assert evaluator._eval_failures == expected
+
+
+@needs_sh
+def test_parallel_script_evaluator_counts_a_fatal_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without a default result, the failure that raises is counted too."""
+    monkeypatch.chdir(tmp_path)
+    evaluator = byron.evaluator.ParallelScriptEvaluator(make_script(tmp_path, 'exit 1'), 'phenotype.txt')
+    with pytest.raises(ValueError):
+        evaluator(make_varied_population(3))
+    assert len(evaluator._eval_times) == 1
+    assert evaluator._eval_failures == 1
+
+
+def test_time_interval_needs_two_evaluations() -> None:
+    assert stats_evaluator([])._time_interval() is None
+    assert stats_evaluator([0.5])._time_interval() is None
+
+
+def test_time_interval_of_equal_times() -> None:
+    pytest.importorskip('scipy')
+    assert stats_evaluator([0.5, 0.5, 0.5])._time_interval() == (0.5, 0.5, 0.5)
+
+
+def test_time_interval_brackets_the_mean() -> None:
+    pytest.importorskip('scipy')
+    mean, low, high = stats_evaluator([0.1, 0.4, 0.2, 0.9, 0.3, 0.5])._time_interval()
+    assert mean == pytest.approx(0.4)
+    assert low <= mean <= high
+    assert low < high
+
+
+def test_time_interval_is_reproducible_and_resampled() -> None:
+    """The same calls give the same intervals; a second call resamples."""
+    pytest.importorskip('scipy')
+    times = [0.1, 0.4, 0.2, 0.9, 0.3, 0.5, 0.25, 0.7]
+    first, second = stats_evaluator(times), stats_evaluator(times)
+    assert first._time_interval() == second._time_interval()
+    assert first._time_interval() == second._time_interval()
+    again = stats_evaluator(times)
+    assert again._time_interval() != again._time_interval()
+
+
+def test_stats_does_not_touch_randy() -> None:
+    state = byron.rrandom.state
+    stats_evaluator([0.1, 0.4, 0.2, 0.9]).stats(Console(file=io.StringIO()))
+    assert byron.rrandom.state == state
+
+
+def test_stats_table() -> None:
+    console = Console(file=io.StringIO(), width=120)
+    stats_evaluator([0.1, 0.4, 0.2, 0.9], failures=1).stats(console)
+    text = console.file.getvalue()
+    assert 'MockEvaluator' in text
+    assert '1 (25.0%)' in text
+    assert '0.4s' in text  # the mean
+    assert '1.6s' in text  # the total
+
+
+def test_stats_table_without_evaluations() -> None:
+    console = Console(file=io.StringIO(), width=120)
+    MockEvaluator().stats(console)
+    assert '–' in console.file.getvalue()
+
+
+def test_stats_are_per_instance() -> None:
+    stats_evaluator([0.1, 0.2], failures=1)
+    assert MockEvaluator()._eval_times == []
+    assert MockEvaluator()._eval_failures == 0

@@ -64,6 +64,7 @@ __all__ = [
     'notebook_mode',
     'paranoia_mode',
     'psutil_available',
+    'scipy_available',
     'test_mode',
 ]
 
@@ -118,6 +119,16 @@ try:
     import psutil  # noqa: F401 (availability check only)
 
     psutil_available = True
+except ModuleNotFoundError:
+    pass
+
+# scipy needs numpy, so it implies numpy too
+scipy_available = False
+try:
+    import numpy  # noqa: F401 (availability check only)
+    import scipy  # noqa: F401 (availability check only)
+
+    scipy_available = True
 except ModuleNotFoundError:
     pass
 
