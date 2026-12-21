@@ -4,26 +4,23 @@ Private function, defined in `src/byron/operators/crossovers.py`.
 
 ## Overview
 
-Maps each TypePath to the macros that have it. The TypePath of a node lists the types of the elements from `NODE_ZERO` down to the node itself, as the `_typepath` tag does; it is computed here, by walking the structure tree, since the tags of a clone may be stale. Macros without swappable parameters (`_is_swappable`) are skipped, since swapping them changes nothing, and so is `NODE_ZERO`. TypePaths appear in the preorder of the structure tree, never in the order of a set: classes hash by their ids, strings whose hashes Python randomizes in each process, so that order would differ between processes.
+Maps each TypePath to the macros that have it. The TypePath of a node lists the types of the elements from `NODE_ZERO` down to the node itself, as the `_typepath` tag does; it is computed here, with `NodeView.typepath`, since the tags of a clone may be stale. Macros without swappable parameters (`_is_swappable`) are skipped, since swapping them changes nothing, and so is `NODE_ZERO`. TypePaths appear in the preorder of the structure tree, never in the order of a set: classes hash by their ids, strings whose hashes Python randomizes in each process, so that order would differ between processes.
 
 Used by the genetic operator `swap_selement`, directly or through other helpers.
 
 ## Pseudocode
 
 ```text
-macros ← {};  stack ← [(NODE_ZERO, ())]                                    # (1)
-while stack is not empty:                                                  # (2)
-    (n, path) ← pop(stack);  path ← path + (type of n,)                   # (2)
-    if n ≠ NODE_ZERO and n is a macro with a swappable parameter:         # (3)
-        append n to macros[path]                                          # (3)
-    push (c, path) for each child c of n, so the first one is popped first  # (4)
-return macros                                                              # (5)
+macros ← {}                                                                # (1)
+for n ∈ select_nodes(G, element=Macro, parameter=ParameterABC):           # (2)
+    if n has a swappable parameter:                                       # (3)
+        append n to macros[NodeView(n).typepath]                          # (3)
+return macros                                                              # (4)
 ```
 
 ## Steps
 
-1. Start from `NODE_ZERO`, with an empty TypePath.
-2. Visit the structure tree in preorder, following `FRAMEWORK` edges only, and extend the TypePath with the type of each node.
+1. Start with an empty dictionary, which keeps the insertion order.
+2. Select with `select_nodes` the macros that hold a parameter, in the preorder of the structure tree, following `FRAMEWORK` edges only, with the children in phenotype order; `NODE_ZERO` is skipped.
 3. Record each macro with at least one swappable parameter under its TypePath.
-4. Visit the children in phenotype order.
-5. Return the map.
+4. Return the map.

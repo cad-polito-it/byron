@@ -4,6 +4,7 @@
 
 # v1.1 / December 2026 / Claude Code (CC)
 
+import networkx as nx
 import pytest
 
 from unittest.mock import patch, MagicMock
@@ -122,11 +123,10 @@ class TestNodeChecks:
         target_selement = MySElement()
         mock_node.selement = target_selement
 
-        mock_node.graph.nodes.return_value = [
-            ("node1", MySElement()),
-            ("node2", MySElement()),
-            ("node3", "DifferentType"),
-        ]
+        mock_node.graph = nx.MultiDiGraph()
+        mock_node.graph.add_node(1, _selement=MySElement())
+        mock_node.graph.add_node(2, _selement=MySElement())
+        mock_node.graph.add_node(3, _selement="DifferentType")
 
         assert framework._check_instances_number(mock_node, max_instances=3) is True
         assert framework._check_instances_number(mock_node, max_instances=2) is True

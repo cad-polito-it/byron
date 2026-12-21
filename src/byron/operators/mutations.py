@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 #############################################################################
 # HISTORY
@@ -42,15 +43,17 @@ from collections.abc import Sequence
 from copy import deepcopy
 from math import floor
 
-from networkx import MultiDiGraph, dfs_preorder_nodes
+from networkx import MultiDiGraph
 
 from byron.classes import *
+from byron.classes.frame import FrameABC
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.operators.graph_tools import *
 from byron.randy import rrandom
 from byron.registry import *
 from byron.tools.graph import *
+from byron.tools.selector import select_nodes
 from byron.user_messages import *
 
 
@@ -159,11 +162,7 @@ def add_macro_to_bunch(parent: Individual, strength: float = 1.0) -> list[Indivi
 
     offspring = parent.clone
     G = offspring.genome
-    candidates = [
-        n
-        for n in offspring.genome
-        if isinstance(G.nodes[n]['_selement'], MacroBunch) and G.out_degree[n] < G.nodes[n]['_selement'].SIZE[1] - 1
-    ]
+    candidates = list(select_nodes(G, element=MacroBunch, growable=True, order='genome'))
     if not candidates:
         raise ByronOperatorFailure
 
@@ -212,21 +211,19 @@ def remove_macro_from_bunch(parent: Individual, strength: float = 1.0) -> list[I
 
     offspring = parent.clone
     G = offspring.genome
-    frame_candidates = [
-        n
-        for n in offspring.genome
-        if isinstance(G.nodes[n]['_selement'], MacroBunch) and G.out_degree[n] > G.nodes[n]['_selement'].SIZE[0]
-    ]
+    frame_candidates = list(select_nodes(G, element=MacroBunch, shrinkable=True, order='genome'))
     if not frame_candidates:
         raise ByronOperatorFailure
     frame_node = rrandom.choice(frame_candidates)
     # NOTE[CC]: fix, the DFS also follows LINK edges, and removed macros outside
     # the bunch, e.g., from the tree of a frame parameter (17-dec-2026)
-    children = set(get_successors(NodeReference(G, frame_node)))
+    # NOTE[CC]: the macros of the bunch that are not referenced, in phenotype
+    # order; the DFS of the genome could reach a later child before an
+    # earlier one through a reference. Macros are leaves of the structure
+    # tree, so the macros of the subtree are the children (21-dec-2026)
     candidates = [
         (n, G.nodes[n]['_selement'].BYRON_CLASS_NAME)
-        for n in dfs_preorder_nodes(G, frame_node)
-        if n in children and isinstance(G.nodes[n]['_selement'], Macro) and G.in_degree(n) == 1
+        for n in select_nodes(G, element=Macro, within=frame_node, referenced=False)
     ]
 
     if not candidates:
@@ -276,11 +273,7 @@ def shuffle_macrobunch(parent: Individual, strength: float = 1.0) -> list[Indivi
 
     offspring = parent.clone
     G = offspring.genome
-    candidates = [
-        n
-        for n in G
-        if isinstance(G.nodes[n]['_selement'], MacroBunch) and len(get_successors(NodeReference(G, n))) >= 2
-    ]
+    candidates = list(select_nodes(G, element=MacroBunch, min_children=2, order='genome'))
     if not candidates:
         raise ByronOperatorFailure
 
@@ -326,7 +319,7 @@ def shuffle_subsections(parent: Individual, strength: float = 1.0) -> list[Indiv
 
     offspring = parent.clone
     G = offspring.genome
-    candidates = [n for n in G if _is_section(G, n)]
+    candidates = list(select_nodes(G, element=FrameABC, where=lambda v: _is_section(v.graph, v.node), order='genome'))
     if not candidates:
         raise ByronOperatorFailure
 

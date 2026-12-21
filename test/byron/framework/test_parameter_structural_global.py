@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import pytest
+
+import byron
 import networkx as nx
 from unittest.mock import patch, MagicMock
 
@@ -16,6 +18,11 @@ from byron.framework.parameter_structural_global import (
     MACRO,
     NODE_ZERO,
 )
+
+from byron.classes.node_reference import NodeReference
+from byron.classes.node_view import NodeView
+from byron.classes.parameter import ParameterStructuralABC
+from byron.tools.graph import get_node_parameters, get_structure
 
 TARGET_MODULE = 'byron.framework.parameter_structural_global'
 
@@ -52,34 +59,24 @@ class TestGlobalReferenceFactory:
     # ==========================================
     # part2
     # ==========================================
-    @patch(f'{TARGET_MODULE}.provide_tags')
-    def test_get_potential_targets_filtering(self, mock_provide_tags):
-        cls = _global_reference(target_frame="TargetMacro", first_macro=False)
-        mock_self = MagicMock()
-        mock_self._first_macro.return_value = False
+    def test_get_potential_targets_filtering(self):
+        # a real genome: the targets are the macros inside the target frame,
+        # in the order of the node ids; the frame itself is left out
+        inner = byron.f.sequence([byron.f.macro('a'), byron.f.macro('b')], name='TargetFrame')
+        use = byron.f.macro('use {r}', r=global_reference('TargetFrame', first_macro=False, creative_zeal=0))
+        top = byron.f.sequence([inner, use, inner])
+        individual = byron.op.random_individual(top)[0]  # the genome dies with it
+        G = individual.genome
+        reference = next(p for _, p in get_node_parameters(G) if isinstance(p, ParameterStructuralABC))
 
-        G = nx.DiGraph()
-
-        selement_mock_1 = MagicMock()
-        selement_mock_1.EXTRA_PARAMETERS = {}
-        G.add_node(1, _type=MACRO, _typepath=["Root", "TargetMacro"], _selement=selement_mock_1)
-
-        G.add_node(2, _type="NOT_MACRO", _typepath=["TargetMacro"])
-
-        selement_mock_3 = MagicMock()
-        selement_mock_3.EXTRA_PARAMETERS = {}
-        G.add_node(3, _type=MACRO, _typepath=["TargetMacro"], _selement=selement_mock_3)
-
-        mock_self._node_reference.graph = G
-
-        T = nx.DiGraph()
-        T.add_nodes_from([1, 2, 3])
-
-        targets = cls.get_potential_targets(mock_self, T)
-
-        # every macro of the target frame is a candidate, only the non-macro is
-        # left out
-        assert targets == [1, 3]
+        expected = sorted(
+            n
+            for n in G
+            if G.nodes[n]['_type'] == MACRO
+            and any(nv.type_ == 'TargetFrame' for nv in NodeView(NodeReference(G, n)).path)
+        )
+        assert len(expected) == 4
+        assert reference.get_potential_targets(get_structure(G)) == expected
 
     # ==========================================
     # part3 (Mutate)

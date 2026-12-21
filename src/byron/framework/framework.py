@@ -43,6 +43,7 @@ from byron.framework.utilities import cook_extra_parameters, cook_selement_list
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
+from byron.tools.selector import select_nodes
 from byron.user_messages import *
 
 # NOTE[CC]: a math-like notation for frames: a list or a tuple is a sequence,
@@ -473,8 +474,9 @@ def _add_to_directory(frame: type[FrameABC]) -> None:
 
 
 def _check_instances_number(node_ref: NodeReference, max_instances: int) -> bool:
+    element = type(node_ref.selement)
     return (
-        len([se for n, se in node_ref.graph.nodes(data='_selement') if type(se) == type(node_ref.selement)])
+        sum(1 for _ in select_nodes(node_ref.graph, element=element, include_zero=True, order='genome'))
         <= max_instances
     )
 

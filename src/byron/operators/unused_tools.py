@@ -64,11 +64,6 @@ def _is_head(G: nx.MultiDiGraph, n: int) -> bool:
     return isinstance(G.nodes[n]['_selement'], MacroZero)
 
 
-def _is_target(G: nx.MultiDiGraph, n: int) -> bool:
-    """Checks whether a node is the target of a reference (fan-in > 1)."""
-    return G.in_degree(n) > 1
-
-
 def group_selements(
     individuals: Sequence[Individual], choosy: bool = False, only_direct_targets: bool = False, only_heads: bool = False
 ) -> dict[type[SElement] | tuple[type[SElement], ...], dict[Individual, list[int]]]:
@@ -94,34 +89,22 @@ def group_selements(
         and empty entries.
     """
 
-    partial_filters = []
-    if only_direct_targets:
-        # only nodes that are targets (i.e., with fanin > 1)
-        partial_filters.append(lambda G, n: _is_target(G, n))
-    if only_heads:
-        # only nodes that are heads (i.e., the first node of a macro)
-        partial_filters.append(lambda G, n: _is_head(G, n))
-    node_filter = lambda G, n: all(f(G, n) for f in partial_filters)
-
-    if choosy:
-        # group based on type path
-        make_index = lambda G, path: tuple(G.nodes[v]['_selement'].__class__ for v in path)
-    else:
-        # group based on type
-        make_index = lambda G, path: ind.genome.nodes[path[-1]]['_selement'].__class__
+    # only the targets of a reference, and only the heads (i.e., the nodes
+    # whose first macro above is a `MacroZero`)
+    referenced = True if only_direct_targets else None
+    is_head = (lambda v: _is_head(v.graph, v.node)) if only_heads else None
 
     groups: defaultdict[type[SElement] | tuple[type[SElement], ...], defaultdict[Individual, list[int]]] = defaultdict(
         lambda: defaultdict(list)
     )
     for ind in individuals:
-        for node, path in nx.single_source_dijkstra_path(ind.genome, 0).items():
-            if node_filter(ind.genome, node):
-                # thanks dimitri!!!!
-                groups[make_index(ind.genome, path)][ind].append(node)
+        # NOTE[CC]: fix L12, the paths were the shortest ones in the genome,
+        # through the references too; now they follow the structure tree,
+        # and node zero is skipped by the selector (21-dec-2026)
+        for view in ind.select(referenced=referenced, where=is_head):
+            # group on the TypePath, or on the type alone
+            groups[view.typepath if choosy else type(view.selement)][ind].append(view.node)
 
-    # remove NodeZero
-    groups.pop(MacroZero, None)
-    groups.pop((MacroZero,), None)
     # remove entries with empty values
     cleaned = {macro: {p: v for p, v in values.items() if v} for macro, values in groups.items()}
 
@@ -161,13 +144,9 @@ def group_parameters_on_classpath(
         assert set(ind.structure_tree.nodes) == set(ind.genome.nodes), (
             f"{PARANOIA_VALUE_ERROR}: the structure tree does not hold every node of the genome"
         )
-        for node, path in (
-            (n, p)
-            for n, p in nx.single_source_dijkstra_path(ind.structure_tree, 0).items()
-            if isinstance(ind.genome.nodes[n]['_selement'], Macro)
-        ):
-            groups[tuple(ind.genome.nodes[v]['_selement'].__class__ for v in path)][ind].extend(
-                [p for p in ind.genome.nodes[node].values() if isinstance(p, parameter_type)]
+        for view in ind.select(element=Macro, parameter=parameter_type):
+            groups[view.typepath][ind].extend(
+                [p for p in view.node_attributes.values() if isinstance(p, parameter_type)]
             )
     # remove entries with empty values
     cleaned = {path: {p: v for p, v in values.items() if v} for path, values in groups.items()}

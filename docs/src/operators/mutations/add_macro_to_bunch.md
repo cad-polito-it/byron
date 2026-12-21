@@ -12,7 +12,7 @@ Grows the individual by inserting one new, randomly initialized macro into a bun
 
 ```text
 offspring ← clone(parent);  G ← offspring.genome                            # (1)
-candidates ← [b ∈ G | b is a MacroBunch and out_degree(b) < b.SIZE[1] − 1]  # (2)
+candidates ← select_nodes(G, element=MacroBunch, growable=True)           # (2)
 if candidates = ∅: fail                                                     # (2)
 b ← choice(candidates)                                                      # (3)
 children ← successors(b)                                                    # (3)
@@ -28,7 +28,7 @@ return [offspring]                                                          # (9
 ## Steps
 
 1. Clone the parent into the offspring; the parent is never modified.
-2. Collect the `MacroBunch` nodes that can still grow, that is, whose number of children is below the largest allowed size, `SIZE[1] - 1` (`SIZE` is a half-open range). If there are none, abort with `ByronOperatorFailure`.
+2. Collect, with `select_nodes` in the order of `G.nodes`, the `MacroBunch` nodes that can still grow, that is, whose number of children is below the largest allowed size, `SIZE[1] - 1` (`SIZE` is a half-open range). If there are none, abort with `ByronOperatorFailure`.
 3. Pick one of these bunches uniformly at random, and record the current ordered list of its children.
 4. Draw the type of the new macro uniformly at random from the bunch's `POOL`, the macro types that the bunch may contain.
 5. Unroll that macro type into a new, detached node of the genome (`unroll_selement`): a `MACRO` node with one fresh, uninitialized instance of each of its parameter types, whose structural parameters are fastened to it.

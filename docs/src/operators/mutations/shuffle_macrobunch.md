@@ -12,7 +12,7 @@ Reorders the macros of a bunch, such as the instructions of a block of code, by 
 
 ```text
 offspring ← clone(parent);  G ← offspring.genome                               # (1)
-candidates ← [b ∈ G | b is a MacroBunch and len(successors(b)) ≥ 2]            # (2)
+candidates ← select_nodes(G, element=MacroBunch, min_children=2)              # (2)
 if candidates = ∅: fail                                                        # (2)
 b ← choice(candidates)                                                         # (3)
 original ← successors(b);  macros ← copy(original);  n ← len(macros)           # (3)
@@ -30,7 +30,7 @@ return [offspring]                                                             #
 ## Steps
 
 1. Clone the parent into the offspring; the parent is never modified.
-2. Collect the `MacroBunch` nodes with at least two children along `FRAMEWORK` edges (`get_successors`). `FrameBunch` nodes are not considered. If there are none, abort with `ByronOperatorFailure`.
+2. Collect, with `select_nodes` in the order of `G.nodes`, the `MacroBunch` nodes with at least two children along `FRAMEWORK` edges. `FrameBunch` nodes are not considered. If there are none, abort with `ByronOperatorFailure`.
 3. Pick one of these bunches uniformly at random, and record the original order of its macros.
 4. Swap until the order of the macros differs from the original one. Steps 4 to 6 are implemented by `_swap_random_pairs`, which `shuffle_subsections` shares. The comparison is on the node order, not on the content: swapping two macros of the same type with equal parameter values counts as a change, even though the phenotype stays the same. The first check always succeeds, so at least one swap is done; later checks matter only when a swap undoes the previous ones and brings back the original order.
 5. Once the order differs, do one more swap while fewer than `n − 1` swaps have been done and `rrandom.random_float()` is below `strength`. With `strength == 0` exactly one swap is done; with `strength == 1`, `n − 1` swaps are done, enough to reach any permutation, but the result is not a uniformly random shuffle. The cap keeps the loop finite at `strength == 1`, the value most EAs pass. The random draw is skipped when the order equals the original one or the cap has been reached, so the number of random numbers drawn depends on both.

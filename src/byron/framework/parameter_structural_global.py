@@ -36,12 +36,12 @@ from byron.classes.frame import FrameABC, FrameAlternative, MacroBunch
 from byron.classes.macro import Macro
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
+from byron.classes.node_view import NodeView
 from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterStructuralABC
 from byron.classes.selement import SElement
 from byron.global_symbols import *
 from byron.global_symbols import (
     FRAMEWORK,
-    LINK,
     PARANOIA_TYPE_ERROR,
     PARANOIA_VALUE_ERROR,
     SE_DIRECTORY,
@@ -51,6 +51,7 @@ from byron.operators.graph_tools import *
 from byron.randy import rrandom
 from byron.tools.graph import *
 from byron.tools.providers import *
+from byron.tools.selector import select_nodes
 from byron.user_messages import *
 from byron.user_messages.messaging import syntax_warning_hint
 
@@ -133,8 +134,8 @@ def _global_reference(
             Parameters
             ----------
             T :
-                The structure tree of the individual with valid _path
-                attributes.
+                The structure tree of the individual; unused, as the
+                targets are selected on the genome (`select_nodes`).
 
             Returns
             -------
@@ -145,15 +146,13 @@ def _global_reference(
             provide_tags(G, '_path', '_typepath', force=True)
             # NOTE[CC]: every macro is a valid target, those cast from strings
             # too; only `first_macro` restricts them (20-dec-2026)
-            targets = [
-                (n, G.nodes[n]['_typepath'])
-                for n in T.nodes
-                if G.nodes[n]['_type'] == MACRO and target_frame in G.nodes[n]['_typepath']
-            ]
+            nodes = select_nodes(G, element=Macro, within=target_frame, order='id')
             # NOTE[CC]: with a scope, only the targets inside it (20-dec-2026)
             enclosing = self._scope_instance() if scope is not None else None
             if enclosing is not None:
-                targets = [(n, p) for n, p in targets if enclosing in G.nodes[n]['_path']]
+                inside = set(select_nodes(G, within=enclosing))
+                nodes = (n for n in nodes if n in inside)
+            targets = [(n, G.nodes[n]['_typepath']) for n in nodes]
             if self._first_macro():
                 tmp = list()
                 for n, p in targets:
@@ -216,7 +215,7 @@ def _global_reference(
                 # hung from node zero, outside any frame; without such a
                 # bunch, or if all are full, the reference fails
                 # (19-dec-2026)
-                hosts = _host_nodes(G, tree, macro, enclosing)
+                hosts = _host_nodes(G, macro, enclosing)
                 if hosts:
                     target = _add_to_bunch(G, rrandom.choice(hosts), macro).node
             elif target is None:
@@ -226,19 +225,18 @@ def _global_reference(
                 # NOTE[CC]: fix, growing a bunch ignored first_macro, but a new
                 # macro in a bunch is not the first one of its frame
                 # (13-dec-2026)
-                growable_nodes = [
-                    (n, p)
-                    for n, p in G.nodes(data='_typepath')
-                    if not self._first_macro()
-                    and self._target_frame in p
-                    and isinstance(G.nodes[n]['_selement'], MacroBunch)
-                    and G.nodes[n]['_selement'].SIZE[0] <= G.out_degree(n) < G.nodes[n]['_selement'].SIZE[1] - 1
-                    # NOTE[CC]: with a scope, only the bunches inside it
-                    # (20-dec-2026)
-                    and (enclosing is None or enclosing in G.nodes[n]['_path'])
-                ]
+                growable_nodes = list()
+                if not self._first_macro():
+                    growable_nodes = list(
+                        select_nodes(G, element=MacroBunch, growable=True, within=self._target_frame, order='genome')
+                    )
+                # NOTE[CC]: with a scope, only the bunches inside it
+                # (20-dec-2026)
+                if growable_nodes and enclosing is not None:
+                    inside = set(select_nodes(G, within=enclosing))
+                    growable_nodes = [n for n in growable_nodes if n in inside]
                 if growable_nodes:
-                    node = rrandom.choice(growable_nodes)[0]
+                    node = rrandom.choice(growable_nodes)
                     new_macro_type = rrandom.choice(G.nodes[node]['_selement'].POOL)
                     target = _add_to_bunch(G, node, new_macro_type).node
                 elif enclosing is not None:
@@ -377,28 +375,25 @@ def _macro_target(target: str | type[SElement] | None) -> type[Macro] | None:
     return target if isinstance(target, type) and issubclass(target, Macro) else None
 
 
-def _host_nodes(
-    G: nx.MultiDiGraph, tree: nx.DiGraph, macro: type[Macro], enclosing: SElement | None = None
-) -> list[int]:
+def _host_nodes(G: nx.MultiDiGraph, macro: type[Macro], enclosing: SElement | None = None) -> list[int]:
     """Lists the bunches of an individual that can take one more `macro`.
 
     A host is a macro bunch reachable from node zero, whose pool contains
     the macro, and below its maximum size; with `enclosing`, the instance of
     the frame that bounds the scope of the reference, only the bunches
-    inside it, whose `_path` tags must be up to date. The list is sorted, so
-    that the draw among the hosts does not depend on the order of a set.
+    inside it. The list is sorted by node id, so that the draw among the
+    hosts does not depend on the order of a set.
     """
-    hosts = list()
-    for n in sorted(nx.descendants(tree, NODE_ZERO)):
-        element = G.nodes[n]['_selement']
-        # NOTE[CC]: with a scope, only the bunches inside it (20-dec-2026)
-        if enclosing is not None and enclosing not in G.nodes[n]['_path']:
-            continue
-        if isinstance(element, MacroBunch) and macro in element.POOL:
-            # the sizes are a half-open range: [SIZE[0], SIZE[1])
-            if len(get_successors(NodeReference(G, n))) + 1 < element.SIZE[1]:
-                hosts.append(n)
-    return hosts
+
+    def is_host(view: NodeView) -> bool:
+        # the selector keeps only macro bunches, which all have a pool
+        return macro in getattr(view.selement, 'POOL', ())
+
+    # NOTE[CC]: with a scope, only the bunches inside it (20-dec-2026)
+    # without a scope, the visit starts from node zero, so that only the
+    # nodes reachable from it are hosts
+    within = enclosing if enclosing is not None else NODE_ZERO
+    return list(select_nodes(G, element=MacroBunch, growable=True, within=within, where=is_host, order='id'))
 
 
 def _add_to_bunch(G: nx.MultiDiGraph, bunch: int, macro_type: type[Macro]) -> NodeReference:
@@ -441,18 +436,21 @@ def _frame_parameter(
             Parameters
             ----------
             tree :
-                The structure tree of the individual.
+                The structure tree of the individual; unused, as the
+                targets are selected on the genome (`select_nodes`).
             """
             G = self.graph
             view = _packing_view(G)
-            # `==`, not `is`: a class equals its name (see SElementMeta)
-            return [
-                n
-                for n in tree.successors(NODE_ZERO)
-                if type(G.nodes[n]['_selement']) == target_frame  # noqa: E721
-                and any(t == LINK for _, _, t in G.in_edges(n, data='_type'))
-                and not nx.has_path(view, n, self.node)
-            ]
+            # `element` takes the class or its name (see SElementMeta)
+            return list(
+                select_nodes(
+                    G,
+                    element=target_frame,
+                    depth=1,
+                    referenced=True,
+                    where=lambda v: not nx.has_path(view, v.node, self.node),
+                )
+            )
 
         def mutate(self, strength: float = 1.0) -> None:
             """Shares a packed tree or creates one, or changes the tree.

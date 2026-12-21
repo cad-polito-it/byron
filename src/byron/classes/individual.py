@@ -32,7 +32,7 @@ __all__ = ['Age', 'Individual', 'Lineage']
 import operator
 import sys
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from copy import copy, deepcopy
 from dataclasses import dataclass
 from itertools import chain
@@ -59,6 +59,7 @@ from byron.classes.value_bag import ValueBag
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.tools.graph import *
+from byron.tools.selector import select_nodes
 from byron.user_messages import *
 
 
@@ -239,9 +240,10 @@ class Individual(Paranoid, Jsonable):
         return new
 
     @property
-    def nodes(self) -> tuple[int]:
+    def nodes(self) -> tuple[int, ...]:
         """Returns all node indexes in reliable order."""
-        return tuple(nx.dfs_preorder_nodes(self.structure_tree))
+        assert nx.is_arborescence(self.structure_tree), f"{PARANOIA_VALUE_ERROR}: Structure tree is not a tree!?"
+        return tuple(select_nodes(self._genome, include_zero=True))
 
     @property
     def nx_nodes(self) -> nx.classes.reportviews.NodeView:
@@ -345,17 +347,25 @@ class Individual(Paranoid, Jsonable):
     @property
     def macros(self) -> list[Macro]:
         """Returns all macro instances in unreliable order."""
-        return list(self._genome.nodes[n]['_selement'] for n in self._genome if self._genome.nodes[n]['_type'] == MACRO)
+        G = self._genome
+        return [G.nodes[n]['_selement'] for n in select_nodes(G, kind=MACRO, include_zero=True, order='genome')]
 
     @property
     def frames(self) -> list[FrameABC]:
         """Returns all frame instances in unreliable order."""
-        return list(self._genome.nodes[n]['_selement'] for n in self._genome if self._genome.nodes[n]['_type'] == FRAME)
+        G = self._genome
+        return [G.nodes[n]['_selement'] for n in select_nodes(G, kind=FRAME, order='genome')]
 
     @property
     def parameters(self) -> list[ParameterABC]:
         """Returns all parameter instances in unreliable order."""
-        return list(p for n in self._genome for p in self._genome.nodes[n].values() if isinstance(p, ParameterABC))
+        G = self._genome
+        return [
+            p
+            for n in select_nodes(G, parameter=ParameterABC, include_zero=True, order='genome')
+            for p in G.nodes[n].values()
+            if isinstance(p, ParameterABC)
+        ]
 
     @property
     def structure_tree(self) -> nx.classes.DiGraph:
@@ -366,6 +376,24 @@ class Individual(Paranoid, Jsonable):
 
     #######################################################################
     # PUBLIC METHODS
+
+    def select(self, **filters: Any) -> Iterator[NodeView]:
+        """Yields the views of the nodes of the genome that pass the filters.
+
+        The filters are the keyword arguments of `select_nodes`
+        (`src/byron/tools/selector.py`): `kind`, `element`, `typepath`,
+        `within`, `parameter`, `min_children`, `max_children`, `growable`,
+        `shrinkable`, `referenced`, `depth`, `where`, `include_zero` and
+        `order`. A view gives the element (`selement`), its class (`type_`),
+        the node, its path, TypePath and parameter values (`p`).
+
+        Examples
+        --------
+        >>> [v.selement for v in individual.select(element=byron.C.Macro)]
+        >>> individual.select(typepath=('Body',), referenced=True)
+        """
+        G = self._genome
+        return (NodeView(NodeReference(G, n)) for n in select_nodes(G, **filters))
 
     def to_json(self) -> dict:
         """The individual, as JSON-able data.

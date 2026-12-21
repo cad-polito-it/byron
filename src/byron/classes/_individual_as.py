@@ -40,6 +40,7 @@ from byron.classes.node_view import NodeView
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_SYSTEM_ERROR
 from byron.tools.graph import *
+from byron.tools.selector import select_nodes
 
 if matplotlib_available:
     import matplotlib.pyplot as plt
@@ -177,7 +178,7 @@ def forest_figure(G: nx.MultiDiGraph, colors: dict[int, int], zoom: float = 1.0)
     for n in T:
         T.nodes[n]["depth"] = len(nx.shortest_path(T, 0, n))
     height = max(T.nodes[n]["depth"] for n in T.nodes)
-    width = sum(1 for n in T if G.nodes[n]['_type'] == MACRO)
+    width = sum(1 for _ in select_nodes(G, kind=MACRO, include_zero=True))
     fig = plt.figure(figsize=(10 + zoom * width * 0.8, zoom * height + width / 2))
     ax = fig.add_subplot()
 
@@ -190,12 +191,12 @@ def forest_figure(G: nx.MultiDiGraph, colors: dict[int, int], zoom: float = 1.0)
         T, pos, style=":", edge_color="lightgray", arrowstyle="-|>,head_length=.6,head_width=0.2", ax=ax
     )
     # draw macros
-    nodelist = [n for n in T if G.nodes[n]['_type'] == MACRO]
+    nodelist = list(select_nodes(G, kind=MACRO, order='id'))
     nx.draw_networkx_nodes(
         T, pos, nodelist=nodelist, node_color=[colors[n] for n in nodelist], node_size=800, cmap=plt.cm.tab20, ax=ax
     )
     # draw frames
-    nodelist = [n for n in G if n != NODE_ZERO and G.nodes[n]['_type'] == FRAME]
+    nodelist = list(select_nodes(G, kind=FRAME, order='genome'))
     nx.draw_networkx_nodes(
         T,
         pos,
@@ -262,19 +263,20 @@ def _genome_lgp_columns(G: nx.MultiDiGraph) -> tuple[list[list[int]], list[tuple
     T = get_structure(G)
 
     # one column per child of NODE_ZERO, in the order of the children
-    columns = [
-        [n for n in nx.dfs_preorder_nodes(T, head) if G.nodes[n]['_type'] == MACRO] for _, head in T.edges(NODE_ZERO)
-    ]
+    columns = [list(select_nodes(G, kind=MACRO, within=head)) for _, head in T.edges(NODE_ZERO)]
     columns = [c for c in columns if c]
 
     # dict.fromkeys drops the repetitions and keeps the order
-    links = dict.fromkeys((u, _get_first_macro(v, G, T)) for u, v, k in G.edges(data='_type') if k == LINK)
+    links = dict.fromkeys((u, _get_first_macro(v, G)) for u, v, k in G.edges(data='_type') if k == LINK)
     return columns, [(u, v) for u, v in links if v is not None and u != v]
 
 
 def _draw_lgp(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
     """Draws the macros of the individual in columns, with references."""
-    texts = {n: NodeView(NodeReference(self.genome, n)).safe_dump for n in self.G if self.G.nodes[n]['_type'] == MACRO}
+    texts = {
+        n: NodeView(NodeReference(self.genome, n)).safe_dump
+        for n in select_nodes(self.G, kind=MACRO, include_zero=True, order='genome')
+    }
     return lgp_figure(self.G, get_node_color_dict(self.G), texts, zoom)
 
 

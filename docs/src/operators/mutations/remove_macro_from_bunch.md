@@ -12,10 +12,10 @@ Shrinks the individual by deleting one macro from a bunch, such as an instructio
 
 ```text
 offspring ← clone(parent);  G ← offspring.genome                           # (1)
-bunches ← [b ∈ G | b is a MacroBunch and out_degree(b) > b.SIZE[0]]        # (2)
+bunches ← select_nodes(G, element=MacroBunch, shrinkable=True)            # (2)
 if bunches = ∅: fail                                                       # (2)
 b ← choice(bunches)                                                        # (3)
-candidates ← [m ∈ dfs_preorder(G, b) | m child of b, a Macro, in_degree(m) = 1]  # (4)
+candidates ← select_nodes(G, element=Macro, within=b, referenced=False)    # (4)
 if candidates = ∅: fail                                                    # (5)
 sort candidates by the frequency of their macro type, most common first    # (6)
 eligible ← candidates[⌊len(candidates) · (1 − strength)⌋ :]                # (7) empty if strength = 0 (L14)
@@ -26,9 +26,9 @@ return [offspring]                                                         # (9)
 ## Steps
 
 1. Clone the parent into the offspring; the parent is never modified.
-2. Collect the `MacroBunch` nodes that can still shrink, that is, whose number of children is above the minimum size `SIZE[0]`. If there are none, abort with `ByronOperatorFailure`.
+2. Collect, with `select_nodes` in the order of `G.nodes`, the `MacroBunch` nodes that can still shrink, that is, whose number of children is above the minimum size `SIZE[0]`. If there are none, abort with `ByronOperatorFailure`.
 3. Pick one of these bunches uniformly at random.
-4. Visit the genome depth-first from the bunch and collect, as candidates, the macros whose only incoming edge is the one from their parent (`in_degree == 1`), that is, the macros that are not the target of any reference. The visit runs on the whole genome and also follows `LINK` edges, so only the children of the bunch are kept; the visit only gives their order. Before 17-Dec-2026 the other macros it reached were candidates too: from a macro with a frame parameter, the visit entered the packed tree, whose macros are not targets of references, and removed one of them, breaking the frame (e.g., the first operand of an expression).
+4. Collect with `select_nodes`, as candidates, the macros of the subtree of the bunch, in phenotype order, that are not the target of any reference. Macros are leaves of the structure tree, so they are the children of the bunch. Before 17-Dec-2026 the candidates came from a depth-first visit of the whole genome, which also followed `LINK` edges, and the other macros it reached were candidates too: from a macro with a frame parameter, the visit entered the packed tree, whose macros are not targets of references, and removed one of them, breaking the frame (e.g., the first operand of an expression). Until 21-Dec-2026 that visit still gave the order of the children, which differed from the phenotype order when a child referenced a later sibling.
 5. If there are no candidates, abort with `ByronOperatorFailure`.
 6. Sort the candidates by how many times their macro type occurs among the candidates, from the most common to the least common.
 7. Keep only the last `strength` fraction of the sorted list, that is, the least common types: with `strength == 1` all candidates are eligible, with smaller values only the rarer ones. With `strength == 0` the list is empty and `rrandom.choice` raises `ValueError` (known bug L14).

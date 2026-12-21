@@ -9,9 +9,9 @@ Returns the macro instances (selements) of all the `MACRO` nodes of the genome, 
 ## Pseudocode
 
 ```text
-return [G.nodes[n]._selement for n in G if G.nodes[n]._type = MACRO]  # (1)
+return [G.nodes[n]._selement for n ∈ select_nodes(G, kind=MACRO, include_zero=True, order='genome')]  # (1)
 ```
 
 ## Steps
 
-1. Return, as a list, the selement of every node whose `_type` is `MACRO`.
+1. Select with `select_nodes` the nodes whose `_type` is `MACRO`, node zero included, in the order of `G.nodes`, and return their selements as a list.

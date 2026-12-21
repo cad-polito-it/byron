@@ -9,18 +9,14 @@ Lists the nodes of an individual that can take one more macro of a given class: 
 ## Pseudocode
 
 ```text
-H ← []
-for n in sorted(descendants of NODE_ZERO in the structure tree Tr):           # (1)
-    if enclosing ≠ None and enclosing ∉ path(n): skip n                     # (1)
-    e ← element of n
-    if e is a MacroBunch and macro ∈ e.POOL:                                   # (2)
-        if |successors(n)| + 1 < e.SIZE[1]: append n to H                      # (3)
-return H                                                                       # (4)
+within ← enclosing if enclosing ≠ None else NODE_ZERO                               # (1)
+return select_nodes(G, element=MacroBunch, growable=True, within=within,           # (2, 3)
+                    where=macro ∈ POOL, order='id')                                 # (2, 4)
 ```
 
 ## Steps
 
-1. Visit the nodes reachable from `NODE_ZERO` in the structure tree, in sorted order, so that the later draw among the hosts does not depend on the order of a set. Nodes of components about to be removed are not hosts. With a scope, skip the nodes whose `_path` does not contain the enclosing instance, compared by identity; the tags must be up to date, as `get_potential_targets` leaves them.
-2. Keep the macro bunches whose pool contains the macro.
-3. Keep those with room for one more child: the sizes of a bunch are a half-open range, `[SIZE[0], SIZE[1])`, and the children are counted along the `FRAMEWORK` edges.
-4. Return the hosts; an empty list makes the creation of the target fail.
+1. Without a scope, the visit starts from `NODE_ZERO`, so that only the nodes reachable from it are hosts: nodes of components about to be removed are not. With a scope, it is limited to the nodes whose path holds the enclosing instance, compared by identity.
+2. Keep the macro bunches whose pool contains the macro (`where`).
+3. Keep those with room for one more child (`growable`): the sizes of a bunch are a half-open range, `[SIZE[0], SIZE[1])`, and the children are counted along the `FRAMEWORK` edges.
+4. Return the hosts sorted by node id, so that the later draw among them does not depend on the order of a set; an empty list makes the creation of the target fail.

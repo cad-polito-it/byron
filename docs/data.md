@@ -70,7 +70,7 @@ Each node is a dictionary of attributes:
 | `_type` | `MACRO` (`'macro'`) or `FRAME` (`'frame'`). |
 | `_selement` | The instance of the macro or frame class. |
 | *placeholder name* | For a macro, one parameter instance per placeholder, stored under its name (e.g., `r`, `t`). |
-| `_path`, `_typepath` | Optional tags: `_typepath` is the TypePath of the node, the classes of the elements from node zero down to the node, and `_path` the element instances along its path (see **Path** and **TypePath** in `docs/terminology.md`). They are computed on demand by `provide_tags` (`src/byron/tools/providers.py`), which global references use to find their targets. |
+| `_path`, `_typepath` | Optional tags: `_typepath` is the TypePath of the node, the classes of the elements from node zero down to the node, and `_path` the element instances along its path (see **Path** and **TypePath** in `docs/terminology.md`). They are computed on demand by `provide_tags` (`src/byron/tools/providers.py`), which global references use for their scope and `first_macro`. To select nodes by path, use `select_nodes` (see below), which computes the paths itself. |
 | `%old_label` | Set by `clone`: the id of the node in the original individual. |
 
 **Node zero** holds a `MacroZero`, a macro whose text is the header of the phenotype ("Automagically written by Byron ..."). It is the root of the structure tree; the subtree of the top frame is attached to it, and so are the extra subtrees created by global references and frame parameters.
@@ -223,7 +223,8 @@ In paranoia mode (when Python runs without `-O`), `Individual.run_paranoia_check
 | Helper | Module | Use |
 |---|---|---|
 | `NodeReference(graph, node)` | `byron.classes` | A named tuple that identifies a node in a graph; structural parameters are fastened to one. |
-| `NodeView` | `byron.classes` | A read-only view of a node: `selement`, `type_`, `parent`, `children`, `path` (the nodes along its path, from node zero), `p` (its parameter values), `out_degree`. Macros and node checks receive one. |
+| `NodeView` | `byron.classes` | A read-only view of a node: `selement`, `type_`, `parent`, `children`, `path` (the nodes along its path, from node zero), `typepath` (the classes of their elements), `p` (its parameter values), `out_degree`. Macros and node checks receive one, and `Individual.select` yields them. |
+| `select_nodes(G, ...)`, `individual.select(...)` | `byron.tools.selector`, `Individual` | The generic selector: the nodes (for `select`, their `NodeView`s) that pass all the given filters: `kind` (`MACRO` or `FRAME`), `element` (a class, e.g. `MacroBunch`, or a name), `typepath` (a partial TypePath), `within` (a node, an element instance or a class on the path), `parameter` (a parameter type the node holds), `min_children`/`max_children`, `growable`/`shrinkable` (bunches), `referenced` (target of a `LINK` edge), `depth`, and any predicate `where` on a `NodeView`. The order is `'preorder'` (the default), `'genome'` or `'id'`; node zero is skipped unless `include_zero`. E.g. `select_nodes(G, element=MacroBunch, growable=True)`. |
 | `get_successors(ref)` | `byron.tools.graph` | The children along `FRAMEWORK` edges, in order. |
 | `get_siblings(ref)`, `get_predecessor(ref)` | `byron.tools.graph` | The children of the parent (the node included), and the parent. |
 | `get_context(ref)` | `byron.tools.graph` | A `NodeContext` with the node's ancestors (`parents`), `descendants` and `siblings` (the node excluded) in the structure tree, and, along `LINK` edges, the nodes that reference it (`referenced`) and those it references (`references`). |

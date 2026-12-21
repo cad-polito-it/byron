@@ -12,7 +12,7 @@ Recombines two bunches of the same type, as a one-point crossover of two lists: 
 
 ```text
 offspring ← clone(parent1);  G1 ← offspring.genome;  G2 ← parent2.genome      # (1)
-B1, B2 ← _nodes_by_type(G1, _is_bunch), _nodes_by_type(G2, _is_bunch)         # (2)
+B1, B2 ← _nodes_by_type(G1, bunches), _nodes_by_type(G2, bunches)             # (2)
 common ← [T in B1 if T in B2]                                                 # (3)
 if common = []: fail                                                          # (3)
 T ← choice(common);  n1 ← choice(B1[T]);  n2 ← choice(B2[T])                  # (4)
@@ -30,7 +30,7 @@ return [offspring]                                                            # 
 ## Steps
 
 1. Clone `parent1` into the offspring; the parents are never modified.
-2. In each parent, map every bunch type (`MacroBunch` or `FrameBunch`) to the list of its nodes.
+2. In each parent, map every bunch type (`MacroBunch` or `FrameBunch`) to the list of its nodes (`_nodes_by_type` with `element=(MacroBunch, FrameBunch)`).
 3. Keep the bunch types present in both parents, in the order of `parent1`, never in the order of a set (classes hash as strings, randomized in each process). If there are none, abort.
 4. Pick a common type, then a bunch of that type in each parent.
 5. List the children of both bunches, in phenotype order.

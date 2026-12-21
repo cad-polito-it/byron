@@ -13,8 +13,8 @@ class T(ParameterFrameABC):
     TARGET_FRAME, CREATIVE_ZEAL, STRIP ← target_frame, creative_zeal, strip         # (1)
     get_potential_targets(Tr):                                                      # (2)
         V ← _packing_view(G)                                                        # (2)
-        return [r child of NODE_ZERO in Tr | type of r = target_frame,              # (2)
-                r has an incoming LINK edge, node not reachable from r in V]        # (2)
+        return select_nodes(G, element=target_frame, depth=1, referenced=True,      # (2)
+                            where=node not reachable from r in V)                   # (2)
     mutate(s):
         assert fastened                                                             # (3)
         k ← 0                                                                       # (3)
@@ -43,7 +43,7 @@ return T                                                                        
 ## Steps
 
 1. Store the arguments as class attributes: `Individual.dump` reads `STRIP`, and `byron.f.signature` all three. A callable `strip` is stored as a `staticmethod`, or a function would be bound to the parameter when read through it.
-2. `get_potential_targets` lists the packed trees that the parameter may target: the trees under `NODE_ZERO` whose root is an instance of the target frame (compared with `==`, so that a name works), that some frame parameter already references (so the body and the subroutines of global references are never taken), and from which the node of the parameter cannot be reached along `_packing_view`, since that would make the text of the tree include itself. The crossovers use it, through `_has_legal_target`, to tell whether a target is still legal.
+2. `get_potential_targets` lists, with `select_nodes`, the packed trees that the parameter may target: the trees under `NODE_ZERO` (`depth=1`, in the order of the children of `NODE_ZERO`) whose root is an instance of the target frame, or of a class with its name, that some reference already targets (`referenced=True`; in practice a frame parameter) (so the body and the subroutines of global references are never taken), and from which the node of the parameter cannot be reached along `_packing_view`, since that would make the text of the tree include itself. The crossovers use it, through `_has_legal_target`, to tell whether a target is still legal.
 3. `mutate` checks that the parameter is fastened. With a target and a `strength` below 1, it draws the number of steps of a partial mutation, adding one while a random float is below `strength`: none with a `strength` of 0, one or more with probability `strength`. Without steps, the tree is left as it is, and `generic_parameter_mutation` fails, since the value did not change. A `strength` of 1, or more, skips this and replaces the tree. Before 18-Dec-2026 `strength` was not used, and every mutation replaced the tree.
 4. Without a target (a new parameter, or one whose target was removed by a crossover), draw between the trees it may share and a new one, as a global reference does: with no tree to share, a new one is always created.
 5. With a target, the mutation brings a new tree, either random or a changed copy. If other frame parameters share the old tree, `_draw` decides, with the zeal, whether they get the new tree too (all change together) or only this parameter does.

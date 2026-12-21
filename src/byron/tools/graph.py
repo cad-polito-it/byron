@@ -31,11 +31,7 @@ __all__ = [
     '_get_first_macro',
     'discard_useless_components',
     'fasten_subtree_parameters',
-    # 'get_all_frames',
-    # 'get_all_macros',
-    'get_all_parameters',
     'get_context',
-    'get_dfs_subtree',
     'get_node_color_dict',
     'get_node_parameters',
     'get_parent_frame_dictionary',
@@ -49,7 +45,6 @@ __all__ = [
     'set_successors_order',
 ]
 
-from collections import deque
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
@@ -60,9 +55,9 @@ from byron.classes.node import *
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC, ParameterSharedABC, ParameterStructuralABC
-from byron.classes.selement import SElement
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR
+from byron.tools.selector import select_nodes
 from byron.user_messages import *
 
 # =[PUBLIC FUNCTIONS]==========================================================
@@ -271,13 +266,6 @@ def get_node_color_dict(G: nx.MultiDiGraph) -> dict[int, int]:
     return colors
 
 
-def get_all_successors(ref: NodeReference, with_path: bool = True, filter_type: SElement | None = None) -> None: ...
-
-
-def get_all_parameters(G: nx.classes.MultiDiGraph, root: int | None = None) -> tuple:
-    raise NotImplementedError("This function is not yet implemented.")
-
-
 def get_node_parameters(G: nx.classes.MultiDiGraph, root: int | None = None) -> list[tuple]:
     r"""Returns the parameters of all macro instances, as `(node, parameter)`.
 
@@ -286,42 +274,33 @@ def get_node_parameters(G: nx.classes.MultiDiGraph, root: int | None = None) -> 
     G
         The MultiDiGraph with both the framework tree and the structural links
     root
-        If specified, the function returns only parameters in the node traversed
-        by a depth-first visit of the framework tree starting from `root`
-        (possibly much slower).
+        If specified, only the parameters of the subtree of `root`, in the
+        preorder of the structure tree; otherwise, those of all the nodes,
+        in the order of `G.nodes`.
 
     Returns
     -------
     list
-        A list of parameters (i.e., ``list[ParameterABC]``), or a list of
-        parameters with the associated node (i.e.,
-        ``list[tuple[ParameterABC, node_id]]``)
+        The pairs `(node, parameter)`, i.e., ``list[tuple[int,
+        ParameterABC]]``.
     """
 
     if root is None:
-        nodes = G.nodes
+        nodes = select_nodes(G, parameter=ParameterABC, include_zero=True, order='genome')
     else:
-        nodes = list(nx.dfs_preorder_nodes(get_structure(G), root))
-
+        nodes = select_nodes(G, parameter=ParameterABC, within=root, include_zero=True)
     return [(n, p) for n in nodes for p in G.nodes[n].values() if isinstance(p, ParameterABC)]
 
 
 # =[PRIVATE FUNCTIONS]=========================================================
 
 
-def _get_first_macro(root: int, G: nx.MultiDiGraph, T: nx.DiGraph) -> int:
-    """Quick n' dirty."""
-    return next((n for n in nx.dfs_preorder_nodes(T, root) if G.nodes[n]['_type'] == MACRO), None)
+def _get_first_macro(root: int, G: nx.MultiDiGraph) -> int | None:
+    """Returns the first macro of a subtree, in preorder, or None.
 
-
-def _get_node_list(G: nx.classes.MultiDiGraph, *, root: int | None, type_: str | None) -> tuple:
-    """Gets all nodes, or some nodes through a DFS"""
-    if root is None:
-        return tuple(n for n in G.nodes if type_ is None or G.nodes[n]['_type'] == type_)
-    else:
-        # TODO[gx]: Understand WHY and WHERE this is used
-        tree = get_structure(G)
-        return tuple(n for n in nx.dfs_preorder_nodes(tree, root) if type_ is None or G.nodes[n]['_type'] == type_)
+    Only the `_type` of the nodes is read, so it works on plain genomes.
+    """
+    return next(select_nodes(G, kind=MACRO, within=root, include_zero=True), None)
 
 
 def fasten_subtree_parameters(node_reference: NodeReference) -> None:
@@ -401,20 +380,6 @@ def make_digraph_cached(nodes: tuple[int, ...], edges: tuple[tuple[int, int], ..
     tree.add_nodes_from(nodes)
     tree.add_edges_from(edges)
     return tree
-
-
-def get_dfs_subtree(G: nx.MultiDiGraph, root: Node) -> list:
-    subtree = list()
-    queue = deque([root])
-    index = 0
-    while queue:
-        node = deque.pop()
-        for new_node in reversed(v for u, v, k in G.out_edges(node, data='_kind') if k == FRAMEWORK):
-            if G.nodes[new_node]['_type'] == MACRO:
-                subtree.append(new_node)
-            else:
-                queue.append(new_node)
-    return subtree
 
 
 def get_structure(G: nx.MultiDiGraph) -> nx.DiGraph:

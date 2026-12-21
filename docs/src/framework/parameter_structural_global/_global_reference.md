@@ -15,8 +15,8 @@ class T(ParameterStructuralABC):
         return first_macro                                                      # (0)
     get_potential_targets(Tr):                                                  # (1)
         provide_tags(G, '_path', '_typepath', force = True)                     # (1)
-        C ← [(n, typepath(n)) | n macro in Tr, target_frame ∈ typepath(n)]       # (1)
-        S ← _scope_instance();  if S ≠ None: keep the c ∈ C with S ∈ path(c)     # (1, 12)
+        C ← select_nodes(G, element=Macro, within=target_frame, order='id')    # (1)
+        S ← _scope_instance();  if S ≠ None: keep the c ∈ C within S              # (1, 12)
         if _first_macro(): keep, for each target frame instance, its first macro  # (2)
         return the nodes of C                                                   # (2)
     mutate(s):
@@ -32,10 +32,11 @@ class T(ParameterStructuralABC):
         else if boolean(p_true = creative_zeal): P ← [None]                     # (4)
         t ← choice(P) if P else None                                            # (5)
         if t is None and M is not None:                                         # (6)
-            H ← _host_nodes(G, Tr, M, S)                                        # (6)
+            H ← _host_nodes(G, M, S)                                            # (6)
             if H ≠ ∅: t ← _add_to_bunch(G, choice(H), M)                        # (6)
         else if t is None:                                                      # (7)
-            B ← [n | not _first_macro(), target_frame ∈ typepath(n), n is a MacroBunch that can grow, S = None or S ∈ path(n)]  # (7)
+            B ← select_nodes(G, element=MacroBunch, growable=True, within=target_frame) if not _first_macro() else []  # (7)
+            if S ≠ None: keep the b ∈ B within S                                 # (7)
             if B ≠ ∅:                                                           # (7)
                 b ← choice(B);  t ← _add_to_bunch(G, b, choice(b.POOL))         # (7)
             else if S = None:                                                   # (8)
@@ -60,13 +61,13 @@ return T                                                                        
 ## Steps
 
 0. `_first_macro` resolves `first_macro`: `None` gives true if the target is a frame, and false if it is a macro; `True` and `False` are kept.
-1. `get_potential_targets` recomputes the `_path` and `_typepath` tags of every node, then keeps the macros of the structure tree that have the target frame among the classes on their path. Every macro is a candidate, whether it comes from `macro()` or from a string. With a scope, only the candidates whose `_path` contains the enclosing instance (`_scope_instance`) are kept; the crossovers check the targets of the offspring with this method, so a reference carried out of its scope gets a new target.
+1. `get_potential_targets` recomputes the `_path` and `_typepath` tags of every node, which `_scope_instance` and `first_macro` read, then selects with `select_nodes`, in node-id order, the macros reachable from `NODE_ZERO` that have the target frame, or the target macro itself, among the classes on their path (`within`). Every macro is a candidate, whether it comes from `macro()` or from a string. The structure tree it receives is not used. With a scope, only the candidates within the enclosing instance (`_scope_instance`), compared by identity, are kept; the crossovers check the targets of the offspring with this method, so a reference carried out of its scope gets a new target.
 2. If `_first_macro()` is true, it maps each candidate to the instance of the target frame above it and keeps only the first candidate for each instance, in the order of the tree's nodes (node-id order).
 3. `mutate` checks that the parameter is fastened, finds out whether the target is a macro (`_macro_target`, here, as a name may name an element defined after the reference) and, in paranoia mode, checks that a reference to a macro does not set `first_macro`, which would mean nothing: every macro is an instance of its own. Then it computes the candidates, keeps them aside as the existing targets, and removes the current target, so that a mutation always changes something. If the current target was the only candidate and the zeal is 0, it raises `ByronOperatorFailure`: the reference cannot change without creating a target, which zeal 0 forbids. Before 18-Dec-2026 it created one anyway (M17).
 4. Decide whether to create a new target: if there are no candidates and the zeal is positive, creation is forced; an integer zeal adds that many "creation slots" to the candidates; a fractional zeal forces creation with that probability. When there are no candidates at all and the reference has no legal target, e.g., at initialization or after its target was removed, creation happens even with zeal 0, since the reference must have a target.
 5. Draw the target uniformly among the candidates; `strength` is not used.
 6. To create a macro, list the bunches of the individual that can hold one more of it (`_host_nodes`): reachable from `NODE_ZERO`, with the macro in their pool, below their maximum size, and inside the scope, if any. If there are any, add a new macro to one of them, drawn at random (`_add_to_bunch`). Otherwise the target stays `None`, and the mutation fails: a macro is never created outside a frame.
-7. To create a target in a frame, look for bunches inside the target frame, and inside the scope if any, that can still grow (only if `_first_macro()` is false, since a new macro in a bunch is never the first one of its frame). If there are any, pick one and add a random macro of its pool (`_add_to_bunch`), which becomes the target.
+7. To create a target in a frame, look with `select_nodes`, in the order of `G.nodes`, for bunches inside the target frame, and inside the scope if any, that can still grow (only if `_first_macro()` is false, since a new macro in a bunch is never the first one of its frame). If there are any, pick one and add a random macro of its pool (`_add_to_bunch`), which becomes the target.
 8. Otherwise, without a scope, unroll a new instance of the target frame, hang it from `NODE_ZERO`, initialize it (which may in turn create further targets), and choose the target among the candidates that did not exist before, i.e., not among the existing targets of step 3. Before 20-Dec-2026 they were taken from the list of candidates, which a forced creation (step 4) had replaced with `[None]`: an old target could be chosen, and the new instance was then removed as unreferenced, so a zeal of `1.0` did not always create a target.
 9. If no target was found, fail; otherwise set the value, which adds the `LINK` edge.
 10. Remove from the genome every weakly connected component that does not contain `NODE_ZERO`, e.g., subtrees left unreferenced by the change of target, with `remove_nodes`, the nodes of each component in sorted order, so that the shared values they own pass to other instances in a reproducible order.

@@ -15,5 +15,5 @@ return lgp_figure(self.G, get_node_color_dict(self.G), texts, zoom)  # (2)
 
 ## Steps
 
-1. Dump the text of each macro.
+1. Dump the text of each macro, selected with `select_nodes` (`kind=MACRO`, `NODE_ZERO` included).
 2. Draw the genome, colored by class, and return the figure.

@@ -55,14 +55,18 @@ from typing import Any
 import networkx as nx
 
 from byron.classes import *
-from byron.classes.frame import FrameBunch, MacroBunch
+from byron.classes.frame import FrameABC, FrameBunch, MacroBunch
+from byron.classes.macro import Macro
 from byron.classes.node import NODE_ZERO
+from byron.classes.node_view import NodeView
+from byron.classes.parameter import ParameterABC
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_SYSTEM_ERROR
 from byron.operators.ea_tools import group_parameters_on_macro
 from byron.randy import rrandom
 from byron.registry import *
 from byron.tools.graph import *
+from byron.tools.selector import select_nodes
 from byron.user_messages import *
 
 
@@ -160,8 +164,8 @@ def bunch_onepoint_crossover(parent1: Individual, parent2: Individual, strength:
     G1 = offspring.genome
     G2 = parent2.genome
 
-    bunches1 = _nodes_by_type(G1, _is_bunch)
-    bunches2 = _nodes_by_type(G2, _is_bunch)
+    bunches1 = _nodes_by_type(G1, element=(MacroBunch, FrameBunch))
+    bunches2 = _nodes_by_type(G2, element=(MacroBunch, FrameBunch))
     common_types = [t for t in bunches1 if t in bunches2]  # in the order of parent1
     if not common_types:
         raise ByronOperatorFailure("No common bunch types between parents")
@@ -222,8 +226,8 @@ def subtree_crossover(parent1: Individual, parent2: Individual, strength: float 
     G1 = offspring.genome
     G2 = parent2.genome
 
-    frames1 = _nodes_by_type(G1, _is_inner_frame)
-    frames2 = _nodes_by_type(G2, _is_inner_frame)
+    frames1 = _nodes_by_type(G1, element=FrameABC, where=_is_inner_frame)
+    frames2 = _nodes_by_type(G2, element=FrameABC, where=_is_inner_frame)
     common_types = [t for t in frames1 if t in frames2]  # in the order of parent1
     if not common_types:
         raise ByronOperatorFailure("No common frame types between parents")
@@ -321,31 +325,26 @@ def swap_selement(parent1: Individual, parent2: Individual, strength: float = 1.
 # =[ PRIVATE FUNCTIONS ]======================================================
 
 
-def _is_bunch(G: nx.MultiDiGraph, node: int) -> bool:
-    """Tells whether a node is a bunch of macros or frames."""
-    return isinstance(G.nodes[node]['_selement'], (MacroBunch, FrameBunch))
-
-
-def _is_inner_frame(G: nx.MultiDiGraph, node: int) -> bool:
-    """Tells whether a node is a frame, other than a bunch or the top frame."""
-    selement = G.nodes[node]['_selement']
-    if node == NODE_ZERO or not isinstance(selement, FrameABC) or isinstance(selement, (MacroBunch, FrameBunch)):
+def _is_inner_frame(view: NodeView) -> bool:
+    """Tells whether a frame is neither a bunch nor the top frame."""
+    if isinstance(view.selement, (MacroBunch, FrameBunch)):
         return False
-    is_top = get_predecessor(NodeReference(G, node)) == NODE_ZERO and type(selement) is G.graph['top_frame']
+    is_top = get_predecessor(view.ref) == NODE_ZERO and view.type_ is view.graph.graph['top_frame']
     return not is_top
 
 
-def _nodes_by_type(G: nx.MultiDiGraph, accept: Any) -> dict[type, list[int]]:
-    """Maps the type of each accepted node to the list of its nodes.
+def _nodes_by_type(G: nx.MultiDiGraph, **filters: Any) -> dict[type, list[int]]:
+    """Maps the type of each selected node to the list of its nodes.
 
-    Types appear in the order of the nodes, never in the order of a set:
-    classes hash by their ids, strings whose hashes Python randomizes in
-    each process, so that order would differ between processes.
+    The nodes are those that `select_nodes` yields with the given filters,
+    in the order of `G.nodes`. Types appear in the order of the nodes, never
+    in the order of a set: classes hash by their ids, strings whose hashes
+    Python randomizes in each process, so that order would differ between
+    processes.
     """
     nodes: dict[type, list[int]] = dict()
-    for node in G.nodes:
-        if accept(G, node):
-            nodes.setdefault(type(G.nodes[node]['_selement']), list()).append(node)
+    for node in select_nodes(G, order='genome', **filters):
+        nodes.setdefault(type(G.nodes[node]['_selement']), list()).append(node)
     return nodes
 
 
@@ -364,12 +363,7 @@ def _subtree(G: nx.MultiDiGraph, root: int) -> list[int]:
     Only `FRAMEWORK` edges are followed, never the `LINK` edges of the
     structural parameters.
     """
-    nodes, stack = list(), [root]
-    while stack:
-        node = stack.pop()
-        nodes.append(node)
-        stack.extend(reversed(_children(G, node)))
-    return nodes
+    return list(select_nodes(G, within=root, include_zero=True))
 
 
 def _content(G: nx.MultiDiGraph, roots: Sequence[int]) -> list[tuple]:
@@ -553,14 +547,9 @@ def _macros_by_typepath(G: nx.MultiDiGraph) -> dict[tuple[type, ...], list[int]]
     order of a set (see `_nodes_by_type`).
     """
     macros: dict[tuple[type, ...], list[int]] = dict()
-    stack: list[tuple[int, tuple[type, ...]]] = [(NODE_ZERO, ())]
-    while stack:
-        node, path = stack.pop()
-        path = path + (type(G.nodes[node]['_selement']),)
-        is_macro = node != NODE_ZERO and G.nodes[node]['_type'] == MACRO
-        if is_macro and any(_is_swappable(p) for p in G.nodes[node].values()):
-            macros.setdefault(path, list()).append(node)
-        stack.extend((child, path) for child in reversed(_children(G, node)))
+    for node in select_nodes(G, element=Macro, parameter=ParameterABC):
+        if any(_is_swappable(p) for p in G.nodes[node].values()):
+            macros.setdefault(NodeView(NodeReference(G, node)).typepath, list()).append(node)
     return macros
 
 

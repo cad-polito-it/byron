@@ -12,7 +12,7 @@ Recombines two individuals by swapping a subtree, as in genetic programming: the
 
 ```text
 offspring ← clone(parent1);  G1 ← offspring.genome;  G2 ← parent2.genome        # (1)
-F1, F2 ← _nodes_by_type(G1, _is_inner_frame), _nodes_by_type(G2, _is_inner_frame)  # (2)
+F1, F2 ← _nodes_by_type(G1, inner frames), _nodes_by_type(G2, inner frames)    # (2)
 common ← [T in F1 if T in F2]                                                   # (3)
 if common = []: fail                                                            # (3)
 T ← choice(common);  n1 ← choice(F1[T]);  n2 ← choice(F2[T])                    # (4)
@@ -30,7 +30,7 @@ return [offspring]                                                              
 ## Steps
 
 1. Clone `parent1` into the offspring; the parents are never modified.
-2. In each parent, map every frame type to the list of its nodes, excluding bunches and the top frame (`_is_inner_frame`). The frames that global references and frame parameters create under `NODE_ZERO` are eligible.
+2. In each parent, map every frame type to the list of its nodes, excluding bunches and the top frame (`_nodes_by_type` with `element=FrameABC, where=_is_inner_frame`). The frames that global references and frame parameters create under `NODE_ZERO` are eligible.
 3. Keep the frame types present in both parents, in the order of `parent1`. If there are none, abort.
 4. Pick a common type, then a frame of that type in each parent.
 5. If the two subtrees are identical, abort: the offspring would equal `parent1`.
