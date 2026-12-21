@@ -10,7 +10,7 @@ import pytest
 import byron
 from byron.classes.individual import Individual
 from byron.global_symbols import LINK
-from byron.operators.crossovers import subtree_crossover
+from byron.operators.frame_xovers import swap_frame_any, swap_frame_exact
 from byron.operators.initializers import random_individual
 from byron.tools.providers import provide_tags
 from byron.user_messages import ByronError
@@ -99,7 +99,9 @@ def test_crossover_keeps_the_links_in_scope():
     parents = [random_individual(top_frame=top_frame)[0] for _ in range(10)]
     offspring = list()
     for k in range(30):
-        offspring += subtree_crossover(parents[k % 10], parents[(k + 1) % 10])
+        # _any may move a macro to another function, out of its old scope
+        for crossover in (swap_frame_exact, swap_frame_any):
+            offspring += crossover(parents[k % 10], parents[(k + 1) % 10])
     assert offspring
     assert _crossings(offspring, use, function) == 0
 

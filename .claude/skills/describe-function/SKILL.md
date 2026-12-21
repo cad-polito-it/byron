@@ -8,14 +8,14 @@ effort: high
 
 # Describe function
 
-`$ARGUMENTS` names the function, or the method as `Class.method`, optionally prefixed by its file (`src/byron/operators/crossovers.py::bunch_onepoint_crossover`). If it is missing or ambiguous, list the candidates and stop.
+`$ARGUMENTS` names the function, or the method as `Class.method`, optionally prefixed by its file (`src/byron/operators/frame_xovers.py::_swap_frame`). If it is missing or ambiguous, list the candidates and stop.
 
 ## 1. Find the code
 
 - Locate the definition in `src/byron/` (`grep -rnE "def NAME\b" src/byron`; for a method, `def method\b` inside `class Class`). One match is expected; with more than one and no file prefix, list them and stop.
 - Read the whole function, its decorators, the helpers it calls, and the known bugs it touches in `extras/known-bugs.md`.
 - Find its callers (`grep -rn "NAME(" src/byron`). For a helper, note which genetic operators use it.
-- Read one existing note of the same kind, for the house style. Operators: `docs/src/operators/crossovers/bunch_onepoint_crossover.md`. Methods: `docs/src/classes/individual/Individual/clone.md`.
+- Read one existing note of the same kind, for the house style. Operators: `docs/src/operators/frame_xovers/_swap_frame.md`. Methods: `docs/src/classes/individual/Individual/clone.md`.
 
 ## 2. Place the note
 
@@ -41,7 +41,7 @@ Copy `template.md` (this skill's folder) to the note's path, replace the placeho
 Rules that apply to every note:
 
 - Never hard-wrap: one paragraph or list item per line.
-- Write the path of a repository file from the top of the repository: `src/byron/operators/crossovers.py`.
+- Write the path of a repository file from the top of the repository: `src/byron/operators/frame_xovers.py`.
 - Use formal American English and descriptive mood.
 - Any `{{` or `{%` in the page goes inside `{% raw %}` … `{% endraw %}`, or the Jekyll build breaks.
 - Known-bug IDs refer to `extras/known-bugs.md`.

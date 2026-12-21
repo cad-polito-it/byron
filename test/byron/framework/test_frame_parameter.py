@@ -16,15 +16,11 @@ from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO
 from byron.classes.parameter import ParameterFrameABC
 from byron.framework.parameter_structural_global import _packing_view
-from byron.operators.crossovers import (
-    _copy_subtrees,
-    _subtree,
-    bunch_onepoint_crossover,
-    subtree_crossover,
-    swap_selement,
-)
+from byron.operators.frame_xovers import swap_frame_any, swap_frame_approx_1, swap_frame_exact
 from byron.operators.initializers import random_individual
+from byron.operators.macro_bunch_xovers import macro_bunch_one_cut_different_any, macro_bunch_swap_any
 from byron.operators.mutations import add_macro_to_bunch, generic_parameter_mutation, remove_macro_from_bunch
+from byron.operators.xover_tools import _copy_subtrees, _subtree
 from byron.tools.graph import get_node_parameters, get_structure
 from byron.user_messages import ByronOperatorFailure
 
@@ -372,7 +368,7 @@ def test_operators_keep_the_genome_consistent() -> None:
     """Mutations and crossovers never leave stray or cyclic packed trees."""
     top_frame = make_statements(creative_zeal=1)
     operators = [generic_parameter_mutation, add_macro_to_bunch, remove_macro_from_bunch]
-    crossovers = [subtree_crossover, swap_selement]
+    crossovers = [swap_frame_exact, swap_frame_any, macro_bunch_swap_any]
     byron.rrandom.seed(42)
     population = [random_individual(top_frame=top_frame)[0] for _ in range(6)]
     offspring = list()
@@ -388,20 +384,21 @@ def test_operators_keep_the_genome_consistent() -> None:
         check_genome(individual)
 
 
-def test_subtree_crossover_keeps_the_donor_tree() -> None:
-    """A crossover on a packed root gives the donor's tree to the parameter.
+def test_swap_frame_keeps_the_donor_tree() -> None:
+    """A swap of a frame parameter, or of its tree, gives the donor's tree.
 
-    The packed tree is the only inner frame, so the crossover replaces it,
-    and the child writes the value of the donor, not a new random one.
+    Whatever node is swapped, the macro of the parameter, the packed root or
+    the macro inside it, each child writes the value of the other parent,
+    not a new random one.
     """
     leaf = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
     top_frame = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf))])
     byron.rrandom.seed(42)
     parent1, parent2 = random_individual(top_frame=top_frame)[0], random_individual(top_frame=top_frame)[0]
     assert body(parent1) != body(parent2)
-    (child,) = subtree_crossover(parent1, parent2)
-    assert body(child) == body(parent2)
-    assert len(Individual._packed_roots(child.genome)) == 1
+    child1, child2 = swap_frame_exact(parent1, parent2)
+    assert body(child1) == body(parent2) and body(child2) == body(parent1)
+    assert len(Individual._packed_roots(child1.genome)) == len(Individual._packed_roots(child2.genome)) == 1
 
 
 def test_remove_macro_from_bunch_stays_in_the_bunch() -> None:
@@ -480,12 +477,16 @@ def make_nested_statements() -> type:
     statement = byron.f.macro(
         'if {c}:\n{b}end', c=byron.f.frame_parameter(condition), b=byron.f.frame_parameter(block, strip=False)
     )
-    # an inner frame, which subtree_crossover may replace with its macros
+    # an inner frame, which swap_frame may replace with its macros
     clause = byron.f.alternative([statement, assignment])
     return byron.f.sequence([byron.f.bunch([clause], size=(2, 6))])
 
 
-@pytest.mark.parametrize('crossover', [bunch_onepoint_crossover, subtree_crossover, swap_selement])
+# swap_frame_any may swap the two macros '{v}', which are one class: a value
+# would then move from a condition to an assignment, a legal new line
+@pytest.mark.parametrize(
+    'crossover', [macro_bunch_one_cut_different_any, macro_bunch_swap_any, swap_frame_exact, swap_frame_approx_1]
+)
 def test_crossovers_keep_the_packed_trees(crossover) -> None:
     """Every line of an offspring comes from one of its parents (M19).
 

@@ -14,7 +14,7 @@ from byron.classes import MacroBunch, NodeReference
 from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO, Node
 from byron.global_symbols import FRAMEWORK, LINK
-from byron.operators.crossovers import subtree_crossover
+from byron.operators.frame_xovers import swap_frame_exact
 from byron.operators.initializers import random_individual
 from byron.operators.mutations import add_macro_to_bunch, shuffle_macrobunch
 from byron.tools.graph import get_structure, get_successors, set_successors_order
@@ -162,7 +162,7 @@ def test_add_macro_to_bunch_with_forward_references():
     assert sum(1 for o in offspring if not o) < len(offspring) // 4
 
 
-def test_subtree_crossover_keeps_the_position():
+def test_swap_frame_keeps_the_position():
     def inner(text: str) -> type:
         return byron.f.sequence([byron.f.macro(text + '{v}', v=byron.f.integer_parameter(0, 10**6))])
 
@@ -170,9 +170,8 @@ def test_subtree_crossover_keeps_the_position():
     byron.rrandom.seed(42)
     parents = [random_individual(top_frame=top_frame)[0] for _ in range(2)]
     for _ in range(10):
-        offspring = subtree_crossover(*parents)
-        if offspring:
-            assert [line[0] for line in body(offspring[0].dump())] == ['a', 'b', 'c']
+        for child in swap_frame_exact(*parents):
+            assert [line[0] for line in body(child.dump())] == ['a', 'b', 'c']
 
 
 def _is_bunch(individual: Individual, node: int) -> bool:

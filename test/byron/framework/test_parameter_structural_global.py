@@ -22,7 +22,7 @@ from byron.framework.parameter_structural_global import (
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
 from byron.classes.parameter import ParameterStructuralABC
-from byron.tools.graph import get_node_parameters, get_structure
+from byron.tools.graph import get_node_parameters, get_structure, set_successors_order
 
 TARGET_MODULE = 'byron.framework.parameter_structural_global'
 
@@ -77,6 +77,22 @@ class TestGlobalReferenceFactory:
         )
         assert len(expected) == 4
         assert reference.get_potential_targets(get_structure(G)) == expected
+
+    def test_first_macro_is_the_first_of_the_phenotype(self):
+        # once the macros of an instance are reordered, as when an operator
+        # puts a new macro at its head, the first macro is the first in the
+        # phenotype, no longer the one with the smallest id
+        inner = byron.f.sequence([byron.f.macro('a'), byron.f.macro('b')], name='FirstMacroFrame')
+        use = byron.f.macro('use {r}', r=global_reference('FirstMacroFrame', first_macro=True, creative_zeal=0))
+        top = byron.f.sequence([inner, use])
+        individual = byron.op.random_individual(top)[0]  # the genome dies with it
+        G = individual.genome
+        reference = next(p for _, p in get_node_parameters(G) if isinstance(p, ParameterStructuralABC))
+        (frame,) = [n for n in G if G.nodes[n]['_type'] != MACRO and NodeView(NodeReference(G, n)).type_ == inner]
+        a, b = G.successors(frame)
+        assert reference.get_potential_targets(get_structure(G)) == [a]
+        set_successors_order(NodeReference(G, frame), [b, a])
+        assert reference.get_potential_targets(get_structure(G)) == [b]
 
     # ==========================================
     # part3 (Mutate)

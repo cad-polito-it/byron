@@ -46,26 +46,46 @@ Details: [`docs/src/operators/mutations/shuffle_macrobunch.md`](src/operators/mu
 
 Details: [`docs/src/operators/mutations/shuffle_subsections.md`](src/operators/mutations/shuffle_subsections.md).
 
-## parameter_uniform_crossover
+## Crossovers between macro bunches
 
-*Crossover* (`crossovers.py`). Clones `parent1`, and for each parameter of a macro type that also appears in `parent2`, with probability `strength / 2` copies, through the setter, the value of a random parameter of the same class taken from the same macro type in `parent2`; array parameters also take the donor's symbols. Structural and shared parameters are skipped. With the default `strength` of 1 it is a classic uniform crossover. Fails if no value changed.
+The crossovers of `macro_bunch_xovers.py` work inside a macro bunch: they mix the macros of a `MacroBunch` of each parent, and return two offspring: the first is a clone of `parent1` whose bunch takes some macros of the bunch of `parent2`, and the second the other way around. The two bunches must share their context, the last `limit_context` classes of their TypePath (the ClassPath), which always ends with the class of the bunch: two bunches of different classes are never mixed. Each crossover is registered in four variants, which differ only in `limit_context`: `_exact` (`None`, the whole TypePath from `MacroZero`), `_approx_1` (2, the bunch and the frame above it), `_approx_2` (3, the bunch and its two nearest ancestors) and `_any` (1, the class of the bunch only). The pair of bunches is drawn uniformly among the compatible ones whose sizes suit the crossover.
 
-Details: [`docs/src/operators/crossovers/parameter_uniform_crossover.md`](src/operators/crossovers/parameter_uniform_crossover.md).
+The references of the macros follow them. A local reference keeps the offset of its target within the bunch, e.g., the macro two places before, and points to the macro at that offset in the new bunch, kept or copied alike. A global reference whose target lies in a tree hung from node zero other than the body, such as a procedure, takes a copy of that tree, and a frame parameter a copy of its packed tree. Every reference without a legal target afterward, including a local one whose offset falls outside the new bunch, is retargeted. All of them fail if no pair of bunches is compatible, if each offspring has the same bunch as its parent, or if a reference has no legal target. In a grammar without macro bunches they always fail, and the operator selection of `simple_ea`, which rewards the operators by their results, draws them less often as their failures add up.
 
-## bunch_onepoint_crossover
+### macro_bunch_swap
 
-*Crossover* (`crossovers.py`). Picks a bunch type (`MacroBunch` or `FrameBunch`) present in both parents and one node of that type in each, then keeps the children of `parent1`'s bunch before a cut point and appends copies of the subtrees of `parent2`'s children from another cut point on. The cuts are drawn uniformly among those that respect `SIZE` and change the bunch. Only `FRAMEWORK` edges are followed; references inside the copied tail keep their targets, and every reference without a legal target is then retargeted. Fails if no common bunch type exists, if no cut is legal, if the new tail equals the old one, or if a reference has no legal target; `strength` is unused.
+*Crossover* (`macro_bunch_xovers.py`). Swaps the macros in a random position that both bunches have, then, while a random draw is below `strength`, in more positions, never the same twice, until none is left. The sizes of the bunches do not change.
 
-Details: [`docs/src/operators/crossovers/bunch_onepoint_crossover.md`](src/operators/crossovers/bunch_onepoint_crossover.md).
+Variants: [`macro_bunch_swap_exact`](src/operators/macro_bunch_xovers/macro_bunch_swap_exact.md), [`macro_bunch_swap_approx_1`](src/operators/macro_bunch_xovers/macro_bunch_swap_approx_1.md), [`macro_bunch_swap_approx_2`](src/operators/macro_bunch_xovers/macro_bunch_swap_approx_2.md), [`macro_bunch_swap_any`](src/operators/macro_bunch_xovers/macro_bunch_swap_any.md). Details: [`docs/src/operators/macro_bunch_xovers/_swap.md`](src/operators/macro_bunch_xovers/_swap.md).
 
-## subtree_crossover
+### macro_bunch_one_cut_equal
 
-*Crossover* (`crossovers.py`). Picks a frame type (not a bunch, not the top frame) present in both parents and one node of that type in each, and replaces that subtree of the clone of `parent1` with a copy of `parent2`'s, in the same position among its siblings. Only `FRAMEWORK` edges are followed; references inside the copied subtree keep their targets, references to the replaced frame itself (e.g., frame parameters, when the frame is a packed tree) point to the copy, and every reference without a legal target is then retargeted. Fails if no common frame type exists, if the two subtrees are identical, or if a reference has no legal target; `strength` is unused.
+*Crossover* (`macro_bunch_xovers.py`). For two bunches of the same size, with at least two macros, draws a cut `P` strictly inside them: the offspring are `B1[:P] + B2[P:]` and `B2[:P] + B1[P:]`. `strength` is unused.
 
-Details: [`docs/src/operators/crossovers/subtree_crossover.md`](src/operators/crossovers/subtree_crossover.md).
+Variants: [`macro_bunch_one_cut_equal_exact`](src/operators/macro_bunch_xovers/macro_bunch_one_cut_equal_exact.md), [`macro_bunch_one_cut_equal_approx_1`](src/operators/macro_bunch_xovers/macro_bunch_one_cut_equal_approx_1.md), [`macro_bunch_one_cut_equal_approx_2`](src/operators/macro_bunch_xovers/macro_bunch_one_cut_equal_approx_2.md), [`macro_bunch_one_cut_equal_any`](src/operators/macro_bunch_xovers/macro_bunch_one_cut_equal_any.md). Details: [`docs/src/operators/macro_bunch_xovers/_one_cut_equal.md`](src/operators/macro_bunch_xovers/_one_cut_equal.md).
 
-## swap_selement
+### macro_bunch_one_cut_different
 
-*Crossover* (`crossovers.py`). Clones both parents, picks a TypePath (from `NODE_ZERO` down to a macro) present in both and one macro with that TypePath in each, and makes the two macros exchange their parameters, shared ones excluded; the macros keep their places, so references to them reach the new content. A local reference of a swapped macro keeps the offset of its target; a global reference to another tree, e.g. a called procedure, or a frame parameter, takes a copy of that tree into the other offspring; every reference without a legal target is then retargeted. Returns two offspring. Fails if no common TypePath of a macro with parameters exists, if the two macros are identical, or if a reference has no legal target; `strength` is unused.
+*Crossover* (`macro_bunch_xovers.py`). For two bunches of any size, draws a cut `P1` in the first and `P2` in the second: the offspring are `B1[:P1] + B2[P2:]` and `B2[:P2] + B1[P1:]`. The cuts are drawn uniformly among those that give two bunches of legal size, except the two that just exchange the bunches. `strength` is unused.
 
-Details: [`docs/src/operators/crossovers/swap_selement.md`](src/operators/crossovers/swap_selement.md).
+Variants: [`macro_bunch_one_cut_different_exact`](src/operators/macro_bunch_xovers/macro_bunch_one_cut_different_exact.md), [`macro_bunch_one_cut_different_approx_1`](src/operators/macro_bunch_xovers/macro_bunch_one_cut_different_approx_1.md), [`macro_bunch_one_cut_different_approx_2`](src/operators/macro_bunch_xovers/macro_bunch_one_cut_different_approx_2.md), [`macro_bunch_one_cut_different_any`](src/operators/macro_bunch_xovers/macro_bunch_one_cut_different_any.md). Details: [`docs/src/operators/macro_bunch_xovers/_one_cut_different.md`](src/operators/macro_bunch_xovers/_one_cut_different.md).
+
+### macro_bunch_two_cut
+
+*Crossover* (`macro_bunch_xovers.py`). For two bunches of any size, exchanges a non-empty middle segment of each: with `P11 < P12` and `P21 < P22`, the offspring are `B1[:P11] + B2[P21:P22] + B1[P12:]` and `B2[:P21] + B1[P11:P12] + B2[P22:]`. The cuts are drawn uniformly among those that give two bunches of legal size, except the exchange of the whole bunches. `strength` is unused.
+
+Variants: [`macro_bunch_two_cut_exact`](src/operators/macro_bunch_xovers/macro_bunch_two_cut_exact.md), [`macro_bunch_two_cut_approx_1`](src/operators/macro_bunch_xovers/macro_bunch_two_cut_approx_1.md), [`macro_bunch_two_cut_approx_2`](src/operators/macro_bunch_xovers/macro_bunch_two_cut_approx_2.md), [`macro_bunch_two_cut_any`](src/operators/macro_bunch_xovers/macro_bunch_two_cut_any.md). Details: [`docs/src/operators/macro_bunch_xovers/_two_cut.md`](src/operators/macro_bunch_xovers/_two_cut.md).
+
+### macro_bunch_uniform
+
+*Crossover* (`macro_bunch_xovers.py`). For two bunches of the same size, each position of the first offspring takes the macro of the second bunch with probability `strength / 2`, and the second offspring takes the other macro of each position: with the default strength, a classic uniform crossover.
+
+Variants: [`macro_bunch_uniform_exact`](src/operators/macro_bunch_xovers/macro_bunch_uniform_exact.md), [`macro_bunch_uniform_approx_1`](src/operators/macro_bunch_xovers/macro_bunch_uniform_approx_1.md), [`macro_bunch_uniform_approx_2`](src/operators/macro_bunch_xovers/macro_bunch_uniform_approx_2.md), [`macro_bunch_uniform_any`](src/operators/macro_bunch_xovers/macro_bunch_uniform_any.md). Details: [`docs/src/operators/macro_bunch_xovers/_uniform.md`](src/operators/macro_bunch_xovers/_uniform.md).
+
+## swap_frame
+
+*Crossover* (`frame_xovers.py`). Exchanges a whole subtree between the two parents, and returns two offspring: the first is a clone of `parent1` in which the subtree of a node takes, in the same position among its siblings, a copy of the subtree of a node of `parent2`, and the second the other way around. The node may be a frame, a whole bunch, macro or frame bunch alike, or a single macro with parameters, so that the two macros exchange their parameters; never node zero, nor the root of the body, whose swap would just exchange the parents. Procedures and packed trees hung from node zero may be swapped too. As in the crossovers between macro bunches, the two nodes must share their context, the last `limit_context` classes of their TypePath, which ends with the class of the node, and the crossover is registered in four variants, `_exact` (`None`), `_approx_1` (2), `_approx_2` (3) and `_any` (1). The pair is drawn uniformly among all the compatible pairs of nodes. `strength` is unused.
+
+The references follow the subtree: those inside it keep their targets; a local reference of its root keeps the offset of its target among the siblings; a global reference whose target lies in a tree hung from node zero other than the body takes a copy of that tree, and a frame parameter a copy of its packed tree. A reference from outside to a node of the old subtree reaches the node in the same position of the new one, if it is of the same class, so the references to the old root, such as a call or a frame parameter, reach the new root. Any reference left without a legal target is retargeted. It fails if no pair of nodes is compatible, if the two subtrees are identical, or if a reference has no legal target.
+
+Variants: [`swap_frame_exact`](src/operators/frame_xovers/swap_frame_exact.md), [`swap_frame_approx_1`](src/operators/frame_xovers/swap_frame_approx_1.md), [`swap_frame_approx_2`](src/operators/frame_xovers/swap_frame_approx_2.md), [`swap_frame_any`](src/operators/frame_xovers/swap_frame_any.md). Details: [`docs/src/operators/frame_xovers/_swap_frame.md`](src/operators/frame_xovers/_swap_frame.md).

@@ -26,11 +26,13 @@
 
 """Graph tools not used by any genetic operator, nor elsewhere in Byron.
 
-Moved here from `ea_tools.py`; still exported by `byron.operators`.
+Moved here from `ea_tools.py`, which no longer exists; still exported by
+`byron.operators`.
 """
 
 __all__ = [
     'group_parameters_on_classpath',
+    'group_parameters_on_macro',
     'group_selements',
     'merge_individuals',
 ]
@@ -49,6 +51,7 @@ from byron.classes.readymade_macros import MacroZero
 from byron.classes.selement import SElement
 from byron.global_symbols import FRAMEWORK, MACRO, PARANOIA_VALUE_ERROR
 from byron.tools.graph import fasten_subtree_parameters
+from byron.tools.selector import select_nodes
 
 
 def _parent(G: nx.MultiDiGraph, n: int) -> int:
@@ -108,6 +111,41 @@ def group_selements(
     # remove entries with empty values
     cleaned = {macro: {p: v for p, v in values.items() if v} for macro, values in groups.items()}
 
+    return {k: v for k, v in cleaned.items() if v}
+
+
+def group_parameters_on_macro(
+    individuals: Sequence[Individual], *, parameter_type: type[ParameterABC] | None = None
+) -> dict[type[SElement], dict[Individual, list[ParameterABC]]]:
+    """Groups the parameters of some individuals by macro type.
+
+    Parameters
+    ----------
+    individuals : Sequence[Individual]
+        The individuals to scan.
+    parameter_type : type[ParameterABC] | None
+        If given, only parameters of this type are considered.
+
+    Returns
+    -------
+    dict
+        A dictionary `{selement_class: {individual: [parameters]}}`, without
+        empty entries.
+    """
+
+    if parameter_type is None:
+        parameter_type = ParameterABC
+    groups: defaultdict[type[SElement], defaultdict[Individual, list[ParameterABC]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+    for ind in individuals:
+        G = ind.genome
+        for node in select_nodes(G, parameter=parameter_type, include_zero=True, order='genome'):
+            groups[type(G.nodes[node]['_selement'])][ind].extend(
+                [p for p in G.nodes[node].values() if isinstance(p, parameter_type)]
+            )
+    # remove entries with empty values
+    cleaned = {path: {p: v for p, v in values.items() if v} for path, values in groups.items()}
     return {k: v for k, v in cleaned.items() if v}
 
 

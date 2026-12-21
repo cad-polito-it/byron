@@ -46,8 +46,8 @@ from byron.global_symbols import (
     PARANOIA_VALUE_ERROR,
     SE_DIRECTORY,
 )
-from byron.operators.crossovers import _children, _copy_subtrees, _repair_references, _subtree
 from byron.operators.graph_tools import *
+from byron.operators.xover_tools import _children, _copy_subtrees, _repair_references, _subtree
 from byron.randy import rrandom
 from byron.tools.graph import *
 from byron.tools.providers import *
@@ -154,11 +154,19 @@ def _global_reference(
                 nodes = (n for n in nodes if n in inside)
             targets = [(n, G.nodes[n]['_typepath']) for n in nodes]
             if self._first_macro():
-                tmp = list()
+                # NOTE[CC]: fix, the first macro of an instance was the one
+                # with the smallest id, which is no longer the first of the
+                # phenotype once an operator puts a new macro at the head of
+                # the instance; now it is the first in preorder, and the
+                # targets keep the order of their ids (21-dec-2026)
+                rank = {n: i for i, n in enumerate(select_nodes(G, element=Macro, within=target_frame))}
+                first: dict[int, int] = dict()  # the first macro of each instance
                 for n, p in targets:
-                    idx = p.index(target_frame)
-                    tmp.append((n, G.nodes[n]['_path'][idx]))
-                targets = [c for i, c in enumerate(tmp) if c[1] not in {_[1] for _ in tmp[:i]}]
+                    instance = G.nodes[n]['_path'][p.index(target_frame)]
+                    if instance not in first or rank[n] < rank[first[instance]]:
+                        first[instance] = n
+                kept = set(first.values())
+                targets = [(n, p) for n, p in targets if n in kept]
 
             return [t[0] for t in targets]
 

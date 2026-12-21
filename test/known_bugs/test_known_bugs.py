@@ -38,7 +38,7 @@ from byron.ea.selection import tournament_selection
 from byron.fitness import make_fitness
 from byron.fitness.basic import Vector
 from byron.global_symbols import SE_DIRECTORY
-from byron.operators import crossovers, initializers
+from byron.operators import frame_xovers, initializers, macro_bunch_xovers
 from byron.operators.initializers import random_individual
 from byron.tools.graph import get_node_parameters, get_successors
 from byron.user_messages import ByronError
@@ -99,21 +99,21 @@ def procedures() -> list[Individual]:
 # =[ Critical ]===============================================================
 
 
-def test_c1_bunch_onepoint_crossover_with_references(jumps: list[Individual]) -> None:
+def test_c1_macro_bunch_crossover_with_references(jumps: list[Individual]) -> None:
     errors, offspring = [], []
     for k in range(20):
         try:
-            offspring += crossovers.bunch_onepoint_crossover(jumps[k % 10], jumps[(k + 1) % 10])
+            offspring += macro_bunch_xovers.macro_bunch_one_cut_different_exact(jumps[k % 10], jumps[(k + 1) % 10])
         except Exception as error:  # anything but ByronOperatorFailure escapes
             errors.append(error)
     assert not errors
     assert offspring
 
 
-def test_c1_subtree_crossover_with_references(procedures: list[Individual]) -> None:
+def test_c1_swap_frame_with_references(procedures: list[Individual]) -> None:
     offspring = []
     for k in range(20):
-        offspring += crossovers.subtree_crossover(procedures[k % 10], procedures[(k + 1) % 10])
+        offspring += frame_xovers.swap_frame_any(procedures[k % 10], procedures[(k + 1) % 10])
     assert offspring
     assert all(i.valid for i in offspring)
 

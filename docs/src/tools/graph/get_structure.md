@@ -6,7 +6,7 @@ Function, defined in `src/byron/tools/graph.py`.
 
 Returns the structure tree of a genome: a `networkx.DiGraph` with all its nodes and only its `FRAMEWORK` edges, i.e., without the references. The edges keep the order of the adjacency of the genome, so the children of each node are in the order of their `FRAMEWORK` edges, the order that `set_successors_order` sets, and the order in which the phenotype writes them. The graph is cached on its nodes and edges, so it is shared by all callers with the same structure and must not be modified.
 
-Used by the genetic operators `bunch_onepoint_crossover`, `subtree_crossover`, `swap_selement`, `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+Used by the genetic operators `macro_bunch_*`, `swap_frame_*`, `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
 
 ## Pseudocode
 

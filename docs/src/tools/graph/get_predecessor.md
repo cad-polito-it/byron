@@ -6,7 +6,7 @@ Function, defined in `src/byron/tools/graph.py`.
 
 Returns the parent of a node in the structure tree, i.e., the source of its incoming `FRAMEWORK` edge, or `0` (`NODE_ZERO`) if there is none.
 
-Used by the genetic operators `subtree_crossover` and `swap_selement`, directly or through other helpers.
+Used by the genetic operators `macro_bunch_*` and `swap_frame_*`, directly or through other helpers.
 
 ## Pseudocode
 

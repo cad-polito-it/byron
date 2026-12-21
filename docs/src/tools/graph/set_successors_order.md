@@ -6,7 +6,7 @@ Function, defined in `src/byron/tools/graph.py`.
 
 Reorders the children of a node in the structure tree. The order of the `FRAMEWORK` edges in the adjacency of the genome is the order of the children everywhere: `get_structure` keeps it, so the dump writes the children in that order, and cloning, the canonic form and checkpoints preserve it. `new_order` must contain exactly the current children. The function removes all the out-edges of the node and adds them back, the children first, in the new order, then the other edges.
 
-Used by the genetic operators `bunch_onepoint_crossover`, `subtree_crossover`, `add_macro_to_bunch`, `shuffle_macrobunch` and `shuffle_subsections`, directly or through other helpers.
+Used by the genetic operators `macro_bunch_*`, `swap_frame_*`, `add_macro_to_bunch`, `shuffle_macrobunch` and `shuffle_subsections`, directly or through other helpers.
 
 ## Pseudocode
 

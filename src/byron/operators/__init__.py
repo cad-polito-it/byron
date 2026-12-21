@@ -23,13 +23,16 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 #############################################################################
 # HISTORY
 # v1 / June 2023 / Squillero (GX)
 
-from .crossovers import *
-from .ea_tools import *
-from .initializers import *
+# NOTE: not sorted on purpose: the order of the imports is the order of the
+# operators, which drives the random choices of the EAs
+from .initializers import *  # noqa: I001
 from .mutations import *
 from .unused_tools import *
+from .macro_bunch_xovers import *
+from .frame_xovers import *
