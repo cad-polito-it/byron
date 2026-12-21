@@ -4,7 +4,7 @@ Private function, defined in `src/byron/operators/macro_bunch_xovers.py`.
 
 ## Overview
 
-Uniform crossover of two compatible bunches of the same size: each position of the first offspring takes, with probability `strength / 2`, the macro of the second bunch, and otherwise keeps the macro of the first; the second offspring takes the other macro of each position. With the default `strength` of 1, it is a classic uniform crossover. Aborts if the parents have no compatible pair of non-empty bunches of the same size, if the offspring equal their parents (e.g., when no position is drawn), or if a reference cannot get a new target. Used by the genetic operators `macro_bunch_uniform_exact`, `_approx_1`, `_approx_2` and `_any`, which set `limit_context`.
+Uniform crossover of two compatible bunches of the same size: each position of the first offspring takes, with probability `strength / 2`, the macro of the second bunch, and otherwise keeps the macro of the first; the second offspring takes the other macro of each position. With the default `strength` of 1, it is a classic uniform crossover. Aborts if the parents have no compatible pair of non-empty bunches of the same size, or if a reference cannot get a new target; an offspring equal to one of the parents is dropped by the `@genetic_operator` wrapper, which aborts the call if none is left. Used by the genetic operators `macro_bunch_uniform_exact`, `_approx_1`, `_approx_2` and `_any`, which set `limit_context`.
 
 ## Pseudocode
 

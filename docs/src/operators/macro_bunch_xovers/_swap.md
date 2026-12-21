@@ -4,7 +4,7 @@ Private function, defined in `src/byron/operators/macro_bunch_xovers.py`.
 
 ## Overview
 
-Swaps macros between two compatible bunches, each with the macro in the same position of the other: the offspring keep the sizes of their parents' bunches. A position that both bunches have is drawn and swapped; then, while a random draw is below `strength`, another position, never one already swapped, is swapped too, until none is left. Aborts if the parents have no compatible pair of non-empty bunches, if the offspring equal their parents, or if a reference cannot get a new target. Used by the genetic operators `macro_bunch_swap_exact`, `_approx_1`, `_approx_2` and `_any`, which set `limit_context`.
+Swaps macros between two compatible bunches, each with the macro in the same position of the other: the offspring keep the sizes of their parents' bunches. A position that both bunches have is drawn and swapped; then, while a random draw is below `strength`, another position, never one already swapped, is swapped too, until none is left. Aborts if the parents have no compatible pair of non-empty bunches, or if a reference cannot get a new target; an offspring equal to one of the parents is dropped by the `@genetic_operator` wrapper, which aborts the call if none is left. Used by the genetic operators `macro_bunch_swap_exact`, `_approx_1`, `_approx_2` and `_any`, which set `limit_context`.
 
 ## Pseudocode
 

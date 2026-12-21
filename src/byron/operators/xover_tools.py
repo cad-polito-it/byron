@@ -108,33 +108,6 @@ def _clone_ids(G: nx.MultiDiGraph, clone: nx.MultiDiGraph) -> dict[int, int]:
 # =[ COPIES ]=================================================================
 
 
-def _content(G: nx.MultiDiGraph, roots: Sequence[int]) -> list[tuple]:
-    """What some subtrees hold, to tell whether two lists are identical.
-
-    For each node, in preorder: its type, its number of children, and its
-    parameters; a reference is described by the position of its target among
-    the nodes, or as external. A frame parameter whose packed tree is not
-    among the nodes is described by the content of that tree, which a copy
-    takes along (see `_copy_subtrees`).
-    """
-    nodes = [n for r in roots for n in _subtree(G, r)]
-    position = {n: i for i, n in enumerate(nodes)}
-    content = list()
-    for node in nodes:
-        parameters = list()
-        for key, param in sorted((k, p) for k, p in G.nodes[node].items() if isinstance(p, ParameterABC)):
-            # NOTE[CC]: fix M19, the packed tree is part of what the macro
-            # holds, since it is copied with it (18-dec-2026)
-            if isinstance(param, ParameterFrameABC) and param.value is not None and param.value not in position:
-                parameters.append((key, ('packed', _content(G, [param.value]))))
-            elif isinstance(param, ParameterStructuralABC):
-                parameters.append((key, position.get(param.value, 'external')))
-            else:
-                parameters.append((key, repr(param.value)))
-        content.append((type(G.nodes[node]['_selement']), len(_children(G, node)), parameters))
-    return content
-
-
 def _copy_subtrees(
     G2: nx.MultiDiGraph,
     roots: Sequence[int],

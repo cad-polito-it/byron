@@ -18,7 +18,7 @@ b ← choice(bunches)                                                        # (
 candidates ← select_nodes(G, element=Macro, within=b, referenced=False)    # (4)
 if candidates = ∅: fail                                                    # (5)
 sort candidates by the frequency of their macro type, most common first    # (6)
-eligible ← candidates[⌊len(candidates) · (1 − strength)⌋ :]                # (7) empty if strength = 0 (L14)
+eligible ← candidates[⌊len(candidates) · (1 − strength)⌋ :]                # (7) never empty if strength > 0
 remove node choice(eligible) from G                                        # (8)
 return [offspring]                                                         # (9)
 ```
@@ -31,7 +31,7 @@ return [offspring]                                                         # (9)
 4. Collect with `select_nodes`, as candidates, the macros of the subtree of the bunch, in phenotype order, that are not the target of any reference. Macros are leaves of the structure tree, so they are the children of the bunch. Before 17-Dec-2026 the candidates came from a depth-first visit of the whole genome, which also followed `LINK` edges, and the other macros it reached were candidates too: from a macro with a frame parameter, the visit entered the packed tree, whose macros are not targets of references, and removed one of them, breaking the frame (e.g., the first operand of an expression). Until 21-Dec-2026 that visit still gave the order of the children, which differed from the phenotype order when a child referenced a later sibling.
 5. If there are no candidates, abort with `ByronOperatorFailure`.
 6. Sort the candidates by how many times their macro type occurs among the candidates, from the most common to the least common.
-7. Keep only the last `strength` fraction of the sorted list, that is, the least common types: with `strength == 1` all candidates are eligible, with smaller values only the rarer ones. With `strength == 0` the list is empty and `rrandom.choice` raises `ValueError` (known bug L14).
+7. Keep only the last `strength` fraction of the sorted list, that is, the least common types: with `strength == 1` all candidates are eligible, with smaller values only the rarer ones. With any positive `strength` at least one candidate is eligible; the `@genetic_operator` wrapper rejects a `strength` of 0 in paranoia mode, which left the list empty and made `rrandom.choice` raise `ValueError` (known bug L14, fixed on 22-Dec-2026).
 8. Pick one of the eligible macros uniformly at random and remove its node from the genome, together with all its edges (the `FRAMEWORK` edge from the bunch and the `LINK` edges of its own references), with `remove_nodes`, so that a shared value it owns passes to another instance (before 18-Dec-2026 it was frozen, M21).
 9. Return the offspring as a one-element list.
 10. The `@genetic_operator` wrapper removes any genome component not connected to `NODE_ZERO`, drops the offspring if it is not valid (for instance, if the removed macro belonged to another bunch that is now too small), and records its lineage.

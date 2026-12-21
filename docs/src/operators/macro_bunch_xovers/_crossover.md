@@ -4,7 +4,7 @@ Private function, defined in `src/byron/operators/macro_bunch_xovers.py`.
 
 ## Overview
 
-Runs the steps that all the crossovers between macro bunches share. It draws a pair of compatible bunches whose sizes `accept` takes (`_choose_pair`), asks `draw` for the plans of the two new bunches, clones the parents, and gives each clone its new bunch (`_assemble`), taking the other macros from the other parent. Both `accept` and `draw` get the numbers of macros of the two bunches and their legal range of sizes (`_size`). A plan lists the macros of a new bunch as `(parent, index)`: the `index`-th child of the bunch of parent 0 or 1. Aborts if no pair is compatible, if `draw` fails, if each offspring has the same bunch as its parent, or if a reference cannot get a new target. Used by all the genetic operators of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`), through the five crossovers.
+Runs the steps that all the crossovers between macro bunches share. It draws a pair of compatible bunches whose sizes `accept` takes (`_choose_pair`), asks `draw` for the plans of the two new bunches, clones the parents, and gives each clone its new bunch (`_assemble`), taking the other macros from the other parent. Both `accept` and `draw` get the numbers of macros of the two bunches and their legal range of sizes (`_size`). A plan lists the macros of a new bunch as `(parent, index)`: the `index`-th child of the bunch of parent 0 or 1. Aborts if no pair is compatible, if `draw` fails, or if a reference cannot get a new target; an offspring equal to one of the parents is dropped by the `@genetic_operator` wrapper. Used by all the genetic operators of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`), through the five crossovers.
 
 ## Pseudocode
 
@@ -20,8 +20,7 @@ offspring ← [clone(parent1), clone(parent2)]                                  
 for r in (0, 1):                                                                          # (7)
     id ← _clone_ids(Gr, offspring[r].genome)                                              # (7)
     _assemble(offspring[r].genome, id[Br], id[Cr], G(1−r), C(1−r), r, plan_r, offsets)    # (8)
-if every new bunch has the _content of its parent's: fail                                 # (9)
-return offspring                                                                          # (10)
+return offspring                                                                          # (9)
 ```
 
 ## Steps
@@ -34,5 +33,4 @@ return offspring                                                                
 6. Clone both parents; the parents are never modified.
 7. Map the nodes of each parent to those of its clone (`_clone_ids`): `Individual.clone` gives new ids to the nodes.
 8. Give the bunch of each clone the macros of its plan (`_assemble`), with the other parent as the donor.
-9. Abort if each offspring has the same bunch as its parent, compared by `_content`: e.g., the swapped macros were identical.
-10. Return the two offspring. The `@genetic_operator` wrapper of the public variant then removes the unreachable components, sorts the children by `_order`, drops the offspring that are not valid, and records their lineage.
+9. Return the two offspring. The `@genetic_operator` wrapper of the public variant then removes the unreachable components, sorts the children by `_order`, drops the offspring that are not valid or equal to a parent, e.g., when the swapped macros were identical, and records their lineage. Until 22-Dec-2026 this function aborted when each offspring had the same bunch as its parent.

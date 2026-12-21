@@ -214,7 +214,7 @@ The packed trees of frame parameters are skipped by the visit. Where a macro has
 
 A genome is *valid* when every node passes the checks of its selement class (`NODE_CHECKS`, added with `SElement.add_node_check`). The framework adds checks for the parameter values (`is_correct`), for the size of bunches (the number of children within `SIZE`) and for `max_instances`. The `@genetic_operator` wrapper drops any offspring that is not valid, and `random_individual` retries until it creates a valid one.
 
-The checks do not cover everything the grammar says. In particular, they do not check the order of the children of a `FrameSequence`, nor that a local reference still points in an allowed direction; operators that move nodes, such as `shuffle_macrobunch` and `shuffle_subsections`, check these themselves and fail when they are broken.
+The checks do not cover everything the grammar says. In particular, they do not check the order of the children of a `FrameSequence`, nor that a local reference still points in an allowed direction; operators that move nodes, such as `shuffle_macrobunch` and `shuffle_frame`, check these themselves and abort when they are broken (`shuffle_frame` only swaps children of the same class in a sequence, so it never breaks its order).
 
 In paranoia mode (when Python runs without `-O`), `Individual.run_paranoia_checks()` and many `assert` statements also check the consistency of the structure.
 

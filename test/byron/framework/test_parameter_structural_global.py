@@ -65,7 +65,7 @@ class TestGlobalReferenceFactory:
         inner = byron.f.sequence([byron.f.macro('a'), byron.f.macro('b')], name='TargetFrame')
         use = byron.f.macro('use {r}', r=global_reference('TargetFrame', first_macro=False, creative_zeal=0))
         top = byron.f.sequence([inner, use, inner])
-        individual = byron.op.random_individual(top)[0]  # the genome dies with it
+        individual = byron.op.generate_individual(top)  # the genome dies with it
         G = individual.genome
         reference = next(p for _, p in get_node_parameters(G) if isinstance(p, ParameterStructuralABC))
 
@@ -85,7 +85,7 @@ class TestGlobalReferenceFactory:
         inner = byron.f.sequence([byron.f.macro('a'), byron.f.macro('b')], name='FirstMacroFrame')
         use = byron.f.macro('use {r}', r=global_reference('FirstMacroFrame', first_macro=True, creative_zeal=0))
         top = byron.f.sequence([inner, use])
-        individual = byron.op.random_individual(top)[0]  # the genome dies with it
+        individual = byron.op.generate_individual(top)  # the genome dies with it
         G = individual.genome
         reference = next(p for _, p in get_node_parameters(G) if isinstance(p, ParameterStructuralABC))
         (frame,) = [n for n in G if G.nodes[n]['_type'] != MACRO and NodeView(NodeReference(G, n)).type_ == inner]

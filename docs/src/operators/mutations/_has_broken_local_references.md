@@ -6,7 +6,7 @@ Private function, defined in `src/byron/operators/mutations.py`.
 
 Tells whether a local reference held by some nodes now points to a target that it would not be allowed to choose, for example a backward-only jump that points forward after its macro was moved. Reordering operators need it because a reference keeps its target when its node moves, and the validity checks only require that a target exists.
 
-Used by the genetic operators `shuffle_macrobunch` and `shuffle_subsections`, directly or through other helpers.
+Used by the genetic operators `shuffle_macrobunch` and `shuffle_frame`, directly or through other helpers.
 
 ## Pseudocode
 

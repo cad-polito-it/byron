@@ -92,7 +92,6 @@ from byron.global_symbols import FRAMEWORK, PARANOIA_VALUE_ERROR
 from byron.operators.xover_tools import (
     _children,
     _clone_ids,
-    _content,
     _context,
     _copy_global_targets,
     _copy_subtrees,
@@ -574,8 +573,9 @@ def _crossover(
     Raises
     ------
     ByronOperatorFailure
-        If no pair is compatible, if `draw` fails, if the offspring equal
-        their parents, or if a reference cannot get a new target.
+        If no pair is compatible, if `draw` fails, or if a reference cannot
+        get a new target. An offspring equal to a parent is dropped by the
+        `@genetic_operator` wrapper.
     """
     assert limit_context is None or limit_context >= 0, (
         f"{PARANOIA_VALUE_ERROR}: invalid limit_context {limit_context!r}: expected None or a non-negative int"
@@ -587,7 +587,6 @@ def _crossover(
 
     offsets = _local_offsets(genomes[0], children[0]), _local_offsets(genomes[1], children[1])
     offspring = [parent1.clone, parent2.clone]
-    unchanged = True
     for receiver in (0, 1):
         # a clone has new node ids, in the same order (see `_clone_ids`)
         G = offspring[receiver].genome
@@ -596,9 +595,8 @@ def _crossover(
         own = [clone_id[c] for c in children[receiver]]
         donor = 1 - receiver
         _assemble(G, bunch, own, genomes[donor], children[donor], receiver, plans[receiver], offsets)
-        unchanged &= _content(G, [bunch]) == _content(genomes[receiver], [bunches[receiver]])
-    if unchanged:
-        raise ByronOperatorFailure("The offspring equal their parents")
+    # NOTE[CC]: no check that the offspring differ from their parents: the
+    # wrapper drops any offspring equal to a parent (22-dec-2026)
     return offspring
 
 

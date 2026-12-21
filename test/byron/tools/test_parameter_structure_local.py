@@ -16,7 +16,7 @@ import byron
 from byron.classes.individual import Individual
 from byron.classes.node_reference import NodeReference
 from byron.global_symbols import LINK
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 from byron.operators.mutations import generic_parameter_mutation
 from byron.tools.graph import get_siblings
 
@@ -38,7 +38,7 @@ def make_individuals(directions: tuple[bool, bool, bool]) -> list[Individual]:
     jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=backward, loop=loop, forward=forward))
     top_frame = byron.f.sequence([byron.f.bunch([add, jmp], size=(5, 12))])
     byron.rrandom.seed(42)
-    return [random_individual(top_frame=top_frame)[0] for _ in range(NUM_INDIVIDUALS)]
+    return [generate_individual(top_frame=top_frame) for _ in range(NUM_INDIVIDUALS)]
 
 
 def check_references(individual: Individual, directions: tuple[bool, bool, bool]) -> int:

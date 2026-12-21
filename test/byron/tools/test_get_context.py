@@ -12,7 +12,7 @@ import byron
 from byron.classes import NodeReference
 from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 from byron.tools.graph import NodeContext, get_context, get_successors
 
 
@@ -27,7 +27,7 @@ def program() -> tuple[Individual, dict[str, type]]:
     # a jump needs a macro before it, so some programs have none
     individual = next(
         i
-        for i in (random_individual(top_frame=prog)[0] for _ in range(50))
+        for i in (generate_individual(top_frame=prog) for _ in range(50))
         if any(n == jmp for n in map(type, i.macros))
     )
     return individual, {'prog': prog, 'body': body, 'jmp': jmp}
@@ -87,7 +87,7 @@ def test_context_of_a_self_reference() -> None:
     twice = byron.f.macro('loop {a} {b}', a=me, b=me)
     top_frame = byron.f.sequence([twice])
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     (node,) = find(individual, twice)
     context = get_context(NodeReference(individual.genome, node))
     assert context.references == context.referenced == {node}
@@ -111,7 +111,7 @@ def programs_with_globals() -> list[Individual]:
         [byron.f.bunch([variable], size=(2, 10)), byron.f.bunch([use, copy, call], size=(5, 15))]
     )
     byron.rrandom.seed(42)
-    return [random_individual(top_frame=top_frame)[0] for _ in range(10)]
+    return [generate_individual(top_frame=top_frame) for _ in range(10)]
 
 
 def test_context_is_consistent(programs_with_globals: list[Individual]) -> None:

@@ -29,6 +29,7 @@
 __all__ = ["Statistics", "fitness_function", "genetic_operator", "get_byron_type"]
 
 import weakref
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import wraps
@@ -38,7 +39,7 @@ from byron import fitness
 from byron.classes import monitor
 from byron.classes.fitness import *
 from byron.classes.frame import FrameABC
-from byron.classes.individual import Individual, Lineage
+from byron.classes.individual import Brood, Individual, Lineage
 from byron.classes.jsonable import Jsonable
 from byron.fitness_log import *
 from byron.global_symbols import *
@@ -190,13 +191,24 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
                 f"{PARANOIA_VALUE_ERROR}: Can't mate individuals with different top_frame: {args}"
             )
 
+            # NOTE[CC]: fix L14, a strength of 0 would make the operator a
+            # no-op, and some operators could not even draw with it, e.g.,
+            # remove_macro_from_bunch raised ValueError (22-dec-2026)
+            assert kwargs.get('strength', 1.0) > 0, (
+                f"{PARANOIA_VALUE_ERROR}: strength {kwargs['strength']!r}: expected a positive strength"
+                + " — hint: 0 would make the operator a no-op"
+            )
+
             wrapper.stats.calls += 1
 
             # Only ByronOperatorFailure counts as an
             # abort; any other exception reaches the caller on purpose.
             try:
                 offspring = func(*args, **kwargs)
-            except ByronOperatorFailure:
+            except ByronOperatorFailure as failure:
+                # NOTE[CC]: the reasons of the aborts, for the messages of
+                # the callers that give up, e.g., simple_ea (22-dec-2026)
+                wrapper.abort_reasons[str(failure) or "no reason given"] += 1
                 offspring = list()
             else:
                 if offspring is None:
@@ -216,10 +228,19 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
                 # (19-dec-2026)
                 reorder(i.genome)
             offspring = [i for i in offspring if i.valid]
+            # NOTE[CC]: an offspring identical to one of its parents is a
+            # no-op, and is dropped like an invalid one (22-dec-2026)
+            parents = [a for a in args if isinstance(a, Individual)]
+            if parents and offspring:
+                known = {p.fingerprint for p in parents}
+                offspring = [i for i in offspring if i.fingerprint not in known]
+            # NOTE[CC]: the offspring of a call share a brood, so that the call
+            # counts one success or failure at most (22-dec-2026)
+            brood = Brood(len(offspring))
             for i in offspring:
                 # NOTE[CC]: fix M9, only individuals are parents: an initializer
                 # called positionally recorded its top frame (17-dec-2026)
-                i._lineage = Lineage(wrapper, tuple(weakref.proxy(a) for a in args if isinstance(a, Individual)))
+                i._lineage = Lineage(wrapper, tuple(weakref.proxy(a) for a in parents), brood)
             if offspring:
                 wrapper.stats.offspring += len(offspring)
             else:
@@ -230,6 +251,7 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
         wrapper.type = GENETIC_OPERATOR
         wrapper.num_parents = num_parents
         wrapper.stats = Statistics()
+        wrapper.abort_reasons = Counter()
 
         GENETIC_OPERATORS[(func.__module__, func.__qualname__)] = wrapper
         return wrapper

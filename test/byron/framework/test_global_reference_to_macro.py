@@ -12,7 +12,7 @@ import pytest
 import byron
 from byron.classes import NodeReference
 from byron.classes.node import NODE_ZERO
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 from byron.tools.graph import get_successors
 from byron.user_messages import ByronError
 
@@ -25,7 +25,7 @@ def test_new_variables_are_created_in_the_bunch():
     byron.rrandom.seed(42)
     grown = 0
     for _ in range(20):
-        individual = random_individual(top_frame=top_frame)[0]
+        individual = generate_individual(top_frame=top_frame)
         G = individual.genome
         # nothing but the body hangs from node zero
         assert len(get_successors(NodeReference(G, NODE_ZERO))) == 1
@@ -37,7 +37,7 @@ def test_new_variables_are_created_in_the_bunch():
     assert grown > 0, "no variable was ever created"
 
 
-# every attempt fails by design, so the failure rate of the unrolling is
+# every attempt fails by design, so the abort rate of the unrolling is
 # expected to be high
 @pytest.mark.filterwarnings('ignore::byron.user_messages.messaging.ByronPerformanceWarning')
 def test_full_bunch_is_a_failure():
@@ -46,7 +46,7 @@ def test_full_bunch_is_a_failure():
     top_frame = byron.f.sequence([byron.f.bunch([variable], size=1), byron.f.bunch([use], size=3)])
     byron.rrandom.seed(42)
     with pytest.raises(ByronError):
-        random_individual(top_frame=top_frame)
+        generate_individual(top_frame=top_frame, max_attempts=50)
 
 
 @pytest.mark.filterwarnings('ignore::byron.user_messages.messaging.ByronPerformanceWarning')
@@ -56,7 +56,7 @@ def test_no_bunch_is_a_failure():
     top_frame = byron.f.sequence([byron.f.bunch([use], size=3)])
     byron.rrandom.seed(42)
     with pytest.raises(ByronError):
-        random_individual(top_frame=top_frame)
+        generate_individual(top_frame=top_frame, max_attempts=50)
 
 
 @pytest.mark.paranoia
@@ -79,5 +79,5 @@ def test_hint_until_a_bunch_can_hold_the_macro(mock_hint):
     assert mock_hint.call_count == 1
     top_frame = byron.f.sequence([declarations, byron.f.bunch([use], size=3)])
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     assert len(get_successors(NodeReference(individual.genome, NODE_ZERO))) == 1

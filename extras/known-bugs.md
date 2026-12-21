@@ -80,11 +80,7 @@ Since 17-Dec-2026 the class ids come from a counter (`IDS`, `src/byron/classes/i
 
 ### L12. Broken, duplicated, or debugging helpers are still exported
 
-`discard_useless_components` in [graph.py:312-358](src/byron/tools/graph.py#L312-L358) is a second, unused implementation of the `Individual` method. `get_parent_frame_dictionary` and `make_digraph_cached` ([graph.py:361-382](src/byron/tools/graph.py#L361-L382)) are unused and cache by graph identity, so they return stale results after edits. `calculate_delta_entropy` in [entropy.py:42-54](src/byron/tools/entropy.py#L42-L54) prints its results and returns `None`. `merge_individuals` in [unused_tools.py:156-176](src/byron/operators/unused_tools.py#L156-L176) relabels nodes to plain integers instead of `Node` objects; it moved there from `ea_tools.py`, and `byron.operators` still exports it. Each `@fitness_function` keeps a `FitnessLog` of its last 10,000 results ([registry.py:129-135](src/byron/registry.py#L129-L135)) that nothing reads and no API exposes, since it is a default argument of the wrapper. None of them is used by the package.
-
-### L14. `remove_macro_from_bunch` with zero strength raises `ValueError`
-
-In [mutations.py:239](src/byron/operators/mutations.py#L239), `remove_macro_from_bunch` with `strength=0` selects from an empty slice, and `rrandom.choice` raises `ValueError: empty range in randint(0, -1)` instead of `ByronOperatorFailure` (reproduced); since 18-Dec-2026 the generator survives the error. The docstring of `generic_parameter_mutation`, the other half of this item, was corrected and now matches the code.
+`discard_useless_components` in [graph.py:312-358](src/byron/tools/graph.py#L312-L358) is a second, unused implementation of the `Individual` method. `get_parent_frame_dictionary` and `make_digraph_cached` ([graph.py:361-382](src/byron/tools/graph.py#L361-L382)) are unused and cache by graph identity, so they return stale results after edits. `calculate_delta_entropy` in [entropy.py:42-54](src/byron/tools/entropy.py#L42-L54) prints its results and returns `None`. Each `@fitness_function` keeps a `FitnessLog` of its last 10,000 results ([registry.py:129-135](src/byron/registry.py#L129-L135)) that nothing reads and no API exposes, since it is a default argument of the wrapper. None of them is used by the package.
 
 ### L15. Inaccurate documentation
 

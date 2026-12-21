@@ -34,7 +34,7 @@ def grammar() -> type[FrameABC]:
 def individuals(grammar: type[FrameABC]) -> list[Individual]:
     """Some random individuals; the list keeps their genomes alive."""
     byron.rrandom.seed(42)
-    return [byron.op.random_individual(grammar)[0] for _ in range(8)]
+    return [byron.op.generate_individual(grammar) for _ in range(8)]
 
 
 def _path_classes(G: nx.MultiDiGraph, node: int) -> list[type]:

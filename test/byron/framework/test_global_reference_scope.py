@@ -11,7 +11,7 @@ import byron
 from byron.classes.individual import Individual
 from byron.global_symbols import LINK
 from byron.operators.frame_xovers import swap_frame_any, swap_frame_exact
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 from byron.tools.providers import provide_tags
 from byron.user_messages import ByronError
 
@@ -54,7 +54,7 @@ def test_links_stay_in_their_function(kind):
     scope = 1 if kind == 'int' else f'function_{tag}'
     top_frame, use, function = _grammar(tag, scope)
     byron.rrandom.seed(42)
-    individuals = [random_individual(top_frame=top_frame)[0] for _ in range(20)]
+    individuals = [generate_individual(top_frame=top_frame) for _ in range(20)]
     assert sum(len(_links(i, use)) for i in individuals) > 0
     assert _crossings(individuals, use, function) == 0
 
@@ -70,33 +70,30 @@ def test_class_scope():
     function = byron.f.sequence([holder, byron.f.bunch([use], size=(2, 6))], name='function_cls')
     top_frame = byron.f.sequence([function, function])
     # the use is not inside `holder`: no frame of that class encloses it
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr('byron.operators.initializers.MAX_ATTEMPTS', 50)
-        with pytest.raises(ByronError):
-            random_individual(top_frame=top_frame)
+    with pytest.raises(ByronError):
+        generate_individual(top_frame=top_frame, max_attempts=50)
 
 
 def test_large_scope_is_the_outermost_frame():
     top_frame, use, function = _grammar('clamp', 99)
     byron.rrandom.seed(42)
-    individuals = [random_individual(top_frame=top_frame)[0] for _ in range(20)]
+    individuals = [generate_individual(top_frame=top_frame) for _ in range(20)]
     # the whole program is in scope, so links cross the two functions
     assert _crossings(individuals, use, function) > 0
 
 
 @pytest.mark.filterwarnings('ignore::byron.user_messages.messaging.ByronPerformanceWarning')
-def test_a_name_that_encloses_nothing_fails(monkeypatch):
-    monkeypatch.setattr('byron.operators.initializers.MAX_ATTEMPTS', 50)
+def test_a_name_that_encloses_nothing_fails() -> None:
     top_frame, _, _ = _grammar('nowhere', 'no_such_frame')
     byron.rrandom.seed(42)
     with pytest.raises(ByronError):
-        random_individual(top_frame=top_frame)
+        generate_individual(top_frame=top_frame, max_attempts=50)
 
 
 def test_crossover_keeps_the_links_in_scope():
     top_frame, use, function = _grammar('cross', 1)
     byron.rrandom.seed(42)
-    parents = [random_individual(top_frame=top_frame)[0] for _ in range(10)]
+    parents = [generate_individual(top_frame=top_frame) for _ in range(10)]
     offspring = list()
     for k in range(30):
         # _any may move a macro to another function, out of its old scope

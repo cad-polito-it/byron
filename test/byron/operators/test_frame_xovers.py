@@ -52,7 +52,7 @@ def assembly() -> type[FrameABC]:
 def _population(top_frame: type[FrameABC], n: int, seed: int) -> list[Individual]:
     """Some random individuals; the list keeps their genomes alive."""
     byron.rrandom.seed(seed)
-    return [byron.op.random_individual(top_frame)[0] for _ in range(n)]
+    return [byron.op.generate_individual(top_frame) for _ in range(n)]
 
 
 def lines(individual: Individual) -> list[str]:
@@ -135,12 +135,26 @@ def test_offspring_are_valid(name: str, assembly: type[FrameABC]) -> None:
 
 
 def test_swap_of_a_single_macro_exchanges_its_values() -> None:
-    """The special case of the old `swap_selement`."""
+    """The special case of the old `swap_selement`.
+
+    Two macros, so that a child is never a copy of the other parent, which
+    the wrapper would drop as a no-op.
+    """
+    value = byron.f.integer_parameter(0, 1_000_000)
+    top = byron.f.sequence([byron.f.macro('a {v}', v=value), byron.f.macro('b {v}', v=value)])
+    p1, p2 = _population(top, 2, 20)
+    (a1, b1), (a2, b2) = lines(p1), lines(p2)
+    assert a1 != a2 and b1 != b2
+    o1, o2 = fx.swap_frame_exact(p1, p2)
+    assert (lines(o1), lines(o2)) in (([a2, b1], [a1, b2]), ([a1, b2], [a2, b1]))
+
+
+def test_a_swap_that_copies_a_parent_aborts() -> None:
+    """With a single macro, each child would be a copy of the other parent."""
     top = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
     p1, p2 = _population(top, 2, 20)
-    o1, o2 = fx.swap_frame_exact(p1, p2)
-    assert lines(o1) == lines(p2) and lines(o2) == lines(p1)
     assert lines(p1) != lines(p2)
+    assert fx.swap_frame_exact(p1, p2) == []
 
 
 def test_identical_subtrees_abort() -> None:
@@ -230,10 +244,12 @@ def test_root_local_reference_keeps_its_offset(chosen: list[tuple[int, int]]) ->
 def test_referrers_of_the_old_root_reach_the_new_one() -> None:
     """A frame parameter whose packed tree is swapped writes the new tree."""
     leaf = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
-    top = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf))])
+    tail = byron.f.macro('b = {w}', w=byron.f.integer_parameter(0, 1_000_000))
+    top = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf)), tail])
     for p1, p2 in zip(*[iter(_population(top, 20, 42))] * 2):
         o1, o2 = fx.swap_frame_exact(p1, p2)
-        assert lines(o1) == lines(p2) and lines(o2) == lines(p1)
+        (a1, b1), (a2, b2) = lines(p1), lines(p2)
+        assert (lines(o1), lines(o2)) in (([a2, b1], [a1, b2]), ([a1, b2], [a2, b1]))
         for o in (o1, o2):
             G = o.genome
             (packed,) = [v for u, v, t in G.edges(data='_type') if t == LINK]

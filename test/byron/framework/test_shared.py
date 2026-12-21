@@ -13,7 +13,7 @@ import byron as byron
 
 import byron.framework.shared as shared
 from byron.classes.parameter import ParameterSharedABC
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 from byron.operators.mutations import remove_macro_from_bunch
 from byron.tools.graph import remove_nodes
 
@@ -133,7 +133,7 @@ def _shared(individual) -> list:
 
 def test_removing_the_owner_passes_the_ownership_on(shared_bunch: type) -> None:
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=shared_bunch)[0]
+    individual = generate_individual(top_frame=shared_bunch)
     ((node, owner),) = [(n, p) for n, p in _shared(individual) if p.is_owner]
     remove_nodes(individual.genome, [node])
     owners = [p for _, p in _shared(individual) if p.is_owner]
@@ -148,7 +148,7 @@ def test_removing_the_owner_passes_the_ownership_on(shared_bunch: type) -> None:
 
 def test_removing_another_instance_keeps_the_owner(shared_bunch: type) -> None:
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=shared_bunch)[0]
+    individual = generate_individual(top_frame=shared_bunch)
     ((_, owner),) = [(n, p) for n, p in _shared(individual) if p.is_owner]
     node = next(n for n, p in _shared(individual) if not p.is_owner)
     remove_nodes(individual.genome, [node])
@@ -157,7 +157,7 @@ def test_removing_another_instance_keeps_the_owner(shared_bunch: type) -> None:
 
 def test_removing_every_instance_leaves_no_owner(shared_bunch: type) -> None:
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=shared_bunch)[0]
+    individual = generate_individual(top_frame=shared_bunch)
     G = individual.genome
     instances = _shared(individual)
     remove_nodes(G, [n for n, _ in instances])
@@ -168,7 +168,7 @@ def test_removing_every_instance_leaves_no_owner(shared_bunch: type) -> None:
 
 def test_remove_macro_from_bunch_keeps_an_owner(shared_bunch: type) -> None:
     byron.rrandom.seed(42)
-    parents = [random_individual(top_frame=shared_bunch)[0] for _ in range(10)]
+    parents = [generate_individual(top_frame=shared_bunch) for _ in range(10)]
     for parent in parents:
         for _ in range(5):
             offspring = remove_macro_from_bunch(parent)

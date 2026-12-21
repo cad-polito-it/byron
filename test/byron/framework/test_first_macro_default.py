@@ -12,7 +12,7 @@ from byron.classes import NodeReference
 from byron.classes.individual import Individual
 from byron.classes.parameter import ParameterStructuralABC
 from byron.global_symbols import LINK
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 from byron.operators.mutations import generic_parameter_mutation
 from byron.tools.graph import get_predecessor, get_successors
 
@@ -30,7 +30,7 @@ def link_targets(individuals: list[Individual], source: type) -> list[tuple[nx.M
 def evolve(top_frame: type) -> list[Individual]:
     """Returns random individuals and the mutants of their references."""
     byron.rrandom.seed(42)
-    individuals = [random_individual(top_frame=top_frame)[0] for _ in range(10)]
+    individuals = [generate_individual(top_frame=top_frame) for _ in range(10)]
     for _ in range(50):
         # mutating the references makes them pick, and create, other targets
         individuals += generic_parameter_mutation(individuals[-1], strength=1.0)
@@ -106,7 +106,7 @@ def test_a_forced_creation_targets_the_new_frame():
     call = byron.f.macro('CALL {p}', p=byron.f.global_reference(sub, creative_zeal=1.0))
     byron.rrandom.seed(42)
     for _ in range(10):
-        individual = random_individual(top_frame=byron.f.bunch([call], size=4))[0]
+        individual = generate_individual(top_frame=byron.f.bunch([call], size=4))
         targets = [v for _, v in link_targets([individual], call)]
         assert len(targets) == 4
         assert len(set(targets)) == 4, "two calls share a target"

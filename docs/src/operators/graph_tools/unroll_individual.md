@@ -30,4 +30,4 @@ return None                                                       # (6)
 4. Link the root of the new subtree to `NODE_ZERO` with a `FRAMEWORK` edge.
 5. Initialize every parameter of the subtree with `initialize_subtree`, i.e., `mutate(1)` on each.
 6. Return the root node if the individual is valid, `None` otherwise. The new subtree is left in the genome in both cases.
-7. On the way out, `monitor.failure_rate` counts the call as a failure if the result is `None`, `0` or a `ByronOperatorFailure` was raised, and emits a `performance_warning` when more than 90% of 100, 1,000, ... calls failed. A recursive `bnf` deeper than its `depth_limit` fails with `ByronOperatorFailure`, which is counted too (before 17-Dec-2026 it could overflow the stack, known bug H1).
+7. On the way out, `monitor.failure_rate` counts the call as an abort if the result is `None`, `0` or a `ByronOperatorFailure` was raised, and emits a `performance_warning` when more than 90% of 100, 1,000, ... calls aborted. A recursive `bnf` deeper than its `depth_limit` fails with `ByronOperatorFailure`, which is counted too (before 17-Dec-2026 it could overflow the stack, known bug H1).

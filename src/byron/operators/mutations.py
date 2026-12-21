@@ -29,24 +29,25 @@
 # HISTORY
 # v1 / June 2023 / Squillero (GX)
 
-__all__ = [
+# NOTE: not sorted on purpose: `shuffle_frame` keeps the place of the old
+# `shuffle_subsections`, since the order of the operators drives the random
+# choices of the EAs
+__all__ = [  # noqa: RUF022
     'add_macro_to_bunch',
     'array_parameter_mutation',
     'generic_parameter_mutation',
     'remove_macro_from_bunch',
     'shuffle_macrobunch',
-    'shuffle_subsections',
+    'shuffle_frame',
 ]
 
 from collections import Counter
 from collections.abc import Sequence
-from copy import deepcopy
 from math import floor
 
 from networkx import MultiDiGraph
 
 from byron.classes import *
-from byron.classes.frame import FrameABC
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.operators.graph_tools import *
@@ -62,9 +63,9 @@ def generic_parameter_mutation(parent: Individual, strength: float = 1.0) -> lis
     """Mutates one randomly chosen parameter of a clone of the parent.
 
     Picks a parameter uniformly at random among all the parameters of the
-    clone and calls its `mutate` once with the given strength. With a
-    positive `strength` the new value must differ from the old one, while
-    with `strength` 0 an unchanged value is accepted.
+    clone and calls its `mutate` once with the given strength. If the value
+    does not change, the offspring equals the parent, and the
+    `@genetic_operator` wrapper drops it: the call aborts.
 
     Parameters
     ----------
@@ -81,20 +82,17 @@ def generic_parameter_mutation(parent: Individual, strength: float = 1.0) -> lis
     Raises
     ------
     ByronOperatorFailure
-        If the individual has no parameters, or if `strength` is positive
-        and `mutate` left the value unchanged.
+        If the individual has no parameters.
     """
 
     offspring = parent.clone
     if not offspring.parameters:
-        raise ByronOperatorFailure
+        raise ByronOperatorFailure("No parameters")
 
+    # NOTE[CC]: an unchanged value is no longer checked here: the wrapper
+    # drops any offspring equal to its parent (22-dec-2026)
     parameter = rrandom.choice(offspring.parameters)
-    old_value = deepcopy(parameter.value)
     parameter.mutate(strength=strength)
-    if strength > 0 and parameter.value == old_value:
-        raise ByronOperatorFailure
-
     return [offspring]
 
 
@@ -103,7 +101,8 @@ def array_parameter_mutation(parent: Individual, strength: float = 1.0) -> list[
     """Mutates one randomly chosen array parameter of a clone of the parent.
 
     Like `generic_parameter_mutation`, but only `ParameterArrayABC`
-    parameters are candidates, and an unchanged value is always accepted.
+    parameters are candidates. If the value does not change, the call
+    aborts, as for any operator whose offspring equals its parent.
 
     Parameters
     ----------
@@ -124,9 +123,15 @@ def array_parameter_mutation(parent: Individual, strength: float = 1.0) -> list[
     """
 
     offspring = parent.clone
-    candidates = [p for p in offspring.parameters if isinstance(p, ParameterArrayABC)]
+    G = offspring.genome
+    candidates = [
+        p
+        for n in select_nodes(G, parameter=ParameterArrayABC, include_zero=True, order='genome')
+        for p in G.nodes[n].values()
+        if isinstance(p, ParameterArrayABC)
+    ]
     if not candidates:
-        raise ByronOperatorFailure
+        raise ByronOperatorFailure("No array parameters")
 
     parameter = rrandom.choice(candidates)
     parameter.mutate(strength=strength)
@@ -249,7 +254,7 @@ def shuffle_macrobunch(parent: Individual, strength: float = 1.0) -> list[Indivi
     `strength`. Only the order changes: macros, parameters and references
     stay as they are. If a local reference ends up outside its allowed
     targets (e.g., a backward-only jump now pointing forward), the operator
-    fails.
+    aborts.
 
     Parameters
     ----------
@@ -257,7 +262,7 @@ def shuffle_macrobunch(parent: Individual, strength: float = 1.0) -> list[Indivi
         The individual to mutate; it is cloned and left untouched.
     strength : float
         The probability of each extra swap, up to `len(bunch) - 1` swaps in
-        all; with 0 exactly one swap is done.
+        all; the lower, the fewer the swaps beyond the first.
 
     Returns
     -------
@@ -286,23 +291,27 @@ def shuffle_macrobunch(parent: Individual, strength: float = 1.0) -> list[Indivi
 
 
 @genetic_operator(num_parents=1)
-def shuffle_subsections(parent: Individual, strength: float = 1.0) -> list[Individual]:
-    """Swaps the subsections of a random section of a clone of the parent.
+def shuffle_frame(parent: Individual, strength: float = 1.0) -> list[Individual]:
+    """Swaps children inside a random frame of a clone of the parent.
 
-    A section is a frame with at least two child frames, its subsections;
-    in a `FrameSequence`, at least two of them must be of the same type,
-    since frames of different types cannot trade places. The subsections
-    are swapped as in `shuffle_macrobunch`, while the macros among the
-    children stay where they are. Only the order changes: the subtrees of
-    the subsections, their parameters and their references stay as they are.
+    The frame is drawn among those with two children that may trade places:
+    a `FrameBunch` with at least two children, any of which may take the
+    place of another, or a `FrameSequence` with two children of the same
+    class, frames or macros, since the grammar fixes the class at each
+    position of a sequence. In a sequence, one such class is drawn. The
+    children are swapped as in `shuffle_macrobunch`; the macros of a
+    `MacroBunch` are left to `shuffle_macrobunch`. Only the order changes:
+    the subtrees of the children, their parameters and their references
+    stay as they are.
 
     Parameters
     ----------
     parent : Individual
         The individual to mutate; it is cloned and left untouched.
     strength : float
-        The probability of each extra swap, up to `len(subsections) - 1`
-        swaps in all; with 0 exactly one swap is done.
+        The probability of each extra swap, up to one less than the number
+        of children that may trade places; the lower, the fewer the swaps
+        beyond the first.
 
     Returns
     -------
@@ -312,35 +321,36 @@ def shuffle_subsections(parent: Individual, strength: float = 1.0) -> list[Indiv
     Raises
     ------
     ByronOperatorFailure
-        If no frame is a section, if the new order breaks the order of a
-        `FrameSequence`, or if it breaks the constraints of a local
-        reference among the children of the section.
+        If no frame has two children that may trade places, or if the new
+        order breaks the constraints of a local reference among the children.
     """
 
+    # NOTE[CC]: was shuffle_subsections, which swapped only the child frames
+    # of a frame; now any children that may trade places, macros of a
+    # sequence included (22-dec-2026)
     offspring = parent.clone
     G = offspring.genome
-    candidates = list(select_nodes(G, element=FrameABC, where=lambda v: _is_section(v.graph, v.node), order='genome'))
+    candidates = list(
+        select_nodes(G, element=(FrameBunch, FrameSequence), where=_has_swappable_children, order='genome')
+    )
     if not candidates:
-        raise ByronOperatorFailure
+        raise ByronOperatorFailure("No frame with children that may trade places")
 
     node = rrandom.choice(candidates)
     children = list(get_successors(NodeReference(G, node)))
-    # NOTE[CC]: shuffle the child frames in their own slots, so that the macros
-    # among the children keep their positions (13-dec-2026)
-    slots = [i for i, c in enumerate(children) if G.nodes[c]['_type'] == FRAME]
-    for i, c in zip(slots, _swap_random_pairs([children[i] for i in slots], strength)):
+    slots = rrandom.choice(_swappable_groups(G, node))
+    for i, c in zip(slots, _swap_random_pairs([children[i] for i in slots], strength), strict=True):
         children[i] = c
     set_successors_order(NodeReference(G, node), children)
 
     # the validity checks see neither the order of a sequence nor the
     # direction of a local reference
     section = G.nodes[node]['_selement']
-    if isinstance(section, FrameSequence) and any(
-        type(G.nodes[c]['_selement']) is not t for c, t in zip(children, section.SEQUENCE)
-    ):
-        raise ByronOperatorFailure
+    assert not isinstance(section, FrameSequence) or all(
+        type(G.nodes[c]['_selement']) is t for c, t in zip(children, section.SEQUENCE)
+    ), f"{PARANOIA_VALUE_ERROR}: the swap broke the order of the sequence {section!r}"
     if _has_broken_local_references(G, children):
-        raise ByronOperatorFailure
+        raise ByronOperatorFailure("A local reference lost its allowed target")
     return [offspring]
 
 
@@ -397,13 +407,27 @@ def _has_broken_local_references(G: MultiDiGraph, nodes: Sequence[int]) -> bool:
     )
 
 
-def _is_section(G: MultiDiGraph, node: int) -> bool:
-    """Checks whether a node is a frame whose child frames can be swapped."""
+def _swappable_groups(G: MultiDiGraph, node: int) -> list[list[int]]:
+    """The groups of positions of the children of a frame that may trade places.
 
-    if G.nodes[node]['_type'] != FRAME:
-        return False
-    subsections = [c for c in get_successors(NodeReference(G, node)) if G.nodes[c]['_type'] == FRAME]
-    if isinstance(G.nodes[node]['_selement'], FrameSequence):
-        # only frames of the same type can trade places in a sequence
-        return any(k > 1 for k in Counter(type(G.nodes[c]['_selement']) for c in subsections).values())
-    return len(subsections) >= 2
+    In a `FrameBunch`, all the positions, if there are at least two; in a
+    `FrameSequence`, the positions of each class that holds at least two
+    children, in the order of their first child; in any other node, none.
+    """
+
+    children = list(get_successors(NodeReference(G, node)))
+    element = G.nodes[node]['_selement']
+    if isinstance(element, FrameBunch):
+        return [list(range(len(children)))] if len(children) >= 2 else []
+    if not isinstance(element, FrameSequence):
+        return []
+    groups: dict[type, list[int]] = dict()
+    for i, c in enumerate(children):
+        groups.setdefault(type(G.nodes[c]['_selement']), list()).append(i)
+    return [g for g in groups.values() if len(g) >= 2]
+
+
+def _has_swappable_children(view: NodeView) -> bool:
+    """Tells whether a frame has two children that may trade places."""
+
+    return bool(_swappable_groups(view.graph, view.node))

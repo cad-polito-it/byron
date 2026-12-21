@@ -82,14 +82,11 @@ from byron.global_symbols import FRAMEWORK, LINK, PARANOIA_VALUE_ERROR
 from byron.operators.xover_tools import (
     _children,
     _clone_ids,
-    _content,
     _context,
     _copy_global_targets,
     _copy_subtrees,
-    _is_global_reference,
     _is_local_reference,
     _repair_references,
-    _root,
     _subtree,
 )
 from byron.randy import rrandom
@@ -177,8 +174,9 @@ def _swap_frame(
     Raises
     ------
     ByronOperatorFailure
-        If no pair of nodes is compatible, if the two subtrees are
-        identical, or if a reference cannot get a new target.
+        If no pair of nodes is compatible, or if a reference cannot get a new
+        target. An offspring equal to a parent, e.g., when the two subtrees
+        are identical, is dropped by the `@genetic_operator` wrapper.
     """
     assert limit_context is None or limit_context >= 0, (
         f"{PARANOIA_VALUE_ERROR}: invalid limit_context {limit_context!r}: expected None or a non-negative int"
@@ -186,8 +184,8 @@ def _swap_frame(
     genomes = parent1.genome, parent2.genome
     nodes = _choose_pair(*genomes, limit_context)
     offsets = _root_offsets(genomes[0], nodes[0]), _root_offsets(genomes[1], nodes[1])
-    if _describe(genomes[0], nodes[0], offsets[0]) == _describe(genomes[1], nodes[1], offsets[1]):
-        raise ByronOperatorFailure("The two subtrees are identical")
+    # NOTE[CC]: no check that the two subtrees differ: the wrapper drops any
+    # offspring equal to a parent (22-dec-2026)
 
     offspring = [parent1.clone, parent2.clone]
     for receiver in (0, 1):
@@ -268,25 +266,6 @@ def _root_offsets(G: nx.MultiDiGraph, node: int) -> dict[str, int]:
     return {
         k: position[p.value] - here for k, p in G.nodes[node].items() if _is_local_reference(p) and p.value in position
     }
-
-
-def _describe(G: nx.MultiDiGraph, node: int, offsets: dict[str, int]) -> tuple:
-    """What a subtree holds, to tell whether a swap would change anything.
-
-    `_content` describes every reference that leaves the subtree as external;
-    here, the local references of the root are also described by their
-    offsets, and the global references that a swap copies along, those into
-    a tree other than the body, by the content of that tree and the position
-    of their target in it.
-    """
-    targets = list()
-    for n in _subtree(G, node):
-        for key, param in sorted(G.nodes[n].items()):
-            if _is_global_reference(param) and param.value is not None:
-                root = _root(G, param.value)
-                if type(G.nodes[root]['_selement']) is not G.graph['top_frame']:
-                    targets.append((key, _content(G, [root]), _subtree(G, root).index(param.value)))
-    return _content(G, [node]), sorted(offsets.items()), targets
 
 
 def _replace_subtree(

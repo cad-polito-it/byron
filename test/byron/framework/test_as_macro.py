@@ -9,13 +9,13 @@ import pytest
 
 import byron
 from byron.classes.macro import Macro
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 
 
 def body(top_frame: type) -> list[str]:
     """Returns the lines of the dump of a random individual, but the header."""
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     return [line for line in individual.dump().splitlines() if line and not line.startswith(';')]
 
 

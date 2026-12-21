@@ -15,7 +15,7 @@ from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO, Node
 from byron.global_symbols import FRAMEWORK, LINK
 from byron.operators.frame_xovers import swap_frame_exact
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 from byron.operators.mutations import add_macro_to_bunch, shuffle_macrobunch
 from byron.tools.graph import get_structure, get_successors, set_successors_order
 
@@ -26,7 +26,7 @@ def program():
     macros = [byron.f.macro(text) for text in ('first', 'second', 'third')]
     prog = byron.f.sequence(macros)
     byron.rrandom.seed(1)
-    individual = random_individual(top_frame=prog)[0]
+    individual = generate_individual(top_frame=prog)
     sequence = next(
         n
         for n in individual.genome
@@ -126,7 +126,7 @@ def numbers():
     """A bunch of numbered macros, and some individuals."""
     top_frame = byron.f.bunch([byron.f.macro('n{v}', v=byron.f.integer_parameter(0, 10**6))], size=(4, 9))
     byron.rrandom.seed(42)
-    return [random_individual(top_frame=top_frame)[0] for _ in range(10)]
+    return [generate_individual(top_frame=top_frame) for _ in range(10)]
 
 
 def test_shuffle_macrobunch_changes_the_phenotype(numbers):
@@ -156,7 +156,7 @@ def test_add_macro_to_bunch_with_forward_references():
     jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=False, loop=False, forward=True))
     top_frame = byron.f.bunch([nop, jmp], size=(4, 9))
     byron.rrandom.seed(42)
-    parents = [random_individual(top_frame=top_frame)[0] for _ in range(20)]
+    parents = [generate_individual(top_frame=top_frame) for _ in range(20)]
     parents = [p for p in parents if all(p.genome.out_degree(n) < 8 for n in p.genome if _is_bunch(p, n))]
     offspring = [add_macro_to_bunch(p) for p in parents for _ in range(10)]
     assert sum(1 for o in offspring if not o) < len(offspring) // 4
@@ -168,7 +168,7 @@ def test_swap_frame_keeps_the_position():
 
     top_frame = byron.f.sequence([inner('a'), inner('b'), inner('c')])
     byron.rrandom.seed(42)
-    parents = [random_individual(top_frame=top_frame)[0] for _ in range(2)]
+    parents = [generate_individual(top_frame=top_frame) for _ in range(2)]
     for _ in range(10):
         for child in swap_frame_exact(*parents):
             assert [line[0] for line in body(child.dump())] == ['a', 'b', 'c']

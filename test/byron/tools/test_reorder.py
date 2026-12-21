@@ -12,7 +12,7 @@ from byron.classes import NodeReference
 from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO
 from byron.global_symbols import LINK
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 from byron.operators.mutations import add_macro_to_bunch
 from byron.tools.graph import get_successors, reorder, set_successors_order
 
@@ -20,7 +20,7 @@ from byron.tools.graph import get_successors, reorder, set_successors_order
 def individual_of(top_frame: type) -> Individual:
     """Returns a random individual of the given top frame."""
     byron.rrandom.seed(42)
-    return random_individual(top_frame=top_frame)[0]
+    return generate_individual(top_frame=top_frame)
 
 
 def scrambled(individual: Individual) -> Individual:

@@ -29,6 +29,7 @@
 __all__ = ['simple_ea']
 
 
+from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import timedelta
 from inspect import signature
@@ -46,7 +47,6 @@ from byron.framework.framework import FrameLike, as_frame
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_TYPE_ERROR
 from byron.operators import *
-from byron.operators.initializers import MAX_ATTEMPTS
 from byron.randy import rrandom
 from byron.registry import Statistics
 from byron.sys import *
@@ -55,6 +55,9 @@ from byron.user_messages import *
 from .checkpoint import Checkpointer
 from .estimator import Estimator
 from .selection import *
+
+# How many aborts of the initializers in a row make simple_ea give up
+MAX_ATTEMPTS = 10_000
 
 
 def _elapsed(start: Sequence[int], *, process: bool = False, steps: int = 0) -> str:
@@ -293,16 +296,27 @@ def simple_ea(
             gen0 = list()
             # NOTE[CC]: fix L33, stop when the initializers keep failing,
             # instead of looping forever (18-dec-2026)
+            # NOTE[CC]: the initializers make one attempt per call, and abort
+            # with a reason; the error names the most frequent one among
+            # the aborts in a row (22-dec-2026)
             failures = 0
+            reasons = Counter()
             while len(gen0) < mu:
                 o = rrandom.choice(population.operators_gen0)
+                before = Counter(o.abort_reasons)
                 new = o(top_frame=top_frame)
-                failures = 0 if new else failures + 1
+                if new:
+                    failures, reasons = 0, Counter()
+                else:
+                    failures += 1
+                    reasons += o.abort_reasons - before
                 if failures >= MAX_ATTEMPTS:
+                    reason, count = reasons.most_common(1)[0] if reasons else ("unknown", failures)
                     raise ByronError(
                         f"SimpleEA: the initializers gave no valid individual in {MAX_ATTEMPTS:,} calls in a row:"
                         + " expected a grammar that can produce one"
-                        + " — check the recursion and the `depth_limit` of the frames, and checks such as `max_instances`"
+                        + f" — the most frequent reason, in {count:,} calls, was: {reason}"
+                        + " (check the recursion and the `depth_limit` of the frames, and checks such as `max_instances`)"
                     )
                 gen0 += new
             population += gen0

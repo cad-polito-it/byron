@@ -16,7 +16,6 @@ from byron.classes.parameter import ParameterABC, ParameterStructuralABC
 from byron.operators import macro_bunch_xovers as mbx
 from byron.operators.xover_tools import (
     _children,
-    _content,
     _has_legal_target,
     _is_global_reference,
     _is_local_reference,
@@ -70,7 +69,7 @@ def assembly() -> type[FrameABC]:
 def _population(top_frame: type[FrameABC], n: int, seed: int) -> list[Individual]:
     """Some random individuals; the list keeps their genomes alive."""
     byron.rrandom.seed(seed)
-    return [byron.op.random_individual(top_frame)[0] for _ in range(n)]
+    return [byron.op.generate_individual(top_frame) for _ in range(n)]
 
 
 def _bunches(individual: Individual) -> list[int]:
@@ -296,7 +295,8 @@ def test_copied_macros_keep_offsets_and_procedures(assembly: type[FrameABC], mon
                         root, copy_root = _root(D, param.value), _root(G, copy.value)
                         if type(D.nodes[root]['_selement']) is D.graph['top_frame']:
                             continue
-                        assert _content(G, [copy_root]) == _content(D, [root])
+                        classes = [type(D.nodes[n]['_selement']) for n in _subtree(D, root)]
+                        assert [type(G.nodes[n]['_selement']) for n in _subtree(G, copy_root)] == classes
                         assert _subtree(G, copy_root).index(copy.value) == _subtree(D, root).index(param.value)
                         calls += 1
     assert jumps and calls
