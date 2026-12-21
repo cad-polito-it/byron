@@ -40,7 +40,7 @@ while no stopping condition holds:                                              
         parents ← [tournament_selection(population, tournament_size) for 1 … op.num_parents]        # (9)
         offspring += op(*parents, strength = s) if op takes strength else op(*parents)              # (9)
     if offspring = ∅: log warning                                                                   # (10)
-    if lifespan is not None: population.life_cycle(lifespan, 1, num_heroes)                         # (11)
+    if lifespan is not None and offspring ≠ ∅: population.life_cycle(lifespan, 1, num_heroes)        # (11)
     population += offspring;  evaluator(population);  population.sort()                             # (12)
     population.individuals[mu:] ← []                                                                # (12)
     if best.fitness ≪ population[0].fitness: best ← population[0];  log new best                    # (13)
@@ -61,7 +61,7 @@ log the best;  return population                                                
 8. The progress bar is stopped when the loop ends, also on an exception. At each generation, ask the estimator for the strength, which may also switch between exploration and exploitation.
 9. Create `lambda_` batches of offspring: choose an operator, select each of its parents with a tournament of `tournament_size` contenders, and call it with the strength if it accepts one. An operator may return no offspring.
 10. Warn if no offspring at all was created.
-11. With `lifespan`, age the population and remove the individuals older than `lifespan`, sparing the first `num_heroes`, the heroes.
+11. With `lifespan`, age the population and remove the individuals older than `lifespan`, sparing the first `num_heroes`, the heroes. A generation without offspring, e.g., when every operator drawn aborted, skips this step: before 21-Dec-2026 it aged the population anyway, and a short lifespan could empty it, so that the next access to the best individual raised `IndexError`.
 12. Add the offspring (a new generation), evaluate the unevaluated individuals, sort, and truncate to `mu`.
 13. If the new first individual dominates the previous best, record and log it.
 14. Save the checkpoint, call the callback, move the progress bar to the current generation, and log the end of the generation with the entropy, at most once per second (five in a notebook).

@@ -352,7 +352,11 @@ def simple_ea(
                     _elapsed(start, steps=evaluator.fitness_calls),
                 )
 
-            if lifespan is not None:
+            # NOTE[CC]: fix, a generation without offspring, e.g., when every
+            # operator drawn aborted, aged the population, and a short
+            # lifespan could empty it, with no one to replace the elders
+            # (21-dec-2026)
+            if lifespan is not None and new_individuals:
                 population.life_cycle(lifespan, 1, num_heroes)
             population += new_individuals
 
