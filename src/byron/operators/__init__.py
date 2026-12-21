@@ -33,6 +33,5 @@
 # operators, which drives the random choices of the EAs
 from .initializers import *  # noqa: I001
 from .mutations import *
-from .unused_tools import *
 from .macro_bunch_xovers import *
 from .frame_xovers import *

@@ -24,7 +24,7 @@ The note goes under `docs/src/`, mirroring `src/byron/`:
 - A function `src/byron/MODULE/FILE.py::NAME` → `docs/src/MODULE/FILE/NAME.md`. For example, `src/byron/ea/checkpoint.py::save_checkpoint` → `docs/src/ea/checkpoint/save_checkpoint.md`.
 - A method `Class.method` of `src/byron/MODULE/FILE.py` → `docs/src/MODULE/FILE/Class/method.md`. For example, `Individual.clone` in `src/byron/classes/individual.py` → `docs/src/classes/individual/Individual/clone.md`. A property with its setter is one note.
 - A module at the top of the package, such as `src/byron/registry.py`, has its folder at the top of `docs/src/` (`docs/src/registry/`).
-- A helper that no genetic operator uses lives in `src/byron/operators/unused_tools.py`, and its note in `docs/src/operators/unused_tools/`.
+- A helper that nothing uses is deleted, with its note.
 
 If the note already exists, update it in place. Keep its title, and change only what the code shows is wrong or missing.
 
