@@ -56,3 +56,4 @@ include:
   - "_CountColumn"
   - "_NotebookConsole"
   - "_SharedValue"
+  - "_Arm"

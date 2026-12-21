@@ -34,15 +34,15 @@ None at the moment.
 
 **Fix:** hash the node's path in the structure tree instead of the node id, and select parameters with `isinstance(value, ParameterABC)`.
 
-### M8. `Estimator` assumptions break valid configurations
+### M8. Operators are keyed by name in the saved states
 
-**Where:** [estimator.py:73-77](src/byron/ea/estimator.py#L73-L77), [:97-98](src/byron/ea/estimator.py#L97-L98), [:177-199](src/byron/ea/estimator.py#L177-L199), [sys.py:145](src/byron/sys.py#L145).
+**Where:** `state_to_json` and `state_from_json` in [sys.py](src/byron/sys.py), and [operator_picker.py:388](src/byron/ea/operator_picker.py#L388).
 
-**What happens:** `simple_ea(max_generation=None, stopper=...)` passes `simple_ea`'s own checks but fails in `Estimator` with `TypeError: '>' not supported between instances of 'NoneType' and 'int'` (reproduced on 18-Dec-2026). `temperature` is only checked to be positive: with a negative target and a temperature above 1, `strength()` returns the temperature itself (reproduced earlier: 1.5 for a target of -1 and a best fitness of -1.2), the operators pass it to `Randy`, whose paranoia check accepts only strengths in [0, 1], and with `entropy=True`, `log()` gets a negative argument (math domain error, by reading the code). Operators are keyed by `__name__`, here and in the statistics saved in checkpoints, so two operators with the same name collapse into one (by reading the code: `dict([[o.__name__, ...]])`).
+**What happens:** The statistics of the operators saved in checkpoints, and the state of the `OperatorPicker`, are keyed by the `__name__` of the operators, so two operators with the same name, e.g. a user operator named like a built-in one, collapse into one (by reading the code).
 
-**Status (18-Dec-2026):** partly fixed. The "near" mark is now derived from the target and its type (C2 and M2), so the old `target * temperature` report no longer applies.
+**Status (21-Dec-2026):** partly fixed. The `Estimator` was replaced by `OperatorPicker` and `ParameterPicker`: the picker needs no horizon, so `simple_ea(max_generation=None, stopper=...)` no longer fails with `TypeError` (reproduced on 18-Dec-2026), and there is no temperature any more, since the strength is a constant checked to be in (0, 1]. The "near" mark, partly fixed on 18-Dec-2026 (C2 and M2), went with the `Estimator`.
 
-**Fix:** handle a missing horizon, validate `temperature`, derive `_near` from the fitness ordering, and key operators by the function object.
+**Fix:** key the operators by module and qualified name, as `registry.GENETIC_OPERATORS` does.
 
 ### M12. `Population.sort()` hangs on mutually non-dominated fitness values
 

@@ -55,7 +55,7 @@ population = byron.ea.simple_ea(top_frame, evaluator, checkpoint_file='runs/exp1
 A checkpoint is always the whole state of a run, the population saved with `save_json`; there is no option to leave anything out:
 
 - the format, the version of Byron, and the description of the grammar, the framework from the top frame (see `byron.f.signature`);
-- the generation, the extra parameters, and `population.ea_state`, where the EAs keep what they need to resume (e.g. the state of the `Estimator` of `simple_ea`);
+- the generation, the extra parameters, and `population.ea_state`, where the EAs keep what they need to resume (e.g. the states of the `OperatorPicker` and of the `ParameterPicker` of `simple_ea`, in `operator_picker` and `parameter_picker`; a checkpoint saved before 21-Dec-2026 holds the state of the `Estimator` instead, and resumes with fresh pickers);
 - each individual: its nodes, in order, each naming its element by its number in the grammar description, with its children and the values of its parameters; its fitness, age and lineage (parents by id); and its phenotype, for the reader and the command line;
 - the state of the run: the random generator, the global counters of nodes, parameters and individuals, and the statistics of the operators.
 
@@ -144,7 +144,7 @@ Each individual records the digest of the signature of its grammar in its genome
 
 ## `Jsonable`
 
-`Population` is a `Jsonable` (`byron.classes.jsonable`): it provides `to_json`, its state as JSON-able data, and `from_json`, which restores that state into a new population. It serializes its individuals by calling their own `to_json` and `from_json`, which in turn call those of their parameters, ages and fitness values. Individuals, parameters, `Age`, the operator `Statistics`, the `Estimator` and the random generator `Randy` are all `Jsonable`.
+`Population` is a `Jsonable` (`byron.classes.jsonable`): it provides `to_json`, its state as JSON-able data, and `from_json`, which restores that state into a new population. It serializes its individuals by calling their own `to_json` and `from_json`, which in turn call those of their parameters, ages and fitness values. Individuals, parameters, `Age`, the operator `Statistics`, the two pickers of `simple_ea` and the random generator `Randy` are all `Jsonable`.
 
 Every `Jsonable` can be saved and loaded on its own: `obj.save_json(filepath)` and `obj.load_json(filepath)`, by default to `byron-status.json`; they propagate the `NotImplementedError` of a class that does not define `to_json` or `from_json`, with the name of the class and of the file. They wrap the only two functions that know the file format, `save_status` and `load_status`; to use another format, override them, together with `DEFAULT_FILENAME`, in a subclass or in `Jsonable` itself. A user-defined parameter whose value is not a JSON value must define its own `to_json` and `from_json`.
 

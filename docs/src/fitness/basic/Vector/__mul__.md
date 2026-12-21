@@ -4,7 +4,7 @@ Method of `Vector`, defined in `src/byron/fitness/basic.py`.
 
 ## Overview
 
-Multiplies every element of the vector by a number. It is used by the `Estimator` to compute a target scaled by the temperature. Despite the annotation, it returns a plain `list`, not a `Vector` (known bug L10).
+Multiplies every element of the vector by a number. Until 21-Dec-2026 the `Estimator` used it to compute a target scaled by its temperature; nothing in Byron uses it now. Despite the annotation, it returns a plain `list`, not a `Vector` (known bug L10).
 
 ## Pseudocode
 

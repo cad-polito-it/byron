@@ -34,7 +34,9 @@ def run_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     top_frame = byron.f.sequence([byron.f.bunch([bits], size=(1, 4))])
     byron.rrandom.seed(42)
     evaluator = byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True)
-    byron.ea.simple_ea(top_frame, evaluator, max_generation=3, mu=6, lambda_=4, max_fitness=999.0)
+    byron.ea.simple_ea(
+        top_frame, evaluator, max_generation=3, parameter_picker_init={'mu': 6, 'lambda_': 4}, max_fitness=999.0
+    )
     (tmp_path / 'notes.json').write_text('{"not": "a checkpoint"}')
     return tmp_path
 
@@ -184,7 +186,9 @@ def references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[byron.c
     top_frame = byron.f.sequence([byron.f.bunch([var], size=(1, 3)), byron.f.bunch([use], size=(1, 4))])
     byron.rrandom.seed(7)
     evaluator = byron.evaluator.PythonEvaluator(ones)
-    population = byron.ea.simple_ea(top_frame, evaluator, max_generation=2, mu=4, lambda_=2, checkpoint_file=None)
+    population = byron.ea.simple_ea(
+        top_frame, evaluator, max_generation=2, parameter_picker_init={'mu': 4, 'lambda_': 2}, checkpoint_file=None
+    )
     byron.ea.save_checkpoint(population, 'saved.json')
     return population, json.loads(Path('saved.json').read_text())
 

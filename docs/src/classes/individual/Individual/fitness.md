@@ -4,7 +4,7 @@ Property of `Individual`, with a setter, defined in `src/byron/classes/individua
 
 ## Overview
 
-The fitness of the individual. It can be set only once, normally by the evaluator. Setting it also updates the statistics of the operator that created the individual, once per call of the operator: the offspring of a call share a `Brood`, and the call counts a success when one of them is better than every parent, a failure when all of them are worse than every parent. Parents are weak proxies, and those already removed from the population, e.g. by `lifespan`, are skipped, as are those without a fitness. An individual without an operator, e.g. built by hand or a clone, updates no statistics. The `Estimator` uses these counts to choose the operators.
+The fitness of the individual. It can be set only once, normally by the evaluator. Setting it also updates the statistics of the operator that created the individual, once per call of the operator: the offspring of a call share a `Brood`, and the call counts a success when one of them is better than every parent, a failure when all of them are worse than every parent. Parents are weak proxies, and those already removed from the population, e.g. by `lifespan`, are skipped, as are those without a fitness. An individual without an operator, e.g. built by hand or a clone, updates no statistics. The `OperatorPicker` of `simple_ea` reads these counts to choose the operators, at the end of each generation.
 
 ## Pseudocode
 

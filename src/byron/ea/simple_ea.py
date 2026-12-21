@@ -53,7 +53,8 @@ from byron.sys import *
 from byron.user_messages import *
 
 from .checkpoint import Checkpointer
-from .estimator import Estimator
+from .operator_picker import OperatorPicker
+from .parameter_picker import ParameterPicker
 from .selection import *
 
 # How many aborts of the initializers in a row make simple_ea give up
@@ -91,23 +92,19 @@ def _new_best(population: Population, evaluator: EvaluatorABC) -> None:
 def simple_ea(
     top_frame: FrameLike,
     evaluator: EvaluatorABC,
-    mu: int = 10,
-    lambda_: int = 20,
-    max_generation: int = 100,
+    max_generation: int | None = 100,
     max_fitness: FitnessABC | float | Sequence[float] | None = None,
     num_heroes: int = 0,
     lifespan: int | None = None,
     operators: list[Callable] | None = None,
-    rewards: Sequence[float] = (0.7, 0.3),
-    temperature: float = 0.85,
-    entropy: bool = False,
+    operator_picker_init: dict | None = None,
+    parameter_picker_init: dict | None = None,
     population_extra_parameters: dict | None = None,
     population: Population | None = None,
     stopper: Callable | None = None,
     checkpoint_file: str | Path | bool | None = True,
     resume: bool | str | Path = False,
     checkpoint_callback: Callable[[Population, int], None] | None = None,
-    tournament_size: float = 2,
 ) -> Population:
     r"""A configurable self-adaptive evolutionary algorithm
 
@@ -118,10 +115,6 @@ def simple_ea(
         (a macro or a string, with a hint, a list, a tuple or a set)
     evaluator
         The evaluator used to evaluate individuals
-    mu
-        The size of the population
-    lambda_
-        The size of the offspring
     max_generation
         Maximum number of generations allowed
     max_fitness
@@ -136,14 +129,17 @@ def simple_ea(
         The number of generations an individual survives
     operators
         Which operators you want to use
-    rewards
-        List of rewards for creating an individual fitter than parents [0] and
-        for a successfully created individual [1]
-    temperature
-        An all-round value to tune exploration vs exploitation
-    entropy
-        Use population entropy parameter to promote diversity in population. Set
-        True only if you understand how population entropy is computed!
+    operator_picker_init
+        The keyword arguments of the `OperatorPicker` that picks the
+        operators, e.g. ``{'utilities': (0.0, 0.5, 1.0), 'gamma': 0.98}``
+    parameter_picker_init
+        The keyword arguments of the `ParameterPicker` that gives `mu` (the
+        size of the population, 10), `lambda_` (the operator calls of each
+        generation, 20), `strength` (0.8) and `tournament_size` (the number of
+        contenders in the tournament that selects each parent, 2; a
+        fractional part is the probability of one more), e.g.
+        ``{'mu': 30, 'lambda_': 20}``; when resuming, they replace the saved
+        values
     population_extra_parameters
         Extra parameters for the population; when resuming, or starting from
         `population`, they replace those of the population
@@ -166,9 +162,6 @@ def simple_ea(
     checkpoint_callback
         Custom callback function(population, generation) called after each
         generation.
-    tournament_size
-        The number of contenders in the tournament that selects each parent;
-        a fractional part is the probability of one more.
 
     Returns
     -------
@@ -220,9 +213,12 @@ def simple_ea(
     checkpoint = Checkpointer(checkpoint_file, 'SimpleEA')
     population = checkpoint.start(top_frame, population, resume)
 
-    def _save_checkpoint(pop: Population) -> None:
-        """Saves the checkpoint, with the state of the estimator."""
-        pop.ea_state['estimator'] = ext.to_json()
+    def _end_generation(pop: Population) -> None:
+        """Updates the pickers, then saves the checkpoint, with their state."""
+        operator_picker.update()
+        parameter_picker.update(pop)
+        pop.ea_state['operator_picker'] = operator_picker.to_json()
+        pop.ea_state['parameter_picker'] = parameter_picker.to_json()
         checkpoint.save(pop)
 
     # initialize population or resume from checkpoint
@@ -274,14 +270,21 @@ def simple_ea(
             value = max_fitness
             max_fitness = fitness_like(value, sample)
             byron_logging.info("SimpleEA: max_fitness %r is %s, of the type of the fitness values", value, max_fitness)
-        ext.set_target(max_fitness)
 
     population.operators_gen0 = [op for op in operators if op.num_parents is None]
     population.operators = [op for op in operators if op.num_parents is not None]
-    # the target is set when the first fitness is known, see _set_target
-    ext = Estimator(population, max_generation, rewards, population.operators, None, temperature)
-    if is_resuming and 'estimator' in population.ea_state:
-        ext.from_json(population.ea_state['estimator'])
+    # NOTE[CC]: the Estimator is replaced by two pickers, one for the
+    # operators (a dynamic outcome bandit) and one for the parameters, set
+    # through their init dictionaries; a checkpoint of the Estimator gives
+    # fresh pickers (21-dec-2026)
+    operator_picker = OperatorPicker(population.operators, **(operator_picker_init or {}))
+    parameter_picker = ParameterPicker(**(parameter_picker_init or {}))
+    if is_resuming:
+        population.ea_state.pop('estimator', None)
+        if 'operator_picker' in population.ea_state:
+            operator_picker.from_json(population.ea_state['operator_picker'])
+        # the values given to the call replace the saved ones, see L34
+        parameter_picker.from_json(population.ea_state.get('parameter_picker', {}) | (parameter_picker_init or {}))
 
     # NOTE[CC]: a progress bar of the generations, at level INFO; without
     # max_generation it pulses (16-dec-2026)
@@ -301,7 +304,7 @@ def simple_ea(
             # the aborts in a row (22-dec-2026)
             failures = 0
             reasons = Counter()
-            while len(gen0) < mu:
+            while len(gen0) < parameter_picker.mu():
                 o = rrandom.choice(population.operators_gen0)
                 before = Counter(o.abort_reasons)
                 new = o(top_frame=top_frame)
@@ -326,7 +329,7 @@ def simple_ea(
             _set_target(best.fitness)
             _new_best(population, evaluator)
 
-            _save_checkpoint(population)
+            _end_generation(population)
 
             # Custom callback
             if checkpoint_callback:
@@ -343,9 +346,9 @@ def simple_ea(
         # begin evolution!
         while not any(s() for s in stopping_conditions):
             new_individuals = list()
-            strength = ext.strength(entropy)
-            for _ in range(lambda_):
-                op = ext.take()
+            strength = parameter_picker.strength()
+            for _ in range(parameter_picker.lambda_()):
+                op = operator_picker.pick()
                 parents = list()
                 for _ in range(op.num_parents):
                     # byron_logging.debug(
@@ -355,7 +358,7 @@ def simple_ea(
                     #     _elapsed(start, process=True),
                     # )
                     # NOTE[CC]: fix, size 1 was a random pick (15-dec-2026)
-                    parents.append(tournament_selection(population, tournament_size))
+                    parents.append(tournament_selection(population, parameter_picker.tournament_size()))
                 if 'strength' in signature(op).parameters:
                     new_individuals += op(*parents, strength=strength)
                 else:
@@ -377,13 +380,13 @@ def simple_ea(
             evaluator(population)
             population.sort()
 
-            population.individuals[mu:] = []
+            population.individuals[parameter_picker.mu() :] = []
 
             if best.fitness << population[0].fitness:
                 best = population[0]
                 _new_best(population, evaluator)
 
-            _save_checkpoint(population)
+            _end_generation(population)
 
             # Custom callback
             if checkpoint_callback:

@@ -73,7 +73,9 @@ def evaluator() -> byron.evaluator.PythonEvaluator:
 def population(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> Population:
     """An evaluated population of five individuals."""
     byron.rrandom.seed(42)
-    return byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2, max_fitness=16.0)
+    return byron.ea.simple_ea(
+        onemax_frame, evaluator, parameter_picker_init={'mu': 5, 'lambda_': 5}, max_generation=2, max_fitness=16.0
+    )
 
 
 @pytest.fixture(scope='module')
@@ -121,13 +123,22 @@ def test_c1_swap_frame_with_references(procedures: list[Individual]) -> None:
 
 def test_c2_simple_ea_without_max_fitness(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     byron.rrandom.seed(42)
-    population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2)
+    population = byron.ea.simple_ea(
+        onemax_frame, evaluator, parameter_picker_init={'mu': 5, 'lambda_': 5}, max_generation=2
+    )
     assert population.generation == 2
 
 
 def test_c3_simple_ea_with_lifespan(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     byron.rrandom.seed(42)
-    byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, max_fitness=16.0, lifespan=1)
+    byron.ea.simple_ea(
+        onemax_frame,
+        evaluator,
+        parameter_picker_init={'mu': 5, 'lambda_': 10},
+        max_generation=10,
+        max_fitness=16.0,
+        lifespan=1,
+    )
 
 
 # =[ High ]===================================================================
@@ -192,7 +203,7 @@ def test_h4_user_operators_are_used(onemax_frame: type, evaluator: byron.evaluat
     assert 'user_mutation' in byron.sysinfo.genetic_operators.keys()
     assert 'onemax' in byron.sysinfo.fitness_functions.keys()
     byron.rrandom.seed(42)
-    byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=5)
+    byron.ea.simple_ea(onemax_frame, evaluator, parameter_picker_init={'mu': 5, 'lambda_': 10}, max_generation=5)
     assert user_mutation.stats.calls > 0
 
 
@@ -220,7 +231,9 @@ def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: by
     phenotypes = []
     for _ in range(6):
         byron.rrandom.seed(42)
-        population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, max_fitness=16.0)
+        population = byron.ea.simple_ea(
+            onemax_frame, evaluator, parameter_picker_init={'mu': 5, 'lambda_': 10}, max_generation=10, max_fitness=16.0
+        )
         phenotypes.append([i.dump({'$dump_header': False}) for i in population.individuals])
     assert all(p == phenotypes[0] for p in phenotypes)
 
@@ -228,7 +241,9 @@ def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: by
 def test_m2_target_of_another_fitness_type(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     # the fitness function returns a float, a Scalar, and 12 is an int
     byron.rrandom.seed(42)
-    population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=100, max_fitness=12)
+    population = byron.ea.simple_ea(
+        onemax_frame, evaluator, parameter_picker_init={'mu': 5, 'lambda_': 10}, max_generation=100, max_fitness=12
+    )
     assert float(population[0].fitness) >= 12 and population.generation < 100
 
 
@@ -239,14 +254,22 @@ def test_m2_target_of_a_reversed_fitness(onemax_frame: type) -> None:
 
     minimizer = byron.evaluator.PythonEvaluator(zeros, strip_phenotypes=True)
     byron.rrandom.seed(42)
-    population = byron.ea.simple_ea(onemax_frame, minimizer, mu=5, lambda_=10, max_generation=100, max_fitness=4)
+    population = byron.ea.simple_ea(
+        onemax_frame, minimizer, parameter_picker_init={'mu': 5, 'lambda_': 10}, max_generation=100, max_fitness=4
+    )
     assert float(population[0].fitness) <= 4 and population.generation < 100
 
 
 @pytest.mark.skipif(not byron.global_symbols.paranoia_mode, reason="the check is an assert")
 def test_m2_target_fitness_of_another_type(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     with pytest.raises(AssertionError, match='expected a Scalar'):
-        byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2, max_fitness=make_fitness(16))
+        byron.ea.simple_ea(
+            onemax_frame,
+            evaluator,
+            parameter_picker_init={'mu': 5, 'lambda_': 5},
+            max_generation=2,
+            max_fitness=make_fitness(16),
+        )
 
 
 def _failing_population(top_frame: type) -> Population:
@@ -298,6 +321,20 @@ def test_m6_failing_makefile_evaluator(onemax_frame: type, tmp_path: Path, monke
     population = _failing_population(onemax_frame)
     byron.evaluator.MakefileEvaluator('phenotype.txt', default_result='-1')(population)
     assert all(float(i.fitness) == -1 for i in population.individuals)
+
+
+def test_m8_simple_ea_without_max_generation(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+    """A run stopped only by a stopper; the Estimator needed a horizon."""
+    byron.rrandom.seed(42)
+    population = byron.ea.simple_ea(
+        onemax_frame,
+        evaluator,
+        max_generation=None,
+        stopper=lambda p: p.generation >= 3,
+        parameter_picker_init={'mu': 5, 'lambda_': 5},
+        checkpoint_file=None,
+    )
+    assert population.generation == 3
 
 
 def test_m9_individuals_without_lineage(onemax_frame: type) -> None:
@@ -496,8 +533,7 @@ def test_l33_simple_ea_gives_up(
         byron.ea.simple_ea(
             onemax_frame,
             evaluator,
-            mu=5,
-            lambda_=5,
+            parameter_picker_init={'mu': 5, 'lambda_': 5},
             max_generation=2,
             operators=[never, byron.op.generic_parameter_mutation],
         )
@@ -507,7 +543,7 @@ def test_l34_resume_takes_the_extra_parameters_of_the_call(
     onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator, tmp_path: Path
 ) -> None:
     path = tmp_path / 'checkpoint_{generation}.json'
-    run = dict(mu=4, lambda_=4, max_fitness=17.0, checkpoint_file=path)
+    run = dict(parameter_picker_init={'mu': 4, 'lambda_': 4}, max_fitness=17.0, checkpoint_file=path)
     byron.rrandom.seed(42)
     byron.ea.simple_ea(
         onemax_frame, evaluator, max_generation=2, population_extra_parameters={'_text_before_macro': 'A: '}, **run

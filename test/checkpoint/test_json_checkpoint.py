@@ -20,6 +20,8 @@ from byron.classes.jsonable import SerializationError
 from byron.classes.node import Node
 from byron.classes.population import POPULATION_FORMAT, Population
 from byron.ea.checkpoint import load_checkpoint, save_checkpoint
+from byron.ea.operator_picker import OperatorPicker
+from byron.ea.parameter_picker import ParameterPicker
 from byron.fitness.basic import Float, Integer, Lexicographic, Scalar, Vector, fitness_from_json
 from byron.fitness.reverse import reverse_fitness
 from byron.global_symbols import DEFAULT_OPTIONS, LINK
@@ -81,8 +83,7 @@ def run() -> tuple[type, Population]:
         top_frame,
         byron.evaluator.PythonEvaluator(lexicographic_fitness, strip_phenotypes=True),
         max_generation=3,
-        mu=8,
-        lambda_=6,
+        parameter_picker_init={'mu': 8, 'lambda_': 6},
         max_fitness=[99.0, 0.0],
         operators=operators,
     )
@@ -342,15 +343,19 @@ def test_checkpoints_do_not_change_the_run(name: str, tmp_path: Path) -> None:
 def run_ea(name: str, top_frame: type, generations: int, *, stop_at: int | None = None, **kwargs: object) -> Population:
     """Runs an EA on a grammar for some generations.
 
-    With `stop_at`, the run stops early but keeps `generations` as its
-    horizon, which steers the operator selection of the `Estimator`.
+    With `stop_at`, the run stops early, through a stopper.
     """
     if stop_at is not None:
         kwargs['stopper'] = lambda p: p.generation >= stop_at
     # the header holds the time of the dump, which has ones
     evaluator = byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True)
     return getattr(byron.ea, name)(
-        top_frame, evaluator, max_generation=generations, mu=6, lambda_=4, max_fitness=999.0, **kwargs
+        top_frame,
+        evaluator,
+        max_generation=generations,
+        parameter_picker_init={'mu': 6, 'lambda_': 4},
+        max_fitness=999.0,
+        **kwargs,
     )
 
 
@@ -505,43 +510,74 @@ def test_load_needs_a_numbered_checkpoint(run: tuple[type, Population], tmp_path
         load_checkpoint(tmp_path / 'run_{generation}.json', run[0])
 
 
-def test_estimator_state_round_trip(run: tuple[type, Population]) -> None:
-    """The state of an estimator survives JSON, and it goes on the same way."""
+def test_picker_states_round_trip(run: tuple[type, Population]) -> None:
+    """The states of the pickers survive JSON, and they go on the same way."""
     top_frame, population = run
     operators = [op for op in byron.sys.get_operators() if op.num_parents is not None]
-
-    def estimator() -> byron.ea.estimator.Estimator:
-        return byron.ea.estimator.Estimator(population, 10, (0.7, 0.3), operators, Scalar(99.0), 0.85)
-
-    original = estimator()
-    # a state far from the initial one: one operator only, exploiting
-    original.from_json(
-        original.to_json()
-        | {
-            'probabilities': [[operators[0].__name__, 1.0]],
-            'exploit': True,
-            'temperature': 0.5,
-            'best': Scalar(3.0).to_json(),
-        }
-    )
-    copy = estimator()
+    # the state of the run: every operator tried, after three generations
+    original = OperatorPicker(operators)
+    original.from_json(json.loads(json.dumps(population.ea_state['operator_picker'])))
+    copy = OperatorPicker(operators)
     copy.from_json(json.loads(json.dumps(original.to_json())))
     assert copy.to_json() == original.to_json()
-    byron.rrandom.seed(1)
-    expected = [original.take() for _ in range(5)]
-    byron.rrandom.seed(1)
-    assert [copy.take() for _ in range(5)] == expected == [operators[0]] * 5
+    assert [original.pick() for _ in range(5)] == [copy.pick() for _ in range(5)]
+
+    parameters = ParameterPicker(mu=3, strength=0.5)
+    restored = ParameterPicker()
+    restored.from_json(json.loads(json.dumps(parameters.to_json())))
+    assert (restored.mu(), restored.lambda_(), restored.strength(), restored.tournament_size()) == (3, 20, 0.5, 2)
 
 
 @pytest.mark.parametrize('name', ['simple_ea'])
-def test_checkpoint_holds_the_estimator(name: str, tmp_path: Path) -> None:
+def test_checkpoint_holds_the_pickers(name: str, tmp_path: Path) -> None:
     byron.rrandom.seed(42)
     path = tmp_path / 'checkpoint.json'
     run_ea(name, make_plain_grammar(), 2, checkpoint_file=path)
-    state = json.loads(path.read_text())['ea_state']['estimator']
-    # the estimator catches up with the generation when the next one starts
-    assert state['time'] == 1
-    assert {o for o, _ in state['probabilities']} <= {op.__name__ for op in byron.sys.get_operators()}
+    state = json.loads(path.read_text())['ea_state']
+    # two generations of 4 calls each, all resolved at the end of the last
+    assert state['operator_picker']['t'] == 2 * 4
+    assert all(arm['pending'] == 0 for arm in state['operator_picker']['arms'].values())
+    assert set(state['operator_picker']['arms']) <= {op.__name__ for op in byron.sys.get_operators()}
+    assert state['parameter_picker'] == {'mu': 6, 'lambda_': 4, 'strength': 0.8, 'tournament_size': 2}
+
+
+def test_resume_replaces_the_parameters(tmp_path: Path) -> None:
+    """The parameters given to a resumed run replace the saved ones."""
+    top_frame = make_plain_grammar()
+    reset_operator_statistics()
+    byron.rrandom.seed(42)
+    path = tmp_path / 'checkpoint.json'
+    run_ea('simple_ea', top_frame, 2, checkpoint_file=path)
+    population = byron.ea.simple_ea(
+        top_frame,
+        byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True),
+        max_generation=3,
+        parameter_picker_init={'mu': 3},
+        checkpoint_file=path,
+        resume=True,
+    )
+    assert len(population) == 3
+    assert json.loads(path.read_text())['ea_state']['parameter_picker'] == {
+        'mu': 3,
+        'lambda_': 4,
+        'strength': 0.8,
+        'tournament_size': 2,
+    }
+
+
+def test_resume_from_an_estimator_checkpoint(tmp_path: Path) -> None:
+    """A checkpoint of the old `Estimator` resumes with fresh pickers."""
+    top_frame = make_plain_grammar()
+    reset_operator_statistics()
+    byron.rrandom.seed(42)
+    path = tmp_path / 'checkpoint.json'
+    run_ea('simple_ea', top_frame, 2, checkpoint_file=path)
+    data = json.loads(path.read_text())
+    data['ea_state'] = {'estimator': {'time': 2}}
+    path.write_text(json.dumps(data))
+    population = run_ea('simple_ea', top_frame, 3, checkpoint_file=path, resume=True)
+    assert population.generation == 3
+    assert set(json.loads(path.read_text())['ea_state']) == {'operator_picker', 'parameter_picker'}
 
 
 def test_name_symbols(run: tuple[type, Population], tmp_path: Path) -> None:

@@ -56,7 +56,12 @@ def main() -> None:
     byron.logger.info("main: Using %s", evaluator)
 
     population = byron.ea.simple_ea(
-        top_frame, evaluator, max_generation=500, lambda_=20, mu=10, num_heroes=1, lifespan=2
+        top_frame,
+        evaluator,
+        max_generation=500,
+        parameter_picker_init={'lambda_': 20, 'mu': 10},
+        num_heroes=1,
+        lifespan=2,
     )
 
     byron.sys.log_operators()

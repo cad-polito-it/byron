@@ -40,7 +40,11 @@ def run(top_frame: type, evaluator: byron.evaluator.PythonEvaluator, **kwargs) -
     statistics (the statistics leak from one run to the next, see M12)."""
     reset_operator_statistics()
     byron.rrandom.seed(42)
-    kwargs = {'mu': MU, 'lambda_': 10, 'max_generation': 5, 'max_fitness': float(GENOME_LENGTH)} | kwargs
+    kwargs = {
+        'parameter_picker_init': {'mu': MU, 'lambda_': 10},
+        'max_generation': 5,
+        'max_fitness': float(GENOME_LENGTH),
+    } | kwargs
     return byron.ea.simple_ea(top_frame, evaluator, **kwargs)
 
 

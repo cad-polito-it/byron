@@ -59,8 +59,7 @@ def main() -> None:
         top_frame,
         evaluator,
         max_generation=5_000,
-        lambda_=20,
-        mu=30,
+        parameter_picker_init={'lambda_': 20, 'mu': 30},
         max_fitness=FITNESS_TYPE(0),
         stopper=Stopper(),
     )

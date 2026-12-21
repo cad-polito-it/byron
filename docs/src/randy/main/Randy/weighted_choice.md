@@ -4,7 +4,7 @@ Method of `Randy`, defined in `src/byron/randy/main.py`.
 
 ## Overview
 
-Returns an element of a sequence drawn with the given probabilities, which must sum to 1. The `Estimator` uses it to choose the operators. The cumulative sums are recomputed for each element, so it is quadratic in the length of the sequence.
+Returns an element of a sequence drawn with the given probabilities, which must sum to 1. Until 21-Dec-2026 the `Estimator` used it to choose the operators; the `OperatorPicker` that replaced it draws no random numbers. The cumulative sums are recomputed for each element, so it is quadratic in the length of the sequence.
 
 ## Pseudocode
 
