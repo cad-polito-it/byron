@@ -1,10 +1,10 @@
 # ParameterPicker.lambda_
 
-Method of `ParameterPicker`, defined in `src/byron/ea/parameter_picker.py`.
+Property of `ParameterPicker`, defined in `src/byron/ea/parameter_picker.py`.
 
 ## Overview
 
-The number of operator calls of the generation: each call gives zero or more offspring. `simple_ea` asks for it each time it needs it, so that a later picker can change it from one generation to the next.
+The number of operator calls of the generation that work, i.e., create something, however many individuals (until 22-Dec-2026, the number of all the operator calls, aborted ones included): `simple_ea` draws operators until it has them, redrawing those that abort. It asks for it at the start of each generation, so that a later picker can change it from one generation to the next.
 
 ## Pseudocode
 

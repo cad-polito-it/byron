@@ -1,6 +1,6 @@
 # ParameterPicker.tournament_size
 
-Method of `ParameterPicker`, defined in `src/byron/ea/parameter_picker.py`.
+Property of `ParameterPicker`, defined in `src/byron/ea/parameter_picker.py`.
 
 ## Overview
 

@@ -55,7 +55,7 @@ population = byron.ea.simple_ea(top_frame, evaluator, checkpoint_file='runs/exp1
 A checkpoint is always the whole state of a run, the population saved with `save_json`; there is no option to leave anything out:
 
 - the format, the version of Byron, and the description of the grammar, the framework from the top frame (see `byron.f.signature`);
-- the generation, the extra parameters, and `population.ea_state`, where the EAs keep what they need to resume (e.g. the states of the `OperatorPicker` and of the `ParameterPicker` of `simple_ea`, in `operator_picker` and `parameter_picker`; a checkpoint saved before 21-Dec-2026 holds the state of the `Estimator` instead, and resumes with fresh pickers);
+- the generation, the extra parameters, and `population.ea_state`, where the EAs keep what they need to resume (e.g. the states of the `OperatorPicker` and of the `ParameterPicker` of `simple_ea`, in `operator_picker` and `parameter_picker`, and the arguments of the operator picker, in `operator_picker_init`, since 22-Dec-2026, so that `Population.picker_stats` can show it; a checkpoint saved before 21-Dec-2026 holds the state of the `Estimator` instead, and resumes with fresh pickers);
 - each individual: its nodes, in order, each naming its element by its number in the grammar description, with its children and the values of its parameters; its fitness, age and lineage (parents by id); and its phenotype, for the reader and the command line;
 - the state of the run: the random generator, the global counters of nodes, parameters and individuals, and the statistics of the operators.
 

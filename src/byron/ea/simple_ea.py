@@ -82,7 +82,7 @@ def _new_best(population: Population, evaluator: EvaluatorABC) -> None:
     if not byron_logging.is_enabled_for(byron_logging.INFO):
         return
     byron_logging.info(
-        "SimpleEA: 🍀 %s [🕓 gen: %s / fcalls: %s]",
+        "SimpleEA: 🍀 %s [🕓 G: %s  f(): %s]",
         population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=False),
         f'{population.generation:,}',
         f'{evaluator.fitness_calls:,}',
@@ -135,9 +135,12 @@ def simple_ea(
     parameter_picker_init
         The keyword arguments of the `ParameterPicker` that gives `mu` (the
         size of the population, 10), `lambda_` (the operator calls of each
-        generation, 20), `strength` (0.8) and `tournament_size` (the number of
-        contenders in the tournament that selects each parent, 2; a
-        fractional part is the probability of one more), e.g.
+        generation that create something, 20; the operators that abort are
+        redrawn, and the picker is told how many calls, aborts and successes
+        it took), `strength` (0.5 at first, then adapted with the 1/5 success
+        rule) and `tournament_size` (the number of contenders in the
+        tournament that selects each parent, 2; a fractional part is the
+        probability of one more), e.g.
         ``{'mu': 30, 'lambda_': 20}``; when resuming, they replace the saved
         values
     population_extra_parameters
@@ -213,11 +216,12 @@ def simple_ea(
     checkpoint = Checkpointer(checkpoint_file, 'SimpleEA')
     population = checkpoint.start(top_frame, population, resume)
 
-    def _end_generation(pop: Population) -> None:
+    def _end_generation(pop: Population, calls: int = 0, aborts: int = 0, successes: int = 0) -> None:
         """Updates the pickers, then saves the checkpoint, with their state."""
         operator_picker.update()
-        parameter_picker.update(pop)
+        parameter_picker.update(pop, calls=calls, aborts=aborts, successes=successes)
         pop.ea_state['operator_picker'] = operator_picker.to_json()
+        pop.ea_state['operator_picker_init'] = OperatorPicker.init_to_json(operator_picker_init)
         pop.ea_state['parameter_picker'] = parameter_picker.to_json()
         checkpoint.save(pop)
 
@@ -269,7 +273,11 @@ def simple_ea(
         else:
             value = max_fitness
             max_fitness = fitness_like(value, sample)
-            byron_logging.info("SimpleEA: max_fitness %r is %s, of the type of the fitness values", value, max_fitness)
+            byron_logging.info(
+                "SimpleEA: max_fitness %r is %s, of the type of the fitness values",
+                value,
+                max_fitness,
+            )
 
     population.operators_gen0 = [op for op in operators if op.num_parents is None]
     population.operators = [op for op in operators if op.num_parents is not None]
@@ -277,6 +285,14 @@ def simple_ea(
     # operators (a dynamic outcome bandit) and one for the parameters, set
     # through their init dictionaries; a checkpoint of the Estimator gives
     # fresh pickers (21-dec-2026)
+    # NOTE[CC]: the arguments of the operator picker are saved with the
+    # population, so that its table can be shown later; when resuming, those
+    # given to the call replace the saved ones (22-dec-2026)
+    if is_resuming:
+        saved_init = OperatorPicker.init_from_json(
+            population.operators, population.ea_state.get('operator_picker_init', dict())
+        )
+        operator_picker_init = saved_init | (operator_picker_init or dict())
     operator_picker = OperatorPicker(population.operators, **(operator_picker_init or {}))
     parameter_picker = ParameterPicker(**(parameter_picker_init or {}))
     if is_resuming:
@@ -297,14 +313,9 @@ def simple_ea(
         # Only initialize population if not resuming from checkpoint
         if not is_resuming:
             gen0 = list()
-            # NOTE[CC]: fix L33, stop when the initializers keep failing,
-            # instead of looping forever (18-dec-2026)
-            # NOTE[CC]: the initializers make one attempt per call, and abort
-            # with a reason; the error names the most frequent one among
-            # the aborts in a row (22-dec-2026)
             failures = 0
             reasons = Counter()
-            while len(gen0) < parameter_picker.mu():
+            while len(gen0) < parameter_picker.mu:
                 o = rrandom.choice(population.operators_gen0)
                 before = Counter(o.abort_reasons)
                 new = o(top_frame=top_frame)
@@ -346,47 +357,59 @@ def simple_ea(
         # begin evolution!
         while not any(s() for s in stopping_conditions):
             new_individuals = list()
-            strength = parameter_picker.strength()
-            for _ in range(parameter_picker.lambda_()):
+            strength = parameter_picker.strength
+            lambda_ = parameter_picker.lambda_
+            calls, aborts, failures = 0, 0, 0
+            # NOTE[CC]: the successes are counted by the operators when the
+            # offspring are evaluated; the generation's are the difference
+            # (22-dec-2026)
+            successes_before = sum(op.stats.successes for op in operator_picker.operators)
+            reasons = Counter()
+            # NOTE[CC]: lambda_ is the number of operator calls that worked,
+            # i.e., that created something, however many individuals: a call
+            # that aborts is counted for the parameter picker and redrawn,
+            # so that a generation is never empty (22-dec-2026)
+            while calls - aborts < lambda_:
                 op = operator_picker.pick()
                 parents = list()
                 for _ in range(op.num_parents):
-                    # byron_logging.debug(
-                    #     "SimpleEA: Selecting parent using tournament"
-                    #     + " selection with tournament_size=%s ┈ %s",
-                    #     tournament_size,
-                    #     _elapsed(start, process=True),
-                    # )
-                    # NOTE[CC]: fix, size 1 was a random pick (15-dec-2026)
-                    parents.append(tournament_selection(population, parameter_picker.tournament_size()))
+                    parents.append(tournament_selection(population, parameter_picker.tournament_size))
+                before = Counter(op.abort_reasons)
                 if 'strength' in signature(op).parameters:
-                    new_individuals += op(*parents, strength=strength)
+                    new = op(*parents, strength=strength)
                 else:
-                    new_individuals += op(*parents)
-            if not new_individuals:
-                byron_logging.warning(
-                    "SimpleEA: empty offspring (no new individuals) ┈ %s",
-                    _elapsed(start, steps=evaluator.fitness_calls),
-                )
+                    new = op(*parents)
+                calls += 1
+                if new:
+                    new_individuals += new
+                    failures, reasons = 0, Counter()
+                    continue
+                aborts += 1
+                failures += 1
+                reasons += op.abort_reasons - before
+                if failures >= MAX_ATTEMPTS:
+                    reason, count = reasons.most_common(1)[0] if reasons else ("unknown", failures)
+                    raise ByronError(
+                        f"SimpleEA: the operators gave no offspring in {MAX_ATTEMPTS:,} calls in a row:"
+                        + " expected a genome that some operator can change"
+                        + f" — the most frequent reason, in {count:,} calls, was: {reason}"
+                    )
 
-            # NOTE[CC]: fix, a generation without offspring, e.g., when every
-            # operator drawn aborted, aged the population, and a short
-            # lifespan could empty it, with no one to replace the elders
-            # (21-dec-2026)
-            if lifespan is not None and new_individuals:
+            if lifespan is not None:
                 population.life_cycle(lifespan, 1, num_heroes)
             population += new_individuals
 
             evaluator(population)
             population.sort()
 
-            population.individuals[parameter_picker.mu() :] = []
+            population.individuals[parameter_picker.mu :] = []
 
             if best.fitness << population[0].fitness:
                 best = population[0]
                 _new_best(population, evaluator)
 
-            _end_generation(population)
+            successes = sum(op.stats.successes for op in operator_picker.operators) - successes_before
+            _end_generation(population, calls, aborts, successes)
 
             # Custom callback
             if checkpoint_callback:
@@ -399,9 +422,10 @@ def simple_ea(
             byron_logging.hesitant_log(
                 silent_pause,
                 LOGGING_INFO,
-                "SimpleEA: End of generation %s (𝐻: %.4f) ┈ %s",
+                "SimpleEA: Gen: %s (𝐻: %.4f, σ: %.3f) ┈ %s",
                 population.generation,
                 population.entropy,
+                strength,
                 _elapsed(start, steps=evaluator.fitness_calls),
             )
 

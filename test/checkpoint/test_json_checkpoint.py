@@ -211,13 +211,13 @@ def test_state_is_restored(run: tuple[type, Population], tmp_path: Path) -> None
     top_frame, population = run
     save_checkpoint(population, tmp_path / 'checkpoint.json')
     expected = [byron.rrandom.random_float() for _ in range(5)]
-    stats = byron.operators.mutations.generic_parameter_mutation.stats
+    stats = byron.operators.mutations.parameter_mutation_any.stats
     saved_stats = (stats.calls, stats.offspring)
     reset_operator_statistics()
 
     loaded = load_checkpoint(tmp_path / 'checkpoint.json', top_frame)
     assert [byron.rrandom.random_float() for _ in range(5)] == expected
-    stats = byron.operators.mutations.generic_parameter_mutation.stats
+    stats = byron.operators.mutations.parameter_mutation_any.stats
     assert (stats.calls, stats.offspring) == saved_stats
     # new nodes and individuals never collide with the loaded ones
     assert Node() > max(n for i in loaded.individuals for n in i.genome)
@@ -520,12 +520,16 @@ def test_picker_states_round_trip(run: tuple[type, Population]) -> None:
     copy = OperatorPicker(operators)
     copy.from_json(json.loads(json.dumps(original.to_json())))
     assert copy.to_json() == original.to_json()
-    assert [original.pick() for _ in range(5)] == [copy.pick() for _ in range(5)]
+    # the picks are random: both start from the same state of the generator
+    state = byron.rrandom.state
+    picks = [original.pick() for _ in range(5)]
+    byron.rrandom.state = state
+    assert picks == [copy.pick() for _ in range(5)]
 
     parameters = ParameterPicker(mu=3, strength=0.5)
     restored = ParameterPicker()
     restored.from_json(json.loads(json.dumps(parameters.to_json())))
-    assert (restored.mu(), restored.lambda_(), restored.strength(), restored.tournament_size()) == (3, 20, 0.5, 2)
+    assert (restored.mu, restored.lambda_, restored.strength, restored.tournament_size) == (3, 20, 0.5, 2)
 
 
 @pytest.mark.parametrize('name', ['simple_ea'])
@@ -534,11 +538,16 @@ def test_checkpoint_holds_the_pickers(name: str, tmp_path: Path) -> None:
     path = tmp_path / 'checkpoint.json'
     run_ea(name, make_plain_grammar(), 2, checkpoint_file=path)
     state = json.loads(path.read_text())['ea_state']
-    # two generations of 4 calls each, all resolved at the end of the last
-    assert state['operator_picker']['t'] == 2 * 4
+    # two generations of 4 calls that work, plus the aborted ones, which are
+    # redrawn, all resolved at the end of the last
+    calls = sum(op.stats.calls for op in byron.sys.get_operators() if op.num_parents is not None)
+    assert state['operator_picker']['t'] == calls >= 2 * 4
     assert all(arm['pending'] == 0 for arm in state['operator_picker']['arms'].values())
     assert set(state['operator_picker']['arms']) <= {op.__name__ for op in byron.sys.get_operators()}
-    assert state['parameter_picker'] == {'mu': 6, 'lambda_': 4, 'strength': 0.8, 'tournament_size': 2}
+    parameters = state['parameter_picker']
+    # the strength starts at 0.5, and moves by 1% at each generation
+    assert 0.5 / 1.01**2 <= parameters.pop('strength') <= 0.5 * 1.01**2
+    assert parameters == {'mu': 6, 'lambda_': 4, 'tournament_size': 2}
 
 
 def test_resume_replaces_the_parameters(tmp_path: Path) -> None:
@@ -557,12 +566,10 @@ def test_resume_replaces_the_parameters(tmp_path: Path) -> None:
         resume=True,
     )
     assert len(population) == 3
-    assert json.loads(path.read_text())['ea_state']['parameter_picker'] == {
-        'mu': 3,
-        'lambda_': 4,
-        'strength': 0.8,
-        'tournament_size': 2,
-    }
+    parameters = json.loads(path.read_text())['ea_state']['parameter_picker']
+    # the strength starts at 0.5, and moves by 1% at each generation
+    assert 0.5 / 1.01**3 <= parameters.pop('strength') <= 0.5 * 1.01**3
+    assert parameters == {'mu': 3, 'lambda_': 4, 'tournament_size': 2}
 
 
 def test_resume_from_an_estimator_checkpoint(tmp_path: Path) -> None:
@@ -577,7 +584,11 @@ def test_resume_from_an_estimator_checkpoint(tmp_path: Path) -> None:
     path.write_text(json.dumps(data))
     population = run_ea('simple_ea', top_frame, 3, checkpoint_file=path, resume=True)
     assert population.generation == 3
-    assert set(json.loads(path.read_text())['ea_state']) == {'operator_picker', 'parameter_picker'}
+    assert set(json.loads(path.read_text())['ea_state']) == {
+        'operator_picker',
+        'operator_picker_init',
+        'parameter_picker',
+    }
 
 
 def test_name_symbols(run: tuple[type, Population], tmp_path: Path) -> None:

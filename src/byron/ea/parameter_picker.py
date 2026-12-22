@@ -26,6 +26,8 @@
 
 __all__ = ['ParameterPicker']
 
+from collections import deque
+
 from byron.classes.jsonable import Jsonable
 from byron.classes.population import Population
 from byron.global_symbols import PARANOIA_VALUE_ERROR
@@ -33,50 +35,101 @@ from byron.global_symbols import PARANOIA_VALUE_ERROR
 # the parameters, also the keys of the JSON state
 _PARAMETERS = ('mu', 'lambda_', 'strength', 'tournament_size')
 
+# the 1/5 success rule: the rate of successful calls that keeps the strength,
+# and the factor by which the strength grows above it, or shrinks below it,
+# within the limits
+_SUCCESS_RATE = 1 / 5
+_STRENGTH_STEP = 1.05
+_STRENGTH_MIN, _STRENGTH_MAX = 0.001, 0.999
+
+# the number of generations over which the rate of success is measured
+ERA = 10
+
 
 class ParameterPicker(Jsonable):
     """Picks the parameters of an EA, generation by generation.
 
     The EA asks the picker for each value when it needs it, and calls
     `update` at the end of each generation, so that a picker may adapt the
-    values to the population. In this version the values are constants.
+    values to the population. In this version only `strength` adapts, with
+    the 1/5 success rule measured over the last `ERA` generations; the other
+    values are constants.
 
     Parameters
     ----------
     mu : int, optional
         The size of the population.
     lambda_ : int, optional
-        The number of operator calls of each generation.
+        The number of operator calls of each generation that create
+        something: the operators that abort are redrawn, and `update` is told
+        how many calls it took.
     strength : float, optional
-        The strength of the mutations, in (0, 1].
+        The initial strength of the mutations, in (0, 1].
     tournament_size : float, optional
         The number of contenders in the tournament that selects each parent;
         a fractional part is the probability of one more.
     """
 
-    def __init__(self, *, mu: int = 10, lambda_: int = 20, strength: float = 0.8, tournament_size: float = 2) -> None:
+    def __init__(self, *, mu: int = 10, lambda_: int = 20, strength: float = 0.5, tournament_size: float = 2) -> None:
         self._values = dict()
+        # the operator calls, aborts and successes of the last generation,
+        # see `update`
+        self.calls = 0
+        self.aborts = 0
+        self.successes = 0
+        # the (successes, lambda_) of the last ERA generations, not part of
+        # the state: a resumed run measures a new era
+        self._era = deque(maxlen=ERA)
         self.from_json({'mu': mu, 'lambda_': lambda_, 'strength': strength, 'tournament_size': tournament_size})
 
+    @property
     def mu(self) -> int:
         """The size of the population."""
         return self._values['mu']
 
+    @property
     def lambda_(self) -> int:
-        """The number of operator calls of the generation."""
+        """The operator calls of the generation that create something."""
         return self._values['lambda_']
 
+    @property
     def strength(self) -> float:
         """The strength of the mutations."""
         return self._values['strength']
 
+    @property
     def tournament_size(self) -> float:
         """The number of contenders in a tournament."""
         return self._values['tournament_size']
 
-    def update(self, population: Population) -> None:
-        """Adapts the values at the end of a generation: a no-op, for now."""
-        pass
+    def update(self, population: Population, *, calls: int = 0, aborts: int = 0, successes: int = 0) -> None:
+        """Observes the generation that ends, to adapt the values.
+
+        It keeps `calls`, `aborts` and `successes`, the operator calls it
+        took to make `lambda_` of them work, how many aborted and how many
+        gave an offspring better than all its parents, as the statistics of
+        the generation (they are not part of the state). Then it applies the
+        1/5 success rule to `strength`, over the last `ERA` generations: once
+        `ERA` of them are known, if more than a fifth of the calls that
+        worked succeeded, the strength grows by 5%, up to 0.999; if fewer, it
+        shrinks by 5%, down to 0.001. A generation with no calls, e.g., the first, is not
+        counted.
+        """
+        # NOTE[CC]: lambda_ counts the calls that work, so the aborted ones,
+        # redrawn by the EA, would be lost; the picker keeps them (22-dec-2026)
+        self.calls, self.aborts, self.successes = calls, aborts, successes
+        # NOTE[CC]: the strength follows the 1/5 success rule, measured over
+        # the last ERA generations, and only once they are known (22-dec-2026)
+        if calls == 0:
+            return
+        self._era.append((successes, self.lambda_))
+        if len(self._era) < ERA:
+            return
+        rate = sum(s for s, _ in self._era) / sum(n for _, n in self._era)
+        if rate > _SUCCESS_RATE:
+            self._values['strength'] = min(_STRENGTH_MAX, self.strength * _STRENGTH_STEP)
+        elif rate < _SUCCESS_RATE:
+            self._values['strength'] = max(_STRENGTH_MIN, self.strength / _STRENGTH_STEP)
 
     def to_json(self) -> dict:
         """The values, as JSON-able data."""
