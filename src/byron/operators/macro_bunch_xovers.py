@@ -148,138 +148,114 @@ def macro_bunch_swap_any(
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_one_cut_equal_exact(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_one_cut_equal_exact(parent1: Individual, parent2: Individual) -> list[Individual]:
     """One-cut crossover of two bunches with the same TypePath and size.
 
     See `_one_cut_equal`.
     """
-    return _one_cut_equal(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': None}))
+    return _one_cut_equal(parent1, parent2, limit_context=None)
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_one_cut_equal_approx_1(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_one_cut_equal_approx_1(parent1: Individual, parent2: Individual) -> list[Individual]:
     """One-cut crossover of two bunches with the same parent and size.
 
     See `_one_cut_equal`.
     """
-    return _one_cut_equal(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 2}))
+    return _one_cut_equal(parent1, parent2, limit_context=2)
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_one_cut_equal_approx_2(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_one_cut_equal_approx_2(parent1: Individual, parent2: Individual) -> list[Individual]:
     """One-cut crossover of two bunches with the same two ancestors and size.
 
     See `_one_cut_equal`.
     """
-    return _one_cut_equal(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 3}))
+    return _one_cut_equal(parent1, parent2, limit_context=3)
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_one_cut_equal_any(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_one_cut_equal_any(parent1: Individual, parent2: Individual) -> list[Individual]:
     """One-cut crossover of two bunches of the same class and size.
 
     See `_one_cut_equal`.
     """
-    return _one_cut_equal(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 1}))
+    return _one_cut_equal(parent1, parent2, limit_context=1)
 
 
 # =[ ONE CUT, DIFFERENT SIZES ]===============================================
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_one_cut_different_exact(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_one_cut_different_exact(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Two-point one-cut crossover of two bunches with the same TypePath.
 
     See `_one_cut_different`.
     """
-    return _one_cut_different(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': None}))
+    return _one_cut_different(parent1, parent2, limit_context=None)
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_one_cut_different_approx_1(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_one_cut_different_approx_1(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Two-point one-cut crossover of two bunches with the same parent.
 
     See `_one_cut_different`.
     """
-    return _one_cut_different(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 2}))
+    return _one_cut_different(parent1, parent2, limit_context=2)
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_one_cut_different_approx_2(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_one_cut_different_approx_2(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Two-point one-cut crossover of two bunches with the same two ancestors.
 
     See `_one_cut_different`.
     """
-    return _one_cut_different(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 3}))
+    return _one_cut_different(parent1, parent2, limit_context=3)
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_one_cut_different_any(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_one_cut_different_any(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Two-point one-cut crossover of two bunches of the same class.
 
     See `_one_cut_different`.
     """
-    return _one_cut_different(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 1}))
+    return _one_cut_different(parent1, parent2, limit_context=1)
 
 
 # =[ TWO CUTS ]===============================================================
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_two_cut_exact(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_two_cut_exact(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Two-cut crossover of two bunches with the same TypePath.
 
     See `_two_cut`.
     """
-    return _two_cut(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': None}))
+    return _two_cut(parent1, parent2, limit_context=None)
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_two_cut_approx_1(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_two_cut_approx_1(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Two-cut crossover of two bunches with the same parent.
 
     See `_two_cut`.
     """
-    return _two_cut(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 2}))
+    return _two_cut(parent1, parent2, limit_context=2)
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_two_cut_approx_2(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_two_cut_approx_2(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Two-cut crossover of two bunches with the same two ancestors.
 
     See `_two_cut`.
     """
-    return _two_cut(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 3}))
+    return _two_cut(parent1, parent2, limit_context=3)
 
 
 @genetic_operator(num_parents=2)
-def macro_bunch_two_cut_any(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def macro_bunch_two_cut_any(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Two-cut crossover of two bunches of the same class (see `_two_cut`)."""
-    return _two_cut(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 1}))
+    return _two_cut(parent1, parent2, limit_context=1)
 
 
 # =[ UNIFORM ]================================================================
@@ -376,9 +352,7 @@ def _swap(
     return _crossover(parent1, parent2, limit_context, lambda n1, n2, size: n1 > 0 and n2 > 0, draw)
 
 
-def _one_cut_equal(
-    parent1: Individual, parent2: Individual, strength: float = 1.0, *, limit_context: int | None
-) -> list[Individual]:
+def _one_cut_equal(parent1: Individual, parent2: Individual, *, limit_context: int | None) -> list[Individual]:
     """One-cut crossover of two bunches of the same size.
 
     A cut `P`, strictly inside the bunches, is drawn: the first offspring
@@ -389,8 +363,6 @@ def _one_cut_equal(
     ----------
     parent1, parent2 : Individual
         The parents.
-    strength : float
-        Unused, kept for API consistency.
     limit_context : int or None
         How many elements of the TypePath the two bunches must share.
 
@@ -414,9 +386,7 @@ def _one_cut_equal(
     return _crossover(parent1, parent2, limit_context, lambda n1, n2, size: n1 == n2 >= 2, draw)
 
 
-def _one_cut_different(
-    parent1: Individual, parent2: Individual, strength: float = 1.0, *, limit_context: int | None
-) -> list[Individual]:
+def _one_cut_different(parent1: Individual, parent2: Individual, *, limit_context: int | None) -> list[Individual]:
     """One-cut crossover of two bunches, with a cut in each bunch.
 
     A cut `P1` in the first bunch and a cut `P2` in the second are drawn:
@@ -430,8 +400,6 @@ def _one_cut_different(
     ----------
     parent1, parent2 : Individual
         The parents.
-    strength : float
-        Unused, kept for API consistency.
     limit_context : int or None
         How many elements of the TypePath the two bunches must share.
 
@@ -455,9 +423,7 @@ def _one_cut_different(
     return _crossover(parent1, parent2, limit_context, lambda n1, n2, size: bool(_one_cuts(n1, n2, size)), draw)
 
 
-def _two_cut(
-    parent1: Individual, parent2: Individual, strength: float = 1.0, *, limit_context: int | None
-) -> list[Individual]:
+def _two_cut(parent1: Individual, parent2: Individual, *, limit_context: int | None) -> list[Individual]:
     """Two-cut crossover of two bunches: the middle segments are exchanged.
 
     Two cuts `P11 < P12` in the first bunch and two cuts `P21 < P22` in the
@@ -473,8 +439,6 @@ def _two_cut(
     ----------
     parent1, parent2 : Individual
         The parents.
-    strength : float
-        Unused, kept for API consistency.
     limit_context : int or None
         How many elements of the TypePath the two bunches must share.
 

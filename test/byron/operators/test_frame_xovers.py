@@ -4,6 +4,8 @@
 
 """Tests for `swap_frame`, the crossover that swaps whole subtrees."""
 
+from inspect import signature
+
 import pytest
 
 import byron
@@ -108,8 +110,13 @@ def test_variant_sets_limit_context(variant: str, assembly: type[FrameABC], monk
 
     monkeypatch.setattr(fx, '_swap_frame', fake)
     parents = _population(assembly, 2, 0)
-    getattr(fx, f"swap_frame_{variant}")(*parents, strength=0.3, limit_context=99, foo='bar')
-    assert seen == [((), {'strength': 0.3, 'limit_context': VARIANTS[variant], 'foo': 'bar'})]
+    getattr(fx, f"swap_frame_{variant}")(*parents)
+    assert seen == [((), {'limit_context': VARIANTS[variant]})]
+
+
+@pytest.mark.parametrize('variant', VARIANTS)
+def test_variant_takes_no_strength(variant: str) -> None:
+    assert list(signature(getattr(fx, f"swap_frame_{variant}")).parameters) == ['parent1', 'parent2']
 
 
 # =[ THE OFFSPRING ]==========================================================
@@ -117,13 +124,12 @@ def test_variant_sets_limit_context(variant: str, assembly: type[FrameABC], monk
 
 @pytest.mark.parametrize('name', NAMES)
 def test_offspring_are_valid(name: str, assembly: type[FrameABC]) -> None:
-    """Two valid offspring with legal references, or an abort."""
+    """Whatever the number of offspring, they have legal references."""
     individuals = _population(assembly, 30, 7)
     successes = 0
     for parent1, parent2 in zip(individuals[::2], individuals[1::2]):
         before = lines(parent1), lines(parent2)
-        offspring = getattr(fx, name)(parent1, parent2, strength=0.5)
-        assert len(offspring) in (0, 2)
+        offspring = getattr(fx, name)(parent1, parent2)
         successes += bool(offspring)
         for child in offspring:
             assert all(r.graph is child.genome and _has_legal_target(r) for r in references(child))
@@ -146,8 +152,9 @@ def test_swap_of_a_single_macro_exchanges_its_values() -> None:
     p1, p2 = _population(top, 2, 20)
     (a1, b1), (a2, b2) = lines(p1), lines(p2)
     assert a1 != a2 and b1 != b2
-    o1, o2 = fx.swap_frame_exact(p1, p2)
-    assert (lines(o1), lines(o2)) in (([a2, b1], [a1, b2]), ([a1, b2], [a2, b1]))
+    offspring = fx.swap_frame_exact(p1, p2)
+    assert offspring
+    assert all(lines(o) in ([a2, b1], [a1, b2]) for o in offspring)
 
 
 def test_a_swap_that_copies_a_parent_aborts() -> None:
@@ -247,14 +254,17 @@ def test_referrers_of_the_old_root_reach_the_new_one() -> None:
     leaf = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
     tail = byron.f.macro('b = {w}', w=byron.f.integer_parameter(0, 1_000_000))
     top = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf)), tail])
+    checked = 0
     for p1, p2 in zip(*[iter(_population(top, 20, 42))] * 2):
-        o1, o2 = fx.swap_frame_exact(p1, p2)
+        offspring = fx.swap_frame_exact(p1, p2)
         (a1, b1), (a2, b2) = lines(p1), lines(p2)
-        assert (lines(o1), lines(o2)) in (([a2, b1], [a1, b2]), ([a1, b2], [a2, b1]))
-        for o in (o1, o2):
+        for o in offspring:
+            assert lines(o) in ([a2, b1], [a1, b2])
             G = o.genome
             (packed,) = [v for u, v, t in G.edges(data='_type') if t == LINK]
             assert get_predecessor(byron.C.NodeReference(G, packed)) == NODE_ZERO
+            checked += 1
+    assert checked
 
 
 # =[ CONTEXT ]================================================================

@@ -66,7 +66,6 @@ __all__ = [
     'swap_frame_exact',
 ]
 
-from typing import Any
 
 import networkx as nx
 
@@ -96,56 +95,46 @@ from byron.user_messages import ByronOperatorFailure
 
 
 @genetic_operator(num_parents=2)
-def swap_frame_exact(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def swap_frame_exact(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Swap of two subtrees whose roots have the same TypePath.
 
     See `_swap_frame`.
     """
-    return _swap_frame(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': None}))
+    return _swap_frame(parent1, parent2, limit_context=None)
 
 
 @genetic_operator(num_parents=2)
-def swap_frame_approx_1(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def swap_frame_approx_1(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Swap of two subtrees whose roots have the same class and parent class.
 
     See `_swap_frame`.
     """
-    return _swap_frame(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 2}))
+    return _swap_frame(parent1, parent2, limit_context=2)
 
 
 @genetic_operator(num_parents=2)
-def swap_frame_approx_2(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def swap_frame_approx_2(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Swap of two subtrees whose roots have the same last three classes.
 
     The classes are those of the root and of its two nearest ancestors; see
     `_swap_frame`.
     """
-    return _swap_frame(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 3}))
+    return _swap_frame(parent1, parent2, limit_context=3)
 
 
 @genetic_operator(num_parents=2)
-def swap_frame_any(
-    parent1: Individual, parent2: Individual, *args: Any, strength: float = 1.0, **kwargs: Any
-) -> list[Individual]:
+def swap_frame_any(parent1: Individual, parent2: Individual) -> list[Individual]:
     """Swap of two subtrees whose roots have the same class.
 
     See `_swap_frame`.
     """
-    return _swap_frame(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 1}))
+    return _swap_frame(parent1, parent2, limit_context=1)
 
 
 # =[ THE CROSSOVER ]==========================================================
 
 
-def _swap_frame(
-    parent1: Individual, parent2: Individual, strength: float = 1.0, *, limit_context: int | None
-) -> list[Individual]:
+def _swap_frame(parent1: Individual, parent2: Individual, *, limit_context: int | None) -> list[Individual]:
     """Swaps two subtrees with the same context between two individuals.
 
     A node of each parent is drawn among the pairs with the same context
@@ -158,8 +147,6 @@ def _swap_frame(
     ----------
     parent1, parent2 : Individual
         The parents.
-    strength : float
-        Unused, kept for API consistency.
     limit_context : int or None
         How many elements of the TypePath the two nodes must share.
 

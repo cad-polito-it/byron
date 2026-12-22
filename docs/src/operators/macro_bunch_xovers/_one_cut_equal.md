@@ -4,7 +4,7 @@ Private function, defined in `src/byron/operators/macro_bunch_xovers.py`.
 
 ## Overview
 
-One-cut crossover of two compatible bunches of the same size, with at least two macros: a cut `P`, strictly inside the bunches, is drawn, and the first offspring takes the macros of the first bunch before `P`, then those of the second from `P` on; the second offspring takes the other macros. The sizes do not change. `strength` is ignored. Aborts if the parents have no compatible pair of bunches of the same size, or if a reference cannot get a new target; an offspring equal to one of the parents is dropped by the `@genetic_operator` wrapper, which aborts the call if none is left. Used by the genetic operators `macro_bunch_one_cut_equal_exact`, `_approx_1`, `_approx_2` and `_any`, which set `limit_context`.
+One-cut crossover of two compatible bunches of the same size, with at least two macros: a cut `P`, strictly inside the bunches, is drawn, and the first offspring takes the macros of the first bunch before `P`, then those of the second from `P` on; the second offspring takes the other macros. The sizes do not change. Aborts if the parents have no compatible pair of bunches of the same size, or if a reference cannot get a new target; an offspring equal to one of the parents is dropped by the `@genetic_operator` wrapper, which aborts the call if none is left. Used by the genetic operators `macro_bunch_one_cut_equal_exact`, `_approx_1`, `_approx_2` and `_any`, which set `limit_context`.
 
 ## Pseudocode
 

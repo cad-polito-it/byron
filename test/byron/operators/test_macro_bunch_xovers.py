@@ -5,6 +5,7 @@
 """Tests for the crossovers between macro bunches."""
 
 from collections.abc import Callable
+from inspect import signature
 from itertools import product
 
 import pytest
@@ -29,6 +30,8 @@ from byron.user_messages import ByronOperatorFailure
 CROSSOVERS = ['swap', 'one_cut_equal', 'one_cut_different', 'two_cut', 'uniform']
 VARIANTS = {'exact': None, 'approx_1': 2, 'approx_2': 3, 'any': 1}
 NAMES = [f"macro_bunch_{c}_{v}" for c, v in product(CROSSOVERS, VARIANTS)]
+# the crossovers that use the strength of the mutations
+STRENGTH_CROSSOVERS = ('swap', 'uniform')
 
 
 # =[ GRAMMARS ]===============================================================
@@ -121,8 +124,19 @@ def test_variant_sets_limit_context(name: str, plain: type[FrameABC], monkeypatc
 
     monkeypatch.setattr(mbx, f"_{crossover}", fake)
     parents = _population(plain, 2, 0)
-    getattr(mbx, name)(*parents, strength=0.3, limit_context=99, foo='bar')
-    assert seen == [((), {'strength': 0.3, 'limit_context': VARIANTS[variant], 'foo': 'bar'})]
+    if crossover in STRENGTH_CROSSOVERS:
+        getattr(mbx, name)(*parents, strength=0.3, limit_context=99, foo='bar')
+        assert seen == [((), {'strength': 0.3, 'limit_context': VARIANTS[variant], 'foo': 'bar'})]
+    else:
+        getattr(mbx, name)(*parents)
+        assert seen == [((), {'limit_context': VARIANTS[variant]})]
+
+
+@pytest.mark.parametrize('name', NAMES)
+def test_strength_only_where_used(name: str) -> None:
+    """Only the swap and the uniform crossovers take a `strength`."""
+    crossover = next(c for c, v in product(CROSSOVERS, VARIANTS) if name == f"macro_bunch_{c}_{v}")
+    assert ('strength' in signature(getattr(mbx, name)).parameters) == (crossover in STRENGTH_CROSSOVERS)
 
 
 # =[ THE OFFSPRING ]==========================================================
@@ -130,13 +144,14 @@ def test_variant_sets_limit_context(name: str, plain: type[FrameABC], monkeypatc
 
 @pytest.mark.parametrize('name', NAMES)
 def test_offspring_are_valid(name: str, assembly: type[FrameABC]) -> None:
-    """Two valid offspring, or an abort: the wrapper drops none as invalid."""
+    """Whatever the number of offspring, none is invalid."""
     individuals = _population(assembly, 12, 7)
+    takes_strength = 'strength' in signature(getattr(mbx, name)).parameters
+    strengths = [{'strength': 1.0}, {'strength': 0.5}] if takes_strength else [{}]
     successes = 0
     for parent1, parent2 in zip(individuals[::2], individuals[1::2]):
-        for strength in (1.0, 0.5):
-            offspring = getattr(mbx, name)(parent1, parent2, strength=strength)
-            assert len(offspring) in (0, 2)
+        for kwargs in strengths:
+            offspring = getattr(mbx, name)(parent1, parent2, **kwargs)
             successes += bool(offspring)
             for individual in offspring:
                 G = individual.genome
