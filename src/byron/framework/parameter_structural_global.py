@@ -37,7 +37,7 @@ from byron.classes.macro import Macro
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
-from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterStructuralABC
+from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterGlobalReferenceABC, ParameterStructuralABC
 from byron.classes.selement import SElement
 from byron.global_symbols import *
 from byron.global_symbols import (
@@ -66,8 +66,8 @@ def _global_reference(
     first_macro: bool | None = None,
     creative_zeal: float = 1,
     scope: int | str | type[FrameABC] | None = None,
-) -> type[ParameterStructuralABC]:
-    class T(ParameterStructuralABC):
+) -> type[ParameterGlobalReferenceABC]:
+    class T(ParameterGlobalReferenceABC):  # NOTE[CC]: was ParameterStructuralABC (22-dec-2026)
         __slots__ = ["_target_frame"]  # Preventing the automatic creation of __dict__
 
         TARGET_FRAME = target_frame
@@ -127,13 +127,14 @@ def _global_reference(
             return enclosing
 
         # (None: the sentinel for a new target, see mutate)
-        def get_potential_targets(self, T: nx.DiGraph) -> list[int | None]:
+        # NOTE[CC]: the argument was `T`, which hid the class (22-dec-2026)
+        def get_potential_targets(self, tree: nx.DiGraph) -> list[int | None]:
             r"""
             Gets the potential targets for the global reference.
 
             Parameters
             ----------
-            T :
+            tree :
                 The structure tree of the individual; unused, as the
                 targets are selected on the genome (`select_nodes`).
 
@@ -295,7 +296,7 @@ def global_reference(
     creative_zeal: float = 1,
     first_macro: bool | None = None,
     scope: int | str | type[FrameABC] | None = None,
-) -> type[ParameterStructuralABC]:
+) -> type[ParameterGlobalReferenceABC]:
     """Creates a structural parameter that references an element anywhere.
 
     The target is a macro, or the first macro of an instance of a frame, of
@@ -322,7 +323,7 @@ def global_reference(
 
     Returns
     -------
-    type[ParameterStructuralABC]
+    type[ParameterGlobalReferenceABC]
         The parameter class.
 
     Examples

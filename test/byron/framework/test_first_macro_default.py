@@ -13,7 +13,7 @@ from byron.classes.individual import Individual
 from byron.classes.parameter import ParameterStructuralABC
 from byron.global_symbols import LINK
 from byron.operators.initializers import generate_individual
-from byron.operators.mutations import generic_parameter_mutation
+from byron.operators.mutations import parameter_mutation_any
 from byron.tools.graph import get_predecessor, get_successors
 
 
@@ -33,7 +33,7 @@ def evolve(top_frame: type) -> list[Individual]:
     individuals = [generate_individual(top_frame=top_frame) for _ in range(10)]
     for _ in range(50):
         # mutating the references makes them pick, and create, other targets
-        individuals += generic_parameter_mutation(individuals[-1], strength=1.0)
+        individuals += parameter_mutation_any(individuals[-1], strength=1.0)
     return individuals
 
 

@@ -50,7 +50,14 @@ import networkx as nx
 from byron.classes.node import NODE_ZERO, Node
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
-from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterSharedABC, ParameterStructuralABC
+from byron.classes.parameter import (
+    ParameterABC,
+    ParameterFrameABC,
+    ParameterGlobalReferenceABC,
+    ParameterLocalReferenceABC,
+    ParameterSharedABC,
+    ParameterStructuralABC,
+)
 from byron.global_symbols import ATTRIBUTE_PROVIDERS, FRAMEWORK, PARANOIA_VALUE_ERROR
 from byron.tools.graph import get_node_parameters, get_predecessor, get_structure, get_successors
 from byron.tools.selector import select_nodes
@@ -238,18 +245,16 @@ def _copy_global_targets(
 # =[ REFERENCES ]=============================================================
 
 
+# NOTE[CC]: the kinds of references are told by their ABCs, no longer by
+# their attributes (22-dec-2026)
 def _is_local_reference(param: Any) -> bool:
     """Tells whether a node attribute is a local reference."""
-    return isinstance(param, ParameterStructuralABC) and hasattr(type(param), 'potential_targets')
+    return isinstance(param, ParameterLocalReferenceABC)
 
 
 def _is_global_reference(param: Any) -> bool:
     """Tells whether a node attribute is a global reference."""
-    return (
-        isinstance(param, ParameterStructuralABC)
-        and not isinstance(param, ParameterFrameABC)
-        and not _is_local_reference(param)
-    )
+    return isinstance(param, ParameterGlobalReferenceABC)
 
 
 def _has_legal_target(param: ParameterStructuralABC) -> bool:
@@ -257,9 +262,10 @@ def _has_legal_target(param: ParameterStructuralABC) -> bool:
     target = param.value
     if target is None or target not in param.graph:
         return False
-    if hasattr(param, 'potential_targets'):  # local references
+    # NOTE[CC]: branch on the ABCs, not on the attributes (22-dec-2026)
+    if isinstance(param, ParameterLocalReferenceABC):
         return target in param.potential_targets
-    if hasattr(param, 'get_potential_targets'):  # global references
+    if isinstance(param, (ParameterGlobalReferenceABC, ParameterFrameABC)):
         return target in param.get_potential_targets(get_structure(param.graph))
     return True
 

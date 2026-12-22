@@ -29,20 +29,36 @@
 # HISTORY
 # v1 / June 2023 / Squillero (GX)
 
-# NOTE: not sorted on purpose: `shuffle_frame` keeps the place of the old
-# `shuffle_subsections`, since the order of the operators drives the random
-# choices of the EAs
-__all__ = [  # noqa: RUF022
+"""Mutations: genetic operators that change a clone of a single parent.
+
+Besides the operators on bunches and frames, one parameter mutation is
+created for each `Parameter*ABC` class of `byron.classes.parameter`, plus
+`parameter_mutation_any` for all the parameters: e.g.,
+`parameter_mutation_array` mutates only `ParameterArrayABC` parameters (see
+`_parameter_kinds`). A new ABC in that module gets its mutation, without any
+list to update. The names of the generated operators are added to `__all__`
+and to the globals of the module when it is imported, so static analyzers,
+such as ty or the completion of an IDE, do not see them.
+"""
+
+# NOTE: the order of the operators is the order of their definition, not of
+# `__all__`: `shuffle_frame` keeps the place of the old `shuffle_subsections`,
+# and the parameter mutations are appended at the end of the module, since it
+# drives the random choices of the EAs
+# NOTE[CC]: `generic_parameter_mutation` and `array_parameter_mutation` are
+# now `parameter_mutation_any` and `parameter_mutation_array`, created with
+# the other parameter mutations by `_register_parameter_mutations`
+# (22-dec-2026)
+__all__ = [
     'add_macro_to_bunch',
-    'array_parameter_mutation',
-    'generic_parameter_mutation',
     'remove_macro_from_bunch',
-    'shuffle_macrobunch',
     'shuffle_frame',
+    'shuffle_macrobunch',
 ]
 
+import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from math import floor
 
 from networkx import MultiDiGraph
@@ -56,86 +72,6 @@ from byron.registry import *
 from byron.tools.graph import *
 from byron.tools.selector import select_nodes
 from byron.user_messages import *
-
-
-@genetic_operator(num_parents=1)
-def generic_parameter_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
-    """Mutates one randomly chosen parameter of a clone of the parent.
-
-    Picks a parameter uniformly at random among all the parameters of the
-    clone and calls its `mutate` once with the given strength. If the value
-    does not change, the offspring equals the parent, and the
-    `@genetic_operator` wrapper drops it: the call aborts.
-
-    Parameters
-    ----------
-    parent : Individual
-        The individual to mutate; it is cloned and left untouched.
-    strength : float
-        The strength of the mutation, passed to `mutate`.
-
-    Returns
-    -------
-    list[Individual]
-        A list containing one offspring individual.
-
-    Raises
-    ------
-    ByronOperatorFailure
-        If the individual has no parameters.
-    """
-
-    offspring = parent.clone
-    if not offspring.parameters:
-        raise ByronOperatorFailure("No parameters")
-
-    # NOTE[CC]: an unchanged value is no longer checked here: the wrapper
-    # drops any offspring equal to its parent (22-dec-2026)
-    parameter = rrandom.choice(offspring.parameters)
-    parameter.mutate(strength=strength)
-    return [offspring]
-
-
-@genetic_operator(num_parents=1)
-def array_parameter_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
-    """Mutates one randomly chosen array parameter of a clone of the parent.
-
-    Like `generic_parameter_mutation`, but only `ParameterArrayABC`
-    parameters are candidates. If the value does not change, the call
-    aborts, as for any operator whose offspring equals its parent.
-
-    Parameters
-    ----------
-    parent : Individual
-        The individual to mutate; it is cloned and left untouched.
-    strength : float
-        The strength of the mutation, passed to `mutate`.
-
-    Returns
-    -------
-    list[Individual]
-        A list containing one offspring individual.
-
-    Raises
-    ------
-    ByronOperatorFailure
-        If the individual has no array parameters.
-    """
-
-    offspring = parent.clone
-    G = offspring.genome
-    candidates = [
-        p
-        for n in select_nodes(G, parameter=ParameterArrayABC, include_zero=True, order='genome')
-        for p in G.nodes[n].values()
-        if isinstance(p, ParameterArrayABC)
-    ]
-    if not candidates:
-        raise ByronOperatorFailure("No array parameters")
-
-    parameter = rrandom.choice(candidates)
-    parameter.mutate(strength=strength)
-    return [offspring]
 
 
 @genetic_operator(num_parents=1)
@@ -403,7 +339,7 @@ def _has_broken_local_references(G: MultiDiGraph, nodes: Sequence[int]) -> bool:
         p.value not in p.potential_targets
         for n in nodes
         for p in G.nodes[n].values()
-        if isinstance(p, ParameterStructuralABC) and hasattr(type(p), 'potential_targets')
+        if isinstance(p, ParameterLocalReferenceABC)  # NOTE[CC]: by its ABC (22-dec-2026)
     )
 
 
@@ -431,3 +367,140 @@ def _has_swappable_children(view: NodeView) -> bool:
     """Tells whether a frame has two children that may trade places."""
 
     return bool(_swappable_groups(view.graph, view.node))
+
+
+# =[ PARAMETER MUTATIONS ]====================================================
+
+
+def _parameter_mutation(
+    parent: Individual, strength: float = 1.0, *, parameter: type[ParameterABC] = ParameterABC
+) -> list[Individual]:
+    """Mutates one random parameter of a given type of a clone of the parent.
+
+    Picks a parameter uniformly at random among the instances of `parameter`
+    in the clone, and calls its `mutate` once with the given strength. If
+    the value does not change, the offspring equals the parent, and the
+    `@genetic_operator` wrapper drops it: the call aborts. With the default
+    `ParameterABC`, the candidates are those of `Individual.parameters`, in
+    the same order.
+
+    Parameters
+    ----------
+    parent : Individual
+        The individual to mutate; it is cloned and left untouched.
+    strength : float
+        The strength of the mutation, passed to `mutate`.
+    parameter : type[ParameterABC]
+        The type of the candidate parameters.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If the individual has no parameter of the type.
+    """
+
+    offspring = parent.clone
+    G = offspring.genome
+    candidates = [
+        p
+        for n in select_nodes(G, parameter=parameter, include_zero=True, order='genome')
+        for p in G.nodes[n].values()
+        if isinstance(p, parameter)
+    ]
+    if not candidates:
+        raise ByronOperatorFailure(f"No {parameter.__name__} parameter")
+
+    rrandom.choice(candidates).mutate(strength=strength)
+    return [offspring]
+
+
+def _parameter_kinds() -> list[tuple[str, type[ParameterABC]]]:
+    """Lists the kinds of parameters that get a mutation of their own.
+
+    The kinds are the classes `Parameter<Name>ABC` defined in
+    `byron.classes.parameter`, `ParameterABC` excluded, in the order of
+    their definition, each named by `<Name>` in snake case, e.g.,
+    `local_reference` for `ParameterLocalReferenceABC`; then `any`, for
+    `ParameterABC`. Only that module is read: the subclasses of
+    `ParameterABC` also include the classes the framework creates while a
+    script runs, in an order that depends on the script.
+
+    Returns
+    -------
+    list[tuple[str, type[ParameterABC]]]
+        The name of each kind, and its class.
+    """
+
+    from byron.classes import parameter as module
+
+    # the namespace of a module keeps the order of the definitions
+    kinds = [
+        (re.sub(r'(?<!^)(?=[A-Z])', '_', match[1]).lower(), obj)
+        for name, obj in vars(module).items()
+        if isinstance(obj, type)
+        and issubclass(obj, ParameterABC)
+        and obj is not ParameterABC
+        and obj.__module__ == module.__name__
+        and (match := re.fullmatch(r'Parameter(\w+)ABC', name))
+    ]
+    return [*kinds, ('any', ParameterABC)]
+
+
+def _make_parameter_mutation(parameter: type[ParameterABC], name: str) -> Callable[..., list[Individual]]:
+    """Creates the genetic operator that mutates one parameter of a type.
+
+    The operator calls `_parameter_mutation` with `parameter`. It is named
+    before it is registered, since `genetic_operator` registers it by
+    module and qualified name.
+
+    Parameters
+    ----------
+    parameter : type[ParameterABC]
+        The type of the parameters the operator mutates.
+    name : str
+        The name of the operator, `parameter_mutation_<kind>`.
+
+    Returns
+    -------
+    Callable[..., list[Individual]]
+        The operator, registered with `num_parents=1`.
+    """
+
+    def operator(parent: Individual, strength: float = 1.0) -> list[Individual]:
+        return _parameter_mutation(parent, strength=strength, parameter=parameter)
+
+    operator.__name__ = operator.__qualname__ = name
+    operator.__doc__ = (
+        f"Mutates one random {parameter.__name__} parameter of a clone of the parent (see `_parameter_mutation`)."
+    )
+    return genetic_operator(num_parents=1)(operator)
+
+
+def _register_parameter_mutations() -> list[str]:
+    """Creates a parameter mutation for each kind of `_parameter_kinds`.
+
+    Each operator is added to the globals of the module, so that it can be
+    imported, e.g., `from byron.operators.mutations import
+    parameter_mutation_any`, and used as `byron.op.parameter_mutation_any`.
+
+    Returns
+    -------
+    list[str]
+        The names of the operators, in the order of the kinds, to append to
+        `__all__`.
+    """
+
+    names = list()
+    for kind, parameter in _parameter_kinds():
+        name = f'parameter_mutation_{kind}'
+        globals()[name] = _make_parameter_mutation(parameter, name)
+        names.append(name)
+    return names
+
+
+__all__ += _register_parameter_mutations()

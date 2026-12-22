@@ -16,7 +16,7 @@ This page explains how one part of a Byron program refers to another: the three 
 
 ## Three kinds of reference
 
-A *reference* is a structural parameter (`ParameterStructuralABC`): a parameter of a macro whose value is another node of the genome. The framework offers three of them.
+A *reference* is a structural parameter (`ParameterStructuralABC`): a parameter of a macro whose value is another node of the genome. The framework offers three of them, each with its own ABC: `ParameterLocalReferenceABC`, `ParameterGlobalReferenceABC` and `ParameterFrameABC`, defined in `src/byron/classes/parameter.py`.
 
 | Kind | Factory | Target | In the macro, `{p}` writes | The target is written |
 |---|---|---|---|---|

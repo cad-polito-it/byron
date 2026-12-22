@@ -197,7 +197,7 @@ def test_h4_user_operators_are_used(onemax_frame: type, evaluator: byron.evaluat
 
     @byron.genetic_operator(num_parents=1)
     def user_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
-        return byron.op.array_parameter_mutation(parent, strength=strength)
+        return byron.op.parameter_mutation_array(parent, strength=strength)
 
     assert byron.sys.get_operators() == [*builtin, user_mutation]  # built-ins keep their order
     assert 'user_mutation' in byron.sysinfo.genetic_operators.keys()
@@ -535,7 +535,7 @@ def test_l33_simple_ea_gives_up(
             evaluator,
             parameter_picker_init={'mu': 5, 'lambda_': 5},
             max_generation=2,
-            operators=[never, byron.op.generic_parameter_mutation],
+            operators=[never, byron.op.parameter_mutation_any],
         )
 
 

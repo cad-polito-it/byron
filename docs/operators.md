@@ -16,18 +16,6 @@ Successes and failures are counted once per call, when the offspring get their f
 
 Details: [`docs/src/operators/initializers/random_individual.md`](src/operators/initializers/random_individual.md).
 
-## generic_parameter_mutation
-
-*Mutation* (`mutations.py`). Clones the parent, picks one parameter uniformly at random among all the parameters of the individual, and calls its `mutate(strength)`. Aborts if the individual has no parameters, or if the value did not change, which leaves the offspring equal to its parent; there is no retry. A frame parameter with `0 < strength < 1` changes a copy of its tree in a few steps, so its value is the new root; it is unchanged, and the operator aborts, when no step is drawn, with probability `1 - strength`.
-
-Details: [`docs/src/operators/mutations/generic_parameter_mutation.md`](src/operators/mutations/generic_parameter_mutation.md).
-
-## array_parameter_mutation
-
-*Mutation* (`mutations.py`). Like `generic_parameter_mutation`, but the candidate parameters are only the `ParameterArrayABC` ones, found with `select_nodes`. Aborts if there are none, or if the value did not change.
-
-Details: [`docs/src/operators/mutations/array_parameter_mutation.md`](src/operators/mutations/array_parameter_mutation.md).
-
 ## add_macro_to_bunch
 
 *Mutation* (`mutations.py`). Picks a random `MacroBunch` that is not yet full (`out_degree < SIZE[1] - 1`), unrolls a random macro type from the bunch's `POOL`, initializes its parameters, and inserts it at a random position among the bunch's successors, the last one included (fixed on 17-Dec-2026, known bug L13). Aborts if no bunch can grow; `strength` is unused.
@@ -51,6 +39,28 @@ Details: [`docs/src/operators/mutations/shuffle_macrobunch.md`](src/operators/mu
 *Mutation* (`mutations.py`). Shuffles inside a frame, as `shuffle_macrobunch` shuffles inside a macro bunch: picks a random frame with two children that may trade places, any two children of a `FrameBunch`, or two children of the same class, frames or macros, of a `FrameSequence`, and swaps them as `shuffle_macrobunch` swaps macros; the other children stay in place. Only the order changes: subtrees, parameters and references are untouched. Aborts if no frame has two children that may trade places, if a local reference among the children ends up outside its allowed targets, or if the swapped children were identical. It was `shuffle_subsections` until 22-Dec-2026, which swapped only child frames.
 
 Details: [`docs/src/operators/mutations/shuffle_frame.md`](src/operators/mutations/shuffle_frame.md).
+
+## Parameter mutations
+
+*Mutations* (`mutations.py`). Each one clones the parent, picks one parameter uniformly at random among the parameters of its kind in the individual, and calls its `mutate(strength)`. All of them call the same core, `_parameter_mutation`, with the type of their kind, as the variants of a crossover call the same core with their `limit_context`. They abort if the individual has no parameter of their kind, with the reason "No <ABC> parameter", or if the value did not change, which leaves the offspring equal to its parent; there is no retry. A reference that cannot change raises `ByronOperatorFailure` in its `mutate`, which also aborts the call. A frame parameter with `0 < strength < 1` changes a copy of its tree in a few steps, so its value is the new root; it is unchanged, and the operator aborts, when no step is drawn, with probability `1 - strength`.
+
+The operators are not written one by one: when `mutations.py` is imported, `_register_parameter_mutations` creates one for each class `Parameter<Name>ABC` of `src/byron/classes/parameter.py`, in the order of their definition (`_parameter_kinds`), then `parameter_mutation_any`, and appends their names to `__all__`, after `shuffle_frame`. A new ABC in that module gets its mutation with no list to update, but needs its note, as `test/test_docs_pages.py` checks. Static analyzers, such as ty, do not see the generated names.
+
+| Operator | Candidates | Of the kind |
+|---|---|---|
+| [`parameter_mutation_numeric`](src/operators/mutations/parameter_mutation_numeric.md) | `ParameterNumericABC` | integer and float parameters |
+| [`parameter_mutation_array`](src/operators/mutations/parameter_mutation_array.md) | `ParameterArrayABC` | array parameters |
+| [`parameter_mutation_choice`](src/operators/mutations/parameter_mutation_choice.md) | `ParameterChoiceABC` | choice parameters |
+| [`parameter_mutation_shared`](src/operators/mutations/parameter_mutation_shared.md) | `ParameterSharedABC` | shared parameters |
+| [`parameter_mutation_structural`](src/operators/mutations/parameter_mutation_structural.md) | `ParameterStructuralABC` | all the references: local, global and frame parameters |
+| [`parameter_mutation_local_reference`](src/operators/mutations/parameter_mutation_local_reference.md) | `ParameterLocalReferenceABC` | local references |
+| [`parameter_mutation_global_reference`](src/operators/mutations/parameter_mutation_global_reference.md) | `ParameterGlobalReferenceABC` | global references |
+| [`parameter_mutation_frame`](src/operators/mutations/parameter_mutation_frame.md) | `ParameterFrameABC` | frame parameters |
+| [`parameter_mutation_any`](src/operators/mutations/parameter_mutation_any.md) | `ParameterABC` | all the parameters, counters included |
+
+The kinds overlap: `parameter_mutation_structural` draws among the candidates of the three reference mutations, and `parameter_mutation_any` among all; a structural parameter is thus a candidate of three operators, a counter only of `parameter_mutation_any`, and any other parameter of two. In a grammar without parameters of a kind, its operator always aborts, and the `OperatorPicker` of `simple_ea` quarantines it after a few aborts in a row (see `docs/evolution.md`). Until 22-Dec-2026 there were only `generic_parameter_mutation`, now `parameter_mutation_any`, which draws the same parameter from the same seed, and `array_parameter_mutation`, now `parameter_mutation_array`; choice parameters and the two kinds of references had no ABC of their own.
+
+Details: [`docs/src/operators/mutations/_parameter_mutation.md`](src/operators/mutations/_parameter_mutation.md), [`_parameter_kinds.md`](src/operators/mutations/_parameter_kinds.md), [`_register_parameter_mutations.md`](src/operators/mutations/_register_parameter_mutations.md).
 
 ## Crossovers between macro bunches
 

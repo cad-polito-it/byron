@@ -10,7 +10,7 @@ import byron
 from byron.classes.parameter import ParameterStructuralABC
 from byron.global_symbols import LINK
 from byron.operators.initializers import generate_individual
-from byron.operators.mutations import generic_parameter_mutation
+from byron.operators.mutations import parameter_mutation_any
 from byron.user_messages import ByronOperatorFailure
 
 
@@ -30,7 +30,7 @@ def test_first_macro_targets_the_first_macro() -> None:
     individuals = [generate_individual(top_frame=top_frame) for _ in range(10)]
     for _ in range(50):
         # mutating the references makes them create more targets
-        individuals += generic_parameter_mutation(individuals[-1], strength=1.0)
+        individuals += parameter_mutation_any(individuals[-1], strength=1.0)
     targets = [
         type(i.genome.nodes[v]['_selement'])
         for i in individuals

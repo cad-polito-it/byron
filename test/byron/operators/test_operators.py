@@ -22,7 +22,7 @@ from byron.classes import FrameBunch, MacroBunch, NodeReference, ParameterABC
 from byron.classes.individual import Individual
 from byron.global_symbols import LINK
 from byron.operators.initializers import generate_individual, random_individual
-from byron.operators.mutations import shuffle_frame, shuffle_macrobunch
+from byron.operators.mutations import _parameter_kinds, shuffle_frame, shuffle_macrobunch
 from byron.randy.main import Randy
 from byron.tools.graph import get_successors
 from byron.user_messages import ByronOperatorFailure
@@ -33,6 +33,8 @@ NUM_CALLS = 10
 OPERATORS = byron.sys.get_operators()
 MUTATIONS = [op for op in OPERATORS if op.num_parents == 1]
 CROSSOVERS = [op for op in OPERATORS if op.num_parents == 2]
+# the type of parameter that each parameter mutation changes
+PARAMETER_KINDS = {f'parameter_mutation_{kind}': parameter for kind, parameter in _parameter_kinds()}
 
 
 def _operator_id(op: Callable) -> str:
@@ -126,7 +128,12 @@ def test_mutation(mutation: Callable, top_frame: type, parents: list[Individual]
             assert child.lineage.operator == mutation
             assert [p.id for p in child.lineage.parents] == [parent.id]
         successes += bool(offspring)
-    assert successes > 0, f"{mutation.__name__} never produced an offspring"
+    # a parameter mutation can only abort if the grammar lacks its parameters
+    kind = PARAMETER_KINDS.get(mutation.__name__)
+    if kind is None or any(isinstance(q, kind) for p in parents for q in p.parameters):
+        assert successes > 0, f"{mutation.__name__} never produced an offspring"
+    else:
+        assert successes == 0, f"{mutation.__name__} mutated a parameter that is not a {kind.__name__}"
     assert [phenotype(p) for p in parents] == before, "a parent was modified"
 
 
@@ -149,7 +156,7 @@ def test_crossover(crossover: Callable, top_frame: type, parents: list[Individua
 
 
 def test_operator_statistics(parents: list[Individual]) -> None:
-    mutation = byron.operators.mutations.generic_parameter_mutation
+    mutation = byron.operators.mutations.parameter_mutation_any
     calls, offspring, aborts = mutation.stats.calls, mutation.stats.offspring, mutation.stats.aborts
     results = [mutation(p, strength=0.5) for p in parents]
     assert mutation.stats.calls == calls + len(parents)

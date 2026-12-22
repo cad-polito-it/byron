@@ -101,11 +101,14 @@ Parameters are objects stored as node attributes, under the name of their placeh
 | Base class | Examples | Value |
 |---|---|---|
 | `ParameterNumericABC` | `integer_parameter`, `float_parameter` | A number in a half-open range. |
-| `ParameterABC` | `choice_parameter` | One of the alternatives. |
 | `ParameterArrayABC` | `array_parameter` | A sequence of symbols. |
+| `ParameterChoiceABC` | `choice_parameter` | One of the alternatives. |
 | `ParameterSharedABC` | `make_shared_parameter` | A value shared with the other instances of its class in the genome, kept in the graph attribute `_shared`. |
-| `ParameterStructuralABC` | `local_reference`, `global_reference` | A node of the genome. |
+| `ParameterLocalReferenceABC` | `local_reference` | A node of the genome, a sibling of the macro. |
+| `ParameterGlobalReferenceABC` | `global_reference` | A node of the genome, anywhere. |
 | `ParameterFrameABC` | `frame_parameter` | A node of the genome, the root of a tree written as the value. |
+
+The classes are in `src/byron/classes/parameter.py`, in the order of the table, and the last three derive from `ParameterStructuralABC`. `counter_parameter`, whose value grows at each mutation, derives from `ParameterABC` directly. Each of these ABCs gets its own parameter mutation, `parameter_mutation_<kind>`, plus `parameter_mutation_any` for all the parameters (see [the operators](operators.md#parameter-mutations)). Until 22-Dec-2026 choice parameters derived from `ParameterABC`, and both kinds of references from `ParameterStructuralABC`.
 
 **Structural parameters** do not store their value: they read it from the graph. [References and links](references.md) explains them in depth, with what the phenotype writes for each, why, and in what order. A structural parameter is *fastened* to its node (`fasten(NodeReference(G, node))`); its value is the target of the `LINK` edge that leaves that node with the parameter's key, and setting the value replaces that edge. When a subtree is copied or relabeled, its structural parameters must be fastened again (`fasten_subtree_parameters`), which also gives them new keys.
 

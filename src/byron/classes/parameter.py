@@ -23,11 +23,15 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 __all__ = [
     'ParameterABC',
     'ParameterArrayABC',
+    'ParameterChoiceABC',
     'ParameterFrameABC',
+    'ParameterGlobalReferenceABC',
+    'ParameterLocalReferenceABC',
     'ParameterNumericABC',
     'ParameterSharedABC',
     'ParameterStructuralABC',
@@ -37,7 +41,7 @@ from abc import abstractmethod
 from collections.abc import Callable
 from typing import Any
 
-from networkx.classes import MultiDiGraph
+from networkx.classes import DiGraph, MultiDiGraph
 
 from byron.classes.ids import IDS
 from byron.classes.jsonable import Jsonable, SerializationError
@@ -125,6 +129,19 @@ class ParameterArrayABC(ParameterABC):
             self.value = data['value']
         except (KeyError, AssertionError, TypeError) as problem:
             raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
+
+
+# NOTE[CC]: the classes of the parameters made by the framework derive from
+# one of the ABCs of this module, the counter excepted, and
+# `byron.operators.mutations` creates one parameter mutation for each ABC;
+# so, a new ABC here gets its own mutation (22-dec-2026)
+class ParameterChoiceABC(ParameterABC):
+    """Parameter whose value is one of a fixed list of alternatives.
+
+    Classes are created by `byron.f.choice_parameter`.
+    """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
 
 
 class ParameterSharedABC(ParameterABC):
@@ -252,6 +269,43 @@ class ParameterStructuralABC(ParameterABC):
         return True
 
 
+class ParameterLocalReferenceABC(ParameterStructuralABC):
+    """Structural parameter that points to a sibling of its macro.
+
+    The target is a sibling in the structure tree, before the node of the
+    parameter, after it, or the node itself, as the class allows;
+    `potential_targets` lists the legal ones. Classes are created by
+    `byron.f.local_reference`.
+    """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
+    @property
+    @abstractmethod
+    def potential_targets(self) -> list[int]:
+        """The siblings the parameter may point to, in phenotype order."""
+        raise NotImplementedError
+
+
+class ParameterGlobalReferenceABC(ParameterStructuralABC):
+    """Structural parameter that points to a node anywhere in the genome.
+
+    The target is a macro, or the first macro of an instance of a frame, of
+    the class the parameter names; with a creative zeal, a new target may
+    be created when the parameter is initialized or mutated.
+    `get_potential_targets` lists the existing legal targets. Classes are
+    created by `byron.f.global_reference`.
+    """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
+    # (None: the sentinel for a new target, see the classes of the framework)
+    @abstractmethod
+    def get_potential_targets(self, tree: DiGraph) -> list[int | None]:
+        """Lists the nodes the parameter may point to, given the structure."""
+        raise NotImplementedError
+
+
 class ParameterFrameABC(ParameterStructuralABC):
     """Structural parameter that writes a whole frame in its macro.
 
@@ -282,6 +336,11 @@ class ParameterFrameABC(ParameterStructuralABC):
     TARGET_FRAME: type | str
     CREATIVE_ZEAL: int | float
     STRIP: str | Callable[[str], str] | None
+
+    @abstractmethod
+    def get_potential_targets(self, tree: DiGraph) -> list[int]:
+        """Lists the packed trees the parameter may target, given the structure."""
+        raise NotImplementedError
 
 
 def _is_json_value(value: Any) -> bool:

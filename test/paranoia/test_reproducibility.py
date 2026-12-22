@@ -17,7 +17,7 @@ import pytest
 import byron
 from byron.classes.individual import Individual
 from byron.operators.initializers import generate_individual
-from byron.operators.mutations import generic_parameter_mutation
+from byron.operators.mutations import parameter_mutation_any
 
 NUM_INDIVIDUALS = 5
 
@@ -50,7 +50,7 @@ def phenotype(individual: Individual) -> str:
 def generate(top_frame: type) -> list[str]:
     """Generates some individuals and mutants, and returns their phenotypes."""
     parents = [generate_individual(top_frame=top_frame) for _ in range(NUM_INDIVIDUALS)]
-    mutants = [m for p in parents for m in generic_parameter_mutation(p, strength=0.5)]
+    mutants = [m for p in parents for m in parameter_mutation_any(p, strength=0.5)]
     return [phenotype(i) for i in parents + mutants]
 
 

@@ -19,7 +19,7 @@ from byron.framework.parameter_structural_global import _packing_view
 from byron.operators.frame_xovers import swap_frame_any, swap_frame_approx_1, swap_frame_exact
 from byron.operators.initializers import generate_individual
 from byron.operators.macro_bunch_xovers import macro_bunch_one_cut_different_any, macro_bunch_swap_any
-from byron.operators.mutations import add_macro_to_bunch, generic_parameter_mutation, remove_macro_from_bunch
+from byron.operators.mutations import add_macro_to_bunch, parameter_mutation_any, remove_macro_from_bunch
 from byron.operators.xover_tools import _copy_subtrees, _subtree
 from byron.tools.graph import get_node_parameters, get_structure
 from byron.user_messages import ByronOperatorFailure
@@ -250,7 +250,7 @@ def test_recursive_frame_through_its_name() -> None:
     byron.rrandom.seed(42)
     individuals = [generate_individual(top_frame=top_frame) for _ in range(5)]
     for _ in range(50):
-        individuals += generic_parameter_mutation(byron.rrandom.choice(individuals))
+        individuals += parameter_mutation_any(byron.rrandom.choice(individuals))
     for individual in individuals:
         assert individual.valid
         assert nx.is_directed_acyclic_graph(_packing_view(individual.genome))
@@ -367,7 +367,7 @@ def test_json_round_trip() -> None:
 def test_operators_keep_the_genome_consistent() -> None:
     """Mutations and crossovers never leave stray or cyclic packed trees."""
     top_frame = make_statements(creative_zeal=1)
-    operators = [generic_parameter_mutation, add_macro_to_bunch, remove_macro_from_bunch]
+    operators = [parameter_mutation_any, add_macro_to_bunch, remove_macro_from_bunch]
     crossovers = [swap_frame_exact, swap_frame_any, macro_bunch_swap_any]
     byron.rrandom.seed(42)
     population = [generate_individual(top_frame=top_frame) for _ in range(6)]

@@ -17,7 +17,7 @@ from byron.classes.individual import Individual
 from byron.classes.node_reference import NodeReference
 from byron.global_symbols import LINK
 from byron.operators.initializers import generate_individual
-from byron.operators.mutations import generic_parameter_mutation
+from byron.operators.mutations import parameter_mutation_any
 from byron.tools.graph import get_siblings
 
 NUM_INDIVIDUALS = 10
@@ -70,6 +70,6 @@ def test_local_reference_directions(directions: tuple[bool, bool, bool]) -> None
 @pytest.mark.parametrize('directions', DIRECTIONS, ids=_directions_id)
 def test_local_reference_after_mutation(directions: tuple[bool, bool, bool]) -> None:
     for individual in make_individuals(directions):
-        for child in generic_parameter_mutation(individual, strength=1.0):
+        for child in parameter_mutation_any(individual, strength=1.0):
             check_references(child, directions)
             assert child.run_paranoia_checks()

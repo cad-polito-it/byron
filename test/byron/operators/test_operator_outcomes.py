@@ -19,7 +19,7 @@ from byron.classes.individual import Individual
 from byron.fitness import make_fitness
 from byron.global_symbols import paranoia_mode
 from byron.operators.initializers import generate_individual, random_individual
-from byron.operators.mutations import generic_parameter_mutation
+from byron.operators.mutations import parameter_mutation_any
 
 
 @pytest.fixture(scope='module')
@@ -62,8 +62,8 @@ def test_a_mutation_that_changes_nothing_aborts(parents: list[Individual], monke
     for parameter in parents[0].parameters:
         monkeypatch.setattr(type(parameter), 'mutate', lambda self, strength=1.0: None)
     reset_operator_statistics()
-    assert generic_parameter_mutation(parents[0], strength=0.5) == []
-    assert generic_parameter_mutation.stats.aborts == 1
+    assert parameter_mutation_any(parents[0], strength=0.5) == []
+    assert parameter_mutation_any.stats.aborts == 1
 
 
 @pytest.mark.parametrize(
@@ -108,4 +108,4 @@ def test_initializers_never_succeed_nor_fail(top_frame: type) -> None:
 @pytest.mark.skipif(not paranoia_mode, reason="paranoia checks are disabled")
 def test_strength_zero_is_a_paranoia_error(parents: list[Individual]) -> None:
     with pytest.raises(AssertionError, match="expected a positive strength"):
-        generic_parameter_mutation(parents[0], strength=0.0)
+        parameter_mutation_any(parents[0], strength=0.0)
