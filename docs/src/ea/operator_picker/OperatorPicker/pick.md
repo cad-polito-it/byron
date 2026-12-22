@@ -4,7 +4,7 @@ Method of `OperatorPicker`, defined in `src/byron/ea/operator_picker.py`.
 
 ## Overview
 
-Returns the genetic operator to call next. It first observes the call of the operator it returned last time, if any, so that aborts reach the circuit breakers in the order of the calls; then it selects an operator with `_select`. It draws no random numbers. `simple_ea` calls it once per offspring call, `lambda_` times per generation.
+Returns the genetic operator to call next. It first observes the call of the operator it returned last time, if any, so that aborts reach the circuit breakers in the order of the calls; then it selects an operator with `_select`. It draws one random number from `rrandom`, unless `_select` has no choice (22-Dec-2026). `simple_ea` calls it once per offspring call, `lambda_` times per generation.
 
 ## Pseudocode
 

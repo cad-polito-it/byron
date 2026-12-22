@@ -9,7 +9,7 @@ Sets up the dynamic outcome bandit (DMAB) that picks the genetic operators of `s
 ## Pseudocode
 
 ```text
-assert operators ≠ ∅, |utilities| = 3, 0 < gamma ≤ 1, exploration ≥ 0, …      # (1)
+assert operators ≠ ∅, |utilities| = 3, 0 < gamma ≤ 1, exploration ≥ 0, temperature > 0, …      # (1)
 store the parameters; backoff_multiplier as a float                          # (2)
 fallback ← index of fallback_arm in operators, or None                       # (3)
 arms ← [_Arm(o, deque(maxlen=abort_window)) for o in operators]              # (4)
@@ -19,7 +19,7 @@ global ← deque(maxlen=global_window); t ← 0; last ← None; outage ← False
 
 ## Steps
 
-1. Check the arguments: at least one operator; three utilities, for failure, neutral and success; `gamma` in (0, 1]; a non-negative `exploration`; positive integers for the streak, the window, its minimum and the first cooldown; `min_abort_samples ≤ abort_window`; `cooldown_steps ≤ max_cooldown_steps`; `backoff_multiplier ≥ 1`; `1 ≤ global_min_samples ≤ global_window`; both abort rates in (0, 1]; a `fallback_arm` among the operators.
+1. Check the arguments: at least one operator; three utilities, for failure, neutral and success; `gamma` in (0, 1]; a non-negative `exploration`; a positive `temperature`; positive integers for the streak, the window, its minimum and the first cooldown; `min_abort_samples ≤ abort_window`; `cooldown_steps ≤ max_cooldown_steps`; `backoff_multiplier ≥ 1`; `1 ≤ global_min_samples ≤ global_window`; both abort rates in (0, 1]; a `fallback_arm` among the operators.
 2. Store the parameters. The multiplier becomes a float, so that a huge power raises `OverflowError` (caught in `_quarantine`) instead of growing as an integer.
 3. Map the fallback operator, if any, to its index.
 4. Create one `_Arm` per operator, in the given order, with an abort window of `abort_window` calls. Two operators with the same `__name__` share one entry in the JSON state (M8).

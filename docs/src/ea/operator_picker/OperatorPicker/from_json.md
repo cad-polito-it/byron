@@ -9,7 +9,7 @@ Restores the state saved by `to_json` into a picker built with the same paramete
 ## Pseudocode
 
 ```text
-t ← data.t;  global ← data.global;  outage ← data.outage          # (1)
+t ← data.t;  global ← data.global;  outage ← data.outage;  flatten ← data.flatten or 0   # (1)
 last ← index of data.last among the operators, or None            # (2)
 for arm in arms:                                                  # (3)
     if arm.operator.__name__ ∈ data.arms: restore its fields      # (3)
@@ -17,6 +17,6 @@ for arm in arms:                                                  # (3)
 
 ## Steps
 
-1. Restore the clock, the global window and the state of the outage guard.
+1. Restore the clock, the global window and the state of the outage guard and its flattening (0 in a state saved before 22-Dec-2026).
 2. Restore the last pick, by name.
 3. Restore the state of each operator found in the data, the snapshot of its statistics included.

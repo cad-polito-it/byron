@@ -9,12 +9,12 @@ Returns the state of the picker as JSON-able data, which `simple_ea` saves in `e
 ## Pseudocode
 
 ```text
-return {t, global, last (by name, or None), outage,                       # (1)
+return {t, global, last (by name, or None), outage, flatten,                   # (1)
         arms: {name: {n, s, hist, pending, tries, streak, window,         # (2)
                       until, strike, seen}}}                             # (2)
 ```
 
 ## Steps
 
-1. Save the clock of pulls, the global abort window, the name of the last pick (normally `None`, since `update` runs before the checkpoint) and the state of the outage guard.
+1. Save the clock of pulls, the global abort window, the name of the last pick (normally `None`, since `update` runs before the checkpoint) and the state of the outage guard, with the flattening of the working operators.
 2. Save the state of each operator, with the snapshot of its statistics.

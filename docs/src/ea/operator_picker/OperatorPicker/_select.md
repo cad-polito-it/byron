@@ -4,27 +4,24 @@ Private method of `OperatorPicker`, defined in `src/byron/ea/operator_picker.py`
 
 ## Overview
 
-Selects the next operator, as an index. First the outage guard: when at least `global_max_abort_rate` of the last calls of the operators that have given offspring aborted, over at least `global_min_samples` calls, it logs a warning once and returns `fallback_arm` if there is one. Then, among the operators not in quarantine, the first not tried since its last quarantine; with all of them quarantined, the one released first; otherwise the highest discounted UCB index, computed with `_estimate`. Ties go to the first operator, so no random number is drawn. Used by `pick`.
+Selects the next operator, as an index. First the outage guard: when at least `global_max_abort_rate` of the last calls of the operators that have given offspring aborted, over at least `global_min_samples` calls, it logs a warning once and returns `fallback_arm` if there is one. During an outage with no fallback, the flattening of the working operators grows by 0.02 at each call (`_FLATTEN_STEP`, from none to all in 50 picks), and it goes back to 0 when the outage ends (22-Dec-2026). Then it draws the operator with `rrandom.weighted_choice`, with the probabilities of `_distribution`; a distribution of one operator, i.e., no choice, draws no random number (the distribution has been a method of its own since 22-Dec-2026, so that `table` can show it). Used by `pick`.
 
 ## Pseudocode
 
 ```text
 outage ← |global| ≥ global_min_samples and mean(global) ≥ global_max_abort_rate   # (1)
 if outage changed: log a warning (entering) or an info (leaving)                 # (1)
-if outage and fallback ≠ None: return fallback                                   # (2)
-C ← [k | t ≥ arms[k].until]                                                      # (3)
-if C = ∅: return argmin_k arms[k].until                                          # (3)
-for k in C: if arms[k].tries = 0: return k                                       # (4)
-(mean_k, N_k) ← _estimate(k) for k in C                                          # (5)
-L ← ln max(Σ_C N_k, 2)                                                           # (5)
-return argmax_C mean_k + exploration · sqrt(L / N_k)    (first of ties)          # (6)
+if outage: flatten ← min(1, flatten + 0.02)                                      # (2)
+if not outage and it changed: flatten ← 0                                        # (2)
+D ← _distribution()                                                              # (3)
+if |D| = 1: return its only operator                                             # (4)
+return a draw of D with the probabilities D                                      # (5)
 ```
 
 ## Steps
 
 1. Detect an outage on the global window, and log the change of state: a warning with the abort count when an outage starts, an info message when it ends.
-2. During an outage, route to the fallback operator, if one was given; otherwise go on as usual.
-3. The candidates are the operators whose quarantine is over. If there are none, probe the operator whose quarantine ends first (the first of them on a tie).
-4. Probe first a candidate not tried since its last quarantine, in the order of the operators.
-5. Estimate the mean utility and the effective count of each candidate; the sum of the counts, at least 2, goes under the logarithm. The pending calls count, so that the picks of one generation are spread rather than repeated.
-6. Return the candidate with the highest index, the first one on a tie.
+2. Let the flattening grow while the outage lasts, and reset it when the outage ends.
+3. Ask `_distribution` for the probability of each operator: the fallback during an outage, the probe, the first operator not tried or the only candidate, with probability 1, or the softmax of `_weights`.
+4. With no choice, no random number is drawn.
+5. Draw the operator with `rrandom.weighted_choice`: the bandit biases the draw, it does not decide it.

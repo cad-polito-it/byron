@@ -8,11 +8,16 @@ The run without `max_fitness` and the reproducibility of consecutive runs
 are covered by `test/known_bugs/test_known_bugs.py`.
 """
 
+import json
+
 import pytest
 from conftest import reset_operator_statistics
+from rich.console import Console
 
 import byron
+from byron.classes.individual import Individual
 from byron.classes.population import Population
+from byron.user_messages import ByronError, ByronOperatorFailure
 
 GENOME_LENGTH = 16
 MU = 5
@@ -101,3 +106,74 @@ def test_simple_ea_is_reproducible(top_frame: type, evaluator: byron.evaluator.P
         i.dump({'$dump_header': False}) for i in other.individuals
     ]
     assert [i.fitness for i in reference.individuals] == [i.fitness for i in other.individuals]
+
+
+def test_simple_ea_lambda_counts_calls_that_work(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+    # The genome is one array parameter: most operators abort, and used to
+    # leave empty generations. `lambda_` is the number of calls that work, so
+    # the aborted ones are redrawn: every generation has exactly `lambda_`
+    from byron.sys import get_operators
+
+    generations = 5
+    run(top_frame, evaluator, max_generation=generations, max_fitness=None)
+    worked = sum(op.stats.calls - op.stats.aborts for op in get_operators() if op.num_parents is not None)
+    assert worked == 10 * generations
+
+
+def test_simple_ea_gives_up_without_offspring(
+    top_frame: type, evaluator: byron.evaluator.PythonEvaluator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Redrawing never ends if no operator can create offspring: it stops
+    # with the most frequent reason, as for the initializers
+    import importlib
+
+    @byron.genetic_operator(num_parents=1)
+    def _always_aborts(parent: Individual, strength: float = 1.0) -> list:
+        raise ByronOperatorFailure("nothing to change")
+
+    monkeypatch.setattr(importlib.import_module('byron.ea.simple_ea'), 'MAX_ATTEMPTS', 20)
+    initializers = [op for op in byron.sys.get_operators() if op.num_parents is None]
+    with pytest.raises(ByronError, match='nothing to change'):
+        run(top_frame, evaluator, operators=[*initializers, _always_aborts])
+
+
+def test_simple_ea_saves_the_arguments_of_the_operator_picker(
+    top_frame: type, evaluator: byron.evaluator.PythonEvaluator
+) -> None:
+    """They go in the population, as JSON, the fallback by name."""
+    fallback = byron.op.parameter_mutation_array
+    population = run(top_frame, evaluator, operator_picker_init={'temperature': 0.5, 'fallback_arm': fallback})
+    saved = json.loads(json.dumps(population.ea_state['operator_picker_init']))
+    assert saved == {'temperature': 0.5, 'fallback_arm': fallback.__name__}
+    # resuming without them keeps the saved ones; the given ones replace them
+    resumed = run(top_frame, evaluator, population=population, max_generation=7)
+    assert resumed.ea_state['operator_picker_init'] == population.ea_state['operator_picker_init']
+    resumed = run(top_frame, evaluator, population=resumed, max_generation=9, operator_picker_init={'temperature': 1.0})
+    assert resumed.ea_state['operator_picker_init'] == {'temperature': 1.0, 'fallback_arm': fallback.__name__}
+
+
+def test_population_picker_stats(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+    """One row per operator of the picker, also after a round trip."""
+    population = run(top_frame, evaluator)
+    console = Console(record=True, width=200)
+    assert population.picker_stats(console) is None  # shown once in notebooks
+    text = console.export_text()
+    assert "Operator Picker" in text and "Probability" in text
+    # the operators that cannot be picked are shown only on request
+    inactive = Console(record=True, width=200)
+    population.picker_stats(inactive, inactive=True)
+    full = inactive.export_text()
+    assert all(op.__name__ in full for op in population.operators)
+    assert len(full) > len(text)
+    loaded = Population(top_frame)
+    loaded.from_json(json.loads(json.dumps(population.to_json())))
+    again = Console(record=True, width=200)
+    loaded.picker_stats(again)
+    assert again.export_text() == text
+
+
+def test_population_picker_stats_without_a_run(top_frame: type, caplog: pytest.LogCaptureFixture) -> None:
+    console = Console(record=True, width=200)
+    Population(top_frame).picker_stats(console)
+    assert console.export_text() == ''
+    assert any('no state of the operator picker' in r.getMessage() for r in caplog.records)
