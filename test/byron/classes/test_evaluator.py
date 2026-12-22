@@ -5,6 +5,7 @@
 # v1.1 / December 2026 / Claude Code (CC)
 
 import io
+import re
 import shutil
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import pytest
 from rich.console import Console
 
 import byron
-from byron.classes.evaluator import EvaluatorABC
+from byron.classes.evaluator import EvaluatorABC, _format_seconds
 from byron.classes.population import Population
 from byron.operators.initializers import random_individual
 
@@ -367,27 +368,104 @@ def test_time_interval_is_reproducible_and_resampled() -> None:
 
 def test_stats_does_not_touch_randy() -> None:
     state = byron.rrandom.state
-    stats_evaluator([0.1, 0.4, 0.2, 0.9]).stats(Console(file=io.StringIO()))
+    evaluator = stats_evaluator([0.1, 0.4, 0.2, 0.9])
+    evaluator.fitness_stats(Console(file=io.StringIO()))
+    evaluator.time_stats(Console(file=io.StringIO()))
     assert byron.rrandom.state == state
 
 
-def test_stats_table() -> None:
+def test_stats_tables() -> None:
     console = Console(file=io.StringIO(), width=120)
-    stats_evaluator([0.1, 0.4, 0.2, 0.9], failures=1).stats(console)
+    evaluator = stats_evaluator([0.1, 0.4, 0.2, 0.9], failures=1)
+    evaluator._eval_fitness = [10.0, 20.0, 30.0]
+    evaluator.fitness_stats(console)
+    evaluator.time_stats(console)
     text = console.file.getvalue()
-    assert 'MockEvaluator' in text
-    assert '1 (25.0%)' in text
-    assert '0.4s' in text  # the mean
-    assert '1.6s' in text  # the total
+    assert ': Fitness' in text
+    assert ': Time' in text
+    assert all(h in text for h in ('Total', 'Failed', 'Min', 'Max', 'Mean', 'Median', '95% CI'))
+    assert '20.00' in text  # the mean fitness
+    assert '400.00 ms' in text  # the mean time
+    assert '1.60 s' in text  # the total time
+
+
+def test_fitness_stats_and_time_stats_print_one_table_each() -> None:
+    evaluator = stats_evaluator([0.1, 0.4], failures=1)
+    fitness, time_ = (Console(file=io.StringIO(), width=120) for _ in range(2))
+    assert evaluator.fitness_stats(fitness) is None
+    assert evaluator.time_stats(time_) is None
+    assert ': Fitness' in fitness.file.getvalue()
+    assert ': Time' not in fitness.file.getvalue()
+    assert ': Time' in time_.file.getvalue()
+    assert ': Fitness' not in time_.file.getvalue()
 
 
 def test_stats_table_without_evaluations() -> None:
     console = Console(file=io.StringIO(), width=120)
-    MockEvaluator().stats(console)
+    MockEvaluator().fitness_stats(console)
+    MockEvaluator().time_stats(console)
     assert '–' in console.file.getvalue()
+
+
+@pytest.mark.parametrize(
+    ('seconds', 'expected'),
+    [
+        (7200, '2.00 h'),
+        (90, '1.50 min'),
+        (1.25, '1.25 s'),
+        (0.0135, '13.50 ms'),
+        (2.41e-6, '2.41 µs'),
+        (3e-8, '30.00 ns'),
+        (0, '0.00 ns'),
+    ],
+)
+def test_format_seconds(seconds: float, expected: str) -> None:
+    assert _format_seconds(seconds) == expected
+
+
+def test_fitness_values_are_recorded_but_failures() -> None:
+    evaluator = MockEvaluator()
+    evaluator._record_evaluation(0.1, False, byron.fitness.make_fitness(5))
+    evaluator._record_evaluation(0.1, False, byron.fitness.make_fitness([7, 1]))  # first component
+    evaluator._record_evaluation(0.1, True, byron.fitness.make_fitness(-1))  # a default, not a result
+    evaluator._record_evaluation(0.1, False)  # no fitness
+    assert evaluator._eval_fitness == [5.0, 7.0]
+    assert evaluator._eval_failures == 1
+    assert len(evaluator._eval_times) == 4
+
+
+def test_fitness_table_values() -> None:
+    console = Console(file=io.StringIO(), width=120)
+    evaluator = MockEvaluator()
+    for v in (3, 5, 10):
+        evaluator._record_evaluation(0.1, False, byron.fitness.make_fitness(v))
+    evaluator._record_evaluation(0.1, False, byron.fitness.make_fitness(4))
+    evaluator.fitness_stats(console)
+    text = console.file.getvalue()
+    # min, max, mean, median of 3, 4, 5, 10
+    assert re.search(r'│\s+3 │\s+10 │\s+5\.50 │\s+4\.5 │', text)
 
 
 def test_stats_are_per_instance() -> None:
     stats_evaluator([0.1, 0.2], failures=1)
     assert MockEvaluator()._eval_times == []
     assert MockEvaluator()._eval_failures == 0
+    assert MockEvaluator()._eval_fitness == []
+
+
+@byron.fitness_function
+def onemax_fitness(text: str) -> float:
+    """A trivial fitness function, module-level so that it can be pickled."""
+    return float(len(text))
+
+
+@pytest.mark.parametrize('backend', [None, 'thread_pool', 'joblib'])
+def test_python_evaluator_records_evaluations(backend: str | None) -> None:
+    pytest.importorskip('joblib')
+    evaluator = byron.evaluator.PythonEvaluator(onemax_fitness, backend=backend, max_workers=2)
+    evaluator(make_varied_population(5))
+    assert evaluator.fitness_calls == 5
+    assert len(evaluator._eval_times) == 5
+    assert all(t >= 0 for t in evaluator._eval_times)
+    assert evaluator._eval_failures == 0
+    assert len(evaluator._eval_fitness) == 5
