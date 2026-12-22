@@ -28,7 +28,7 @@ def main() -> None:
     population = byron.ea.simple_ea(
         top_frame,
         evaluator,
-        max_generation=500,
+        max_generation=1000,
         parameter_picker_init={'lambda_': 50, 'mu': 50},
         max_fitness=NUM_BITS,
         checkpoint_file=None,
