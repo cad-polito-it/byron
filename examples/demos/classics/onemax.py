@@ -8,7 +8,7 @@ import logging
 
 import byron
 
-NUM_BITS = 16
+NUM_BITS = 1000
 
 
 @byron.fitness_function
@@ -18,16 +18,26 @@ def fitness(genotype: str) -> int:
 
 
 def main() -> None:
-    byron.welcome()
+    byron.welcome(level='WARNING')
 
     macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS))
     top_frame = byron.f.sequence([macro])
+
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend=None)
     byron.logger.info("main: Using %s", evaluator)
     population = byron.ea.simple_ea(
-        top_frame, evaluator, max_generation=500, parameter_picker_init={'lambda_': 10, 'mu': 100}, max_fitness=NUM_BITS
+        top_frame,
+        evaluator,
+        max_generation=500,
+        parameter_picker_init={'lambda_': 50, 'mu': 50},
+        max_fitness=NUM_BITS,
+        checkpoint_file=None,
     )
-    print(population)
+    # print(population)
+    byron.sys.operators_stats()
+    # evaluator.fitness_stats()
+    # evaluator.time_stats()
+    population.picker_stats()
 
 
 if __name__ == "__main__":
@@ -42,7 +52,12 @@ if __name__ == "__main__":
         help='use verbose logging (debug messages)',
     )
     parser.add_argument(
-        '-q', '--quiet', action='store_const', dest='verbose', const=0, help='be quiet (only log warning messages)'
+        '-q',
+        '--quiet',
+        action='store_const',
+        dest='verbose',
+        const=0,
+        help='be quiet (only log warning messages)',
     )
     args = parser.parse_args()
 
