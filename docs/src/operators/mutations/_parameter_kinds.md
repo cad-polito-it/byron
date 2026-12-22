@@ -4,7 +4,7 @@ Private function, defined in `src/byron/operators/mutations.py`.
 
 ## Overview
 
-Lists the kinds of parameters that get a mutation of their own: each class `Parameter<Name>ABC` defined in `src/byron/classes/parameter.py`, but `ParameterABC`, named by `<Name>` in snake case, in the order of definition; then `any`, for `ParameterABC`. Today they are `numeric`, `array`, `choice`, `shared`, `structural`, `local_reference`, `global_reference`, `frame` and `any`. Used by `_register_parameter_mutations`, at the import of the module, and by the tests. A new ABC in that module becomes a new kind, and so a new operator, with no list to update; its note must be written, as `test/test_docs_pages.py` checks.
+Lists the kinds of parameters that get a mutation of their own: each class `Parameter<Name>ABC` defined in `src/byron/classes/parameter.py`, but `ParameterABC`, named by `<Name>` in snake case, in the order of definition; then `any`, for `ParameterABC`. Today they are `integer`, `float`, `array`, `float_array`, `choice`, `shared`, `structural`, `local_reference`, `global_reference`, `frame` and `any`. Used by `_register_parameter_mutations`, at the import of the module, and by the tests. A new ABC in that module becomes a new kind, and so a new operator, with no list to update; its note must be written, as `test/test_docs_pages.py` checks.
 
 ## Pseudocode
 

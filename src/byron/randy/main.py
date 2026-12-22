@@ -201,6 +201,19 @@ class Randy(Jsonable):
             assert self._save_state()
         return val
 
+    def normal(self, mu: float = 0.0, sigma: float = 1.0) -> float:
+        """A normal draw, with mean `mu` and standard deviation `sigma`."""
+        assert self._check_saved_state(), (
+            "SystemError (paranoia check): Randy the Random internal state has been modified"
+        )
+        assert sigma >= 0, f"{PARANOIA_VALUE_ERROR}: invalid standard deviation {sigma}: expected a value ≥ 0"
+        self._calls += 1
+        try:
+            val = self._generator.gauss(mu, sigma)
+        finally:
+            assert self._save_state()
+        return val
+
     def choice(self, seq: Sequence[Any], loc: int | None = None, strength: float | None = None) -> Any:
         """Returns a random element of seq, perturbing index loc by strength."""
         assert loc is None or strength == 1 or 0 <= loc < len(seq), f"{PARANOIA_VALUE_ERROR}: loc ({loc}) out of range"

@@ -50,8 +50,10 @@ from byron.classes.macro import Macro
 from byron.classes.parameter import (
     ParameterABC,
     ParameterArrayABC,
+    ParameterFloatABC,
+    ParameterFloatArrayABC,
     ParameterFrameABC,
-    ParameterNumericABC,
+    ParameterIntegerABC,
     ParameterSharedABC,
     ParameterStructuralABC,
 )
@@ -252,10 +254,18 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
     elif issubclass(element, ParameterSharedABC) and hasattr(element, 'WRAPPED'):
         d['kind'] = 'shared'
         d['wraps'] = ref(element.WRAPPED)
-    elif issubclass(element, ParameterNumericABC):
+    elif issubclass(element, (ParameterIntegerABC, ParameterFloatABC)):
+        # NOTE[CC]: integers and floats keep the kind 'numeric', so the
+        # signatures of integers do not change; floats add sigma (22-dec-2026)
         d['kind'] = 'numeric'
         d['type'] = element.TYPE.__name__
         d['min'], d['max'] = element.MIN, element.MAX
+        if issubclass(element, ParameterFloatABC):
+            d['sigma'] = element.SIGMA
+    elif issubclass(element, ParameterFloatArrayABC):
+        d['kind'] = 'float_array'
+        d['range'], d['length'], d['sep'] = list(element.RANGE), element.LENGTH, element.SEP
+        d['sigma'] = element.SIGMA
     elif issubclass(element, ParameterArrayABC) and hasattr(element, 'DIGITS'):
         d['kind'] = 'array'
         d['symbols'], d['length'], d['sep'] = list(element.DIGITS), element.LENGTH, element.SEP

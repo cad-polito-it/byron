@@ -73,10 +73,11 @@ A rule like `expr`, with two `SELF` in one alternative, can grow very large: `bn
 
 **Parameter.** A variable element of a macro (`src/byron/classes/parameter.py`). A parameter has a value, and it can be mutated: the mutation strength decides how far the new value may be from the old one. Ranges are half-open: `integer_parameter(0, 256)` goes from 0 to 255.
 
-- `integer_parameter(min_, max_)`: an integer in `[min_, max_)`.
-- `float_parameter(min_, max_)`: a float in `[min_, max_)`.
+- `integer_parameter(min_, max_)`: an integer in `[min_, max_)`. It mutates by a *creep*: a push of ±1, repeated while a random draw is below the strength.
+- `float_parameter(min_, max_, sigma=0.8)`: a float in `[min_, max_)`. It mutates as in an *evolution strategy* (ES): each instance has its own standard deviation, sigma, which is multiplied by `exp(strength · N(0, 1))` before the value takes a normal step of that sigma, so that the step size adapts itself.
 - `choice_parameter([...])`: one element from a fixed list, such as an opcode or a register name.
 - `array_parameter(symbols, length, sep=None)`: a fixed-length string of symbols, e.g. `array_parameter('01', 16)` for a 16-bit string in OneMax. With a `range` as `symbols`, it is a list of integers separated by `sep` (default a space).
+- `float_array_parameter(min_, max_, length, sep=' ', sigma=0.8)`: a fixed-length list of floats in `[min_, max_)`, separated by `sep`. It mutates as a float parameter, with one sigma for all the elements, which all move.
 - `counter_parameter()`: a value that increments at each mutation.
 
 **Structural parameter.** A parameter whose value is another node of the individual, rendered as that node's name (e.g. `n12`). It creates a `LINK` edge in the genotype. Branches, jumps and calls use structural parameters.

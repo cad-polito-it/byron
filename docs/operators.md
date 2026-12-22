@@ -48,8 +48,10 @@ The operators are not written one by one: when `mutations.py` is imported, `_reg
 
 | Operator | Candidates | Of the kind |
 |---|---|---|
-| [`parameter_mutation_numeric`](src/operators/mutations/parameter_mutation_numeric.md) | `ParameterNumericABC` | integer and float parameters |
+| [`parameter_mutation_integer`](src/operators/mutations/parameter_mutation_integer.md) | `ParameterIntegerABC` | integer parameters |
+| [`parameter_mutation_float`](src/operators/mutations/parameter_mutation_float.md) | `ParameterFloatABC` | float parameters |
 | [`parameter_mutation_array`](src/operators/mutations/parameter_mutation_array.md) | `ParameterArrayABC` | array parameters |
+| [`parameter_mutation_float_array`](src/operators/mutations/parameter_mutation_float_array.md) | `ParameterFloatArrayABC` | float array parameters |
 | [`parameter_mutation_choice`](src/operators/mutations/parameter_mutation_choice.md) | `ParameterChoiceABC` | choice parameters |
 | [`parameter_mutation_shared`](src/operators/mutations/parameter_mutation_shared.md) | `ParameterSharedABC` | shared parameters |
 | [`parameter_mutation_structural`](src/operators/mutations/parameter_mutation_structural.md) | `ParameterStructuralABC` | all the references: local, global and frame parameters |
@@ -58,7 +60,7 @@ The operators are not written one by one: when `mutations.py` is imported, `_reg
 | [`parameter_mutation_frame`](src/operators/mutations/parameter_mutation_frame.md) | `ParameterFrameABC` | frame parameters |
 | [`parameter_mutation_any`](src/operators/mutations/parameter_mutation_any.md) | `ParameterABC` | all the parameters, counters included |
 
-The kinds overlap: `parameter_mutation_structural` draws among the candidates of the three reference mutations, and `parameter_mutation_any` among all; a structural parameter is thus a candidate of three operators, a counter only of `parameter_mutation_any`, and any other parameter of two. In a grammar without parameters of a kind, its operator always aborts, and the `OperatorPicker` of `simple_ea` quarantines it after a few aborts in a row (see `docs/evolution.md`). Until 22-Dec-2026 there were only `generic_parameter_mutation`, now `parameter_mutation_any`, which draws the same parameter from the same seed, and `array_parameter_mutation`, now `parameter_mutation_array`; choice parameters and the two kinds of references had no ABC of their own.
+The kinds overlap: `parameter_mutation_structural` draws among the candidates of the three reference mutations, and `parameter_mutation_any` among all; a structural parameter is thus a candidate of three operators, a counter only of `parameter_mutation_any`, and any other parameter of two. In a grammar without parameters of a kind, its operator always aborts, and the `OperatorPicker` of `simple_ea` quarantines it after a few aborts in a row (see `docs/evolution.md`). Until 22-Dec-2026 there were only `generic_parameter_mutation`, now `parameter_mutation_any`, which draws the same parameter from the same seed, and `array_parameter_mutation`, now `parameter_mutation_array`; choice parameters and the two kinds of references had no ABC of their own. Integers and floats shared `parameter_mutation_numeric` (`ParameterNumericABC`), and floats had no ES-like mutation, until the same day.
 
 Details: [`docs/src/operators/mutations/_parameter_mutation.md`](src/operators/mutations/_parameter_mutation.md), [`_parameter_kinds.md`](src/operators/mutations/_parameter_kinds.md), [`_register_parameter_mutations.md`](src/operators/mutations/_register_parameter_mutations.md).
 

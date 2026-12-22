@@ -4,7 +4,7 @@ Method of `Randy`, defined in `src/byron/randy/main.py`.
 
 ## Overview
 
-Returns a float in `[a, b)`. With strength 1 or `None`, or without `loc`, the value is uniform; otherwise it is `loc` plus a Gaussian perturbation whose width grows with the strength, redrawn uniformly if it falls out of the range. Numeric parameters use it for their mutations. A draw that raises still records the state, so the generator stays usable.
+Returns a float in `[a, b)`. With strength 1 or `None`, or without `loc`, the value is uniform; otherwise it is `loc` plus a Gaussian perturbation whose width grows with the strength, redrawn uniformly if it falls out of the range. Float parameters use it, without `loc`, for their uniform draws; their mutations use `normal` (before 22-Dec-2026 they used this perturbation). A draw that raises still records the state, so the generator stays usable.
 
 ## Pseudocode
 

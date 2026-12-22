@@ -21,8 +21,11 @@ from byron.classes.individual import Individual
 from byron.classes.parameter import (
     ParameterABC,
     ParameterChoiceABC,
+    ParameterFloatABC,
+    ParameterFloatArrayABC,
     ParameterFrameABC,
     ParameterGlobalReferenceABC,
+    ParameterIntegerABC,
     ParameterLocalReferenceABC,
     ParameterStructuralABC,
 )
@@ -32,8 +35,10 @@ from byron.operators.initializers import generate_individual
 NUM_PARENTS = 6
 NUM_CALLS = 30
 KINDS = [
-    'numeric',
+    'integer',
+    'float',
     'array',
+    'float_array',
     'choice',
     'shared',
     'structural',
@@ -70,9 +75,11 @@ def top_frame() -> type:
     var = byron.f.macro('var {_node}', _label='')
     shared = byron.f.make_shared_parameter(byron.f.integer_parameter(0, 1_000_000))
     calc = byron.f.macro(
-        'calc {n} {k} {c} {s}',
+        'calc {n} {i} {k} {f} {c} {s}',
         n=byron.f.float_parameter(-1, 1),
+        i=byron.f.integer_parameter(0, 100),
         k=byron.f.array_parameter('01', 6),
+        f=byron.f.float_array_parameter(-1, 1, 3),
         c=byron.f.choice_parameter(['x', 'y', 'z']),
         s=shared,
     )
@@ -166,14 +173,15 @@ def test_mutation_aborts_without_candidates() -> None:
     top_frame = byron.f.sequence([byron.f.bunch([num], size=(2, 5))])
     byron.rrandom.seed(42)
     parent = generate_individual(top_frame=top_frame)
-    for kind in ('frame', 'local_reference', 'global_reference', 'structural', 'shared', 'choice', 'array'):
+    kinds = ('frame', 'local_reference', 'global_reference', 'structural', 'shared', 'choice', 'array')
+    for kind in (*kinds, 'float', 'float_array'):
         operator = getattr(mutations, f'parameter_mutation_{kind}')
         reasons = operator.abort_reasons.copy()
         assert operator(parent) == []
         assert operator.stats.aborts == 1
         abc = dict(mutations._parameter_kinds())[kind]
         assert operator.abort_reasons - reasons == {f"No {abc.__name__} parameter": 1}
-    assert mutations.parameter_mutation_numeric(parent) != []
+    assert mutations.parameter_mutation_integer(parent) != []
 
 
 def test_framework_parameters_derive_from_the_abcs() -> None:
@@ -189,3 +197,13 @@ def test_framework_parameters_derive_from_the_abcs() -> None:
     assert issubclass(frame, ParameterFrameABC) and not issubclass(frame, ParameterGlobalReferenceABC)
     assert all(issubclass(c, ParameterStructuralABC) for c in (local, global_, frame))
     assert not issubclass(byron.f.counter_parameter(), ParameterChoiceABC)
+
+
+def test_numeric_parameters_derive_from_their_abcs() -> None:
+    """Integers, floats and float arrays have an ABC each, and no other."""
+    integer = byron.f.integer_parameter(0, 10)
+    float_ = byron.f.float_parameter(0, 1)
+    array = byron.f.float_array_parameter(0, 1, 3)
+    abcs = (ParameterIntegerABC, ParameterFloatABC, ParameterFloatArrayABC)
+    for cls, abc in zip((integer, float_, array), abcs, strict=True):
+        assert [a for a in abcs if issubclass(cls, a)] == [abc]

@@ -34,7 +34,7 @@ The framework builds *classes*, not objects. Each node of a genome holds an *ins
 
 ## From the grammar to classes
 
-The factories in `byron.f` (`macro`, `sequence`, `alternative`, `bunch`, `bnf`, `integer_parameter`, `choice_parameter`, `array_parameter`, `local_reference`, `global_reference`, `frame_parameter`, `make_shared_parameter`, ...) return new subclasses of three base classes, all derived from `SElement` (syntactic element):
+The factories in `byron.f` (`macro`, `sequence`, `alternative`, `bunch`, `bnf`, `integer_parameter`, `float_parameter`, `choice_parameter`, `array_parameter`, `float_array_parameter`, `local_reference`, `global_reference`, `frame_parameter`, `make_shared_parameter`, ...) return new subclasses of three base classes, all derived from `SElement` (syntactic element):
 
 - **`Macro`**: a fragment of text with named placeholders, such as `'add r{r}'`. `PARAMETERS` maps each placeholder to a parameter class.
 - **`FrameABC`**: a container. `successors` lists the element types to unroll below it. The kinds are marked by mixin classes:
@@ -100,8 +100,10 @@ Parameters are objects stored as node attributes, under the name of their placeh
 
 | Base class | Examples | Value |
 |---|---|---|
-| `ParameterNumericABC` | `integer_parameter`, `float_parameter` | A number in a half-open range. |
+| `ParameterIntegerABC` | `integer_parameter` | An integer in a half-open range; it mutates by a creep of ±1 steps. |
+| `ParameterFloatABC` | `float_parameter` | A float in a half-open range; it mutates as in an evolution strategy, with its own self-adapting standard deviation. |
 | `ParameterArrayABC` | `array_parameter` | A sequence of symbols. |
+| `ParameterFloatArrayABC` | `float_array_parameter` | A fixed-length array of floats, written as a string; its elements mutate as floats, with one standard deviation for all. |
 | `ParameterChoiceABC` | `choice_parameter` | One of the alternatives. |
 | `ParameterSharedABC` | `make_shared_parameter` | A value shared with the other instances of its class in the genome, kept in the graph attribute `_shared`. |
 | `ParameterLocalReferenceABC` | `local_reference` | A node of the genome, a sibling of the macro. |

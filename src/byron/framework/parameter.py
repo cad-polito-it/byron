@@ -25,8 +25,16 @@
 # v1 / August 2023 / Squillero (GX)
 # v1.1 / December 2026 / Claude Code (CC)
 
-__all__ = ['array_parameter', 'choice_parameter', 'counter_parameter', 'float_parameter', 'integer_parameter']
+__all__ = [
+    'array_parameter',
+    'choice_parameter',
+    'counter_parameter',
+    'float_array_parameter',
+    'float_parameter',
+    'integer_parameter',
+]
 
+import math
 from collections.abc import Collection, Hashable
 from functools import cache, lru_cache
 from numbers import Number
@@ -38,16 +46,22 @@ from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
 from byron.user_messages import *
 
+# the smallest standard deviation of a float mutation, as a fraction of the
+# width of the range, and the draws of a normal step before clipping
+_SIGMA_MIN_FRACTION = 1e-12
+_NORMAL_STEP_TRIES = 10
 
+
+# NOTE[CC]: `_numeric` was split in `_integer` and `_float`: integers creep,
+# floats mutate as in an evolution strategy (22-dec-2026)
 @cache
-# (Any: min_ and max_ are int or float, by type_)
-def _numeric(*, type_: type, min_: Any, max_: Any) -> type[ParameterNumericABC]:
-    class T(ParameterNumericABC):
-        """A numeric parameter in a half-open range [MIN, MAX)."""
+def _integer(min_: int, max_: int) -> type[ParameterIntegerABC]:
+    class T(ParameterIntegerABC):
+        """An integer parameter in a half-open range [MIN, MAX)."""
 
         __slots__ = []  # Preventing the automatic creation of __dict__
 
-        TYPE = type_
+        TYPE = int
         MIN = min_
         MAX = max_
 
@@ -55,30 +69,131 @@ def _numeric(*, type_: type, min_: Any, max_: Any) -> type[ParameterNumericABC]:
             super().__init__()
 
         def run_paranoia_checks(self) -> bool:
-            assert self.is_correct(self.value), f"{PARANOIA_TYPE_ERROR}: not a {type_} in range {min_}-{max_}"
+            assert self.is_correct(self.value), f"{PARANOIA_TYPE_ERROR}: not an int in range {min_}-{max_}"
             return super().run_paranoia_checks()
 
         def is_correct(self, obj: Any) -> bool:
-            return isinstance(obj, type_) and min_ <= obj < max_
+            return isinstance(obj, int) and min_ <= obj < max_
 
-        if type_ is int:
+        def mutate(self, strength: float = 1.0) -> None:
+            if strength == 1.0 or self._value is None:
+                self.value = rrandom.random_int(min_, max_)
+                return
+            # NOTE[CC]: creep mutation, a push of ±1, repeated while a draw
+            # is below the strength; at a bound, the push points inward, and
+            # the creep stops at the bound (22-dec-2026)
+            can_go_up, can_go_down = self._value + 1 < max_, self._value - 1 >= min_
+            if not (can_go_up or can_go_down):
+                return  # a range of a single value: nothing to change
+            if can_go_up and can_go_down:
+                push = 1 if rrandom.boolean() else -1
+            else:
+                push = 1 if can_go_up else -1
+            value = self._value + push
+            while min_ <= value + push < max_ and rrandom.random_float() < strength:
+                value += push
+            self.value = value
 
-            def mutate(self, strength: float = 1.0) -> None:
-                self.value = rrandom.random_int(min_, max_, loc=self._value, strength=strength)
-
-        elif type_ is float:
-
-            def mutate(self, strength: float = 1.0) -> None:
-                self.value = rrandom.random_float(min_, max_, loc=self._value, strength=strength)
-
-    if type_ is int and min_ == 0 and any(max_ == 2**n for n in range(4, 128 + 1)):
+    if min_ == 0 and any(max_ == 2**n for n in range(4, 128 + 1)):
         p = next(n for n in range(4, 128 + 1) if max_ == 2**n)
-        T._patch_info(name=f'{type_.__name__.title()}[{p}bit]')
-    elif type_ is int:
-        T._patch_info(name=f'{type_.__name__.title()}[{min_}..{max_ - 1}]')
+        T._patch_info(name=f'Int[{p}bit]')
     else:
-        T._patch_info(name=f'{type_.__name__.title()}[{min_}–{max_})')
+        T._patch_info(name=f'Int[{min_}..{max_ - 1}]')
     return T
+
+
+@cache
+def _float(min_: float, max_: float, sigma: float) -> type[ParameterFloatABC]:
+    class T(ParameterFloatABC):
+        """A float parameter in a half-open range [MIN, MAX)."""
+
+        __slots__ = []  # Preventing the automatic creation of __dict__
+
+        TYPE = float
+        MIN = min_
+        MAX = max_
+        SIGMA = sigma
+
+        def __init__(self) -> None:
+            super().__init__()
+            self._sigma = sigma
+
+        def run_paranoia_checks(self) -> bool:
+            assert self.is_correct(self.value), f"{PARANOIA_TYPE_ERROR}: not a float in range {min_}-{max_}"
+            assert self._sigma > 0, f"{PARANOIA_VALUE_ERROR}: invalid sigma {self._sigma}: expected a value > 0"
+            return super().run_paranoia_checks()
+
+        def is_correct(self, obj: Any) -> bool:
+            return isinstance(obj, float) and min_ <= obj < max_
+
+        def mutate(self, strength: float = 1.0) -> None:
+            if strength == 1.0 or self._value is None:
+                self._sigma = sigma
+                self.value = rrandom.random_float(min_, max_)
+            else:
+                # NOTE[CC]: ES-like mutation, first sigma adapts itself, then
+                # the value takes a normal step of that sigma (22-dec-2026)
+                self._sigma = _adapt_sigma(self._sigma, strength, max_ - min_)
+                self.value = _normal_step(self._value, self._sigma, min_, max_)
+
+    T._patch_info(name=f'Float[{min_}–{max_})')
+    return T
+
+
+def _adapt_sigma(sigma: float, strength: float, width: float) -> float:
+    """Changes a standard deviation by a log-normal factor.
+
+    The new value is `sigma · exp(strength · N(0, 1))`, the self-adaptation
+    of an evolution strategy with the strength as learning rate, clamped to
+    `[width · _SIGMA_MIN_FRACTION, width]`: sigma can neither vanish nor
+    exceed the width of the range.
+
+    Parameters
+    ----------
+    sigma : float
+        The current standard deviation.
+    strength : float
+        The learning rate, in [0, 1).
+    width : float
+        The width of the range of the values.
+
+    Returns
+    -------
+    float
+        The new standard deviation.
+    """
+    new_sigma = sigma * math.exp(strength * rrandom.normal())
+    return min(width, max(width * _SIGMA_MIN_FRACTION, new_sigma))
+
+
+def _normal_step(loc: float, sigma: float, min_: float, max_: float) -> float:
+    """Draws a value near `loc` from a normal distribution truncated to a range.
+
+    Draws `N(loc, sigma)` until the value falls in `[min_, max_)`, at most
+    `_NORMAL_STEP_TRIES` times; then clips the last draw to the range.
+
+    Parameters
+    ----------
+    loc : float
+        The current value, the mean of the distribution.
+    sigma : float
+        The standard deviation.
+    min_ : float
+        The lower bound, included.
+    max_ : float
+        The upper bound, excluded.
+
+    Returns
+    -------
+    float
+        The new value, in `[min_, max_)`.
+    """
+    value = loc
+    for _ in range(_NORMAL_STEP_TRIES):
+        value = rrandom.normal(loc, sigma)
+        if min_ <= value < max_:
+            return value
+    return min(max(value, min_), math.nextafter(max_, min_))
 
 
 def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
@@ -117,14 +232,21 @@ def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
     assert check_valid_type(max_, int)
     assert check_range()
 
-    return _numeric(type_=int, min_=int(min_), max_=int(max_))
+    return _integer(int(min_), int(max_))
 
 
-def float_parameter(min_: float, max_: float) -> type[ParameterABC]:
-    r"""A Float parameter: a float in the half-open range [min_, max_)."""
+def float_parameter(min_: float, max_: float, *, sigma: float = 0.8) -> type[ParameterABC]:
+    r"""A Float parameter: a float in the half-open range [min_, max_).
+
+    It mutates as in an evolution strategy: each instance has its own
+    standard deviation, `sigma` when the value is drawn, that adapts itself
+    at each mutation (see `_adapt_sigma`).
+    """
     assert check_valid_type(min_, Number)
     assert check_valid_type(max_, Number)
-    return _numeric(type_=float, min_=float(min_), max_=float(max_))
+    assert check_valid_type(sigma, Number)
+    assert check_value_range(sigma, min_=math.ulp(0.0))  # (i.e., sigma > 0)
+    return _float(float(min_), float(max_), float(sigma))
 
 
 # NOTE[CC]: fix, @cache gave the class of [1, 2] for [1.0, 2.0]: `types` is in
@@ -296,6 +418,77 @@ def array_parameter(
         if sep is None:
             sep = ''
         return _array_parameter_str(tuple(sorted(symbols)), int(length), sep=sep)
+
+
+@cache
+def _float_array_parameter(
+    min_: float, max_: float, length: int, sep: str, sigma: float
+) -> type[ParameterFloatArrayABC]:
+    class T(ParameterFloatArrayABC):
+        __slots__ = []  # Preventing the automatic creation of __dict__
+
+        RANGE = (min_, max_)
+        LENGTH = length
+        SEP = sep
+        SIGMA = sigma
+
+        def __init__(self) -> None:
+            super().__init__()
+            self._raw_value = None
+            self._sigma = sigma
+
+        def is_correct(self, obj: Any) -> bool:
+            if not isinstance(obj, str):
+                return False
+            items = obj.split(sep)
+            if len(items) != length:
+                return False
+            try:
+                return all(min_ <= float(e) < max_ for e in items)
+            except ValueError:
+                return False
+
+        def run_paranoia_checks(self) -> bool:
+            assert self.is_correct(self.value), (
+                f"{PARANOIA_VALUE_ERROR}: {self.value!r} not {length} floats in range {min_}-{max_}"
+            )
+            assert self._sigma > 0, f"{PARANOIA_VALUE_ERROR}: invalid sigma {self._sigma}: expected a value > 0"
+            return super().run_paranoia_checks()
+
+        def mutate(self, strength: float = 1.0) -> None:
+            if strength == 1.0 or self._raw_value is None:
+                self._sigma = sigma
+                self._raw_value = [rrandom.random_float(min_, max_) for _ in range(length)]
+            else:
+                # NOTE[CC]: ES-like mutation, as `_float`, with one sigma for
+                # all the elements, which all take a step (22-dec-2026)
+                self._sigma = _adapt_sigma(self._sigma, strength, max_ - min_)
+                self._raw_value = [_normal_step(e, self._sigma, min_, max_) for e in self._raw_value]
+            self.value = sep.join(str(e) for e in self._raw_value)
+
+    T._patch_info(name=f'FloatArray[{min_}–{max_})ｘ{length}]')
+    return T
+
+
+def float_array_parameter(
+    min_: float, max_: float, length: SupportsInt, *, sep: str = ' ', sigma: float = 0.8
+) -> type[ParameterFloatArrayABC]:
+    r"""A FloatArray parameter: a fixed-length array of floats in [min_, max_).
+
+    The value is the string of the floats, joined by `sep`. It mutates as a
+    float parameter, with a single standard deviation for all the elements,
+    `sigma` when the array is drawn (see `float_parameter`).
+    """
+    assert check_valid_type(min_, Number)
+    assert check_valid_type(max_, Number)
+    assert check_value_range(float(max_) - float(min_), min_=math.ulp(0.0))  # (i.e., min_ < max_)
+    assert check_valid_type(length, SupportsInt)
+    assert check_value_range(int(length), 1)
+    assert check_valid_type(sep, str)
+    assert check_valid_length(sep, 1)
+    assert check_valid_type(sigma, Number)
+    assert check_value_range(sigma, min_=math.ulp(0.0))  # (i.e., sigma > 0)
+    return _float_array_parameter(float(min_), float(max_), int(length), sep, float(sigma))
 
 
 @cache

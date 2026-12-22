@@ -29,10 +29,12 @@ __all__ = [
     'ParameterABC',
     'ParameterArrayABC',
     'ParameterChoiceABC',
+    'ParameterFloatABC',
+    'ParameterFloatArrayABC',
     'ParameterFrameABC',
     'ParameterGlobalReferenceABC',
+    'ParameterIntegerABC',
     'ParameterLocalReferenceABC',
-    'ParameterNumericABC',
     'ParameterSharedABC',
     'ParameterStructuralABC',
 ]
@@ -114,8 +116,53 @@ class ParameterABC(SElement, Paranoid, Jsonable):
             raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
 
 
-class ParameterNumericABC(ParameterABC):
-    pass
+# NOTE[CC]: `ParameterNumericABC` was split in `ParameterIntegerABC` and
+# `ParameterFloatABC`, as the two mutate differently (22-dec-2026)
+class ParameterIntegerABC(ParameterABC):
+    """Parameter whose value is an integer in a half-open range.
+
+    Classes are created by `byron.f.integer_parameter`; they mutate with a
+    creep, i.e., by small steps of ±1.
+    """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
+    TYPE: type
+    MIN: int
+    MAX: int
+
+
+class ParameterFloatABC(ParameterABC):
+    """Parameter whose value is a float in a half-open range.
+
+    Classes are created by `byron.f.float_parameter`; they mutate as in an
+    evolution strategy: each instance carries its own standard deviation,
+    `_sigma`, that adapts itself at each mutation.
+
+    Attributes
+    ----------
+    SIGMA : float
+        The standard deviation of a new instance.
+    """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
+    TYPE: type
+    MIN: float
+    MAX: float
+    SIGMA: float
+    _sigma: float
+
+    def to_json(self) -> dict:
+        """The value and its standard deviation, as JSON-able data."""
+        return {'value': self.value, 'sigma': self._sigma}
+
+    def from_json(self, data: dict) -> None:
+        try:
+            self.value = data['value']
+            self._sigma = float(data.get('sigma', self.SIGMA))
+        except (KeyError, AssertionError, TypeError, ValueError) as problem:
+            raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
 
 
 class ParameterArrayABC(ParameterABC):
@@ -128,6 +175,43 @@ class ParameterArrayABC(ParameterABC):
             self._raw_value = None if data['raw'] is None else list(data['raw'])
             self.value = data['value']
         except (KeyError, AssertionError, TypeError) as problem:
+            raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
+
+
+class ParameterFloatArrayABC(ParameterABC):
+    """Parameter whose value is a fixed-length array of floats.
+
+    Classes are created by `byron.f.float_array_parameter`; they mutate as
+    the float parameters, with a single standard deviation, `_sigma`, for all
+    the elements. The value is the string of the elements, joined by `SEP`;
+    `_raw_value` keeps the list of floats.
+
+    Attributes
+    ----------
+    SIGMA : float
+        The standard deviation of a new instance.
+    """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
+    RANGE: tuple[float, float]
+    LENGTH: int
+    SEP: str
+    SIGMA: float
+    _sigma: float
+    _raw_value: list[float] | None
+
+    def to_json(self) -> dict:
+        """The value, its floats and their sigma, as JSON-able data."""
+        raw = list(self._raw_value) if self._raw_value is not None else None
+        return {'value': self.value, 'raw': raw, 'sigma': self._sigma}
+
+    def from_json(self, data: dict) -> None:
+        try:
+            self._raw_value = None if data['raw'] is None else [float(e) for e in data['raw']]
+            self.value = data['value']
+            self._sigma = float(data.get('sigma', self.SIGMA))
+        except (KeyError, AssertionError, TypeError, ValueError) as problem:
             raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
 
 

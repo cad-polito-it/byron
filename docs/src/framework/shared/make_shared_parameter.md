@@ -26,6 +26,8 @@ class T(ParameterSharedABC):                                    # (2)
         _shared.owner ← first other instance of T in G bound to _shared, or None  # (7)
     mutate(s): if is_owner: holder.parameter.mutate(s)          # (6)
     is_correct(obj): return holder.parameter.is_correct(obj)    # (6)
+    to_json(): return holder.parameter.to_json()                # (9)
+    from_json(d): if is_owner: holder.parameter.from_json(d)    # (9)
 name T 'Shared❬class name of the wrapped parameter❭'            # (8)
 return T                                                        # (8)
 ```
@@ -40,3 +42,4 @@ return T                                                        # (8)
 6. Reading the value returns the shared value; writing it, or mutating it, works only through the owner, and is silently ignored otherwise. Correctness is delegated to the wrapped instance.
 7. `pass_ownership` gives the value, if the instance owns it, to the first other instance of the class bound to the same value in the genome, in graph order; with none left, the value has no owner, and the next instance bound to the genome takes it. `remove_nodes` calls it for the owners among the nodes it removes, and only then: the ownership is never checked on a plain access.
 8. Name the class after the wrapped class and return it. `initialize_subtree` skips the check that a parameter is uninitialized for shared parameters that are not owners: their value was set by the owner. If the owner leaves the genome, e.g., when `remove_macro_from_bunch` removes its macro, another instance takes the value (step 7); before 18-Dec-2026 the value was frozen, as no instance could change it any more (M21).
+9. Saving and restoring are delegated to the wrapped instance, so that a checkpoint keeps all its state, such as the sigma of a float parameter or the symbols of an array, besides the value; only the owner restores it, as only the owner changes it. Before 22-Dec-2026 only the value was saved, through `ParameterABC.to_json`.

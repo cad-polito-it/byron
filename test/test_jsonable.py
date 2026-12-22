@@ -78,6 +78,7 @@ def test_save_status_and_load_status(name: str, tmp_path: Path) -> None:
         byron.f.choice_parameter([(1, 'a'), (2, 'b'), (3, 'c')]),  # not JSON values
         byron.f.array_parameter('01', 8),
         byron.f.array_parameter(range(0, 9), 4),
+        byron.f.float_array_parameter(-1, 1, 4),
         byron.f.counter_parameter(),
     ],
     ids=lambda p: p.__name__,
@@ -86,10 +87,12 @@ def test_parameter_round_trip(parameter: type) -> None:
     byron.rrandom.seed(42)
     original = parameter()
     original.mutate(1.0)
+    original.mutate(0.5)  # a float changes its sigma
     copy = parameter()
     copy.from_json(json_round_trip(original.to_json()))
     assert copy.value == original.value
     assert getattr(copy, '_raw_value', None) == getattr(original, '_raw_value', None)
+    assert getattr(copy, '_sigma', None) == getattr(original, '_sigma', None)
 
 
 @pytest.mark.paranoia

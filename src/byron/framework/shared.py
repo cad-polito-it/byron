@@ -149,5 +149,16 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
         def is_correct(self, obj: Any) -> bool:
             return self._value_holder.parameter.is_correct(obj)
 
+        # NOTE[CC]: fix, only the value was saved, so a checkpoint lost the
+        # sigma of a shared float and the symbols of a shared array; now the
+        # wrapped parameter saves and restores itself (22-dec-2026)
+        def to_json(self) -> dict:
+            """The data of the wrapped parameter, as JSON-able data."""
+            return self._value_holder.parameter.to_json()
+
+        def from_json(self, data: dict) -> None:
+            if self.is_owner:
+                self._value_holder.parameter.from_json(data)
+
     T._patch_info(name=f"Shared❬{unbound.parameter.__class__.__name__}❭")
     return T
