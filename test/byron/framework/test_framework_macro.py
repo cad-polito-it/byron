@@ -48,7 +48,7 @@ class TestMacro:
         M_text = _macro(text="Hello", macro_parameters=(), extra_parameters=(), types=())
         assert M_text.TEXT == "Hello"
         assert M_text.PARAMETERS == {}
-        mock_patch_info.assert_called_with(name='Text#')
+        mock_patch_info.assert_called_with(name='Fixed#')
 
         M_user = _macro(
             text="Hello {v}",

@@ -1,0 +1,232 @@
+# This file is part of Byron v0.8 <https://pypi.org/project/byron/>
+# Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for the command line (`byron.cli`)."""
+
+import csv
+import json
+from pathlib import Path
+
+import pytest
+
+typer_testing = pytest.importorskip('typer.testing')
+
+import byron  # noqa: E402
+from byron.cli import app  # noqa: E402
+from byron.global_symbols import DEFAULT_OPTIONS  # noqa: E402
+
+runner = typer_testing.CliRunner()
+
+
+@byron.fitness_function
+def ones(text: str) -> float:
+    """The number of ones."""
+    return float(text.count('1'))
+
+
+@pytest.fixture
+def run_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A directory with the checkpoint of a short run, as the current one."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setitem(DEFAULT_OPTIONS, '$checkpoint_file', 'checkpoint_{generation}.json')
+    bits = byron.f.macro('bits {b}', b=byron.f.array_parameter('01', 8))
+    top_frame = byron.f.sequence([byron.f.bunch([bits], size=(1, 4))])
+    byron.rrandom.seed(42)
+    evaluator = byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True)
+    byron.ea.simple_ea(
+        top_frame, evaluator, max_generation=3, parameter_picker_init={'mu': 6, 'lambda_': 4}, max_fitness=999.0
+    )
+    (tmp_path / 'notes.json').write_text('{"not": "a checkpoint"}')
+    return tmp_path
+
+
+def test_no_arguments_lists_the_checkpoints(run_dir: Path) -> None:
+    result = runner.invoke(app, [], terminal_width=200)
+    assert result.exit_code == 0
+    assert 'checkpoint_3.json' in result.output
+    assert 'notes.json' not in result.output
+
+
+def test_list_recursive(run_dir: Path) -> None:
+    (run_dir / 'sub').mkdir()
+    (run_dir / 'checkpoint_3.json').rename(run_dir / 'sub' / 'checkpoint_3.json')
+    assert 'checkpoint_3.json' not in runner.invoke(app, ['list'], terminal_width=200).output
+    assert 'checkpoint_3.json' in runner.invoke(app, ['list', '-r'], terminal_width=200).output
+
+
+def test_show_defaults_to_the_latest_checkpoint(run_dir: Path) -> None:
+    result = runner.invoke(app, ['show', '-n', '2'], terminal_width=200)
+    assert result.exit_code == 0
+    assert 'generation 3' in result.output
+
+
+def test_export_best(run_dir: Path) -> None:
+    out = run_dir / 'out'
+    result = runner.invoke(app, ['export', 'checkpoint_{generation}.json', str(out), '--best', '3', '-t', 's'])
+    assert result.exit_code == 0
+    rows = list(csv.DictReader((out / 'index.csv').open()))
+    assert [r['rank'] for r in rows] == ['1', '2', '3']
+    texts = [(out / r['file']).read_text() for r in rows]
+    assert all(r['file'].endswith('.s') for r in rows)
+    counts = [t.split('\n', 1)[1].count('1') for t in texts]  # the header holds a date
+    assert counts == sorted(counts, reverse=True)
+
+
+def test_export_by_id_and_refuses_to_overwrite(run_dir: Path) -> None:
+    out = run_dir / 'out'
+    runner.invoke(app, ['export', 'checkpoint_3.json', str(out), '--best', '1'])
+    wanted = next(csv.DictReader((out / 'index.csv').open()))['id']
+    args = ['export', 'checkpoint_3.json', str(out), '--id', wanted, '--name', 'ind_{id}.txt']
+    assert runner.invoke(app, args).exit_code == 0
+    assert (out / f'ind_{wanted}.txt').exists()
+    assert runner.invoke(app, args).exit_code == 1  # the file exists
+    assert runner.invoke(app, [*args, '--force']).exit_code == 0
+    assert runner.invoke(app, ['export', 'checkpoint_3.json', str(out), '--id', '999999']).exit_code == 1
+
+
+def test_export_refuses_a_checkpoint_without_phenotypes(run_dir: Path) -> None:
+    """A file of an older Byron, which could leave the phenotypes out."""
+    data = json.loads((run_dir / 'checkpoint_3.json').read_text())
+    for individual in data['individuals']:
+        del individual['phenotype']
+    (run_dir / 'bare.json').write_text(json.dumps(data))
+    result = runner.invoke(app, ['export', 'bare.json', str(run_dir / 'out')])
+    assert result.exit_code == 1
+    assert not (run_dir / 'out').exists()
+
+
+@pytest.mark.parametrize(
+    'args',
+    [
+        ['show', 'missing.json'],
+        ['show', 'notes.json'],
+        ['show', 'missing_{generation}.json'],
+        ['list', 'missing_dir'],
+        ['export', 'checkpoint_3.json', 'out', '--best', '1', '--id', '1'],
+        ['export', 'checkpoint_3.json', 'out', '--name', '{nope}'],
+    ],
+)
+def test_errors_exit_with_status_1(run_dir: Path, args: list[str]) -> None:
+    assert runner.invoke(app, args).exit_code == 1
+
+
+def test_version() -> None:
+    result = runner.invoke(app, ['version'])
+    assert result.exit_code == 0
+    assert byron.__codename__ in result.output
+
+
+@pytest.mark.parametrize('command', [[], ['list'], ['show'], ['export'], ['version']])
+def test_h_is_help(command: list[str]) -> None:
+    """'-h' is an alias of '--help', for the app and every command."""
+    short, long = runner.invoke(app, [*command, '-h']), runner.invoke(app, [*command, '--help'])
+    assert short.exit_code == long.exit_code == 0
+    assert 'Usage' in short.output and short.output == long.output
+
+
+@pytest.mark.parametrize(('type_', 'suffix'), [('go', '.go'), ('.go', '.go'), ('', '')])
+def test_export_type(run_dir: Path, type_: str, suffix: str) -> None:
+    """'--type'/'-t' is the extension of the files, with or without the dot."""
+    out = run_dir / 'out'
+    result = runner.invoke(app, ['export', '-t', type_, 'checkpoint_3.json', str(out), '--best', '1'])
+    assert result.exit_code == 0
+    row = next(csv.DictReader((out / 'index.csv').open()))
+    assert row['file'] == f"individual_001_{row['id']}{suffix}"
+    assert (out / row['file']).exists()
+
+
+def test_name_sets_the_type_to_empty(run_dir: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """'--name' is the whole name: '-t' adds nothing, with a warning."""
+    out = run_dir / 'out'
+    result = runner.invoke(app, ['export', '-t', 'go', '--name', 'ind_{id}', 'checkpoint_3.json', str(out), '-b', '1'])
+    assert result.exit_code == 0
+    row = next(csv.DictReader((out / 'index.csv').open()))
+    assert row['file'] == f"ind_{row['id']}"
+    assert any(r.levelname == 'WARNING' and 'ignored' in r.getMessage() for r in caplog.records)
+
+
+def test_export_defaults_to_the_current_directory(run_dir: Path) -> None:
+    assert runner.invoke(app, ['export', 'checkpoint_3.json', '-b', '1']).exit_code == 0
+    row = next(csv.DictReader((run_dir / 'index.csv').open()))
+    assert (run_dir / row['file']).exists()
+
+
+@pytest.mark.parametrize(('format_', 'kind'), [('-ff', 'forest'), ('--format=lgp', 'lgp'), ('-fl', 'lgp')])
+def test_export_images(run_dir: Path, format_: str, kind: str) -> None:
+    """One image per individual, named by rank, id and kind; '-t' sets the
+    format of the image."""
+    pytest.importorskip('matplotlib')
+    out = run_dir / 'images'
+    assert runner.invoke(app, ['export', format_, 'checkpoint_3.json', str(out), '-b', '2']).exit_code == 0
+    names = sorted(f.name for f in out.iterdir() if f.name != 'index.csv')
+    assert len(names) == 2 and all(n.startswith('individual_00') and n.endswith(f'_{kind}.png') for n in names)
+    assert runner.invoke(app, ['export', format_, 'checkpoint_3.json', str(out), '-b', '1']).exit_code == 1
+    result = runner.invoke(app, ['export', format_, 'checkpoint_3.json', str(out), '-b', '1', '-t', 'svg'])
+    assert result.exit_code == 0
+    assert any(f.suffix == '.svg' and f.read_text().startswith('<?xml') for f in out.iterdir())
+
+
+@pytest.mark.parametrize('format_', ['x', 'sf', ''])
+def test_export_rejects_an_unknown_format(run_dir: Path, format_: str) -> None:
+    assert runner.invoke(app, ['export', '-f', format_, 'checkpoint_3.json']).exit_code != 0
+
+
+@pytest.fixture
+def references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[byron.classes.population.Population, dict]:
+    """A population with references and choices, and its checkpoint."""
+    monkeypatch.chdir(tmp_path)
+    var = byron.f.macro('var {_node} = {v}', v=byron.f.integer_parameter(0, 10))
+    use = byron.f.macro(
+        '{x} {op}= {y}',
+        x=byron.f.global_reference(var),
+        op=byron.f.choice_parameter(['+', '-', '*']),
+        y=byron.f.integer_parameter(0, 9),
+    )
+    top_frame = byron.f.sequence([byron.f.bunch([var], size=(1, 3)), byron.f.bunch([use], size=(1, 4))])
+    byron.rrandom.seed(7)
+    evaluator = byron.evaluator.PythonEvaluator(ones)
+    population = byron.ea.simple_ea(
+        top_frame, evaluator, max_generation=2, parameter_picker_init={'mu': 4, 'lambda_': 2}, checkpoint_file=None
+    )
+    byron.ea.save_checkpoint(population, 'saved.json')
+    return population, json.loads(Path('saved.json').read_text())
+
+
+def test_genome_matches_the_canonic_individual(references: tuple) -> None:
+    """The genome rebuilt from a checkpoint, without the grammar, has the
+    nodes, the edges and the texts of the canonic form of the individual."""
+    from byron.classes.node_reference import NodeReference
+    from byron.classes.node_view import NodeView
+    from byron.cli import _canonic_ids, _genome
+    from byron.global_symbols import MACRO
+
+    population, data = references
+    for individual, saved in zip(population.individuals, data['individuals']):
+        # the Individual must live: its __del__ clears the genome
+        twin = individual.canonic_representation
+        canonic = twin.G
+        G, colors, texts = _genome(data, saved, _canonic_ids(saved))
+        assert set(G.nodes) == set(canonic.nodes)
+        for kind in ('framework', 'link'):
+            expected = sorted((u, v) for u, v, k in canonic.edges(data='_type') if k == kind)
+            assert sorted((u, v) for u, v, k in G.edges(data='_type') if k == kind) == expected
+        macros = [n for n in canonic if n and canonic.nodes[n]['_type'] == MACRO]
+        assert {n: texts[n] for n in macros} == {n: NodeView(NodeReference(canonic, n)).safe_dump for n in macros}
+        # one color per element
+        assert len(set(colors.values())) == len({type(canonic.nodes[n]['_selement']) for n in canonic})
+
+
+def test_export_normalizes_the_ids(references: tuple) -> None:
+    """By default, the phenotype of the canonic form; with --no-normalize, as
+    saved. The first line, the header, holds the time of the dump."""
+    population, data = references
+    extra = population.population_extra_parameters
+    for flag, out in (([], 'normal'), (['--no-normalize'], 'saved')):
+        assert runner.invoke(app, ['export', 'saved.json', out, *flag]).exit_code == 0
+    for row in csv.DictReader(open('normal/index.csv')):
+        individual = next(i for i in population.individuals if str(i.id) == row['id'])
+        body = Path('normal', row['file']).read_text().split('\n', 1)[1]
+        assert body == individual.canonic_representation.dump(extra).split('\n', 1)[1]
+        body = Path('saved', row['file']).read_text().split('\n', 1)[1]
+        assert body == individual.dump(extra).split('\n', 1)[1]

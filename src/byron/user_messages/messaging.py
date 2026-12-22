@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -26,6 +26,7 @@
 
 __all__ = [
     'deprecation_warning',
+    'known_bug_warning',
     'logger',
     'performance_warning',
     'runtime_warning',
@@ -55,12 +56,22 @@ class ByronFriendlyWarning(SyntaxWarning):
     pass
 
 
+# NOTE[CC]: new category, for the features with known bugs that should not
+# be used (20-dec-2026)
+class ByronKnownBugWarning(UserWarning):
+    pass
+
+
 def _indent_msg(message: str) -> str:
     return "\n  " + message.replace("\n", "\n  ")
 
 
 def performance_warning(message: str, stacklevel_offset: int = 0) -> bool:
-    warnings.warn(f"{_indent_msg(message)}", ByronPerformanceWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
+    warnings.warn(
+        f"{_indent_msg(message)}",
+        ByronPerformanceWarning,
+        stacklevel=BASE_STACKLEVEL + stacklevel_offset,
+    )
     return True
 
 
@@ -80,7 +91,20 @@ def syntax_warning(message: str, stacklevel_offset: int = 0) -> bool:
 
 
 def deprecation_warning(message: str, stacklevel_offset: int = 0) -> bool:
-    warnings.warn(f"{_indent_msg(message)}", DeprecationWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
+    warnings.warn(
+        f"{_indent_msg(message)}",
+        DeprecationWarning,
+        stacklevel=BASE_STACKLEVEL + stacklevel_offset,
+    )
+    return True
+
+
+def known_bug_warning(function: str, stacklevel_offset: int = 0) -> bool:
+    warnings.warn(
+        f"{_indent_msg(function + ' has known bugs and should not be used')}",
+        ByronKnownBugWarning,
+        stacklevel=BASE_STACKLEVEL + stacklevel_offset,
+    )
     return True
 
 

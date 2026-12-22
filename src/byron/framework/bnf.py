@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -23,13 +23,16 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 __all__ = ["bnf"]
 
+from typing import Any
+
 from byron.classes.frame import FrameABC
-from byron.classes.macro import Macro
 from byron.classes.readymade_frames import SELF
 from byron.classes.selement import SElement
+from byron.framework.macro import MaybeMacro
 from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.tools.names import base_name
 
@@ -37,11 +40,12 @@ from .framework import *
 
 
 def bnf(
-    production: list[list[type[SElement | Macro] | str]],
+    production: list[list[type[SElement] | MaybeMacro]],
     name: str | None = None,
     extra_parameters: dict | None = None,
     *,
     depth_limit: int | None = 20,
+    **kwargs: Any,
 ) -> type[FrameABC]:
     r"""Creates the class for a frame specifying a BNF derivation rule.
 
@@ -76,6 +80,9 @@ def bnf(
         unrolling a deeper one fails with `ByronOperatorFailure`, and the
         operator is retried or aborted. `None` sets no limit, and a
         recursive rule may then overflow the Python stack.
+    **kwargs :
+        extra parameters, whose names start with '_', e.g.,
+        ``_text_after_macro=''``; any other keyword fails a paranoia check.
 
     Returns
     -------
@@ -104,8 +111,7 @@ def bnf(
     To avoid the newline after each macro when dumping the frame, one may
     specify the parameter ``_text_after_macro``
 
-    >>> expr = bnf([[term], [op, SELF, SELF]],
-                   parameters={'_text_after_macro': ''})
+    >>> expr = bnf([[term], [op, SELF, SELF]], _text_after_macro='')
 
 
     References
@@ -123,7 +129,9 @@ def bnf(
 
     # NOTE[CC]: fix M20, the name is given to `alternative`, which
     # checks it, instead of being set after the frame was added (18-dec-2026)
-    root = alternative(derivations, name=name, extra_parameters=extra_parameters)
+    # NOTE[CC]: the keywords go to `alternative`, which takes those starting
+    # with `_` as extra parameters and rejects the others (20-dec-2026)
+    root = alternative(derivations, name=name, extra_parameters=extra_parameters, **kwargs)
     root.DEPTH_LIMIT = depth_limit  # NOTE[CC]: fix H1, see _recursive_unroll (17-dec-2026)
     if not name:
         root._patch_info(name="BNF#")

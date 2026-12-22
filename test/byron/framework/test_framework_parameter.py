@@ -74,7 +74,8 @@ class TestChoiceParameter:
     def test_choice_parameter_size_warning(self, mock_warning):
         large_list = list(range(1000))
         parameter.choice_parameter(alternatives=large_list)
-        assert "impair performances" in mock_warning.call_args[0][0]
+        mock_warning.assert_called_once()
+        assert isinstance(mock_warning.call_args[0][0], str)  # a friendly hint, not its wording
 
 
 class TestChoiceParameterInstance:

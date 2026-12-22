@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -23,6 +23,7 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 __all__ = ["NodeView"]
 
@@ -135,6 +136,11 @@ class NodeView:
             node = next(u for u, v, k in self.ref.graph.in_edges(node, data='_type') if k == FRAMEWORK)
         path.append(NodeView(NodeReference(self.ref.graph, node)))
         return tuple(reversed(path))
+
+    @cached_property
+    def typepath(self) -> tuple[type[SElement], ...]:
+        """The TypePath: the classes of the elements along the path."""
+        return tuple(type(nv.selement) for nv in self.path)
 
     @cached_property
     def out_degree(self) -> int:

@@ -9,9 +9,11 @@ Returns all the node ids of the genome in a reliable order: the depth-first preo
 ## Pseudocode
 
 ```text
-return tuple(dfs_preorder(self.structure_tree))  # (1)
+assert the structure tree is an arborescence               # (1)
+return tuple(select_nodes(G, include_zero=True))           # (2)
 ```
 
 ## Steps
 
-1. Visit the structure tree depth-first in preorder and return the nodes as a tuple. Without a source, NetworkX starts from the nodes in graph order, i.e., from `NODE_ZERO`, so every node of a well-formed genome is listed once.
+1. In paranoia mode, check that the structure tree is an arborescence, so that every node is reached once.
+2. Return as a tuple the nodes that `select_nodes` yields with no filter, node zero included, in its default order, the preorder of the structure tree.

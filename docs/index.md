@@ -1,4 +1,4 @@
-# Byron v0.8a1.dev72 *"Don Juan"*
+# Byron v0.8a2.dev0 *"Don Juan"*
 
 Byron is a source code [fuzzer](https://en.wikipedia.org/wiki/Fuzzing) designed to support assembly or higher level languages. It starts by generating a set of random programs, which are then iteratively improved by an [evolutionary algorithm](https://cad-polito-it.github.io/byron/evolution). Internally, it encodes candidate solutions as [typed](https://rcor.me/papers/typed-graph-theory.pdf), [directed](https://en.wikipedia.org/wiki/Graph_(discrete_mathematics)#Directed_graph) [multigraphs](https://en.wikipedia.org/wiki/Multigraph), and can effectively handle complex, realistic structures containing local and global variables, conditional and looping statements, and subroutines.
 
@@ -10,7 +10,7 @@ Byron, formerly known as [MicroGP](https://github.com/microgp) v4, was made poss
 
 **⚠️ Byron is currently in [alpha](https://en.wikipedia.org/wiki/Software_release_life_cycle#Alpha) and under active development**
 
-The Python package is available on [PyPi](https://pypi.org/project/byron/) (check out how to use the different [profiles](profiles)), the source code is on [GitHub](https://github.com/cad-polito-it/byron). The [function notes](src/) describe every function and method of the package, [the genetic operators](operators) summarizes the built-in operators.
+The Python package is available on [PyPi](https://pypi.org/project/byron/) (check out how to use the different [profiles](profiles)), the source code is on [GitHub](https://github.com/cad-polito-it/byron). The [function notes](src/) describe every function and method of the package, [the genetic operators](operators) summarizes the built-in operators, and [a notation for frames](notation) shows how to write a grammar with Python lists, sets and operators.
 
 ### Contacts
 

@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -89,6 +89,35 @@ class SElementMeta(type):
 
     def __hash__(cls) -> int:
         return hash(cls.BYRON_CLASS_ID)
+
+    # NOTE[CC]: a math-like notation for frames: `A | B` is an alternative and
+    # `A - B` a sequence; operands that are not elements of a framework fall
+    # back to Python, e.g., `SElement | None` is still a union (20-dec-2026)
+    def __or__(cls, other: Any) -> Any:
+        """Builds the alternative of the operands (see `combine_elements`)."""
+        from byron.framework.framework import combine_elements
+
+        frame = combine_elements('|', cls, other)
+        return frame if frame is not NotImplemented else super().__or__(other)
+
+    def __ror__(cls, other: Any) -> Any:
+        """Builds the alternative of the operands (see `combine_elements`)."""
+        from byron.framework.framework import combine_elements
+
+        frame = combine_elements('|', other, cls)
+        return frame if frame is not NotImplemented else super().__ror__(other)
+
+    def __sub__(cls, other: Any) -> Any:
+        """Builds the sequence of the two operands (see `combine_elements`)."""
+        from byron.framework.framework import combine_elements
+
+        return combine_elements('-', cls, other)
+
+    def __rsub__(cls, other: Any) -> Any:
+        """Builds the sequence of the two operands (see `combine_elements`)."""
+        from byron.framework.framework import combine_elements
+
+        return combine_elements('-', other, cls)
 
     def __repr__(cls) -> str:
         return cls.BYRON_CLASS_NAME

@@ -18,7 +18,8 @@ if profile.notebook_width: set_notebook_width(profile.notebook_width)    # (4)
 state ← (name, auto)                                                     # (5)
 if auto:                                                                 # (6)
     requested ← _requested_profile()                                     # (6)
-    _paranoia_warning(explicit = requested is not None)                  # (6)
+    quiet ← requested is not None or 'byron.cli' ∈ _modules_being_imported()  # (6)
+    _paranoia_warning(explicit = quiet)                                  # (6)
     _package_warnings(requested or name);  return                        # (6)
 for each (mismatch, message) in profile.mismatches:                      # (7)
     if mismatch(): warn RuntimeWarning(message)                          # (7)
@@ -32,6 +33,6 @@ _package_warnings(name)                                                  # (8)
 3. Unless Python was given `-W` options, put first a filter on the friendly hints: `'once'` (each message once) for `'notebook'`, `'default'` (once per location) for `'debug'`, `'ignore'` for `'production'`. The filter goes before those of the profiles applied earlier, so it wins; `warnings.filterwarnings` drops an identical entry, so they do not pile up.
 4. `'notebook'` sets the width of the output that `_notebook_width` uses when neither `JUPYTER_COLUMNS` nor `COLUMNS` is set (160).
 5. Record the profile, for `current_profile`.
-6. With `'auto'`, find the explicit profile being imported, if any (`_requested_profile`): `import byron` runs before it. Warn about the paranoia checks if they are on and there is none (`_paranoia_warning`), and about the missing optional packages unless the profile applied in the end is `'production'` (`_package_warnings`); then stop.
+6. With `'auto'`, find the explicit profile being imported, if any (`_requested_profile`): `import byron` runs before it. Warn about the paranoia checks if they are on, there is none, and the command line (`byron.cli`, which runs no EA) is not being imported (`_paranoia_warning`), and about the missing optional packages unless the profile applied in the end is `'production'` (`_package_warnings`); then stop.
 7. Warn once for each way an explicit profile does not suit the interpreter: `'notebook'` with `-O` and outside a notebook (two warnings, in this order, if both apply), `'debug'` with `-O` and in a notebook (likewise), `'production'` without it.
 8. Warn about the missing optional packages (`_package_warnings`), unless they were already reported. Until 19-Dec-2026 only `'auto'` did, so after a plain `import byron` under `-O`, which picked `'production'`, an explicit `'notebook'` or `'debug'` reported nothing.

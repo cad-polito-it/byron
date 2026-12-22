@@ -4,7 +4,7 @@ Method of `Statistics`, defined in `src/byron/registry.py`.
 
 ## Overview
 
-Returns the counters of a genetic operator as JSON-able data: calls, aborts, offspring, failures and successes. Checkpoints save them, so that the `Estimator` of a resumed run sees the same statistics.
+Returns the counters of a genetic operator as JSON-able data: calls, aborts, offspring, failures and successes. Checkpoints save them, so that the `OperatorPicker` of a resumed run sees the same statistics as its saved snapshots.
 
 ## Pseudocode
 

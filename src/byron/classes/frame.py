@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -37,6 +37,9 @@ class FrameABC(SElement, Paranoid):
     # how many instances may be nested in each other, None for no limit; set
     # by bnf, checked by _recursive_unroll
     DEPTH_LIMIT: int | None = None
+    # the operator (`'|'` or `'-'`) and the id of a frame built by that
+    # operator, set by `combine_elements`; None for the other frames
+    BYRON_OPERATOR: tuple[str, str] | None = None
 
     def __init__(self) -> None:
         super().__init__()

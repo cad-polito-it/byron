@@ -1,6 +1,6 @@
 # Byron terminology
 
-This note explains the terms used in Byron's code, documentation and examples. Examples refer to the scripts in `examples`; factories are called through the `byron.f` alias (`byron.framework`).
+This note explains the terms used in Byron's code, documentation and examples. Examples refer to the scripts in `examples/demos`; factories are called through the `byron.f` alias (`byron.framework`).
 
 ## The big picture
 
@@ -18,19 +18,20 @@ core = byron.f.bunch(op, size=(10, 50 + 1))
 top_frame = byron.f.sequence([prologue, core, epilogue])
 ```
 
-Here `op` is a macro class, `core` a frame class and `top_frame` the top frame (`examples/gcc/library_x86_64.py`).
+Here `op` is a macro class, `core` a frame class and `top_frame` the top frame (`examples/demos/gcc/library_x86_64.py`).
 
 ## Syntactic elements
 
 **Syntactic element (SElement).** The common ancestor of macros and frames (`src/byron/classes/selement.py`). Each class created by a factory gets a unique ID (`BYRON_CLASS_ID`) and a readable name (`BYRON_CLASS_NAME`, such as `User#3` or `MacroBunch#2`). An SElement class compares equal to its ID or its custom name, so a frame can be referred to by a string.
 
-**Name.** A frame factory accepts `name='...'`, which becomes the custom ID of the class (e.g. `name='function'` in `examples/golang/golang.py`). A macro can't take `name=` because every keyword argument of `macro()` is a parameter, so macros are named with `baptize()`: `main_prologue.baptize('prologue')`.
+**Name.** A frame factory accepts `name='...'`, which becomes the custom ID of the class (e.g. `name='function'` in `examples/demos/golang/golang.py`). A macro can't take `name=` because every keyword argument of `macro()` is a parameter, so macros are named with `baptize()`: `main_prologue.baptize('prologue')`.
 
 ## Macros
 
-**Macro.** The atomic element of the constraints: a fragment of text, possibly with **parameters** in curly braces, rendered with `str.format()` (`byron.f.macro`). The format mini-language works, so `{val:#x}` prints an integer in hexadecimal. Literal braces are doubled ({% raw %}`'func f() uint64 {{'`{% endraw %}), or the macro is created with `safe_format=True`, which leaves unknown `{placeholders}` alone (useful for JSON).
+**Macro.** The atomic element of the constraints: a fragment of text, possibly with **parameters** in curly braces, rendered with `str.format()` (`byron.f.macro`). The format mini-language works, so `{val:#x}` prints an integer in hexadecimal. Literal braces are doubled ({% raw %}`'func f() uint64 {{'`{% endraw %}), or the macro is created with `safe_format=True`, which leaves unknown `{placeholders}` alone (useful for JSON). A string used in place of a macro, e.g. in a `sequence`, is cast to a macro with `safe_format=True`, so its braces are written as they are ({% raw %}`'func f() uint64 {'`{% endraw %}).
 
-- A macro without parameters is a constant piece of text; its default name is `Text#`. Prologues and epilogues are typical examples.
+- A macro without parameters is a constant piece of text; its default name is `Fixed#`. Prologues and epilogues are typical examples.
+- Wherever a factory needs a macro (the elements of `sequence`, `alternative` and `bnf`, the pool of `bunch`), a string is accepted and cast by `byron.f.as_macro` to a fixed macro named `Auto#`, a valid target of global references like any other macro; `byron.f.MaybeMacro` is the type of such arguments, a macro class or a string. The string target of `global_reference` and `frame_parameter` is not cast: it is the name of an element.
 - A macro with parameters has the default name `User#`.
 - In the genotype each macro instance is a node of type `MACRO`, and the values of its parameters are stored in the node.
 
@@ -64,9 +65,9 @@ expr = byron.f.bnf([[term], [op, SELF, SELF]])  # <expr> ::= <term> | <op> <expr
 
 A rule like `expr`, with two `SELF` in one alternative, can grow very large: `bnf(..., depth_limit=20)` limits how many instances of the rule may be nested in each other, and unrolling a deeper one is retried.
 
-**max_instances.** The maximum number of nodes of that frame class in one individual. `examples/golang/golang.py` sets `max_instances=1` on the top frame so that it appears only once. Only a check enforces it: the generator does not avoid exceeding the limit, so individuals that exceed it are built and then discarded.
+**max_instances.** The maximum number of nodes of that frame class in one individual. `examples/demos/golang/golang.py` sets `max_instances=1` on the top frame so that it appears only once. Only a check enforces it: the generator does not avoid exceeding the limit, so individuals that exceed it are built and then discarded.
 
-**force_parent.** `macro.force_parent(frame)` makes macros of that class appear, in the phenotype, under the given frame, even when they were created elsewhere. In `examples/golang/golang.py` it keeps the variable declarations created by global references next to the default ones.
+**force_parent.** `element.force_parent(frame)` makes the trees of that class hung from node zero, the instances that global references create, appear in the phenotype under the given frame, after its children. It changes only the dump, not the genome. It is not needed for macros: a global reference never hangs a new macro from node zero, but adds it to a bunch that can hold it.
 
 ## Parameters
 
@@ -80,13 +81,13 @@ A rule like `expr`, with two `SELF` in one alternative, can grow very large: `bn
 
 **Structural parameter.** A parameter whose value is another node of the individual, rendered as that node's name (e.g. `n12`). It creates a `LINK` edge in the genotype. Branches, jumps and calls use structural parameters.
 
-**Local reference.** `byron.f.local_reference(backward=True, loop=True, forward=True)`: a reference to a sibling node, i.e. another child of the same frame, such as an instruction in the same bunch. The three flags allow targets before the node, the node itself and targets after it. `local_reference(backward=True, loop=False, forward=True)` is a branch that can't jump to itself (`examples/mips/library_mips.py`).
+**Local reference.** `byron.f.local_reference(backward=True, loop=True, forward=True)`: a reference to a sibling node, i.e. another child of the same frame, such as an instruction in the same bunch. The three flags allow targets before the node, the node itself and targets after it. `local_reference(backward=True, loop=False, forward=True)` is a branch that can't jump to itself (`examples/demos/mips/library_mips.py`).
 
-**Global reference.** `byron.f.global_reference(target_frame, creative_zeal=0, first_macro=False)`: a reference to any macro, anywhere in the individual, that lies inside a frame of type `target_frame` (a class or its name). A name can refer to a frame that is not defined yet, including the frame that contains the reference: in `examples/golang/golang.py`, `global_reference('function', ...)` lets helper functions call helper functions, themselves included.
+**Global reference.** `byron.f.global_reference(target_frame, creative_zeal=1, first_macro=None)`: a reference to any macro, anywhere in the individual, that lies inside a frame of type `target_frame` (a class or its name), or to any macro of a class, if `target_frame` is a macro, such as a variable declaration. A name can refer to a frame that is not defined yet, including the frame that contains the reference: in `examples/demos/golang/golang.py`, `global_reference('function', ...)` lets helper functions call helper functions, themselves included.
 
-- `first_macro=True` restricts the targets to the first macro of each instance of the frame, e.g. the entry point of a function (`sub=global_reference(subs, first_macro=True)` in `examples/golang/golang.py`).
-- `creative_zeal` lets the reference create a new target instead of picking an existing one. An integer `N` adds `N` "creation slots" to the candidate targets; a float `p` forces a creation with probability `p`. A creation adds a macro to a macro bunch inside the target frame if one can grow; otherwise it builds a new instance of the target frame, e.g. a new function, attached to node 0.
-- Macros with the extra parameter `_invalid_target=True` are never chosen as targets.
+- `first_macro=True` restricts the targets to the first macro of each instance of the frame, e.g. the entry point of a function (`sub=global_reference(subs, first_macro=True)` in `examples/demos/golang/golang.py`); `first_macro=False` allows any macro inside it, e.g. a jump target. The default, `None`, is `True` for a frame, and means nothing for a macro. These are the only restrictions: every macro is a valid target, those cast from strings too.
+- `creative_zeal` lets the reference create a new target instead of picking an existing one. An integer `N` adds `N` "creation slots" to the candidate targets; a float `p` forces a creation with probability `p`. For a frame, a creation adds a macro to a macro bunch inside the target frame if one can grow; otherwise it builds a new instance of the target frame, e.g. a new function, attached to node 0. For a macro, a creation adds it to a macro bunch of the individual whose pool contains it, e.g. the bunch of the declarations; if there is none, or all are full, the reference fails, and so does the creation of the individual. The grammar must therefore put the macro in a bunch, e.g. `byron.f.sequence([byron.f.bunch([variable], size=(1, 10)), body])`; `global_reference` shows a friendly hint while no bunch holds it, which may be defined later.
+- With a macro as target, `first_macro` must not be true (a paranoia check): every macro is an instance of its own.
 
 **Shared parameter.** `byron.f.make_shared_parameter(parameter)`: a parameter whose value is shared by all its occurrences in an individual; each individual has its own value, and the first occurrence, the owner, is the only one that changes it.
 
@@ -104,12 +105,12 @@ Checks are not the paranoia checks: they decide whether an individual is valid, 
 
 ## Extra parameters and options
 
-**Extra parameter.** A value used when writing the phenotype, not evolved. Its name starts with an underscore. It can be given as a keyword argument of `macro()` (e.g. `_label=''`) or through `extra_parameters={...}` on a frame, and it applies to the element and to everything below it in the structure tree. Defaults live in `DEFAULT_EXTRA_PARAMETERS` (`src/byron/global_symbols.py`); they can be changed for the whole run with `byron.f.set_global_parameter('_comment', '//')`, or per population with `population_extra_parameters` in the EAs.
+**Extra parameter.** A value used when writing the phenotype, not evolved. Its name starts with an underscore. It can be given as a keyword argument of any factory, macro or frame (e.g. `macro('...', _label='')`, `sequence([...], _order=1)`), or through `extra_parameters={...}` on a frame, and it applies to the element and to everything below it in the structure tree. Any other unexpected keyword of a frame factory fails a paranoia check. Defaults live in `DEFAULT_EXTRA_PARAMETERS` (`src/byron/global_symbols.py`); they can be changed for the whole run with `byron.f.set_global_parameter('_comment', '//')`, or per population with `population_extra_parameters` in the EAs.
 
 - `_comment`: the comment token of the target language (default `;`).
-- `_label`: the text written before a node that is the target of a reference (default `'{_node}:\n'`). Set it to `''` when the macro writes its own label, as the subroutine prologues in `examples/mips` and `examples/riscv` do with `{_node}:`.
+- `_label`: the text written before a node that is the target of a reference (default `'{_node}:\n'`). Set it to `''` when the macro writes its own label, as the subroutine prologues in `examples/demos/mips` and `examples/demos/riscv` do with `{_node}:`.
 - `_text_before_macro`, `_text_after_macro` (default a newline), `_text_before_frame`, `_text_after_frame`, `_text_before_node`, `_text_after_node`: text written around each element. For example, `_text_after_macro=''` writes an expression on one line.
-- `_invalid_target`: excludes a macro from global references.
+- `_order`: the place of the element among its siblings in every new individual, which the wrapper of the genetic operators sorts with `byron.tools.graph.reorder`: lower values first, elements without an _order last. Unlike the others, it applies only to the element that declares it, not to its subtree; the values must be comparable with each other.
 
 Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for labels and variable names, and `{_byron}` gives information on the system (`version`, `system`, `machine`, `python`, `networkx`).
 
@@ -127,7 +128,7 @@ Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for label
 
 **TypePath.** The TypePath of a node is the tuple of the classes of the syntactic elements along its path, e.g. `(MacroZero, Program, Body, Instr)`; the `_typepath` tag of the node holds it. Since it holds classes, not nodes, the same TypePath describes nodes of different individuals of the same grammar. Global references use TypePaths to tell whether a macro lies inside the target frame.
 
-**Absolute and partial TypePaths.** A TypePath that starts from node 0, i.e. with `MacroZero`, is **absolute**; any other tuple of elements is a **partial TypePath**. A node **matches** a partial TypePath if its elements appear, consecutive and in the same order, in the TypePath of the node, before the node itself: the node lies strictly under a node of the last element, whose closest ancestors are, in order, the other elements. Thus the empty partial TypePath matches every node; `(Body,)` matches every node under a `Body`, but not the `Body` nodes; and `(Function, Body)` matches every node under a `Body` that is a child of a `Function`, but not under a `Body` nested deeper in a `Function`. A partial TypePath that starts with `MacroZero` can match only from node 0. The nodes of two individuals that match the same partial TypePath are, for instance, those a crossover can exchange.
+**Absolute and partial TypePaths.** A TypePath that starts from node 0, i.e. with `MacroZero`, is **absolute**; any other tuple of elements is a **partial TypePath**. A node **matches** a partial TypePath if its elements appear, consecutive and in the same order, in the TypePath of the node, before the node itself: the node lies strictly under a node of the last element, whose closest ancestors are, in order, the other elements. Thus the empty partial TypePath matches every node; `(Body,)` matches every node under a `Body`, but not the `Body` nodes; and `(Function, Body)` matches every node under a `Body` that is a child of a `Function`, but not under a `Body` nested deeper in a `Function`. A partial TypePath that starts with `MacroZero` can match only from node 0. The nodes of two individuals that match the same partial TypePath are, for instance, those a crossover can exchange. `select_nodes(G, typepath=...)` (`src/byron/tools/selector.py`) and `Individual.select(typepath=...)` select the nodes that match a TypePath.
 
 **Phenotype.** The text of the individual: its nodes written in structure-tree order, each macro rendered with its parameter values and surrounded by the extra parameters. `individual.dump()` produces it, and the evaluator receives it.
 
@@ -137,7 +138,7 @@ Inside the macro text, `{_node}` is the node name (e.g. `n12`), useful for label
 
 **Fitness.** The value that measures the quality of an individual, built by a function decorated with `@byron.fitness_function` (`src/byron/fitness/`). Scalar fitnesses are maximized; `Vector` and `Lexicographic` combine several values, and `reverse_fitness` (`src/byron/fitness/reverse.py`) turns a fitness class into its minimization counterpart.
 
-**Evaluator.** The object that computes the fitness from the phenotype: `PythonEvaluator` calls a Python function; `MakefileEvaluator`, `ScriptEvaluator` and `ParallelScriptEvaluator` run external tools, such as a compiler and the compiled program (`examples/gcc`, `examples/riscv`, `examples/shell-evaluators`).
+**Evaluator.** The object that computes the fitness from the phenotype: `PythonEvaluator` calls a Python function; `MakefileEvaluator`, `ScriptEvaluator` and `ParallelScriptEvaluator` run external tools, such as a compiler and the compiled program (`examples/demos/gcc`, `examples/demos/riscv`, `examples/demos/shell-evaluators`).
 
 **Population.** The set of individuals the EA works on (`src/byron/classes/population.py`). The EA, `simple_ea`, selects the parents, applies the operators and keeps the survivors; `mu` is the population size and `lambda_` the number of offspring per generation.
 

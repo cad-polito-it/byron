@@ -4,7 +4,7 @@ Function, defined in `src/byron/fitness/basic.py`, exported as `byron.fit.fitnes
 
 ## Overview
 
-Converts a value into a fitness of the same type as a sample, so that the two can be compared: a `Scalar` keeps the tolerances of the sample, a reversed fitness stays reversed, and the items of a `Vector` are converted like the items of the sample. `simple_ea` uses it to turn `max_fitness` into the type the fitness function returns, and the `Estimator` to build `_near`. Added on 17-Dec-2026, with the fix of known bug M2.
+Converts a value into a fitness of the same type as a sample, so that the two can be compared: a `Scalar` keeps the tolerances of the sample, a reversed fitness stays reversed, and the items of a `Vector` are converted like the items of the sample. `simple_ea` uses it to turn `max_fitness` into the type the fitness function returns; until 21-Dec-2026, the `Estimator` also used it to build its `_near` mark. Added on 17-Dec-2026, with the fix of known bug M2.
 
 ## Pseudocode
 

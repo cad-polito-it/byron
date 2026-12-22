@@ -23,4 +23,4 @@ return NodeReference(G, n)                              # (4)
 2. If nothing was unrolled, return `None`. Since node ids start from 1 for everything but `NODE_ZERO`, a valid root is never falsy.
 3. Fasten every structural parameter in the new subtree to the node that owns it (`fasten_subtree_parameters`).
 4. Return a `NodeReference` to the root of the new subtree.
-5. On the way out, `monitor.failure_rate` records whether the call succeeded and may emit a `performance_warning`.
+5. On the way out, `monitor.failure_rate` records whether the call gave a result and may emit a `performance_warning`.

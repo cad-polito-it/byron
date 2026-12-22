@@ -2,7 +2,7 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
-"""Smoke test for the Go example in `examples/golang`."""
+"""Smoke test for the Go example in `examples/demos/golang`."""
 
 import importlib.util
 import re
@@ -14,9 +14,9 @@ from pathlib import Path
 import pytest
 
 import byron
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 
-EXAMPLE_DIR = Path(__file__).resolve().parents[2] / 'examples' / 'golang'
+EXAMPLE_DIR = Path(__file__).resolve().parents[2] / 'examples' / 'demos' / 'golang'
 NUM_INDIVIDUALS = 20
 
 
@@ -40,7 +40,7 @@ def test_golang_individuals_compile(tmp_path: Path) -> None:
     byron.rrandom.seed(42)
     programs = list()
     for k in range(NUM_INDIVIDUALS):
-        programs.append(random_individual(top_frame=top_frame)[0].dump())
+        programs.append(generate_individual(top_frame=top_frame).dump())
         (tmp_path / 'onemax.go').write_text(programs[-1])
         build = subprocess.run(
             ['go', 'build', '-o', 'onemax', 'onemax.go', 'main.go'], cwd=tmp_path, capture_output=True, text=True

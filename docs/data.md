@@ -70,7 +70,7 @@ Each node is a dictionary of attributes:
 | `_type` | `MACRO` (`'macro'`) or `FRAME` (`'frame'`). |
 | `_selement` | The instance of the macro or frame class. |
 | *placeholder name* | For a macro, one parameter instance per placeholder, stored under its name (e.g., `r`, `t`). |
-| `_path`, `_typepath` | Optional tags: `_typepath` is the TypePath of the node, the classes of the elements from node zero down to the node, and `_path` the element instances along its path (see **Path** and **TypePath** in `docs/terminology.md`). They are computed on demand by `provide_tags` (`src/byron/tools/providers.py`), which global references use to find their targets. |
+| `_path`, `_typepath` | Optional tags: `_typepath` is the TypePath of the node, the classes of the elements from node zero down to the node, and `_path` the element instances along its path (see **Path** and **TypePath** in `docs/terminology.md`). They are computed on demand by `provide_tags` (`src/byron/tools/providers.py`), which global references use for their scope and `first_macro`. To select nodes by path, use `select_nodes` (see below), which computes the paths itself. |
 | `%old_label` | Set by `clone`: the id of the node in the original individual. |
 
 **Node zero** holds a `MacroZero`, a macro whose text is the header of the phenotype ("Automagically written by Byron ..."). It is the root of the structure tree; the subtree of the top frame is attached to it, and so are the extra subtrees created by global references and frame parameters.
@@ -88,7 +88,9 @@ Every edge has a `_type` attribute.
 
 **`FRAMEWORK` edges** form a tree rooted in node zero. Taken alone, they must form an arborescence (`Individual.structure_tree` asserts it). The order of the children is the order of the out-edges, which is the order in which they appear in the phenotype; `set_successors_order` changes it by removing and re-adding the edges. `get_structure` returns the tree as a cached `DiGraph` with only these edges.
 
-**`LINK` edges** are the reason why the genome is a multigraph rather than a tree: a node can be the target of several references, a macro can have several references, and a reference can point back to its own macro. The key of the edge is the key of the parameter that owns it, which tells apart parallel edges between the same pair of nodes.
+The key of a `FRAMEWORK` edge is always `0`: networkx cannot store `None` as a key (it means "choose one", and picks the first free integer), and no node has two `FRAMEWORK` edges to the same child. The keys of the `LINK` edges are parameter ids, which start at 1, so the two kinds never collide; the paranoia checks verify both.
+
+**`LINK` edges** are the reason why the genome is a multigraph rather than a tree: a node can be the target of several references, a macro can have several references, and a reference can point back to its own macro. The key of the edge is the key of the parameter that owns it, which tells apart parallel edges between the same pair of nodes. A `LINK` edge always starts at a macro, a leaf of the structure tree; it ends at a macro for the local and global references, and at the root of a packed tree, a frame, for a frame parameter.
 
 Since every node has exactly one incoming `FRAMEWORK` edge (except node zero), a node with an in-degree above 1 is the target of at least one reference. This is how the phenotype decides where to write labels.
 
@@ -99,16 +101,19 @@ Parameters are objects stored as node attributes, under the name of their placeh
 | Base class | Examples | Value |
 |---|---|---|
 | `ParameterNumericABC` | `integer_parameter`, `float_parameter` | A number in a half-open range. |
-| `ParameterABC` | `choice_parameter` | One of the alternatives. |
 | `ParameterArrayABC` | `array_parameter` | A sequence of symbols. |
+| `ParameterChoiceABC` | `choice_parameter` | One of the alternatives. |
 | `ParameterSharedABC` | `make_shared_parameter` | A value shared with the other instances of its class in the genome, kept in the graph attribute `_shared`. |
-| `ParameterStructuralABC` | `local_reference`, `global_reference` | A node of the genome. |
+| `ParameterLocalReferenceABC` | `local_reference` | A node of the genome, a sibling of the macro. |
+| `ParameterGlobalReferenceABC` | `global_reference` | A node of the genome, anywhere. |
 | `ParameterFrameABC` | `frame_parameter` | A node of the genome, the root of a tree written as the value. |
+
+The classes are in `src/byron/classes/parameter.py`, in the order of the table, and the last three derive from `ParameterStructuralABC`. `counter_parameter`, whose value grows at each mutation, derives from `ParameterABC` directly. Each of these ABCs gets its own parameter mutation, `parameter_mutation_<kind>`, plus `parameter_mutation_any` for all the parameters (see [the operators](operators.md#parameter-mutations)). Until 22-Dec-2026 choice parameters derived from `ParameterABC`, and both kinds of references from `ParameterStructuralABC`.
 
 **Structural parameters** do not store their value: they read it from the graph. [References and links](references.md) explains them in depth, with what the phenotype writes for each, why, and in what order. A structural parameter is *fastened* to its node (`fasten(NodeReference(G, node))`); its value is the target of the `LINK` edge that leaves that node with the parameter's key, and setting the value replaces that edge. When a subtree is copied or relabeled, its structural parameters must be fastened again (`fasten_subtree_parameters`), which also gives them new keys.
 
 - A **local reference** points to a sibling of its own macro, that is, another child of the same frame. Its flags restrict the targets to the preceding siblings (`backward`), the macro itself (`loop`) and the following siblings (`forward`); `potential_targets` lists the allowed ones.
-- A **global reference** points to a macro, by default the first one, of a frame of a given type anywhere in the individual. When no suitable target exists, it can create one: it adds a macro to a growable bunch of that type, or unrolls a new subtree of that frame and attaches it to node zero. Such a subtree is printed where `FORCED_PARENT` says, if the frame has one.
+- A **global reference** points to a macro, by default the first one (`first_macro`), of a frame of a given type anywhere in the individual. When no suitable target exists, it can create one: it adds a macro to a growable bunch of that type, or unrolls a new subtree of that frame and attaches it to node zero. Such a subtree is printed where `FORCED_PARENT` says, if the frame has one. The target may also be a macro class: a new macro is then added to a bunch of the individual whose pool contains it, and the reference fails if there is none with room.
 - A **frame parameter** (`ParameterFrameABC`) points to the root of a *packed tree*, an instance of a frame hung from node zero, and its value in the phenotype is the text of that tree, as a single string; the tree is not printed on its own. With `strip=True` (the default) the tree is dumped with the option `$stripped`, so a condition or an expression fits in one line; with `strip=None` it keeps its own lines, e.g., a block of statements; `strip` may also be a function from `str` to `str`, applied to the dump, or `'sympy'`, to simplify an expression with SymPy. The operators change the nodes of the tree as any other node, while a mutation of the parameter, with strength 1, replaces the whole tree with a new random one; with a smaller strength, it changes a copy of the tree in a few random steps, each one mutating a parameter of a macro or turning an alternative, e.g., a production of a `bnf`, into another one, generated from scratch. Several frame parameters may share a tree: `creative_zeal` says how eagerly a parameter gets its own, and the default, `1.0`, always gives it one. The frame may be given by name, so it may contain frame parameters of itself; the text of a packed tree never includes itself.
 
 ```python
@@ -212,7 +217,7 @@ The packed trees of frame parameters are skipped by the visit. Where a macro has
 
 A genome is *valid* when every node passes the checks of its selement class (`NODE_CHECKS`, added with `SElement.add_node_check`). The framework adds checks for the parameter values (`is_correct`), for the size of bunches (the number of children within `SIZE`) and for `max_instances`. The `@genetic_operator` wrapper drops any offspring that is not valid, and `random_individual` retries until it creates a valid one.
 
-The checks do not cover everything the grammar says. In particular, they do not check the order of the children of a `FrameSequence`, nor that a local reference still points in an allowed direction; operators that move nodes, such as `shuffle_macrobunch` and `shuffle_subsections`, check these themselves and fail when they are broken.
+The checks do not cover everything the grammar says. In particular, they do not check the order of the children of a `FrameSequence`, nor that a local reference still points in an allowed direction; operators that move nodes, such as `shuffle_macrobunch` and `shuffle_frame`, check these themselves and abort when they are broken (`shuffle_frame` only swaps children of the same class in a sequence, so it never breaks its order).
 
 In paranoia mode (when Python runs without `-O`), `Individual.run_paranoia_checks()` and many `assert` statements also check the consistency of the structure.
 
@@ -221,11 +226,13 @@ In paranoia mode (when Python runs without `-O`), `Individual.run_paranoia_check
 | Helper | Module | Use |
 |---|---|---|
 | `NodeReference(graph, node)` | `byron.classes` | A named tuple that identifies a node in a graph; structural parameters are fastened to one. |
-| `NodeView` | `byron.classes` | A read-only view of a node: `selement`, `type_`, `parent`, `children`, `path` (the nodes along its path, from node zero), `p` (its parameter values), `out_degree`. Macros and node checks receive one. |
+| `NodeView` | `byron.classes` | A read-only view of a node: `selement`, `type_`, `parent`, `children`, `path` (the nodes along its path, from node zero), `typepath` (the classes of their elements), `p` (its parameter values), `out_degree`. Macros and node checks receive one, and `Individual.select` yields them. |
+| `select_nodes(G, ...)`, `individual.select(...)` | `byron.tools.selector`, `Individual` | The generic selector: the nodes (for `select`, their `NodeView`s) that pass all the given filters: `kind` (`MACRO` or `FRAME`), `element` (a class, e.g. `MacroBunch`, or a name), `typepath` (a partial TypePath), `within` (a node, an element instance or a class on the path), `parameter` (a parameter type the node holds), `min_children`/`max_children`, `growable`/`shrinkable` (bunches), `referenced` (target of a `LINK` edge), `depth`, and any predicate `where` on a `NodeView`. The order is `'preorder'` (the default), `'genome'` or `'id'`; node zero is skipped unless `include_zero`. E.g. `select_nodes(G, element=MacroBunch, growable=True)`. |
 | `get_successors(ref)` | `byron.tools.graph` | The children along `FRAMEWORK` edges, in order. |
 | `get_siblings(ref)`, `get_predecessor(ref)` | `byron.tools.graph` | The children of the parent (the node included), and the parent. |
 | `get_context(ref)` | `byron.tools.graph` | A `NodeContext` with the node's ancestors (`parents`), `descendants` and `siblings` (the node excluded) in the structure tree, and, along `LINK` edges, the nodes that reference it (`referenced`) and those it references (`references`). |
 | `set_successors_order(ref, order)` | `byron.tools.graph` | Reorders the children. |
+| `reorder(G)` | `byron.tools.graph` | Sorts the children of every node of the structure tree by the `_order` of their element, stably, the ones without an _order last. The wrapper of the genetic operators applies it to every offspring. |
 | `get_node_parameters(G, root)` | `byron.tools.graph` | The `(node, parameter)` pairs of the genome or of a subtree. |
 | `get_structure(G)` | `byron.tools.graph` | The structure tree, cached. |
 | `fasten_subtree_parameters(ref)` | `byron.tools.graph` | Fastens again the structural parameters of a subtree. |

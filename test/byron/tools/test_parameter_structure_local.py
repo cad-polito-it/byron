@@ -16,8 +16,8 @@ import byron
 from byron.classes.individual import Individual
 from byron.classes.node_reference import NodeReference
 from byron.global_symbols import LINK
-from byron.operators.initializers import random_individual
-from byron.operators.mutations import generic_parameter_mutation
+from byron.operators.initializers import generate_individual
+from byron.operators.mutations import parameter_mutation_any
 from byron.tools.graph import get_siblings
 
 NUM_INDIVIDUALS = 10
@@ -38,7 +38,7 @@ def make_individuals(directions: tuple[bool, bool, bool]) -> list[Individual]:
     jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=backward, loop=loop, forward=forward))
     top_frame = byron.f.sequence([byron.f.bunch([add, jmp], size=(5, 12))])
     byron.rrandom.seed(42)
-    return [random_individual(top_frame=top_frame)[0] for _ in range(NUM_INDIVIDUALS)]
+    return [generate_individual(top_frame=top_frame) for _ in range(NUM_INDIVIDUALS)]
 
 
 def check_references(individual: Individual, directions: tuple[bool, bool, bool]) -> int:
@@ -70,6 +70,6 @@ def test_local_reference_directions(directions: tuple[bool, bool, bool]) -> None
 @pytest.mark.parametrize('directions', DIRECTIONS, ids=_directions_id)
 def test_local_reference_after_mutation(directions: tuple[bool, bool, bool]) -> None:
     for individual in make_individuals(directions):
-        for child in generic_parameter_mutation(individual, strength=1.0):
+        for child in parameter_mutation_any(individual, strength=1.0):
             check_references(child, directions)
             assert child.run_paranoia_checks()

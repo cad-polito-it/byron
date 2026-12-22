@@ -15,7 +15,7 @@ import pytest
 import byron
 from byron.classes.individual import Age, Individual
 from byron.classes.jsonable import Jsonable, SerializationError
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 from byron.randy.main import Randy
 from byron.registry import Statistics
 
@@ -145,7 +145,7 @@ def test_individual_round_trip() -> None:
     add = byron.f.macro('add {r}', r=byron.f.integer_parameter(0, 8))
     top_frame = byron.f.sequence([byron.f.bunch([add, jmp], size=(4, 8))])
     byron.rrandom.seed(42)
-    original = random_individual(top_frame=top_frame)[0]
+    original = generate_individual(top_frame=top_frame)
     copy = Individual(top_frame)
     copy.from_json(json_round_trip(original.to_json()))
     assert copy.dump().split('\n', 1)[1] == original.dump().split('\n', 1)[1]

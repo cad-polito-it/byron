@@ -43,7 +43,7 @@ uv run coverage html
 
 uv build
 uv run python -m byron
-uv run python examples/classics/onemax.py
+uv run python examples/demos/classics/onemax.py
 ```
 
 `uv run pytest --all` enables tests marked `test.conftest.avoidable`; the normal

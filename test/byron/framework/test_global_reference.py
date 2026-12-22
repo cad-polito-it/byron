@@ -9,8 +9,8 @@ import pytest
 import byron
 from byron.classes.parameter import ParameterStructuralABC
 from byron.global_symbols import LINK
-from byron.operators.initializers import random_individual
-from byron.operators.mutations import generic_parameter_mutation
+from byron.operators.initializers import generate_individual
+from byron.operators.mutations import parameter_mutation_any
 from byron.user_messages import ByronOperatorFailure
 
 
@@ -27,10 +27,10 @@ def test_first_macro_targets_the_first_macro() -> None:
     top_frame = byron.f.sequence([byron.f.bunch([call, line], size=(5, 10))])
 
     byron.rrandom.seed(42)
-    individuals = [random_individual(top_frame=top_frame)[0] for _ in range(10)]
+    individuals = [generate_individual(top_frame=top_frame) for _ in range(10)]
     for _ in range(50):
         # mutating the references makes them create more targets
-        individuals += generic_parameter_mutation(individuals[-1], strength=1.0)
+        individuals += parameter_mutation_any(individuals[-1], strength=1.0)
     targets = [
         type(i.genome.nodes[v]['_selement'])
         for i in individuals
@@ -64,7 +64,7 @@ def test_no_zeal_and_a_single_target_fails() -> None:
     proc = byron.f.sequence([byron.f.macro('proc_{_node}:', _label=''), byron.f.macro('ret')], name='proc_m17')
     call = byron.f.macro('call {p}', p=byron.f.global_reference('proc_m17', creative_zeal=0, first_macro=True))
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=byron.f.sequence([call]))[0]
+    individual = generate_individual(top_frame=byron.f.sequence([call]))
     assert proc is not None
     size = len(individual.genome)
     for _ in range(10):
@@ -80,6 +80,6 @@ def test_no_zeal_still_creates_a_missing_target() -> None:
     byron.f.sequence([byron.f.macro('sub_{_node}:', _label=''), byron.f.macro('ret')], name='sub_m17')
     call = byron.f.macro('call {p}', p=byron.f.global_reference('sub_m17', creative_zeal=0, first_macro=True))
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=byron.f.sequence([call]))[0]
+    individual = generate_individual(top_frame=byron.f.sequence([call]))
     reference = next(p for p in individual.parameters if isinstance(p, ParameterStructuralABC))
     assert reference.value is not None

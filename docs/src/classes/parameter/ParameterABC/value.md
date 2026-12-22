@@ -19,4 +19,4 @@ set(new_value):
 ## Steps
 
 1. The getter returns `_value`.
-2. The setter checks the new value in paranoia mode (`AssertionError` if it is invalid) and stores it. Code that writes `_value` directly, such as `parameter_uniform_crossover`, skips the check (known bug M4).
+2. The setter checks the new value in paranoia mode (`AssertionError` if it is invalid) and stores it.

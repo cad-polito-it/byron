@@ -4,7 +4,7 @@ Decorator, defined in `src/byron/classes/monitor.py`.
 
 ## Overview
 
-Wraps a function to monitor how often it fails, and emits sporadic performance warnings when the failure rate is above 90%. A call fails if it raises `ByronOperatorFailure` or returns a falsy value (`None`, `False`, `0`, an empty collection). The counts are global and kept per function for the whole process. It decorates every genetic operator (through `@genetic_operator`) and the unroll helpers.
+Wraps a function to monitor how often it aborts, and emits sporadic performance warnings when the abort rate is above 90%. A call aborts if it raises `ByronOperatorFailure` or returns a falsy value (`None`, `False`, `0`, an empty collection). For a genetic operator, this is an abort, not a failure, which is about the fitness of the offspring; the warning says "abort rate" since 22-Dec-2026. The counts are global and kept per function for the whole process. It decorates every genetic operator (through `@genetic_operator`) and the unroll helpers.
 
 ## Pseudocode
 
@@ -29,5 +29,5 @@ wrapper(*args, **kwargs):
 1. At decoration time, build a wrapper that keeps the name and docstring of the function (`functools.wraps`).
 2. At each call, run the function. A `ByronOperatorFailure` is caught and counted as a falsy result; any other exception propagates immediately and is not counted.
 3. Count the call in the module-level counter `_STAT`, under the function and the truth value of the result.
-4. If the call failed, compute the failures and the total; if more than 90% of the calls failed and the total is exactly a power of 10 between 100 and 10⁹, emit a `performance_warning` with the qualified name of the function, the rate and the number of successes. The check runs only on failures, so a warning is missed if the 100th call succeeds.
+4. If the call aborted, compute the aborts and the total; if more than 90% of the calls aborted and the total is exactly a power of 10 between 100 and 10⁹, emit a `performance_warning` with the qualified name of the function, the abort rate and the number of calls with a result. The check runs only on aborts, so a warning is missed if the 100th call gives a result.
 5. Re-raise the caught `ByronOperatorFailure`, if any; otherwise return the result unchanged.

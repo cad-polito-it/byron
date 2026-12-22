@@ -4,7 +4,7 @@
 
 [project]
     name = "byron"
-    version = "0.8a1.dev72"
+    version = "0.8a2.dev0"
     description = "An evolutionary source-code fuzzer"
     authors = [
         { name = "Giovanni Squillero", email = "giovanni.squillero@polito.it" },
@@ -12,13 +12,22 @@
     ]
     readme = "README.md"
     requires-python = ">=3.14,<4.0"
-    dependencies = [
-        "networkx>=3.7",
-        "rich>=15.0.0",
-    ]
+    dependencies = ["networkx>=3.7", "rich>=15.0.0"]
 
     [project.optional-dependencies]
-        all = ["joblib>=1.6.0", "matplotlib>=3.11.2", "numpy>=2.5.4", "psutil>=7.2.2", "sympy>=1.14.0"]
+        all = [
+            "joblib>=1.6.0",
+            "matplotlib>=3.11.2",
+            "numpy>=2.5.4",
+            "psutil>=7.2.2",
+            "scipy>=1.18.1",
+            "sympy>=1.14.0",
+            "typer>=0.29.5",
+        ]
+        cli = ["typer>=0.29.5"]
+
+    [project.scripts]
+        byron = "byron.cli:main"
 
 [dependency-groups]
     dev = [
@@ -62,9 +71,9 @@
         # that newer Ruff releases do not silently enlarge the rule set
         select = ["E4", "E7", "E9", "F", "I", "W505"]
 
-    [tool.ruff.lint.pycodestyle]
-        # Comments and docstrings are wrapped at 80, code at 120 (see line-length)
-        max-doc-length = 80
+        [tool.ruff.lint.pycodestyle]
+            # Comments and docstrings are wrapped at 80, code at 120 (see line-length)
+            max-doc-length = 80
 
     [tool.ruff.format]
         # Prefer single quotes over double quotes.
@@ -72,7 +81,7 @@
         line-ending = "native"
 
 [tool.bumpver]
-    current_version = "0.8a1.dev72"
+    current_version = "0.8a2.dev0"
     version_pattern = "MAJOR.MINOR[PYTAGNUM].devINC0"
     commit_message  = "style(bumpver): Bump version to {new_version}"
     commit          = true

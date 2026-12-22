@@ -9,7 +9,7 @@ Creates the class of a parameter whose value is one of a fixed tuple of hashable
 ## Pseudocode
 
 ```text
-class T(ParameterABC):                                                         # (1)
+class T(ParameterChoiceABC):                                                   # (1)
     ALTERNATIVES ← alternatives;  NUM_ALTERNATIVES ← len(alternatives)          # (1)
     to_json(): return {index: alternatives.index(value), or None}             # (2)
     from_json(d): value ← alternatives[d.index], or None                       # (3)
@@ -25,7 +25,7 @@ return T                                                                       #
 
 ## Steps
 
-1. Create a subclass of `ParameterABC` holding the alternatives.
+1. Create a subclass of `ParameterChoiceABC` holding the alternatives; until 22-Dec-2026 it derived from `ParameterABC` directly. The ABC gives choice parameters their own mutation, `parameter_mutation_choice`.
 2. `to_json` saves the index of the current value.
 3. `from_json` restores the value from the index, through the checked setter; an invalid index raises `SerializationError`.
 4. A value is correct if it is one of the alternatives; the paranoia check asserts it for the current value.

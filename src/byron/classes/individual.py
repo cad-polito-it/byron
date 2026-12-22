@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -27,12 +27,12 @@
 
 # NOTE[GX]: This file contains code that some programmer may find upsetting
 
-__all__ = ['Age', 'Individual', 'Lineage']
+__all__ = ['Age', 'Brood', 'Individual', 'Lineage']
 
 import operator
 import sys
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from copy import copy, deepcopy
 from dataclasses import dataclass
 from itertools import chain
@@ -59,13 +59,31 @@ from byron.classes.value_bag import ValueBag
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.tools.graph import *
+from byron.tools.selector import select_nodes
 from byron.user_messages import *
+
+
+@dataclass(slots=True)
+class Brood:
+    """The offspring of one call of a genetic operator, as their fitness comes.
+
+    The offspring of a call share one brood, so that the call counts at most
+    one success, when an offspring is better than all its parents, and one
+    failure, when all the offspring are worse than all the parents (see the
+    setter of `Individual.fitness`).
+    """
+
+    size: int
+    evaluated: int = 0
+    succeeded: bool = False
+    all_worse: bool = True
 
 
 @dataclass(frozen=True, slots=True)
 class Lineage:
     operator: Callable | None
     parents: tuple
+    brood: Brood | None = None
 
     def __str__(self) -> str:
         parents = list()
@@ -112,7 +130,7 @@ class Individual(Paranoid, Jsonable):
     All tree root nodes are connected to "Node Zero" -- thus, technically, it is
     not a forest, but a single tree :$
 
-    Edges of `kind=FRAMEWORK` store the structure, while edges of `kind=LINK`
+    Edges of `_type=FRAMEWORK` store the structure, while edges of `_type=LINK`
     store parameters and other references -- thus, technically, the individual
     is not even a tree, but a weakly-connected multigraph that may contain loops
     ://)
@@ -132,7 +150,13 @@ class Individual(Paranoid, Jsonable):
 
     BYRON: Byron = Byron()
 
-    from ._individual_as import _draw_forest, _draw_multipartite, as_forest, as_lgp
+    from ._individual_as import (
+        _draw_forest,
+        _draw_lgp,
+        _lgp_columns,
+        as_forest,
+        as_lgp,
+    )
 
     def __init__(self, top_frame: type[FrameABC], genome: nx.MultiDiGraph | None = None) -> None:
         self._id = IDS.next('individual')  # NOTE[CC]: see ids.py (17-dec-2026)
@@ -233,9 +257,10 @@ class Individual(Paranoid, Jsonable):
         return new
 
     @property
-    def nodes(self) -> tuple[int]:
+    def nodes(self) -> tuple[int, ...]:
         """Returns all node indexes in reliable order."""
-        return tuple(nx.dfs_preorder_nodes(self.structure_tree))
+        assert nx.is_arborescence(self.structure_tree), f"{PARANOIA_VALUE_ERROR}: Structure tree is not a tree!?"
+        return tuple(select_nodes(self._genome, include_zero=True))
 
     @property
     def nx_nodes(self) -> nx.classes.reportviews.NodeView:
@@ -272,6 +297,31 @@ class Individual(Paranoid, Jsonable):
     @property
     def lineage(self) -> Lineage | None:
         return self._lineage
+
+    @property
+    def fingerprint(self) -> tuple:
+        """What the genome holds, regardless of the ids of its nodes.
+
+        For each node, in preorder of the trees hung from node zero: the
+        class of its element, its number of children, and its parameters,
+        sorted by key, a plain value by its `repr` and a reference by the
+        preorder position of its target. Two individuals with the same
+        fingerprint encode the same program, so an operator whose offspring
+        has the fingerprint of a parent made a no-op.
+        """
+        G = self._genome
+        nodes = list(select_nodes(G, include_zero=True))
+        position = {n: i for i, n in enumerate(nodes)}
+        children = Counter(u for u, _, t in G.edges(data='_type') if t == FRAMEWORK)
+        fingerprint = list()
+        for node in nodes:
+            parameters = tuple(
+                (k, position.get(p.value)) if isinstance(p, ParameterStructuralABC) else (k, repr(p.value))
+                for k, p in sorted(G.nodes[node].items())
+                if isinstance(p, ParameterABC)
+            )
+            fingerprint.append((type(G.nodes[node]['_selement']), children[node], parameters))
+        return tuple(fingerprint)
 
     @property
     def age(self) -> Age:
@@ -318,10 +368,20 @@ class Individual(Paranoid, Jsonable):
         # NOTE[CC]: fix M23, a success is an offspring fitter than every parent,
         # and a failure one worse than every parent; with `any`, an offspring
         # between its two parents was a success (18-dec-2026)
-        if parents and all(value >> f for f in parents):
-            self._lineage.operator.stats.successes += 1
-        elif parents and all(value << f for f in parents):
-            self._lineage.operator.stats.failures += 1
+        # NOTE[CC]: success and failure are counted once per call, not per
+        # offspring: a success when an offspring is better than every parent,
+        # a failure when all the offspring are worse than every parent; the
+        # offspring of a call share their brood (22-dec-2026)
+        brood = self._lineage.brood
+        if parents and brood is not None:
+            better = all(value >> f for f in parents)
+            brood.all_worse &= all(value << f for f in parents)
+            brood.evaluated += 1
+            if better and not brood.succeeded:
+                brood.succeeded = True
+                self._lineage.operator.stats.successes += 1
+            elif brood.evaluated == brood.size and brood.all_worse:
+                self._lineage.operator.stats.failures += 1
         byron_logging.debug("Individual: Fitness of %s/%s is %s", self, self.lineage, value)
 
     @property
@@ -339,17 +399,25 @@ class Individual(Paranoid, Jsonable):
     @property
     def macros(self) -> list[Macro]:
         """Returns all macro instances in unreliable order."""
-        return list(self._genome.nodes[n]['_selement'] for n in self._genome if self._genome.nodes[n]['_type'] == MACRO)
+        G = self._genome
+        return [G.nodes[n]['_selement'] for n in select_nodes(G, kind=MACRO, include_zero=True, order='genome')]
 
     @property
     def frames(self) -> list[FrameABC]:
         """Returns all frame instances in unreliable order."""
-        return list(self._genome.nodes[n]['_selement'] for n in self._genome if self._genome.nodes[n]['_type'] == FRAME)
+        G = self._genome
+        return [G.nodes[n]['_selement'] for n in select_nodes(G, kind=FRAME, order='genome')]
 
     @property
     def parameters(self) -> list[ParameterABC]:
         """Returns all parameter instances in unreliable order."""
-        return list(p for n in self._genome for p in self._genome.nodes[n].values() if isinstance(p, ParameterABC))
+        G = self._genome
+        return [
+            p
+            for n in select_nodes(G, parameter=ParameterABC, include_zero=True, order='genome')
+            for p in G.nodes[n].values()
+            if isinstance(p, ParameterABC)
+        ]
 
     @property
     def structure_tree(self) -> nx.classes.DiGraph:
@@ -360,6 +428,24 @@ class Individual(Paranoid, Jsonable):
 
     #######################################################################
     # PUBLIC METHODS
+
+    def select(self, **filters: Any) -> Iterator[NodeView]:
+        """Yields the views of the nodes of the genome that pass the filters.
+
+        The filters are the keyword arguments of `select_nodes`
+        (`src/byron/tools/selector.py`): `kind`, `element`, `typepath`,
+        `within`, `parameter`, `min_children`, `max_children`, `growable`,
+        `shrinkable`, `referenced`, `depth`, `where`, `include_zero` and
+        `order`. A view gives the element (`selement`), its class (`type_`),
+        the node, its path, TypePath and parameter values (`p`).
+
+        Examples
+        --------
+        >>> [v.selement for v in individual.select(element=byron.C.Macro)]
+        >>> individual.select(typepath=('Body',), referenced=True)
+        """
+        G = self._genome
+        return (NodeView(NodeReference(G, n)) for n in select_nodes(G, **filters))
 
     def to_json(self) -> dict:
         """The individual, as JSON-able data.
@@ -510,6 +596,17 @@ class Individual(Paranoid, Jsonable):
         )
         tree_edges = [(u, v) for u, v, k, d in edges if d['_type'] == FRAMEWORK]
         assert len(tree_edges) == len(set(tree_edges)), f"{PARANOIA_VALUE_ERROR}: duplicated framework edge"
+        # NOTE[CC]: the key of a FRAMEWORK edge is 0, the first key networkx
+        # gives (it cannot store None, which means "choose one"); the keys of
+        # the LINK edges are parameter ids, which start at 1, so they never
+        # collide with it (20-dec-2026)
+        assert all(k == 0 for u, v, k, d in edges if d['_type'] == FRAMEWORK), (
+            f"{PARANOIA_VALUE_ERROR}: framework edge with a key other than 0: expected key 0"
+            + " — the keys of the structure and of the references must not collide"
+        )
+        assert all(isinstance(k, int) and k >= 1 for u, v, k, d in edges if d['_type'] == LINK), (
+            f"{PARANOIA_VALUE_ERROR}: link edge with a key that is not a parameter key: expected an int >= 1"
+        )
 
         # ==[check nodes (semantic)]=========================================
         assert all('_selement' in d for n, d in self._genome.nodes(data=True)), (

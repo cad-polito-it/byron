@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -23,26 +23,45 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 #############################################################################
 # HISTORY
 # v1 / June 2023 / Squillero (GX)
 
+"""Mutations: genetic operators that change a clone of a single parent.
+
+Besides the operators on bunches and frames, one parameter mutation is
+created for each `Parameter*ABC` class of `byron.classes.parameter`, plus
+`parameter_mutation_any` for all the parameters: e.g.,
+`parameter_mutation_array` mutates only `ParameterArrayABC` parameters (see
+`_parameter_kinds`). A new ABC in that module gets its mutation, without any
+list to update. The names of the generated operators are added to `__all__`
+and to the globals of the module when it is imported, so static analyzers,
+such as ty or the completion of an IDE, do not see them.
+"""
+
+# NOTE: the order of the operators is the order of their definition, not of
+# `__all__`: `shuffle_frame` keeps the place of the old `shuffle_subsections`,
+# and the parameter mutations are appended at the end of the module, since it
+# drives the random choices of the EAs
+# NOTE[CC]: `generic_parameter_mutation` and `array_parameter_mutation` are
+# now `parameter_mutation_any` and `parameter_mutation_array`, created with
+# the other parameter mutations by `_register_parameter_mutations`
+# (22-dec-2026)
 __all__ = [
     'add_macro_to_bunch',
-    'array_parameter_mutation',
-    'generic_parameter_mutation',
     'remove_macro_from_bunch',
+    'shuffle_frame',
     'shuffle_macrobunch',
-    'shuffle_subsections',
 ]
 
+import re
 from collections import Counter
-from collections.abc import Sequence
-from copy import deepcopy
+from collections.abc import Callable, Sequence
 from math import floor
 
-from networkx import MultiDiGraph, dfs_preorder_nodes
+from networkx import MultiDiGraph
 
 from byron.classes import *
 from byron.global_symbols import *
@@ -51,83 +70,8 @@ from byron.operators.graph_tools import *
 from byron.randy import rrandom
 from byron.registry import *
 from byron.tools.graph import *
+from byron.tools.selector import select_nodes
 from byron.user_messages import *
-
-
-@genetic_operator(num_parents=1)
-def generic_parameter_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
-    """Mutates one randomly chosen parameter of a clone of the parent.
-
-    Picks a parameter uniformly at random among all the parameters of the
-    clone and calls its `mutate` once with the given strength. With a
-    positive `strength` the new value must differ from the old one, while
-    with `strength` 0 an unchanged value is accepted.
-
-    Parameters
-    ----------
-    parent : Individual
-        The individual to mutate; it is cloned and left untouched.
-    strength : float
-        The strength of the mutation, passed to `mutate`.
-
-    Returns
-    -------
-    list[Individual]
-        A list containing one offspring individual.
-
-    Raises
-    ------
-    ByronOperatorFailure
-        If the individual has no parameters, or if `strength` is positive
-        and `mutate` left the value unchanged.
-    """
-
-    offspring = parent.clone
-    if not offspring.parameters:
-        raise ByronOperatorFailure
-
-    parameter = rrandom.choice(offspring.parameters)
-    old_value = deepcopy(parameter.value)
-    parameter.mutate(strength=strength)
-    if strength > 0 and parameter.value == old_value:
-        raise ByronOperatorFailure
-
-    return [offspring]
-
-
-@genetic_operator(num_parents=1)
-def array_parameter_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
-    """Mutates one randomly chosen array parameter of a clone of the parent.
-
-    Like `generic_parameter_mutation`, but only `ParameterArrayABC`
-    parameters are candidates, and an unchanged value is always accepted.
-
-    Parameters
-    ----------
-    parent : Individual
-        The individual to mutate; it is cloned and left untouched.
-    strength : float
-        The strength of the mutation, passed to `mutate`.
-
-    Returns
-    -------
-    list[Individual]
-        A list containing one offspring individual.
-
-    Raises
-    ------
-    ByronOperatorFailure
-        If the individual has no array parameters.
-    """
-
-    offspring = parent.clone
-    candidates = [p for p in offspring.parameters if isinstance(p, ParameterArrayABC)]
-    if not candidates:
-        raise ByronOperatorFailure
-
-    parameter = rrandom.choice(candidates)
-    parameter.mutate(strength=strength)
-    return [offspring]
 
 
 @genetic_operator(num_parents=1)
@@ -159,11 +103,7 @@ def add_macro_to_bunch(parent: Individual, strength: float = 1.0) -> list[Indivi
 
     offspring = parent.clone
     G = offspring.genome
-    candidates = [
-        n
-        for n in offspring.genome
-        if isinstance(G.nodes[n]['_selement'], MacroBunch) and G.out_degree[n] < G.nodes[n]['_selement'].SIZE[1] - 1
-    ]
+    candidates = list(select_nodes(G, element=MacroBunch, growable=True, order='genome'))
     if not candidates:
         raise ByronOperatorFailure
 
@@ -212,21 +152,19 @@ def remove_macro_from_bunch(parent: Individual, strength: float = 1.0) -> list[I
 
     offspring = parent.clone
     G = offspring.genome
-    frame_candidates = [
-        n
-        for n in offspring.genome
-        if isinstance(G.nodes[n]['_selement'], MacroBunch) and G.out_degree[n] > G.nodes[n]['_selement'].SIZE[0]
-    ]
+    frame_candidates = list(select_nodes(G, element=MacroBunch, shrinkable=True, order='genome'))
     if not frame_candidates:
         raise ByronOperatorFailure
     frame_node = rrandom.choice(frame_candidates)
     # NOTE[CC]: fix, the DFS also follows LINK edges, and removed macros outside
     # the bunch, e.g., from the tree of a frame parameter (17-dec-2026)
-    children = set(get_successors(NodeReference(G, frame_node)))
+    # NOTE[CC]: the macros of the bunch that are not referenced, in phenotype
+    # order; the DFS of the genome could reach a later child before an
+    # earlier one through a reference. Macros are leaves of the structure
+    # tree, so the macros of the subtree are the children (21-dec-2026)
     candidates = [
         (n, G.nodes[n]['_selement'].BYRON_CLASS_NAME)
-        for n in dfs_preorder_nodes(G, frame_node)
-        if n in children and isinstance(G.nodes[n]['_selement'], Macro) and G.in_degree(n) == 1
+        for n in select_nodes(G, element=Macro, within=frame_node, referenced=False)
     ]
 
     if not candidates:
@@ -252,7 +190,7 @@ def shuffle_macrobunch(parent: Individual, strength: float = 1.0) -> list[Indivi
     `strength`. Only the order changes: macros, parameters and references
     stay as they are. If a local reference ends up outside its allowed
     targets (e.g., a backward-only jump now pointing forward), the operator
-    fails.
+    aborts.
 
     Parameters
     ----------
@@ -260,7 +198,7 @@ def shuffle_macrobunch(parent: Individual, strength: float = 1.0) -> list[Indivi
         The individual to mutate; it is cloned and left untouched.
     strength : float
         The probability of each extra swap, up to `len(bunch) - 1` swaps in
-        all; with 0 exactly one swap is done.
+        all; the lower, the fewer the swaps beyond the first.
 
     Returns
     -------
@@ -276,11 +214,7 @@ def shuffle_macrobunch(parent: Individual, strength: float = 1.0) -> list[Indivi
 
     offspring = parent.clone
     G = offspring.genome
-    candidates = [
-        n
-        for n in G
-        if isinstance(G.nodes[n]['_selement'], MacroBunch) and len(get_successors(NodeReference(G, n))) >= 2
-    ]
+    candidates = list(select_nodes(G, element=MacroBunch, min_children=2, order='genome'))
     if not candidates:
         raise ByronOperatorFailure
 
@@ -293,23 +227,27 @@ def shuffle_macrobunch(parent: Individual, strength: float = 1.0) -> list[Indivi
 
 
 @genetic_operator(num_parents=1)
-def shuffle_subsections(parent: Individual, strength: float = 1.0) -> list[Individual]:
-    """Swaps the subsections of a random section of a clone of the parent.
+def shuffle_frame(parent: Individual, strength: float = 1.0) -> list[Individual]:
+    """Swaps children inside a random frame of a clone of the parent.
 
-    A section is a frame with at least two child frames, its subsections;
-    in a `FrameSequence`, at least two of them must be of the same type,
-    since frames of different types cannot trade places. The subsections
-    are swapped as in `shuffle_macrobunch`, while the macros among the
-    children stay where they are. Only the order changes: the subtrees of
-    the subsections, their parameters and their references stay as they are.
+    The frame is drawn among those with two children that may trade places:
+    a `FrameBunch` with at least two children, any of which may take the
+    place of another, or a `FrameSequence` with two children of the same
+    class, frames or macros, since the grammar fixes the class at each
+    position of a sequence. In a sequence, one such class is drawn. The
+    children are swapped as in `shuffle_macrobunch`; the macros of a
+    `MacroBunch` are left to `shuffle_macrobunch`. Only the order changes:
+    the subtrees of the children, their parameters and their references
+    stay as they are.
 
     Parameters
     ----------
     parent : Individual
         The individual to mutate; it is cloned and left untouched.
     strength : float
-        The probability of each extra swap, up to `len(subsections) - 1`
-        swaps in all; with 0 exactly one swap is done.
+        The probability of each extra swap, up to one less than the number
+        of children that may trade places; the lower, the fewer the swaps
+        beyond the first.
 
     Returns
     -------
@@ -319,35 +257,36 @@ def shuffle_subsections(parent: Individual, strength: float = 1.0) -> list[Indiv
     Raises
     ------
     ByronOperatorFailure
-        If no frame is a section, if the new order breaks the order of a
-        `FrameSequence`, or if it breaks the constraints of a local
-        reference among the children of the section.
+        If no frame has two children that may trade places, or if the new
+        order breaks the constraints of a local reference among the children.
     """
 
+    # NOTE[CC]: was shuffle_subsections, which swapped only the child frames
+    # of a frame; now any children that may trade places, macros of a
+    # sequence included (22-dec-2026)
     offspring = parent.clone
     G = offspring.genome
-    candidates = [n for n in G if _is_section(G, n)]
+    candidates = list(
+        select_nodes(G, element=(FrameBunch, FrameSequence), where=_has_swappable_children, order='genome')
+    )
     if not candidates:
-        raise ByronOperatorFailure
+        raise ByronOperatorFailure("No frame with children that may trade places")
 
     node = rrandom.choice(candidates)
     children = list(get_successors(NodeReference(G, node)))
-    # NOTE[CC]: shuffle the child frames in their own slots, so that the macros
-    # among the children keep their positions (13-dec-2026)
-    slots = [i for i, c in enumerate(children) if G.nodes[c]['_type'] == FRAME]
-    for i, c in zip(slots, _swap_random_pairs([children[i] for i in slots], strength)):
+    slots = rrandom.choice(_swappable_groups(G, node))
+    for i, c in zip(slots, _swap_random_pairs([children[i] for i in slots], strength), strict=True):
         children[i] = c
     set_successors_order(NodeReference(G, node), children)
 
     # the validity checks see neither the order of a sequence nor the
     # direction of a local reference
     section = G.nodes[node]['_selement']
-    if isinstance(section, FrameSequence) and any(
-        type(G.nodes[c]['_selement']) is not t for c, t in zip(children, section.SEQUENCE)
-    ):
-        raise ByronOperatorFailure
+    assert not isinstance(section, FrameSequence) or all(
+        type(G.nodes[c]['_selement']) is t for c, t in zip(children, section.SEQUENCE)
+    ), f"{PARANOIA_VALUE_ERROR}: the swap broke the order of the sequence {section!r}"
     if _has_broken_local_references(G, children):
-        raise ByronOperatorFailure
+        raise ByronOperatorFailure("A local reference lost its allowed target")
     return [offspring]
 
 
@@ -400,17 +339,168 @@ def _has_broken_local_references(G: MultiDiGraph, nodes: Sequence[int]) -> bool:
         p.value not in p.potential_targets
         for n in nodes
         for p in G.nodes[n].values()
-        if isinstance(p, ParameterStructuralABC) and hasattr(type(p), 'potential_targets')
+        if isinstance(p, ParameterLocalReferenceABC)  # NOTE[CC]: by its ABC (22-dec-2026)
     )
 
 
-def _is_section(G: MultiDiGraph, node: int) -> bool:
-    """Checks whether a node is a frame whose child frames can be swapped."""
+def _swappable_groups(G: MultiDiGraph, node: int) -> list[list[int]]:
+    """The groups of positions of the children of a frame that may trade places.
 
-    if G.nodes[node]['_type'] != FRAME:
-        return False
-    subsections = [c for c in get_successors(NodeReference(G, node)) if G.nodes[c]['_type'] == FRAME]
-    if isinstance(G.nodes[node]['_selement'], FrameSequence):
-        # only frames of the same type can trade places in a sequence
-        return any(k > 1 for k in Counter(type(G.nodes[c]['_selement']) for c in subsections).values())
-    return len(subsections) >= 2
+    In a `FrameBunch`, all the positions, if there are at least two; in a
+    `FrameSequence`, the positions of each class that holds at least two
+    children, in the order of their first child; in any other node, none.
+    """
+
+    children = list(get_successors(NodeReference(G, node)))
+    element = G.nodes[node]['_selement']
+    if isinstance(element, FrameBunch):
+        return [list(range(len(children)))] if len(children) >= 2 else []
+    if not isinstance(element, FrameSequence):
+        return []
+    groups: dict[type, list[int]] = dict()
+    for i, c in enumerate(children):
+        groups.setdefault(type(G.nodes[c]['_selement']), list()).append(i)
+    return [g for g in groups.values() if len(g) >= 2]
+
+
+def _has_swappable_children(view: NodeView) -> bool:
+    """Tells whether a frame has two children that may trade places."""
+
+    return bool(_swappable_groups(view.graph, view.node))
+
+
+# =[ PARAMETER MUTATIONS ]====================================================
+
+
+def _parameter_mutation(
+    parent: Individual, strength: float = 1.0, *, parameter: type[ParameterABC] = ParameterABC
+) -> list[Individual]:
+    """Mutates one random parameter of a given type of a clone of the parent.
+
+    Picks a parameter uniformly at random among the instances of `parameter`
+    in the clone, and calls its `mutate` once with the given strength. If
+    the value does not change, the offspring equals the parent, and the
+    `@genetic_operator` wrapper drops it: the call aborts. With the default
+    `ParameterABC`, the candidates are those of `Individual.parameters`, in
+    the same order.
+
+    Parameters
+    ----------
+    parent : Individual
+        The individual to mutate; it is cloned and left untouched.
+    strength : float
+        The strength of the mutation, passed to `mutate`.
+    parameter : type[ParameterABC]
+        The type of the candidate parameters.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If the individual has no parameter of the type.
+    """
+
+    offspring = parent.clone
+    G = offspring.genome
+    candidates = [
+        p
+        for n in select_nodes(G, parameter=parameter, include_zero=True, order='genome')
+        for p in G.nodes[n].values()
+        if isinstance(p, parameter)
+    ]
+    if not candidates:
+        raise ByronOperatorFailure(f"No {parameter.__name__} parameter")
+
+    rrandom.choice(candidates).mutate(strength=strength)
+    return [offspring]
+
+
+def _parameter_kinds() -> list[tuple[str, type[ParameterABC]]]:
+    """Lists the kinds of parameters that get a mutation of their own.
+
+    The kinds are the classes `Parameter<Name>ABC` defined in
+    `byron.classes.parameter`, `ParameterABC` excluded, in the order of
+    their definition, each named by `<Name>` in snake case, e.g.,
+    `local_reference` for `ParameterLocalReferenceABC`; then `any`, for
+    `ParameterABC`. Only that module is read: the subclasses of
+    `ParameterABC` also include the classes the framework creates while a
+    script runs, in an order that depends on the script.
+
+    Returns
+    -------
+    list[tuple[str, type[ParameterABC]]]
+        The name of each kind, and its class.
+    """
+
+    from byron.classes import parameter as module
+
+    # the namespace of a module keeps the order of the definitions
+    kinds = [
+        (re.sub(r'(?<!^)(?=[A-Z])', '_', match[1]).lower(), obj)
+        for name, obj in vars(module).items()
+        if isinstance(obj, type)
+        and issubclass(obj, ParameterABC)
+        and obj is not ParameterABC
+        and obj.__module__ == module.__name__
+        and (match := re.fullmatch(r'Parameter(\w+)ABC', name))
+    ]
+    return [*kinds, ('any', ParameterABC)]
+
+
+def _make_parameter_mutation(parameter: type[ParameterABC], name: str) -> Callable[..., list[Individual]]:
+    """Creates the genetic operator that mutates one parameter of a type.
+
+    The operator calls `_parameter_mutation` with `parameter`. It is named
+    before it is registered, since `genetic_operator` registers it by
+    module and qualified name.
+
+    Parameters
+    ----------
+    parameter : type[ParameterABC]
+        The type of the parameters the operator mutates.
+    name : str
+        The name of the operator, `parameter_mutation_<kind>`.
+
+    Returns
+    -------
+    Callable[..., list[Individual]]
+        The operator, registered with `num_parents=1`.
+    """
+
+    def operator(parent: Individual, strength: float = 1.0) -> list[Individual]:
+        return _parameter_mutation(parent, strength=strength, parameter=parameter)
+
+    operator.__name__ = operator.__qualname__ = name
+    operator.__doc__ = (
+        f"Mutates one random {parameter.__name__} parameter of a clone of the parent (see `_parameter_mutation`)."
+    )
+    return genetic_operator(num_parents=1)(operator)
+
+
+def _register_parameter_mutations() -> list[str]:
+    """Creates a parameter mutation for each kind of `_parameter_kinds`.
+
+    Each operator is added to the globals of the module, so that it can be
+    imported, e.g., `from byron.operators.mutations import
+    parameter_mutation_any`, and used as `byron.op.parameter_mutation_any`.
+
+    Returns
+    -------
+    list[str]
+        The names of the operators, in the order of the kinds, to append to
+        `__all__`.
+    """
+
+    names = list()
+    for kind, parameter in _parameter_kinds():
+        name = f'parameter_mutation_{kind}'
+        globals()[name] = _make_parameter_mutation(parameter, name)
+        names.append(name)
+    return names
+
+
+__all__ += _register_parameter_mutations()

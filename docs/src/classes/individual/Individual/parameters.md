@@ -9,9 +9,11 @@ Returns all the parameter instances stored in the nodes of the genome, in graph 
 ## Pseudocode
 
 ```text
-return [p for n in G for p in values(G.nodes[n]) if p is a ParameterABC]  # (1)
+nodes ← select_nodes(G, parameter=ParameterABC, include_zero=True, order='genome')  # (1)
+return [p for n ∈ nodes for p ∈ values(G.nodes[n]) if p is a ParameterABC]          # (2)
 ```
 
 ## Steps
 
-1. Scan the attributes of every node and return, as a list, those that are `ParameterABC` instances.
+1. Select with `select_nodes` the nodes that hold at least one parameter, in the order of `G.nodes`.
+2. Return, as a list, their attributes that are `ParameterABC` instances.

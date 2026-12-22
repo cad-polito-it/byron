@@ -13,7 +13,7 @@ import pytest
 import byron
 from byron.classes.population import Population
 from byron.global_symbols import ATTRIBUTE_SIGNATURE, DEFAULT_EXTRA_PARAMETERS
-from byron.operators.initializers import random_individual
+from byron.operators.initializers import generate_individual
 
 GRAMMAR = """
 import byron
@@ -123,7 +123,7 @@ def test_signature_is_stable_across_processes() -> None:
 def test_individuals_record_their_grammar() -> None:
     top_frame = make_grammar()
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     assert individual.signature == individual.genome.graph[ATTRIBUTE_SIGNATURE]
     assert individual.signature == byron.f.signature(top_frame).digest
     assert individual.clone.signature == individual.signature
@@ -132,7 +132,7 @@ def test_individuals_record_their_grammar() -> None:
 def test_population_warns_about_other_grammars() -> None:
     top_frame = make_grammar()
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     with warnings.catch_warnings():
         warnings.simplefilter('error')
         Population(top_frame).__iadd__([individual])  # same grammar: no warning

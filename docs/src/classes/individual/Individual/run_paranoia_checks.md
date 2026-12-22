@@ -17,6 +17,7 @@ assert the structure tree is a branching, weakly connected, with all nodes   # (
 assert (fitness is None) = (not finalized)                                   # (4)
 assert every edge has _type; FRAMEWORK edges have no other attribute         # (5)
 assert no FRAMEWORK edge is duplicated                                       # (5)
+assert FRAMEWORK edges have key 0, LINK edges an int key ≥ 1                 # (5)
 assert every node has _selement, matching its _type (macro/frame)            # (6)
 assert node 0 holds a MacroZero                                              # (6)
 for each macro node, for each structural parameter p:                        # (7)
@@ -34,7 +35,7 @@ return True                                                                  # (
 2. Check that the genome is weakly connected, and that it remains a single weakly connected component without `NODE_ZERO`: every subtree hung from `NODE_ZERO` must be referenced from the body.
 3. Check that the structure tree is a branching (no node with two parents) and weakly connected, and that it has the same nodes as the genome.
 4. Check that the fitness is set if and only if the individual is finalized.
-5. Check that every edge has a `_type`, that `FRAMEWORK` edges carry nothing else, and that no `FRAMEWORK` edge appears twice.
+5. Check that every edge has a `_type`, that `FRAMEWORK` edges carry nothing else, that no `FRAMEWORK` edge appears twice, that every `FRAMEWORK` edge has key 0, and that every `LINK` edge has an integer key of at least 1 (since 20-Dec-2026). The key 0 is the first one networkx gives, as it cannot store `None`, which means "choose one"; parameter keys start at 1, so the two kinds never collide.
 6. Check that every node has an `_selement`, that macros are in `macro` nodes and frames in `frame` nodes, and that node 0 holds a `MacroZero`.
 7. For each macro node and each of its structural parameters, check that exactly one outgoing edge of the node has the parameter's key; and that every outgoing `LINK` edge has the key of one of the node's structural parameters.
 8. Check that every structural parameter in the genome is fastened to the node that holds it.

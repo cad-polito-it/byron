@@ -4,7 +4,7 @@ Function, defined in `src/byron/framework/show_element.py`, exported as `byron.f
 
 ## Overview
 
-Draws an element of a grammar, or an individual, as a Linear Genetic Programming genome (see `Individual.as_lgp`). For an element, a random individual is generated with a fixed seed. Outside a notebook, the drawing is silently saved as `byron_lgp.svg` in the current directory, overwriting any previous one (W3).
+Draws an element of a grammar, or an individual, as a Linear Genetic Programming genome, one column of macros per tree hung from `NODE_ZERO` (see `Individual.as_lgp`). For an element, a random individual is generated with a fixed seed. Outside a notebook, the drawing is silently saved as `byron_lgp.svg` in the current directory, overwriting any previous one (W3).
 
 ## Pseudocode
 

@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -23,10 +23,11 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 from functools import cache
 
-from byron.classes.parameter import ParameterStructuralABC
+from byron.classes.parameter import ParameterLocalReferenceABC
 from byron.global_symbols import *
 from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
@@ -39,7 +40,7 @@ __all__ = ["local_reference"]
 @cache
 def _local_reference(
     backward: bool = True, self_loop: bool = True, forward: bool = True
-) -> type[ParameterStructuralABC]:
+) -> type[ParameterLocalReferenceABC]:
     """Creates a structural parameter referencing a sibling node.
 
     Parameters
@@ -53,11 +54,11 @@ def _local_reference(
 
     Returns
     -------
-    type[ParameterStructuralABC]
+    type[ParameterLocalReferenceABC]
         The new parameter class.
     """
 
-    class T(ParameterStructuralABC):
+    class T(ParameterLocalReferenceABC):  # NOTE[CC]: was ParameterStructuralABC (22-dec-2026)
         __slots__ = []  # Preventing the automatic creation of __dict__
 
         BACKWARD = backward
@@ -98,6 +99,6 @@ def _local_reference(
     return T
 
 
-def local_reference(backward: bool = True, loop: bool = True, forward: bool = True) -> type[ParameterStructuralABC]:
+def local_reference(backward: bool = True, loop: bool = True, forward: bool = True) -> type[ParameterLocalReferenceABC]:
     # TODO: Add checks
     return _local_reference(bool(backward), bool(loop), bool(forward))

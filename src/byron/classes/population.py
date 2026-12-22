@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -30,6 +30,8 @@ __all__ = ["Population"]
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from copy import copy
 from typing import Any, Self, overload
+
+from rich.console import Console
 
 from byron import logging as byron_logging
 from byron.classes.fitness import FitnessABC
@@ -161,6 +163,40 @@ class Population(Iterable, Jsonable):
         G.add_edges_from(i.G.edges)
         G.remove_node(NODE_ZERO)
         return sum(1 for _ in nx.weakly_connected_components(G))
+
+    def picker_stats(self, console: Console | None = None, inactive: bool = False) -> None:
+        """Prints the internal status of the operator picker, as a Rich table.
+
+        One row per active operator: the probability of being picked next, and
+        the index of the bandit; the operators that cannot be picked are shown,
+        dimmed, only if `inactive` is true. It reads what `simple_ea` saves in `ea_state`,
+        the state and the arguments of the picker, so it also works on a
+        population loaded from a checkpoint. It returns nothing, so that a
+        notebook does not show the table twice.
+
+        Parameters
+        ----------
+        console : Console, optional
+            The Rich console to print to; a new one on standard output if
+            None.
+        inactive : bool, default False
+            Show also the operators that cannot be picked (probability 0).
+        """
+        # NOTE[CC]: show the internal status of the operator picker, which
+        # lives in `simple_ea` (22-dec-2026)
+        from byron.ea.operator_picker import OperatorPicker
+        from byron.sys import get_operators
+
+        state = self.ea_state.get('operator_picker')
+        if not state:
+            byron_logging.warning(
+                "Population: no state of the operator picker: expected a population evolved by simple_ea"
+            )
+            return
+        known = {op.__name__: op for op in get_operators()}
+        operators = [known[name] for name in state['arms'] if name in known]
+        picker = OperatorPicker.from_saved(operators, self.ea_state.get('operator_picker_init', dict()), state)
+        (console or Console()).print(picker.table(inactive=inactive))
 
     def to_json(self) -> dict:
         """The population and the state of the run, as JSON-able data.

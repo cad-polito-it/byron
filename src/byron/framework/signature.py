@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -243,6 +243,12 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
         d['kind'] = 'global_reference'
         d['target'] = ref(element.TARGET_FRAME)
         d['first_macro'], d['creative_zeal'] = element.FIRST_MACRO, element.CREATIVE_ZEAL
+        # NOTE[CC]: the scope was missing, so two grammars that differed only
+        # in it had the same signature; it is written only when given, so the
+        # signatures of grammars without scopes do not change (20-dec-2026)
+        scope = getattr(element, 'SCOPE', None)
+        if scope is not None:
+            d['scope'] = ref(scope) if isinstance(scope, type) else scope
     elif issubclass(element, ParameterSharedABC) and hasattr(element, 'WRAPPED'):
         d['kind'] = 'shared'
         d['wraps'] = ref(element.WRAPPED)

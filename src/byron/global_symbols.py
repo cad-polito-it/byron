@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -64,6 +64,7 @@ __all__ = [
     'notebook_mode',
     'paranoia_mode',
     'psutil_available',
+    'scipy_available',
     'test_mode',
 ]
 
@@ -72,8 +73,8 @@ import multiprocessing
 import sys
 from collections import defaultdict
 
-__version__ = "0.8a1.dev72"
-__date__ = "19-12-2026"
+__version__ = "0.8a2.dev0"
+__date__ = "20-12-2026"
 __codename__ = "Don Juan"
 __author__ = "Giovanni Squillero and Alberto Tonda"
 __copyright__ = "Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda"
@@ -118,6 +119,16 @@ try:
     import psutil  # noqa: F401 (availability check only)
 
     psutil_available = True
+except ModuleNotFoundError:
+    pass
+
+# scipy needs numpy, so it implies numpy too
+scipy_available = False
+try:
+    import numpy  # noqa: F401 (availability check only)
+    import scipy  # noqa: F401 (availability check only)
+
+    scipy_available = True
 except ModuleNotFoundError:
     pass
 

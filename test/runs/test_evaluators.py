@@ -40,10 +40,12 @@ def test_evaluators():
 
     populations = list()
     for e in evaluators:
-        reset_operator_statistics()  # the Estimator reads them (known bug M12)
+        reset_operator_statistics()  # the OperatorPicker reads them (known bug M12)
         byron.rrandom.seed(42)
         byron.logger.info("main: Using %s", e)
-        populations.append(byron.ea.simple_ea(top_frame, e, max_generation=100, lambda_=20, mu=30))
+        populations.append(
+            byron.ea.simple_ea(top_frame, e, max_generation=100, parameter_picker_init={'lambda_': 20, 'mu': 30})
+        )
 
     for p1, p2 in itertools.combinations(populations, 2):
         for i1, i2 in zip(populations[0], populations[1]):

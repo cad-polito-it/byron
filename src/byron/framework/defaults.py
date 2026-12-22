@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -38,8 +38,8 @@ def set_global_parameter(key: str, value: Any) -> None:
 
     Parameter names always start with an underscore. They are f-strings and may
     contain variables (e.g., ``"This is {_node}"``). Parameter may be modified
-    locally in `SElements` (`Macros` and `Frames`) using
-    ``extra_parameters={'_foo': 'bar'}``.
+    locally in `SElements` (`Macros` and `Frames`) with a keyword argument,
+    e.g., ``_foo='bar'``, or, in frames, ``extra_parameters={'_foo': 'bar'}``.
 
     *   `_comment`: What is recognized as the beginning of a *line comment*
         (default ``';'``)

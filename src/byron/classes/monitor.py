@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -45,10 +45,11 @@ _STAT = Counter()
 
 # (Any: the wrapper gets the attributes that the decorators add to it)
 def failure_rate(func: Any) -> Any:  # (Any: func is any function)
-    """Generates sporadic RuntimeWarnings if the failure rate is above 90%
+    """Generates sporadic RuntimeWarnings if the abort rate is above 90%
 
-    The function *fails* if it raises an exception, or if the returned value is
-    evaluated as boolean `False` (e.g., `False`, `0`, `None`, empty collection).
+    A call *aborts* if it raises a `ByronOperatorFailure`, or if the returned
+    value is evaluated as boolean `False` (e.g., `False`, `0`, `None`, empty
+    collection).
     """
 
     @wraps(func)
@@ -68,9 +69,13 @@ def failure_rate(func: Any) -> Any:  # (Any: func is any function)
             successes = _STAT[(func, True)]
             total = failures + successes
             if failures / total > 0.9 and any(total == 10**n for n in range(2, 10)):
+                # NOTE[CC]: for a genetic operator, a call without a result
+                # is an abort, not a failure, which is about the fitness of
+                # the offspring (22-dec-2026)
                 performance_warning(
-                    f"The failure rate of '{func.__qualname__}' is {100 * failures / total:g}% "
-                    + f"({successes:,} success{'es' if successes != 1 else ''} out of {total:,} calls)"
+                    f"The abort rate of '{func.__qualname__}' is {100 * failures / total:g}% "
+                    + f"({total - failures:,} call{'s' if total - failures != 1 else ''} with a result"
+                    + f" out of {total:,})"
                 )
         if exception:
             raise exception

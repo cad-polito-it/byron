@@ -38,13 +38,13 @@ class TestCookSElementList:
         ):
             yield
 
-    @patch('byron.framework.utilities.macro')
-    def test_string_conversion(self, mock_macro):
-        mock_macro.return_value = "MockedStringClass"
+    @patch('byron.framework.utilities.as_macro')
+    def test_string_conversion(self, mock_as_macro):
+        mock_as_macro.return_value = "MockedStringClass"
 
         result = cook_selement_list(["hello_world"])
 
-        mock_macro.assert_called_once_with("hello_world", _invalid_target=True)
+        mock_as_macro.assert_called_once_with("hello_world")
         assert result == ["MockedStringClass"]
 
     @patch('byron.framework.utilities.macro')
@@ -65,15 +65,18 @@ class TestCookSElementList:
         mock_macro.assert_not_called()
         assert result == [DummyMacro, DummyFrame]
 
+    @patch('byron.framework.utilities.as_macro')
     @patch('byron.framework.utilities.macro')
-    def test_mixed_list(self, mock_macro):
+    def test_mixed_list(self, mock_macro, mock_as_macro):
 
-        mock_macro.side_effect = ["CookedString", "CookedParam"]
+        mock_as_macro.return_value = "CookedString"
+        mock_macro.return_value = "CookedParam"
 
         raw_list = ["text", DummyParam, DummyFrame]
 
         result = cook_selement_list(raw_list)
 
-        assert mock_macro.call_count == 2
+        mock_as_macro.assert_called_once_with("text")
+        mock_macro.assert_called_once_with("{p}", p=DummyParam)
 
         assert result == ["CookedString", "CookedParam", DummyFrame]

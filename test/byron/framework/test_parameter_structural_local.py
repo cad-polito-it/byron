@@ -38,7 +38,7 @@ class TestLocalReferenceFactory:
         assert cls1 is cls2
         assert cls1 in SE_DIRECTORY
 
-    @patch(f'{TARGET_MODULE}.ParameterStructuralABC._patch_info')
+    @patch(f'{TARGET_MODULE}.ParameterLocalReferenceABC._patch_info')
     def test_class_naming_logic(self, mock_patch_info):
 
         _local_reference(backward=True, self_loop=False, forward=False)

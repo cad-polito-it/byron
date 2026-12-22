@@ -6,7 +6,7 @@ Function, defined in `src/byron/tools/graph.py`.
 
 Returns the children of a node in the structure tree, i.e., the targets of its outgoing `FRAMEWORK` edges, in the order of the adjacency of the genome. `LINK` edges (references) are ignored.
 
-Used by the genetic operators `bunch_onepoint_crossover`, `subtree_crossover`, `swap_selement`, `add_macro_to_bunch`, `remove_macro_from_bunch`, `shuffle_macrobunch` and `shuffle_subsections`, directly or through other helpers.
+Used by the genetic operators `macro_bunch_*`, `swap_frame_*`, `add_macro_to_bunch`, `remove_macro_from_bunch`, `shuffle_macrobunch` and `shuffle_frame`, directly or through other helpers.
 
 ## Pseudocode
 

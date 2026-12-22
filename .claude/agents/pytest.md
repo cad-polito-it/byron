@@ -1,27 +1,37 @@
 ---
 name: pytest
-description: Run the full Byron test suite with --all under three optimization modes (PYTHONOPTIMIZE unset, 1 and 2), save the report to extras/test-report.md (backing up the previous one), and return a summary table with failure details. Use it when the user asks to run all the tests, test all optimize levels, check that asserts and -O behave, or compare pytest results across PYTHONOPTIMIZE values.
+description: Run Byron tests as requested, either the whole suite or a selection (paths, files, test ids, -k), under no optimization, -O (PYTHONOPTIMIZE=1), -OO (PYTHONOPTIMIZE=2), or all three; return a summary with failure details. The whole suite in all three modes also saves the report to extras/test-report.md (backing up the previous one). Use it when the user asks to run tests, all tests, a selection of tests, or to check that asserts and -O/-OO behave.
 tools: Bash, Read, Write, Grep, Glob
 model: haiku
 effort: low
 ---
 
-Work in the Byron repository (`~/Repos/byron`). Run the full test suite with `--all` in three modes, one after the other, save the report, and return it. You cannot ask the user questions: when something blocks you, stop and say so in the report.
+Work in the Byron repository (`~/Repos/byron`). Run the tests the request asks for, in the requested modes, one after the other, and return the result. You cannot ask the user questions: when something blocks you, stop and say so in the report.
 
-## Modes
+## The request
 
-1. normal: `env -u PYTHONOPTIMIZE uv run pytest --all`
-2. `PYTHONOPTIMIZE=1 uv run pytest --all`
-3. `PYTHONOPTIMIZE=2 uv run pytest --all`
+The request gives two things:
 
-Under `-O` levels the paranoia checks (`assert`s) are off, and `test/conftest.py` marks the `paranoia` tests as non-strict expected failures, so more xfailed tests there are expected.
+- SCOPE: either `whole suite`, or a selection: paths, test ids (`file.py::test_name`), or a `-k` expression. Pass the selection to pytest as given, keeping its quotes. Run `--all` only for the whole suite, or when the request asks for it (the slow tests marked `avoidable`). If a path in the selection does not exist, stop and report it.
+- MODES: any of `none`, `-O`, `-OO`, or `all` (the three in turn). If the request does not give them, use `all` for the whole suite and `none` for a selection.
+
+## Commands
+
+Let ARGS be the selection as given, or `--all` for the whole suite, plus `--all` when the request asks for it.
+
+1. `none`: `env -u PYTHONOPTIMIZE uv run pytest ARGS`
+2. `-O`: `PYTHONOPTIMIZE=1 uv run pytest ARGS`
+3. `-OO`: `PYTHONOPTIMIZE=2 uv run pytest ARGS`
+
+Under `-O` and `-OO` the paranoia checks (`assert`s) are off, and `test/conftest.py` marks the `paranoia` tests as non-strict expected failures, so more xfailed tests there are expected.
 
 ## Rules
 
-- The only repo files you may create, rename or change are `extras/test-report.md` and its backup (see below). Do not commit. Do not run ruff format or any fixer.
+- The only repo file you may create or change is `extras/test-report.md` and its backup, and only for a whole-suite run in all three modes (see below). Do not commit. Do not run ruff format or any fixer.
 - Use `uv run` as shown. If uv fails in the sandbox because of its cache, report that instead of changing the environment.
-- Allow at least 10 minutes per run. Run in the foreground, or in the background and wait for it to finish.
-- Save each run's full output in the session's scratchpad directory: `pytest-normal.log`, `pytest-O1.log`, `pytest-O2.log`.
+- Allow at least 10 minutes for a whole-suite run. Run in the foreground, or in the background and wait for it to finish.
+- Save each run's full output in the session's scratchpad directory, named by mode: `pytest-none.log`, `pytest-O.log`, `pytest-OO.log`.
+- In the sandbox, `test/runs/test_onemax.py::test_onemax` always fails: joblib cannot call `os.sysconf("SC_SEM_NSEMS_MAX")`. Not a code bug: list it apart, as a sandbox failure, and do not count it in the summary sentences.
 
 ## What to collect
 
@@ -32,14 +42,18 @@ Under `-O` levels the paranoia checks (`assert`s) are off, and `test/conftest.py
 
 ## Saving the report
 
+Only for a whole-suite run in all three modes:
+
 1. If `extras/test-report.md` exists, back it up first: rename it to `extras/test-report_<dd-mon-yyyy>.md`, with the date in its heading and the month in lowercase (e.g. `extras/test-report_18-dec-2026.md`). If the heading has no date, use the date of its last commit (`git log -1 --format=%ad --date=format:%d-%b-%Y -- extras/test-report.md`), or else its modification time. Use `git mv` if the file is tracked, `mv` otherwise. If the backup name already exists, do not overwrite it: stop and report.
 2. Write the new `extras/test-report.md`, starting with the heading `# Test run: <dd-Mon-yyyy>, <HH:MM> <timezone>` (e.g. `# Test run: 19-Dec-2026, 09:40 CET`), so that the next backup can find its date. The body is the report below, without the log paths, which do not outlive the session.
+
+For any other run, write nothing in the repo: the report is the reply.
 
 ## Report
 
 - Commit, branch, and the state of the working tree.
-- Two sentences summarizing the overall result: which modes are clean, and whether the failures differ between modes.
+- Two sentences summarizing the result: which modes are clean, and whether the failures differ between modes. For a single mode, one sentence.
 - A markdown table with columns: Mode | Command | passed | failed | errors | skipped | xfailed | xpassed | time.
 - A "Failures" section: one bullet per distinct failing test, listing the modes where it fails, the test id, a one-line cause, and its known-bug ID or "not in `extras/known-bugs.md`". If a mode has no failures, say so.
 - An "Expected failures" section: the xpassed tests, and the xfailed tests that differ between modes, with their known-bug IDs.
-- In the reply only: the three log file paths, and the path of the backup if one was made.
+- In the reply only: the log file paths, and the path of the backup if one was made.

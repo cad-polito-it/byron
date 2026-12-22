@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -23,13 +23,16 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 #############################################################################
 # HISTORY
 # v1 / June 2023 / Squillero (GX)
 
-from .crossovers import *
-from .ea_tools import *
-from .initializers import *
+# NOTE: not sorted on purpose: the order of the imports is the order in which
+# the operators are defined and registered, which drives the random choices of
+# the EAs (the order of each `__all__` does not matter)
+from .initializers import *  # noqa: I001
 from .mutations import *
-from .unused_tools import *
+from .macro_bunch_xovers import *
+from .frame_xovers import *

@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -38,11 +38,13 @@ from byron.randy import rrandom
 from byron.sys import *
 
 
+# TODO[GX]: remove performance warnings during all as_* and simply giveup after
+# some 1,000 failures (20-dec-2026)
 def as_text(
     element: Individual | type[SElement],
     *,
     seed: int | None = 42,
-    node_info: bool = True,
+    node_info: bool | None = None,
     extra_parameters: dict | None = None,
 ) -> str | None:
     if isinstance(element, type) and issubclass(element, ParameterABC):
@@ -77,13 +79,18 @@ def as_text(
     else:
         raise NotImplementedError(f"{__name__}.as_text({element!r})")
 
-    # individual = individual.canonic_representation
+    # NOTE[CC]: dump the canonical form, as `as_forest` and the evaluators do:
+    # the raw ids come from a global counter, and grew at every call
+    # (20-dec-2026)
+    individual = individual.canonic_representation
 
     if extra_parameters is None:
         extra_parameters = dict()
     parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | extra_parameters
-    if node_info:
-        parameters |= {'$dump_node_info': True}
+    # NOTE[CC]: follow $dump_node_info unless node_info is given; the default
+    # node_info=True always overrode the option (20-dec-2026)
+    if node_info is not None:
+        parameters['$dump_node_info'] = node_info
     individual.genome.nodes[NODE_ZERO]['$omit_from_dump'] = True
     dump = individual.dump(parameters)
     del individual.genome.nodes[NODE_ZERO]['$omit_from_dump']
@@ -104,7 +111,6 @@ def as_lgp(
         individual = element
     else:
         individual = _generate_random_individual(element, seed=seed)
-    # individual = individual.canonic_representation
     if notebook_mode:
         return individual.as_lgp()
     else:
@@ -120,7 +126,6 @@ def as_forest(
         individual = element
     else:
         individual = _generate_random_individual(element, seed=seed)
-    # individual = individual.canonic_representation
     if notebook_mode:
         return individual.as_forest()
     else:

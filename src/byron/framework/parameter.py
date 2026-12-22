@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -130,8 +130,8 @@ def float_parameter(min_: float, max_: float) -> type[ParameterABC]:
 # NOTE[CC]: fix, @cache gave the class of [1, 2] for [1.0, 2.0]: `types` is in
 # the key, as `typed` does not look inside the tuple (17-dec-2026)
 @lru_cache(maxsize=None, typed=True)
-def _choice_parameter(alternatives: tuple[Hashable], types: tuple[type, ...]) -> type[ParameterABC]:
-    class T(ParameterABC):
+def _choice_parameter(alternatives: tuple[Hashable], types: tuple[type, ...]) -> type[ParameterChoiceABC]:
+    class T(ParameterChoiceABC):  # NOTE[CC]: was ParameterABC (22-dec-2026)
         __slots__ = []  # Preventing the automatic creation of __dict__
 
         ALTERNATIVES: tuple[Hashable] = alternatives
@@ -170,7 +170,7 @@ def _choice_parameter(alternatives: tuple[Hashable], types: tuple[type, ...]) ->
     return T
 
 
-def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterABC]:
+def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterChoiceABC]:
     r"""A Choice parameter: an element from a fixed list of alternatives."""
 
     def check_size() -> bool:

@@ -2,7 +2,7 @@
 #   _____                          |   |                                   #
 #  |  __ \--.--.----.-----.-----.  |===|  This file is part of Byron, an   #
 #  |  __ <  |  |   _|  _  |     |  |___|  evolutionary source-code fuzzer. #
-#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a1 "Don Juan"         #
+#  |____/ ___  |__| |_____|__|__|   ).(   Version 0.8a2 "Don Juan"         #
 #        |_____|                    \|/                                    #
 #################################### ' #####################################
 
@@ -42,7 +42,7 @@ from byron.registry import *  # noqa: F403
 from byron.sys import SYSINFO as sysinfo  # noqa: F401
 from byron.tools.graph import fasten_subtree_parameters  # noqa: F401
 from byron.tools.providers import *  # noqa: F403
-from byron.user_messages.messaging import ByronFriendlyWarning, logger  # noqa: F401
+from byron.user_messages.messaging import ByronFriendlyWarning, ByronKnownBugWarning, logger  # noqa: F401
 
 #############################################################################
 # Patch names to ease debugging and visualization
@@ -53,18 +53,36 @@ from byron.user_messages.messaging import ByronFriendlyWarning, logger  # noqa: 
 # Welcome!
 
 
-def welcome(level: int = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
+def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
     v, d = __version__.rsplit(".", maxsplit=1)
+    # the symbol © in the text shown; __copyright__ keeps (c)
+    copyright_ = __copyright__.replace('(c)', '©')
     __welcome__ = (
         f'[bold]This is Byron v{v} "[italic]{__codename__}[/italic]" ({d} @ {__date__})[/]\n'
-        + f"[bold]{__copyright__}[/]"
+        + f"[bold]{copyright_}[/]"
     )
 
     if notebook_mode:
-        from rich.console import Console
+        # NOTE[CC]: show the portrait of Lord Byron beside the text, as HTML
+        # (20-dec-2026)
+        from html import escape
 
-        console = Console(highlight=False)
-        console.print(__welcome__)
+        from IPython.display import HTML, display
+
+        from byron._portrait import PORTRAIT_PNG_BASE64
+
+        text = (
+            f'<b>This is Byron v{escape(v)} "<i>{escape(__codename__)}</i>" ({escape(d)} @ {escape(__date__)})</b>'
+            + f'<br><b>{escape(copyright_)}</b>'
+        )
+        display(
+            HTML(
+                '<div style="display: flex; align-items: center; gap: 1em;">'
+                + f'<img src="data:image/png;base64,{PORTRAIT_PNG_BASE64}" alt="Lord Byron"'
+                + ' style="height: 64px; border-radius: 8px;">'
+                + f'<div style="font-family: monospace;">{text}</div></div>'
+            )
+        )
     else:
         from sys import stderr, stdout
 

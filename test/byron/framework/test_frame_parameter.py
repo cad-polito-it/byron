@@ -16,15 +16,11 @@ from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO
 from byron.classes.parameter import ParameterFrameABC
 from byron.framework.parameter_structural_global import _packing_view
-from byron.operators.crossovers import (
-    _copy_subtrees,
-    _subtree,
-    bunch_onepoint_crossover,
-    subtree_crossover,
-    swap_selement,
-)
-from byron.operators.initializers import random_individual
-from byron.operators.mutations import add_macro_to_bunch, generic_parameter_mutation, remove_macro_from_bunch
+from byron.operators.frame_xovers import swap_frame_any, swap_frame_approx_1, swap_frame_exact
+from byron.operators.initializers import generate_individual
+from byron.operators.macro_bunch_xovers import macro_bunch_one_cut_different_any, macro_bunch_swap_any
+from byron.operators.mutations import add_macro_to_bunch, parameter_mutation_any, remove_macro_from_bunch
+from byron.operators.xover_tools import _copy_subtrees, _subtree
 from byron.tools.graph import get_node_parameters, get_structure
 from byron.user_messages import ByronOperatorFailure
 
@@ -83,7 +79,7 @@ def test_stripped_tree_is_written_in_its_macro() -> None:
     assignment = byron.f.macro('a = {e}', e=byron.f.frame_parameter(make_expression()))
     top_frame = byron.f.sequence([byron.f.bunch([assignment], size=(3, 6))])
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     lines = individual.dump().splitlines()
     assert sum('Automagically' in line for line in lines) == 1
     assert all(re.fullmatch(f'a = {EXPRESSION}', line) for line in lines[1:]), lines
@@ -95,7 +91,7 @@ def test_unstripped_tree_keeps_its_lines() -> None:
     """A condition is packed in one line, a block keeps a line per statement."""
     byron.rrandom.seed(42)
     for _ in range(5):
-        individual = random_individual(top_frame=make_statements())[0]
+        individual = generate_individual(top_frame=make_statements())
         check_genome(individual)
         assert 'if ' in body(individual)
 
@@ -106,7 +102,7 @@ def test_stripped_option_is_forced_on_the_tree() -> None:
     lines = byron.f.bunch([line], size=(2, 4))
     for strip, pattern in [(True, r'\[([ab];)+\]\n'), (False, r'\[([ab];\n)+\]\n')]:
         top_frame = byron.f.sequence([byron.f.macro('[{p}]', p=byron.f.frame_parameter(lines, strip=strip))])
-        individual = random_individual(top_frame=top_frame)[0]
+        individual = generate_individual(top_frame=top_frame)
         assert re.fullmatch(pattern, body(individual)), body(individual)
 
 
@@ -130,7 +126,7 @@ def test_strip_callable_is_applied_to_the_dump() -> None:
         return text.upper().replace('\n', ' ')
 
     top_frame = byron.f.sequence([byron.f.macro('[{p}]', p=byron.f.frame_parameter(lines, strip=shout))])
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     assert re.fullmatch(r'\[([AB]; )+\]\n', body(individual)), body(individual)
     assert all(re.fullmatch(r'([ab];\n)+', text) for text in seen), seen
 
@@ -142,9 +138,9 @@ def test_strip_sympy_simplifies_the_expression() -> None:
     top_frame = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(expression, strip='sympy'))])
     plain = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(expression))])
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     byron.rrandom.seed(42)
-    reference = random_individual(top_frame=plain)[0]
+    reference = generate_individual(top_frame=plain)
     text = body(reference).removeprefix('a = ').strip()
     assert body(individual) == f'a = {sympy.parse_expr(text)}\n'
 
@@ -201,7 +197,7 @@ def test_zero_zeal_shares_the_tree() -> None:
     assignment = byron.f.macro('a = {e}', e=byron.f.frame_parameter(expression, creative_zeal=0))
     top_frame = byron.f.sequence([byron.f.bunch([assignment], size=(3, 6))])
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     assert len(Individual._packed_roots(individual.genome)) == 1
     assert len(set(body(individual).splitlines())) == 1
 
@@ -212,7 +208,7 @@ def test_mutation_replaces_the_tree(creative_zeal: int | float) -> None:
     assignment = byron.f.macro('a = {e}', e=byron.f.frame_parameter(make_expression(), creative_zeal=creative_zeal))
     top_frame = byron.f.sequence([byron.f.bunch([assignment], size=(3, 6))])
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     parameters = frame_parameters(individual)
     before = [p.value for p in parameters]
 
@@ -252,9 +248,9 @@ def test_recursive_frame_through_its_name() -> None:
     top_frame = make_recursive_expression('test_frame_parameter.expression')
     term = r'([xyzk]|\d)'
     byron.rrandom.seed(42)
-    individuals = [random_individual(top_frame=top_frame)[0] for _ in range(5)]
+    individuals = [generate_individual(top_frame=top_frame) for _ in range(5)]
     for _ in range(50):
-        individuals += generic_parameter_mutation(byron.rrandom.choice(individuals))
+        individuals += parameter_mutation_any(byron.rrandom.choice(individuals))
     for individual in individuals:
         assert individual.valid
         assert nx.is_directed_acyclic_graph(_packing_view(individual.genome))
@@ -281,7 +277,7 @@ def test_partial_mutation_with_zero_strength_keeps_the_tree() -> None:
     """With strength 0, the tree is left as it is."""
     top_frame = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(make_formula()))])
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     (parameter,) = frame_parameters(individual)
     value, text = parameter.value, body(individual)
     parameter.mutate(0)
@@ -292,7 +288,7 @@ def test_partial_mutation_changes_a_copy_of_the_tree() -> None:
     """A partial mutation changes parameters, and switches alternatives."""
     top_frame = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(make_formula()))])
     byron.rrandom.seed(42)
-    parent = random_individual(top_frame=top_frame)[0]
+    parent = generate_individual(top_frame=top_frame)
     switched = tweaked = 0
     for _ in range(100):
         offspring = parent.clone
@@ -323,14 +319,14 @@ def test_partial_mutation_of_a_shared_tree() -> None:
     assignment = byron.f.macro('a = {e}', e=byron.f.frame_parameter(make_formula(), creative_zeal=0))
     top_frame = byron.f.sequence([byron.f.bunch([assignment], size=(3, 6))])
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     parameters = frame_parameters(individual)
     (old_tree,) = {p.value for p in parameters}
     while parameters[0].value == old_tree:
         try:
             parameters[0].mutate(0.9)
         except ByronOperatorFailure:
-            individual = random_individual(top_frame=top_frame)[0]  # too deep
+            individual = generate_individual(top_frame=top_frame)  # too deep
             parameters = frame_parameters(individual)
             (old_tree,) = {p.value for p in parameters}
     assert len({p.value for p in parameters}) == 1
@@ -342,7 +338,7 @@ def test_partial_mutation_keeps_the_nested_trees() -> None:
     """The copy of a tree shares the trees of its nested frame parameters."""
     top_frame = make_recursive_expression('test_frame_parameter.nested')
     byron.rrandom.seed(42)
-    individuals = [random_individual(top_frame=top_frame)[0] for _ in range(5)]
+    individuals = [generate_individual(top_frame=top_frame) for _ in range(5)]
     for _ in range(50):
         offspring = byron.rrandom.choice(individuals).clone
         parameter = byron.rrandom.choice(frame_parameters(offspring))
@@ -361,7 +357,7 @@ def test_json_round_trip() -> None:
     """Frame parameters and their trees survive a checkpoint."""
     top_frame = make_statements(creative_zeal=1)
     byron.rrandom.seed(42)
-    original = random_individual(top_frame=top_frame)[0]
+    original = generate_individual(top_frame=top_frame)
     copy = Individual(top_frame)
     copy.from_json(json.loads(json.dumps(original.to_json())))
     assert body(copy) == body(original)
@@ -371,10 +367,10 @@ def test_json_round_trip() -> None:
 def test_operators_keep_the_genome_consistent() -> None:
     """Mutations and crossovers never leave stray or cyclic packed trees."""
     top_frame = make_statements(creative_zeal=1)
-    operators = [generic_parameter_mutation, add_macro_to_bunch, remove_macro_from_bunch]
-    crossovers = [subtree_crossover, swap_selement]
+    operators = [parameter_mutation_any, add_macro_to_bunch, remove_macro_from_bunch]
+    crossovers = [swap_frame_exact, swap_frame_any, macro_bunch_swap_any]
     byron.rrandom.seed(42)
-    population = [random_individual(top_frame=top_frame)[0] for _ in range(6)]
+    population = [generate_individual(top_frame=top_frame) for _ in range(6)]
     offspring = list()
     for _ in range(200):
         if byron.rrandom.boolean():
@@ -388,20 +384,31 @@ def test_operators_keep_the_genome_consistent() -> None:
         check_genome(individual)
 
 
-def test_subtree_crossover_keeps_the_donor_tree() -> None:
-    """A crossover on a packed root gives the donor's tree to the parameter.
+def test_swap_frame_keeps_the_donor_tree() -> None:
+    """A swap of a frame parameter, or of its tree, gives the donor's tree.
 
-    The packed tree is the only inner frame, so the crossover replaces it,
-    and the child writes the value of the donor, not a new random one.
+    Whatever node is swapped, the macro of the parameter, the packed root or
+    the macro inside it, each child writes the value of the other parent,
+    not a new random one. A second macro keeps each child apart from the
+    other parent: otherwise, the child would be a copy of it, a no-op that
+    the wrapper drops.
     """
     leaf = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
-    top_frame = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf))])
+    tail = byron.f.macro('b = {w}', w=byron.f.integer_parameter(0, 1_000_000))
+    top_frame = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf)), tail])
     byron.rrandom.seed(42)
-    parent1, parent2 = random_individual(top_frame=top_frame)[0], random_individual(top_frame=top_frame)[0]
-    assert body(parent1) != body(parent2)
-    (child,) = subtree_crossover(parent1, parent2)
-    assert body(child) == body(parent2)
-    assert len(Individual._packed_roots(child.genome)) == 1
+    parent1, parent2 = generate_individual(top_frame=top_frame), generate_individual(top_frame=top_frame)
+    a1, b1 = body(parent1).splitlines()
+    a2, b2 = body(parent2).splitlines()
+    assert a1 != a2 and b1 != b2
+    offspring = []
+    while not offspring:
+        offspring = swap_frame_exact(parent1, parent2)
+    child1, child2 = offspring
+    # either the first lines or the second lines were swapped
+    assert body(child1).splitlines() in ([a2, b1], [a1, b2]) and body(child2).splitlines() in ([a1, b2], [a2, b1])
+    assert body(child1) != body(child2)
+    assert len(Individual._packed_roots(child1.genome)) == len(Individual._packed_roots(child2.genome)) == 1
 
 
 def test_remove_macro_from_bunch_stays_in_the_bunch() -> None:
@@ -415,7 +422,7 @@ def test_remove_macro_from_bunch_stays_in_the_bunch() -> None:
     top_frame = byron.f.sequence([byron.f.bunch([line], size=(1, 4))])
     byron.rrandom.seed(42)
     for _ in range(20):
-        for child in remove_macro_from_bunch(random_individual(top_frame=top_frame)[0]):
+        for child in remove_macro_from_bunch(generate_individual(top_frame=top_frame)):
             assert re.fullmatch(r'(\[ab\]\n)+', body(child)), body(child)
 
 
@@ -427,7 +434,7 @@ def test_discard_removes_a_stale_tree_that_references_a_live_one() -> None:
     shared = byron.f.macro('{z}', z=byron.f.frame_parameter(leaf, creative_zeal=0))
     top_frame = byron.f.sequence([outer, shared])
     byron.rrandom.seed(42)
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     G = individual.genome
     # y and z have the same class: tell them apart by their macro
     (x,) = [G.nodes[n]['x'] for n in G if type(G.nodes[n]['_selement']) is outer]
@@ -480,12 +487,16 @@ def make_nested_statements() -> type:
     statement = byron.f.macro(
         'if {c}:\n{b}end', c=byron.f.frame_parameter(condition), b=byron.f.frame_parameter(block, strip=False)
     )
-    # an inner frame, which subtree_crossover may replace with its macros
+    # an inner frame, which swap_frame may replace with its macros
     clause = byron.f.alternative([statement, assignment])
     return byron.f.sequence([byron.f.bunch([clause], size=(2, 6))])
 
 
-@pytest.mark.parametrize('crossover', [bunch_onepoint_crossover, subtree_crossover, swap_selement])
+# swap_frame_any may swap the two macros '{v}', which are one class: a value
+# would then move from a condition to an assignment, a legal new line
+@pytest.mark.parametrize(
+    'crossover', [macro_bunch_one_cut_different_any, macro_bunch_swap_any, swap_frame_exact, swap_frame_approx_1]
+)
 def test_crossovers_keep_the_packed_trees(crossover) -> None:
     """Every line of an offspring comes from one of its parents (M19).
 
@@ -494,7 +505,7 @@ def test_crossovers_keep_the_packed_trees(crossover) -> None:
     """
     top_frame = make_nested_statements()
     byron.rrandom.seed(42)
-    population = [random_individual(top_frame=top_frame)[0] for _ in range(6)]
+    population = [generate_individual(top_frame=top_frame) for _ in range(6)]
     children = 0
     for _ in range(100):
         parent1, parent2 = byron.rrandom.choice(population), byron.rrandom.choice(population)
@@ -517,7 +528,7 @@ def test_copy_shares_the_copied_packed_trees() -> None:
     assignment = byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf, creative_zeal=0))
     top_frame = byron.f.sequence([byron.f.bunch([assignment], size=(3, 4))])
     byron.rrandom.seed(42)
-    donor, receiver = random_individual(top_frame=top_frame)[0], random_individual(top_frame=top_frame)[0]
+    donor, receiver = generate_individual(top_frame=top_frame), generate_individual(top_frame=top_frame)
     (bunch,) = [n for n in donor.genome if isinstance(donor.genome.nodes[n]['_selement'], MacroBunch)]
     G1 = receiver.genome
     roots = _copy_subtrees(donor.genome, list(donor.genome.successors(bunch)), G1)

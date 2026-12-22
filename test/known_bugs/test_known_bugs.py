@@ -23,6 +23,7 @@ from pathlib import Path
 import networkx as nx
 import numpy as np
 import pytest
+from conftest import reset_operator_statistics
 
 import byron
 from byron.classes import readymade_macros
@@ -38,10 +39,10 @@ from byron.ea.selection import tournament_selection
 from byron.fitness import make_fitness
 from byron.fitness.basic import Vector
 from byron.global_symbols import SE_DIRECTORY
-from byron.operators import crossovers, initializers
-from byron.operators.initializers import random_individual
+from byron.operators import frame_xovers, initializers, macro_bunch_xovers
+from byron.operators.initializers import generate_individual, random_individual
 from byron.tools.graph import get_node_parameters, get_successors
-from byron.user_messages import ByronError
+from byron.user_messages import ByronError, ByronOperatorFailure
 
 GENOME_LENGTH = 16
 
@@ -72,7 +73,9 @@ def evaluator() -> byron.evaluator.PythonEvaluator:
 def population(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> Population:
     """An evaluated population of five individuals."""
     byron.rrandom.seed(42)
-    return byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2, max_fitness=16.0)
+    return byron.ea.simple_ea(
+        onemax_frame, evaluator, parameter_picker_init={'mu': 5, 'lambda_': 5}, max_generation=2, max_fitness=16.0
+    )
 
 
 @pytest.fixture(scope='module')
@@ -82,7 +85,7 @@ def jumps() -> list[Individual]:
     jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
     top_frame = byron.f.sequence([byron.f.bunch([add, jmp], size=(6, 20))])
     byron.rrandom.seed(3)
-    return [random_individual(top_frame=top_frame)[0] for _ in range(10)]
+    return [generate_individual(top_frame=top_frame) for _ in range(10)]
 
 
 @pytest.fixture(scope='module')
@@ -93,40 +96,49 @@ def procedures() -> list[Individual]:
     procedure = byron.f.sequence([byron.f.bunch([add, jmp], size=(3, 8)), byron.f.macro('ret')])
     top_frame = byron.f.sequence([procedure, procedure, procedure])
     byron.rrandom.seed(3)
-    return [random_individual(top_frame=top_frame)[0] for _ in range(10)]
+    return [generate_individual(top_frame=top_frame) for _ in range(10)]
 
 
 # =[ Critical ]===============================================================
 
 
-def test_c1_bunch_onepoint_crossover_with_references(jumps: list[Individual]) -> None:
+def test_c1_macro_bunch_crossover_with_references(jumps: list[Individual]) -> None:
     errors, offspring = [], []
     for k in range(20):
         try:
-            offspring += crossovers.bunch_onepoint_crossover(jumps[k % 10], jumps[(k + 1) % 10])
+            offspring += macro_bunch_xovers.macro_bunch_one_cut_different_exact(jumps[k % 10], jumps[(k + 1) % 10])
         except Exception as error:  # anything but ByronOperatorFailure escapes
             errors.append(error)
     assert not errors
     assert offspring
 
 
-def test_c1_subtree_crossover_with_references(procedures: list[Individual]) -> None:
+def test_c1_swap_frame_with_references(procedures: list[Individual]) -> None:
     offspring = []
     for k in range(20):
-        offspring += crossovers.subtree_crossover(procedures[k % 10], procedures[(k + 1) % 10])
+        offspring += frame_xovers.swap_frame_any(procedures[k % 10], procedures[(k + 1) % 10])
     assert offspring
     assert all(i.valid for i in offspring)
 
 
 def test_c2_simple_ea_without_max_fitness(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     byron.rrandom.seed(42)
-    population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2)
+    population = byron.ea.simple_ea(
+        onemax_frame, evaluator, parameter_picker_init={'mu': 5, 'lambda_': 5}, max_generation=2
+    )
     assert population.generation == 2
 
 
 def test_c3_simple_ea_with_lifespan(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     byron.rrandom.seed(42)
-    byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, max_fitness=16.0, lifespan=1)
+    byron.ea.simple_ea(
+        onemax_frame,
+        evaluator,
+        parameter_picker_init={'mu': 5, 'lambda_': 10},
+        max_generation=10,
+        max_fitness=16.0,
+        lifespan=1,
+    )
 
 
 # =[ High ]===================================================================
@@ -151,10 +163,10 @@ def _expression(depth_limit: int | None) -> type:
 @pytest.mark.paranoia
 def test_h1_recursive_bnf_is_limited() -> None:
     byron.rrandom.seed(42)
-    assert all(random_individual(top_frame=_expression(20))[0].valid for _ in range(300))
+    assert all(generate_individual(top_frame=_expression(20)).valid for _ in range(300))
     # with a limit of 1, the rule cannot contain itself: only terms remain
     shallow = _expression(1)
-    assert all(re.fullmatch(r'([xyz]|\d+) ', _body(random_individual(top_frame=shallow)[0])) for _ in range(20))
+    assert all(re.fullmatch(r'([xyz]|\d+) ', _body(generate_individual(top_frame=shallow))) for _ in range(20))
     with pytest.raises(AssertionError, match='invalid depth limit'):
         _expression(0)
 
@@ -168,7 +180,7 @@ def test_h3_shared_parameters_are_per_individual() -> None:
         return {p.value for p in individual.parameters if isinstance(p, ParameterSharedABC)}
 
     byron.rrandom.seed(42)
-    first, second = random_individual(top_frame=top_frame)[0], random_individual(top_frame=top_frame)[0]
+    first, second = generate_individual(top_frame=top_frame), generate_individual(top_frame=top_frame)
     assert len(values(first)) == len(values(second)) == 1 and values(first) != values(second)
     before = _body(first)
     child = first.clone
@@ -185,13 +197,13 @@ def test_h4_user_operators_are_used(onemax_frame: type, evaluator: byron.evaluat
 
     @byron.genetic_operator(num_parents=1)
     def user_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
-        return byron.op.array_parameter_mutation(parent, strength=strength)
+        return byron.op.parameter_mutation_array(parent, strength=strength)
 
     assert byron.sys.get_operators() == [*builtin, user_mutation]  # built-ins keep their order
     assert 'user_mutation' in byron.sysinfo.genetic_operators.keys()
     assert 'onemax' in byron.sysinfo.fitness_functions.keys()
     byron.rrandom.seed(42)
-    byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=5)
+    byron.ea.simple_ea(onemax_frame, evaluator, parameter_picker_init={'mu': 5, 'lambda_': 10}, max_generation=5)
     assert user_mutation.stats.calls > 0
 
 
@@ -219,7 +231,9 @@ def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: by
     phenotypes = []
     for _ in range(6):
         byron.rrandom.seed(42)
-        population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=10, max_fitness=16.0)
+        population = byron.ea.simple_ea(
+            onemax_frame, evaluator, parameter_picker_init={'mu': 5, 'lambda_': 10}, max_generation=10, max_fitness=16.0
+        )
         phenotypes.append([i.dump({'$dump_header': False}) for i in population.individuals])
     assert all(p == phenotypes[0] for p in phenotypes)
 
@@ -227,7 +241,9 @@ def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: by
 def test_m2_target_of_another_fitness_type(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     # the fitness function returns a float, a Scalar, and 12 is an int
     byron.rrandom.seed(42)
-    population = byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=10, max_generation=100, max_fitness=12)
+    population = byron.ea.simple_ea(
+        onemax_frame, evaluator, parameter_picker_init={'mu': 5, 'lambda_': 10}, max_generation=100, max_fitness=12
+    )
     assert float(population[0].fitness) >= 12 and population.generation < 100
 
 
@@ -238,21 +254,29 @@ def test_m2_target_of_a_reversed_fitness(onemax_frame: type) -> None:
 
     minimizer = byron.evaluator.PythonEvaluator(zeros, strip_phenotypes=True)
     byron.rrandom.seed(42)
-    population = byron.ea.simple_ea(onemax_frame, minimizer, mu=5, lambda_=10, max_generation=100, max_fitness=4)
+    population = byron.ea.simple_ea(
+        onemax_frame, minimizer, parameter_picker_init={'mu': 5, 'lambda_': 10}, max_generation=100, max_fitness=4
+    )
     assert float(population[0].fitness) <= 4 and population.generation < 100
 
 
 @pytest.mark.skipif(not byron.global_symbols.paranoia_mode, reason="the check is an assert")
 def test_m2_target_fitness_of_another_type(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     with pytest.raises(AssertionError, match='expected a Scalar'):
-        byron.ea.simple_ea(onemax_frame, evaluator, mu=5, lambda_=5, max_generation=2, max_fitness=make_fitness(16))
+        byron.ea.simple_ea(
+            onemax_frame,
+            evaluator,
+            parameter_picker_init={'mu': 5, 'lambda_': 5},
+            max_generation=2,
+            max_fitness=make_fitness(16),
+        )
 
 
 def _failing_population(top_frame: type) -> Population:
     """A population of three individuals still to be evaluated."""
     byron.rrandom.seed(42)
     population = Population(top_frame)
-    population += [random_individual(top_frame=top_frame)[0] for _ in range(3)]
+    population += [generate_individual(top_frame=top_frame) for _ in range(3)]
     return population
 
 
@@ -299,9 +323,23 @@ def test_m6_failing_makefile_evaluator(onemax_frame: type, tmp_path: Path, monke
     assert all(float(i.fitness) == -1 for i in population.individuals)
 
 
+def test_m8_simple_ea_without_max_generation(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+    """A run stopped only by a stopper; the Estimator needed a horizon."""
+    byron.rrandom.seed(42)
+    population = byron.ea.simple_ea(
+        onemax_frame,
+        evaluator,
+        max_generation=None,
+        stopper=lambda p: p.generation >= 3,
+        parameter_picker_init={'mu': 5, 'lambda_': 5},
+        checkpoint_file=None,
+    )
+    assert population.generation == 3
+
+
 def test_m9_individuals_without_lineage(onemax_frame: type) -> None:
     byron.rrandom.seed(42)
-    individual = random_individual(onemax_frame)[0]  # positional: no top frame among the parents
+    individual = generate_individual(onemax_frame)  # positional: no top frame among the parents
     assert individual.lineage.parents == ()
     individual.fitness = make_fitness(1.0)
     clone = individual.clone  # no operator
@@ -314,10 +352,12 @@ def test_m9_individuals_without_lineage(onemax_frame: type) -> None:
 def test_m23_success_needs_every_parent(onemax_frame: type) -> None:
     @byron.genetic_operator(num_parents=2)
     def take_first(parent1: Individual, parent2: Individual, strength: float = 1.0) -> list[Individual]:
-        return [parent1.clone]
+        # a new individual, since a copy of a parent would be a no-op, which
+        # the wrapper drops
+        return [generate_individual(top_frame=parent1.top_frame)]
 
     byron.rrandom.seed(42)
-    parent1, parent2 = random_individual(top_frame=onemax_frame)[0], random_individual(top_frame=onemax_frame)[0]
+    parent1, parent2 = generate_individual(top_frame=onemax_frame), generate_individual(top_frame=onemax_frame)
     parent1.fitness, parent2.fitness = make_fitness(10.0), make_fitness(0.0)
     stats = take_first.stats
     for value, successes, failures in [(5.0, 0, 0), (10.0, 0, 0), (0.0, 0, 0), (11.0, 1, 0), (-1.0, 1, 1)]:
@@ -355,7 +395,7 @@ def test_l13_new_macros_may_be_last() -> None:
     line = byron.f.macro('nop {n}', n=byron.f.integer_parameter(0, 10))
     top_frame = byron.f.sequence([byron.f.bunch([line], size=(2, 20))])
     byron.rrandom.seed(42)
-    parent = random_individual(top_frame=top_frame)[0]
+    parent = generate_individual(top_frame=top_frame)
     positions = set()
     for _ in range(100):
         for child in byron.op.add_macro_to_bunch(parent):
@@ -408,7 +448,7 @@ def test_l11_choice_parameter_from_any_collection(alternatives) -> None:
 
 def test_l7_size_of_an_individual(capsys: pytest.CaptureFixture[str]) -> None:
     top_frame = byron.f.sequence([byron.f.macro('a {n}', n=byron.f.integer_parameter(0, 10)), byron.f.macro('b')])
-    individual = random_individual(top_frame=top_frame)[0]
+    individual = generate_individual(top_frame=top_frame)
     assert individual.size > sys.getsizeof(individual) + sys.getsizeof(individual.genome.nodes[NODE_ZERO]['_selement'])
     byron.f.estimate_size(individual)
     byron.f.estimate_size(top_frame)
@@ -446,23 +486,38 @@ def test_l32_validity_is_checked_after_the_discard() -> None:
         return [offspring]
 
     byron.rrandom.seed(42)
-    parent = random_individual(top_frame=top_frame)[0]
+    parent = generate_individual(top_frame=top_frame)
     (child,) = renew_tree(parent)
     assert child.valid and child.dump() != parent.dump()
 
 
-@pytest.mark.parametrize('kind', ['recursion', 'check'])
-def test_l33_random_individual_gives_up(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(initializers, 'MAX_ATTEMPTS', 50)
+def _hopeless(kind: str) -> tuple[type, str]:
+    """A grammar that gives no valid individual, and the reason, as a regex."""
     if kind == 'recursion':
         top_frame = byron.f.bnf([[byron.f.SELF, byron.f.macro('m')]])  # every production is recursive
-        reason = 'nested more than'
-    else:
-        inner = byron.f.sequence([byron.f.macro('a')], max_instances=1)
-        top_frame = byron.f.sequence([inner, inner])  # always two instances
-        reason = r'_check_instances_number\(max_instances=1\)'
+        return top_frame, 'nested more than'
+    inner = byron.f.sequence([byron.f.macro('a')], max_instances=1)
+    top_frame = byron.f.sequence([inner, inner])  # always two instances
+    return top_frame, r'_check_instances_number\(max_instances=1\)'
+
+
+@pytest.mark.parametrize('kind', ['recursion', 'check'])
+def test_l33_generate_individual_gives_up(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(initializers, 'MAX_ATTEMPTS', 50)
+    top_frame, reason = _hopeless(kind)
     with pytest.raises(ByronError, match=f"no valid individual .* in 50 attempts.*{reason}"):
-        random_individual(top_frame=top_frame)
+        generate_individual(top_frame=top_frame)
+
+
+@pytest.mark.parametrize('kind', ['recursion', 'check'])
+def test_l33_random_individual_aborts_with_its_reason(kind: str) -> None:
+    top_frame, reason = _hopeless(kind)
+    reset_operator_statistics()
+    random_individual.abort_reasons.clear()
+    assert random_individual(top_frame=top_frame) == []
+    assert random_individual.stats.aborts == 1
+    ((message, count),) = random_individual.abort_reasons.items()
+    assert count == 1 and re.search(reason, message)
 
 
 def test_l33_simple_ea_gives_up(
@@ -472,16 +527,15 @@ def test_l33_simple_ea_gives_up(
 
     @byron.genetic_operator(num_parents=None)
     def never(top_frame: type) -> list[Individual]:
-        return []
+        raise ByronOperatorFailure("no luck")
 
-    with pytest.raises(ByronError, match="no valid individual in 20 calls in a row"):
+    with pytest.raises(ByronError, match="no valid individual in 20 calls in a row.*was: no luck"):
         byron.ea.simple_ea(
             onemax_frame,
             evaluator,
-            mu=5,
-            lambda_=5,
+            parameter_picker_init={'mu': 5, 'lambda_': 5},
             max_generation=2,
-            operators=[never, byron.op.generic_parameter_mutation],
+            operators=[never, byron.op.parameter_mutation_any],
         )
 
 
@@ -489,7 +543,7 @@ def test_l34_resume_takes_the_extra_parameters_of_the_call(
     onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator, tmp_path: Path
 ) -> None:
     path = tmp_path / 'checkpoint_{generation}.json'
-    run = dict(mu=4, lambda_=4, max_fitness=17.0, checkpoint_file=path)
+    run = dict(parameter_picker_init={'mu': 4, 'lambda_': 4}, max_fitness=17.0, checkpoint_file=path)
     byron.rrandom.seed(42)
     byron.ea.simple_ea(
         onemax_frame, evaluator, max_generation=2, population_extra_parameters={'_text_before_macro': 'A: '}, **run
