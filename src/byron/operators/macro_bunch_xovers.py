@@ -54,30 +54,27 @@ packed tree. Any other reference, and any reference without a legal target
 afterward, gets a new one.
 """
 
-# NOTE: not sorted on purpose. `byron.sys.get_operators()` lists operators in
-# import order, and that order drives the random choices of the EAs: sorting
-# would change the individuals generated from a given seed.
-__all__ = [  # noqa: RUF022
-    'macro_bunch_swap_exact',
-    'macro_bunch_swap_approx_1',
-    'macro_bunch_swap_approx_2',
-    'macro_bunch_swap_any',
-    'macro_bunch_one_cut_equal_exact',
-    'macro_bunch_one_cut_equal_approx_1',
-    'macro_bunch_one_cut_equal_approx_2',
-    'macro_bunch_one_cut_equal_any',
-    'macro_bunch_one_cut_different_exact',
+__all__ = [
+    'macro_bunch_one_cut_different_any',
     'macro_bunch_one_cut_different_approx_1',
     'macro_bunch_one_cut_different_approx_2',
-    'macro_bunch_one_cut_different_any',
-    'macro_bunch_two_cut_exact',
+    'macro_bunch_one_cut_different_exact',
+    'macro_bunch_one_cut_equal_any',
+    'macro_bunch_one_cut_equal_approx_1',
+    'macro_bunch_one_cut_equal_approx_2',
+    'macro_bunch_one_cut_equal_exact',
+    'macro_bunch_swap_any',
+    'macro_bunch_swap_approx_1',
+    'macro_bunch_swap_approx_2',
+    'macro_bunch_swap_exact',
+    'macro_bunch_two_cut_any',
     'macro_bunch_two_cut_approx_1',
     'macro_bunch_two_cut_approx_2',
-    'macro_bunch_two_cut_any',
-    'macro_bunch_uniform_exact',
+    'macro_bunch_two_cut_exact',
+    'macro_bunch_uniform_any',
     'macro_bunch_uniform_approx_1',
     'macro_bunch_uniform_approx_2',
-    'macro_bunch_uniform_any',
+    'macro_bunch_uniform_exact',
 ]
 
 from collections.abc import Callable

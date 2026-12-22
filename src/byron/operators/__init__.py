@@ -29,8 +29,9 @@
 # HISTORY
 # v1 / June 2023 / Squillero (GX)
 
-# NOTE: not sorted on purpose: the order of the imports is the order of the
-# operators, which drives the random choices of the EAs
+# NOTE: not sorted on purpose: the order of the imports is the order in which
+# the operators are defined and registered, which drives the random choices of
+# the EAs (the order of each `__all__` does not matter)
 from .initializers import *  # noqa: I001
 from .mutations import *
 from .macro_bunch_xovers import *

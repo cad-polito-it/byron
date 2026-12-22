@@ -59,14 +59,11 @@ one. The crossovers that work inside a macro bunch are in
 `macro_bunch_xovers`.
 """
 
-# NOTE: not sorted on purpose. `byron.sys.get_operators()` lists operators in
-# import order, and that order drives the random choices of the EAs: sorting
-# would change the individuals generated from a given seed.
-__all__ = [  # noqa: RUF022
-    'swap_frame_exact',
+__all__ = [
+    'swap_frame_any',
     'swap_frame_approx_1',
     'swap_frame_approx_2',
-    'swap_frame_any',
+    'swap_frame_exact',
 ]
 
 from typing import Any

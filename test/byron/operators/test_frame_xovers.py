@@ -85,7 +85,8 @@ def chosen(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, int]]:
 
 
 def test_only_the_variants_are_exported() -> None:
-    assert fx.__all__ == NAMES
+    # `__all__` is sorted: the order of the operators is the one of definition
+    assert fx.__all__ == sorted(NAMES)
 
 
 def test_variants_are_the_last_built_in_operators() -> None:

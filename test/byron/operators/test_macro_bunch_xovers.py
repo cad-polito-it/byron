@@ -96,7 +96,8 @@ def _plain_pair(plain: type[FrameABC], seed: int) -> tuple[list[Individual], lis
 
 
 def test_only_the_variants_are_exported() -> None:
-    assert mbx.__all__ == NAMES
+    # `__all__` is sorted: the order of the operators is the one of definition
+    assert mbx.__all__ == sorted(NAMES)
 
 
 def test_variants_are_built_in_crossovers() -> None:
