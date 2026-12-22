@@ -4,7 +4,7 @@ Function, exported as `byron.logging.log`, defined in `src/byron/logging.py`.
 
 ## Overview
 
-Logs `message % args` at `level` on the logger `'byron'`, as the function `log` of the standard `logging`. The formatting is deferred: pass the values as arguments, not in an f-string.
+Logs `message % args` at `level`, a number or a name such as `'info'` (since 22-Dec-2026, as in `set_level`), on the logger `'byron'`, as the function `log` of the standard `logging`. The formatting is deferred: pass the values as arguments, not in an f-string.
 
 ## Pseudocode
 

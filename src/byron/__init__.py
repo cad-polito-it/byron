@@ -53,7 +53,7 @@ from byron.user_messages.messaging import ByronFriendlyWarning, ByronKnownBugWar
 # Welcome!
 
 
-def welcome(level: int = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
+def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
     v, d = __version__.rsplit(".", maxsplit=1)
     # the symbol © in the text shown; __copyright__ keeps (c)
     copyright_ = __copyright__.replace('(c)', '©')

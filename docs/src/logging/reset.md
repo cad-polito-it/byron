@@ -4,7 +4,7 @@ Function, exported as `byron.logging.reset`, defined in `src/byron/logging.py`.
 
 ## Overview
 
-Removes all the progress bars, shown or hidden, and stops their display, leaving it on the screen as it is. Use it after a run interrupted before stopping its bars, e.g., by an exception or by the user in a notebook.
+Removes all the progress bars, shown or hidden, and stops their display, which disappears from the screen. Use it after a run interrupted before stopping its bars, e.g., by an exception or by the user in a notebook.
 
 ## Pseudocode
 

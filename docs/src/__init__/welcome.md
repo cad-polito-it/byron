@@ -4,7 +4,7 @@ Function, defined in `src/byron/__init__.py`.
 
 ## Overview
 
-Shows the welcome banner of Byron: version, code name, date and copyright. In a notebook it displays, as HTML, the portrait of Lord Byron embedded in `src/byron/_portrait.py` with the banner to its right (since 20-Dec-2026); elsewhere it logs each line at the given level (INFO by default) and returns `True`. The call at import time is commented out.
+Shows the welcome banner of Byron: version, code name, date and copyright. In a notebook it displays, as HTML, the portrait of Lord Byron embedded in `src/byron/_portrait.py` with the banner to its right (since 20-Dec-2026); elsewhere it logs each line at the given level, a number or a name (INFO by default), passed to `byron.logging.log` and returns `True`. The call at import time is commented out.
 
 ## Pseudocode
 

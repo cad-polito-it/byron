@@ -39,8 +39,8 @@ again does no harm. Python warnings do not go through the logging: Python
 shows them as usual.
 
 `start_progress` shows a progress bar, `progress` updates it, `stop_progress`
-removes it. While a bar is shown, the messages, and anything printed, scroll
-above it. In a notebook, the bars are not drawn: their state is logged when
+removes it, and the bar disappears. While a bar is shown, the messages, and
+anything printed, scroll above it. In a notebook, the bars are not drawn: their state is logged when
 they start and stop, and when they move by 10% or after 60 seconds.
 
 The messages and the progress bars share one Rich console, in a terminal and
@@ -317,8 +317,11 @@ def is_enabled_for(level: int) -> bool:
     return logger.isEnabledFor(level)
 
 
-def log(level: int, message: str, *args: object, **kwargs: Any) -> None:
-    """Logs `message % args` at `level`, as `logging.Logger.log`."""
+def log(level: int | str, message: str, *args: object, **kwargs: Any) -> None:
+    """Logs `message % args` at `level`, a number or a name such as 'info'."""
+    # NOTE[CC]: the level may be a name, as in `set_level` (22-dec-2026)
+    if isinstance(level, str):
+        level = logging.getLevelNamesMapping()[level.upper()]
     kwargs.setdefault('stacklevel', 2)  # report the caller, not this function
     logger.log(level, message, *args, **kwargs)
 
@@ -543,6 +546,9 @@ def start_progress(
         # thread follows its resizing and animates the spinner and the time;
         # _update_display still redraws the bars when they change
         # (17-dec-2026)
+        # NOTE[CC]: transient, the bars disappear when the display stops, so
+        # that the messages logged after a run are not printed below a stale
+        # bar (21-dec-2026)
         _progress = Progress(
             SpinnerColumn(),
             TextColumn('{task.description}'),
@@ -553,6 +559,7 @@ def start_progress(
             console=_console,
             refresh_per_second=4,
             expand=True,
+            transient=True,
         )
         _progress.start()
     indent = '  ' * sum(b.is_shown for b in _bars[:-1])  # without the new one
@@ -626,10 +633,10 @@ def _update_display(bar: ProgressBar) -> None:
 def stop_progress(bar: ProgressBar | None = None) -> None:
     """Removes the innermost progress bar, or `bar` and the bars nested in it.
 
-    The outermost bar shown stays on the screen in its last state, the
-    nested ones disappear. Nothing happens without bars, or if `bar` was
-    already stopped. In a notebook, the last state of each bar shown is
-    logged instead, the innermost first.
+    The bars disappear from the screen, since the display is transient: the
+    messages logged afterwards follow the last ones. Nothing happens without
+    bars, or if `bar` was already stopped. In a notebook, the last state of
+    each bar shown is logged instead, the innermost first.
 
     Parameters
     ----------
@@ -658,7 +665,7 @@ def stop_progress(bar: ProgressBar | None = None) -> None:
 
 
 def reset() -> None:
-    """Removes all the progress bars, leaving them on the screen as they are.
+    """Removes all the progress bars and their display.
 
     Use it to clean up after a run that was interrupted before stopping its
     bars, e.g., by an exception or by the user.
