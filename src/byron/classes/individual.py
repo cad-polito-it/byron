@@ -94,7 +94,6 @@ class Lineage:
                 # ☠ ⚰ (coffin) ⚱ (urn) 💀 ✝
                 parents.append("☠")
 
-        # NOTE[CC]: fix M9, a clone has no operator (17-dec-2026)
         name = self.operator.__name__ if self.operator is not None else "None"
         return name + "(" + ", ".join(parents) + ")"
 
@@ -216,8 +215,6 @@ class Individual(Paranoid, Jsonable):
         parameters. Objects shared with other individuals, such as the
         classes of the grammar, are not counted.
         """
-        # NOTE[CC]: fix L7, the partial sums were overwritten, and the
-        # syntactic elements have no `size` attribute (18-dec-2026)
         s = sys.getsizeof(self) + sys.getsizeof(self._lineage) + sys.getsizeof(self._fitness)
         s += sum(sys.getsizeof(n) for n in self._genome.nodes) + sum(sys.getsizeof(e) for e in self._genome.edges)
         s += sum(sys.getsizeof(v) for _, data in self._genome.nodes(data=True) for v in data.values())
@@ -351,13 +348,9 @@ class Individual(Paranoid, Jsonable):
         """Sets the fitness of the individual and updates operator stats"""
         assert self._check_fitness(value)
         self._fitness = value
-        # NOTE[CC]: fix M9, an individual built by hand, or a clone, has no
-        # operator whose statistics to update (17-dec-2026)
         if self._lineage is None or self._lineage.operator is None:
             byron_logging.debug("Individual: Fitness of %s is %s", self, value)
             return
-        # NOTE[CC]: fix C3, the parents are weak proxies, and those removed from
-        # the population (e.g., by lifespan) are skipped (15-dec-2026)
         parents = list()
         for parent in self._lineage.parents:
             try:
@@ -365,9 +358,6 @@ class Individual(Paranoid, Jsonable):
                     parents.append(parent.fitness)
             except ReferenceError:
                 pass
-        # NOTE[CC]: fix M23, a success is an offspring fitter than every parent,
-        # and a failure one worse than every parent; with `any`, an offspring
-        # between its two parents was a success (18-dec-2026)
         # NOTE[CC]: success and failure are counted once per call, not per
         # offspring: a success when an offspring is better than every parent,
         # a failure when all the offspring are worse than every parent; the
@@ -529,7 +519,7 @@ class Individual(Paranoid, Jsonable):
                     raise SerializationError(f"node {d['id']} has no value for parameter {name!r}")
                 G.nodes[node][name] = parameter_type()
                 if issubclass(parameter_type, ParameterSharedABC):
-                    G.nodes[node][name].bind(G)  # NOTE[CC]: fix H3 (17-dec-2026)
+                    G.nodes[node][name].bind(G)
                 if issubclass(parameter_type, ParameterStructuralABC):
                     structural.append((G.nodes[node][name], saved[name]))
                 else:
@@ -741,7 +731,7 @@ class Individual(Paranoid, Jsonable):
             reached |= nodes
             # NOTE[CC]: fix, the roots were pushed in set order (18-dec-2026)
             stack.extend(sorted({roots[v] for u in nodes for _, v in G.out_edges(u) if v in roots} - reached))
-        remove_nodes(G, [n for n in G if n not in reached])  # NOTE[CC]: fix M21 (18-dec-2026)
+        remove_nodes(G, [n for n in G if n not in reached])
 
     def dump(self, extra_parameters: dict | None = None) -> str:
         # NOTE[CC]: fix, a partial dict replaced the defaults and the dump

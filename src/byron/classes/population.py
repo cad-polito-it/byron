@@ -212,8 +212,6 @@ class Population(Iterable, Jsonable):
         from byron.sys import state_to_json
 
         extra_parameters = self.population_extra_parameters
-        # NOTE[CC]: fix L34, say which extra parameters a checkpoint cannot
-        # hold, once, instead of dropping them silently (18-dec-2026)
         unsaved = tuple(sorted(k for k, v in extra_parameters.items() if not _is_json_scalar(v)))
         if unsaved and unsaved != self._unsaved_parameters:
             user_warning(

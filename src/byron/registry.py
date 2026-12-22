@@ -50,9 +50,6 @@ from byron.user_messages import *
 FAMILYTREE_FILENAME = 'genealogy.db'
 FITNESS_LOG_FILENAME = 'fitness.db'
 
-# NOTE[CC]: fix H4, the decorators register what they decorate, by module and
-# qualified name, so decorating a function again (e.g., running a notebook cell
-# twice) replaces it; see byron.sys.get_operators (17-dec-2026)
 # (Any: the wrappers carry attributes, such as stats, unknown to Callable)
 GENETIC_OPERATORS: dict[tuple[str, str], Any] = dict()
 FITNESS_FUNCTIONS: dict[tuple[str, str], Any] = dict()
@@ -99,13 +96,16 @@ class Statistics(Jsonable):
             setattr(self, key, value)
 
     @staticmethod
-    def nice(number: int, tag: str) -> str:
+    def nice(number: int, tag: str, plural: str | None = None) -> str:
+        # NOTE[CC]: `plural` for the nouns that do not take an 's', as
+        # 'offspring' (22-dec-2026)
+        plural = plural or f"{tag}s"
         if number == 0:
-            return f"no {tag}s"
+            return f"no {plural}"
         elif number == 1:
             return f"1 {tag}"
         else:
-            return f"{number:,} {tag}s"
+            return f"{number:,} {plural}"
 
     def __str__(self) -> str:
         return (
@@ -113,7 +113,7 @@ class Statistics(Jsonable):
             + "; "
             + Statistics.nice(self.aborts, "abort")
             + "; "
-            + Statistics.nice(self.offspring, "new individual")
+            + Statistics.nice(self.offspring, "offspring", "offspring")
             + (' (😱)' if self.calls == self.aborts else '')
             + (f' (👍{self.successes:,} 👎{self.failures:,})' if self.successes or self.failures else '')
         )
@@ -191,9 +191,6 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
                 f"{PARANOIA_VALUE_ERROR}: Can't mate individuals with different top_frame: {args}"
             )
 
-            # NOTE[CC]: fix L14, a strength of 0 would make the operator a
-            # no-op, and some operators could not even draw with it, e.g.,
-            # remove_macro_from_bunch raised ValueError (22-dec-2026)
             assert kwargs.get('strength', 1.0) > 0, (
                 f"{PARANOIA_VALUE_ERROR}: strength {kwargs['strength']!r}: expected a positive strength"
                 + " — hint: 0 would make the operator a no-op"
@@ -217,9 +214,6 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
             assert all(isinstance(i, Individual) for i in offspring), (
                 f"{PARANOIA_TYPE_ERROR}: offspring {offspring!r}: expected list['Individual']"
             )
-            # NOTE[CC]: fix L32, the unreachable trees, e.g., the old tree of a
-            # frame parameter, are removed before the validity check, so that
-            # they no longer count, e.g., for `max_instances` (18-dec-2026)
             for i in offspring:
                 i.discard_useless_components()
                 # NOTE[CC]: sort the children of every node by the `_order`
@@ -238,8 +232,6 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
             # counts one success or failure at most (22-dec-2026)
             brood = Brood(len(offspring))
             for i in offspring:
-                # NOTE[CC]: fix M9, only individuals are parents: an initializer
-                # called positionally recorded its top frame (17-dec-2026)
                 i._lineage = Lineage(wrapper, tuple(weakref.proxy(a) for a in parents), brood)
             if offspring:
                 wrapper.stats.offspring += len(offspring)

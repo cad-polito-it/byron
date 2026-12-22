@@ -136,7 +136,4 @@ class FitnessABC(ABC):
         Subclasses may add their own checks. It always returns `True`, so it
         can be used as `assert fitness.run_paranoia_checks()`.
         """
-        # NOTE[CC]: fix L9, `Paranoid` is no longer a base class, and the call
-        # to `super().run_paranoia_checks()` raised `AttributeError`
-        # (18-dec-2026)
         return True

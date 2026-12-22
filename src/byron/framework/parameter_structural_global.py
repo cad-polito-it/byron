@@ -196,10 +196,6 @@ def _global_reference(
             if self.value in potential_targets:
                 # Force mutation to be a mutation (i.e., bring some change)
                 potential_targets.remove(self.value)
-                # NOTE[CC]: fix M17, with no creative zeal a reference whose
-                # target is the only one fails, instead of creating a new
-                # target; an unset or illegal reference still creates one, as
-                # it must have a target (18-dec-2026)
                 if not potential_targets and not creative_zeal:
                     raise ByronOperatorFailure("No other target for a global reference with no creative zeal")
 
@@ -280,7 +276,7 @@ def _global_reference(
                 if NODE_ZERO not in ccomp:
                     # NOTE[CC]: fix, the nodes were removed in set order, and
                     # the ownership patch depends on it (18-dec-2026)
-                    remove_nodes(self.graph, sorted(ccomp))  # NOTE[CC]: fix M21 (18-dec-2026)
+                    remove_nodes(self.graph, sorted(ccomp))
 
     target = f"'{target_frame}'" if isinstance(target_frame, str) else f"{target_frame}"
     if scope is not None:
@@ -413,7 +409,7 @@ def _add_to_bunch(G: nx.MultiDiGraph, bunch: int, macro_type: type[Macro]) -> No
     # NOTE[CC]: move the new macro to its place before initializing it, so
     # that its local references see their true siblings (18-dec-2026)
     if macros_in_bunch:
-        i = rrandom.random_int(0, len(macros_in_bunch) + 1)  # NOTE[CC]: fix L13 (17-dec-2026)
+        i = rrandom.random_int(0, len(macros_in_bunch) + 1)
         set_successors_order(NodeReference(G, bunch), macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:])
     initialize_subtree(new_macro)
     return new_macro
@@ -723,7 +719,7 @@ def _mutate_packed_tree(G: nx.MultiDiGraph, root: int, strength: float) -> None:
         ancestor = get_predecessor(NodeReference(G, ancestor))
 
     (child,) = _children(G, node)
-    remove_nodes(G, _subtree(G, child))  # NOTE[CC]: fix M21 (18-dec-2026)
+    remove_nodes(G, _subtree(G, child))
     new_child = unroll_selement(rrandom.choice(options), G, depths)
     G.add_edge(node, new_child.node, _type=FRAMEWORK)
     initialize_subtree(new_child)

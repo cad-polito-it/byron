@@ -22,11 +22,12 @@ def always_fails():
 
 
 def test_failure_rate():
-    for _ in range(100):
+    for _ in range(1000):
         assert always_succeeds()
 
-    with pytest.warns(RuntimeWarning):
-        for _ in range(100):
+    # the first warning is at 1,000 calls
+    with pytest.warns(RuntimeWarning, match="out of 1,000 calls"):
+        for _ in range(1000):
             assert not always_fails()
 
     @byron.classes.failure_rate

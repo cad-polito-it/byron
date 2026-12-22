@@ -4,7 +4,7 @@ Function, defined in `src/byron/sys.py`.
 
 ## Overview
 
-Builds the `rich` table of the genetic operators with their statistics, which `operators_stats` prints (until 20-Dec-2026 it was `operators_table`, which printed the table and also returned it, so a notebook showed it twice). The table has one section per kind of operator (initializers, mutations, crossovers, in this order), each headed by a bold label row and sorted by name. Operators with another number of parents get a generic `<n>-parent operators` section instead of raising `KeyError`. Calls and offspring are counts, with thousands separators. Aborts are a percentage of the calls, successes and failures a percentage of the offspring, with one decimal. All is black, except the problems (red) and the warnings (dark yellow): aborts and failures are red above 99% and yellow above 10%, successes red below 1% and yellow below 10% (from 22-Dec-2026 the yellow of aborts and failures starts at 10%, not 90%). A percentage of nothing is a dash. Initializers have no parents to beat, so they never count a success or a failure, and those two cells are blank. The rows of the operators never called, or that always aborted (every call aborted), are grayed out: dimmed, and without the colors, since gray is all there is to say.
+Builds the `rich` table of the genetic operators with their statistics, which `operators_stats` prints (until 20-Dec-2026 it was `operators_table`, which printed the table and also returned it, so a notebook showed it twice). The table has one section per kind of operator (initializers, mutations, crossovers, in this order), each headed by a bold label row and sorted by name. Operators with another number of parents get a generic `<n>-parent operators` section instead of raising `KeyError`. Calls and offspring are counts, with thousands separators. Aborts are a percentage of the calls, successes and failures a percentage of the offspring, with one decimal. All is black, except the problems (red) and the warnings (dark yellow): aborts and failures are red above 99% and yellow above 90%, successes red below 1% and yellow below 10% (the yellow of aborts and failures started at 10% from 22-Dec-2026 and was back at 90% the same day). A percentage of nothing is a dash. Initializers have no parents to beat, so they never count a success or a failure, and those two cells are blank. The rows of the operators never called, or that always aborted (every call aborted), are grayed out: dimmed and in italics (since 22-Dec-2026), and without the colors, since gray is all there is to say.
 
 ## Pseudocode
 
@@ -22,10 +22,10 @@ for each run G of ops with the same num_parents:                    # (5)
     for op in G:                                                    # (6)
         s ← op.stats
         always_aborts ← s.calls > 0 and s.aborts = s.calls
-        add row (name, s.calls, percent(s.aborts, s.calls, > 99%, > 10%, always_aborts), s.offspring,
+        add row (name, s.calls, percent(s.aborts, s.calls, > 99%, > 90%, always_aborts), s.offspring,
                  percent(s.successes, s.offspring, < 1%, < 10%) or '' if initializer,
-                 percent(s.failures, s.offspring, > 99%, > 10%) or '' if initializer)
-        dim the row if s.calls = 0 or always_aborts                 # (7)
+                 percent(s.failures, s.offspring, > 99%, > 90%) or '' if initializer)
+        dim and italicize the row if s.calls = 0 or always_aborts                 # (7)
     close the section
 return T                                                            # (8)
 ```

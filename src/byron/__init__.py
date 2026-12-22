@@ -53,13 +53,69 @@ from byron.user_messages.messaging import ByronFriendlyWarning, ByronKnownBugWar
 # Welcome!
 
 
+def _machine_description() -> str:
+    """One line on the machine: Python, OS, processor, cores and memory.
+
+    The packages and the files that give less are skipped, never an error:
+    psutil if available, else `os` and, on Linux, `/proc`.
+    """
+    # NOTE[CC]: new, for the third line of the welcome (22-dec-2026)
+    import os
+    import platform
+    import re
+    import subprocess
+    from pathlib import Path
+
+    # the processor: platform.processor() is empty or just 'arm' on many systems
+    cpu = ''
+    try:
+        if platform.system() == 'Darwin':
+            cpu = subprocess.run(
+                ['sysctl', '-n', 'machdep.cpu.brand_string'], capture_output=True, text=True, timeout=2
+            ).stdout.strip()
+        elif platform.system() == 'Linux':
+            cpu = re.search(r'^model name\s*:\s*(.+)$', Path('/proc/cpuinfo').read_text(), re.M)[1].strip()
+    except Exception:
+        pass
+    # the architecture is the fallback when the name of the processor is unknown
+    hardware = [cpu or platform.processor() or platform.machine()]
+
+    # cores and memory
+    physical = logical = memory = None
+    try:
+        import psutil
+
+        physical, logical = psutil.cpu_count(logical=False), psutil.cpu_count(logical=True)
+        memory = psutil.virtual_memory().total
+    except Exception:
+        logical = os.cpu_count()
+        try:
+            memory = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES')
+        except Exception:
+            try:
+                memory = int(re.search(r'^MemTotal:\s*(\d+) kB', Path('/proc/meminfo').read_text(), re.M)[1]) * 1024
+            except Exception:
+                pass
+    if logical:
+        hardware.append(
+            f'{physical} cores ({logical} threads)' if physical and physical != logical else f'{logical} cores'
+        )
+    if memory:
+        hardware.append(f'{memory / 2**30:,.0f} GiB RAM')
+    return f'Python {platform.python_version()} on {platform.system()} {platform.release()} · ' + ', '.join(hardware)
+
+
 def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
     v, d = __version__.rsplit(".", maxsplit=1)
     # the symbol © in the text shown; __copyright__ keeps (c)
     copyright_ = __copyright__.replace('(c)', '©')
+    from rich.markup import escape as escape_markup
+
+    machine = _machine_description()
     __welcome__ = (
         f'[bold]This is Byron v{v} "[italic]{__codename__}[/italic]" ({d} @ {__date__})[/]\n'
-        + f"[bold]{copyright_}[/]"
+        + f"[bold]{copyright_}[/]\n"
+        + f'[dim]{escape_markup(machine)}[/]'
     )
 
     if notebook_mode:
@@ -74,6 +130,7 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
         text = (
             f'<b>This is Byron v{escape(v)} "<i>{escape(__codename__)}</i>" ({escape(d)} @ {escape(__date__)})</b>'
             + f'<br><b>{escape(copyright_)}</b>'
+            + f'<br>{escape(machine)}'
         )
         display(
             HTML(

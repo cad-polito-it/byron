@@ -141,10 +141,8 @@ class Randy(Jsonable):
         )
         assert Randy._check_parameters(a, b, loc=loc, strength=strength)
         if strength is None:
-            strength = 1.0  # NOTE[CC]: fix M14 (18-dec-2026)
+            strength = 1.0
         self._calls += 1
-        # NOTE[CC]: fix M14, record the state even if the draw raises, so that
-        # the paranoia check of the next call does not fail (18-dec-2026)
         try:
             if loc is None or strength == 1.0:
                 val = self._generator.random() * (b - a) + a
@@ -179,15 +177,11 @@ class Randy(Jsonable):
             "SystemError (paranoia check): Randy the Random internal state has been modified"
         )
         assert Randy._check_parameters(a, b, loc=loc, strength=strength)
-        # NOTE[CC]: fix M14, reject an empty range before touching the state,
-        # and treat a strength of None as 1.0 (18-dec-2026)
         if a >= b:
             raise ValueError(f"empty range [{a}, {b}): expected a < b — there is no integer to draw")
         if strength is None:
             strength = 1.0
         self._calls += 1
-        # NOTE[CC]: fix M14, record the state even if the draw raises, so that
-        # the paranoia check of the next call does not fail (18-dec-2026)
         try:
             if loc is None or strength == 1.0:
                 val = self._generator.randint(a, b - 1)

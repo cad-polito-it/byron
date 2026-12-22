@@ -71,7 +71,7 @@ def _children(G: nx.MultiDiGraph, node: int) -> list[int]:
     The phenotype lists the children in the order of the edges (see
     `get_structure` and `set_successors_order`).
     """
-    return list(get_successors(NodeReference(G, node)))  # NOTE[CC]: fix H5 (18-dec-2026)
+    return list(get_successors(NodeReference(G, node)))
 
 
 def _subtree(G: nx.MultiDiGraph, root: int) -> list[int]:
@@ -169,7 +169,6 @@ def _copy_subtrees(
                 G1.nodes[new][key] = param
                 references.append((new, param, value.value))
             elif isinstance(value, ParameterSharedABC):
-                # NOTE[CC]: fix H3, share the value of G1 (17-dec-2026)
                 G1.nodes[new][key] = value.__class__()
                 G1.nodes[new][key].bind(G1)
                 if G1.nodes[new][key].is_owner:  # the first in G1: the donor's value
@@ -183,8 +182,6 @@ def _copy_subtrees(
         param.fasten(NodeReference(G1, node))
         if target in mapping:
             param.value = mapping[target]
-    # NOTE[CC]: fix M19, a frame parameter takes its packed tree along, instead
-    # of getting a new random one from _repair_references (18-dec-2026)
     if copy_packed:
         copies = dict() if copies is None else copies
         for node, param, target in references:

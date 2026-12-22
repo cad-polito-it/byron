@@ -248,10 +248,6 @@ def setup_logger() -> None:
     It is idempotent: calling it again adds no handler, and keeps a level set
     in the meantime, e.g., with `set_level`.
     """
-    # NOTE[CC]: fix M18, import byron called logging.basicConfig,
-    # which set up the root logger of the application, and replaced the
-    # handlers of 'py.warnings'; now only the loggers of Byron are set up, and
-    # only once (18-dec-2026)
     if _handler not in logger.handlers:
         logger.addHandler(_handler)
     logger.propagate = False

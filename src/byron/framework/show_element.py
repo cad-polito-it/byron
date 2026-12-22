@@ -138,7 +138,7 @@ def estimate_size(
     seed: int | None = 42,
 ) -> None:
     if isinstance(element, Individual):
-        individual = element  # NOTE[CC]: fix L7, was `individuals` (18-dec-2026)
+        individual = element
     else:
         individual = _generate_random_individual(element, seed=seed)
     size = individual.size

@@ -232,16 +232,12 @@ def simple_ea(
     else:
         is_resuming = True
         byron_logging.info("SimpleEA: Resuming from checkpoint at generation %s", population.generation)
-        # NOTE[CC]: fix L34, the extra parameters of the call replace those
-        # loaded with the population, which were kept silently (18-dec-2026)
         if population_extra_parameters:
             population.update_extra_parameters(population_extra_parameters)
 
     if not operators:
         operators = get_operators()
     if not is_resuming:
-        # NOTE[CC]: fix M12, the statistics steer the choice of the operators
-        # and outlived the run; a resumed run keeps the saved ones (17-dec-2026)
         # NOTE[CC]: fix, the operators were reset in the order of a set of
         # functions, which hash by address; the order is now the one given
         # (18-dec-2026)
@@ -259,8 +255,6 @@ def simple_ea(
 
     def _set_target(sample: FitnessABC) -> None:
         """Makes max_fitness of the type of the fitness values (see M2)."""
-        # NOTE[CC]: fix M2, make_fitness could give another type than the
-        # fitness function, e.g. Integer for 16 against Scalar (17-dec-2026)
         nonlocal max_fitness
         if max_fitness is None:
             return

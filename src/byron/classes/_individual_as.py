@@ -382,10 +382,6 @@ def patch_pos(
     G: nx.DiGraph,
     pos: dict,
 ) -> None:
-    # NOTE[CC]: fix L16, each pair of branches repeated the same comparison, so
-    # plots were always flipped vertically, never horizontally. The preorder
-    # should read left to right and top to bottom: an axis is flipped if the
-    # steps the other way prevail (17-dec-2026)
     pos_order = [n for n in list(nx.dfs_preorder_nodes(G, NODE_ZERO)) if n in pos]
     steps = list(zip(pos_order, pos_order[1:]))
     # int(): the layouts of networkx give NumPy arrays, whose booleans do not

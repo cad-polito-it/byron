@@ -142,9 +142,6 @@ class SElementMeta(type):
             If another element of `SE_DIRECTORY` already has that name, with
             or without `-O`.
         """
-        # NOTE[CC]: fix L18, the id changed while the class was in
-        # SE_DIRECTORY, so the set no longer found it, and a name could be
-        # given twice (18-dec-2026)
         if cls.BYRON_CLASS_ID == name:
             return
         if any(e == name for e in SE_DIRECTORY):  # `==`: an element equals its id

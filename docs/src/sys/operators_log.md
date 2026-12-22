@@ -1,10 +1,10 @@
-# log_operators
+# operators_log
 
 Function, defined in `src/byron/sys.py`.
 
 ## Overview
 
-Logs, at INFO level, the built-in genetic operators with their kind and statistics, sorted by number of parents (initializers first) and then by name. Operators with 0 or more than 2 parents have no kind label and raise `KeyError`.
+Logs, at INFO level, the built-in genetic operators with their kind and statistics, sorted by number of parents (initializers first) and then by name. Operators with 0 or more than 2 parents have no kind label and raise `KeyError`. It was `log_operators` until 22-Dec-2026, renamed to go with `operators_stats`.
 
 ## Pseudocode
 

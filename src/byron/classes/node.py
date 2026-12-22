@@ -57,9 +57,6 @@ class Node(int):
         from byron.tools.graph import fasten_subtree_parameters
 
         new_labels = {k: Node() for k in G.nodes if k != NODE_ZERO}
-        # NOTE[CC]: fix H5, `nx.relabel_nodes(copy=False)` moved
-        # each relabeled child to the end of the adjacency of its parent, and
-        # lost the order of the children (18-dec-2026)
         _relabel_nodes_ordered(G, new_labels, G)
         for k, v in new_labels.items():
             G.nodes[v]['%old_label'] = k

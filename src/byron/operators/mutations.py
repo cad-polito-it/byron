@@ -116,7 +116,7 @@ def add_macro_to_bunch(parent: Individual, strength: float = 1.0) -> list[Indivi
     # NOTE[CC]: move the new macro to its place before initializing it, so
     # that its local references see their true siblings (18-dec-2026)
     if len(macros_in_bunch) > 0:
-        i = rrandom.random_int(0, len(macros_in_bunch) + 1)  # NOTE[CC]: fix L13 (17-dec-2026)
+        i = rrandom.random_int(0, len(macros_in_bunch) + 1)
         set_successors_order(NodeReference(G, node), macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:])
     initialize_subtree(new_macro)
     return [offspring]
@@ -175,7 +175,7 @@ def remove_macro_from_bunch(parent: Individual, strength: float = 1.0) -> list[I
     ]
 
     node = rrandom.choice(frequency_candidates[floor(len(frequency_candidates) * (1 - strength)) :])
-    remove_nodes(G, [node])  # NOTE[CC]: fix M21 (18-dec-2026)
+    remove_nodes(G, [node])
     return [offspring]
 
 

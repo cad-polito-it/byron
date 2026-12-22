@@ -361,8 +361,9 @@ class EvaluatorABC(ABC):
     def _time_table(self) -> Table:
         """The statistics of the evaluation times, as a Rich table.
 
-        One row, never wrapped, with the total time, the mean and its 95%
-        confidence interval (see `_time_interval`), each with two decimals
+        One row, never wrapped, with the total time, the mean, the median and
+        the 95% confidence interval of the mean (see `_time_interval`), each
+        with two decimals
         in the unit that fits it (see `_format_seconds`). A missing value is
         a dash; without scipy, the interval says it needs scipy.
 
@@ -373,7 +374,7 @@ class EvaluatorABC(ABC):
         """
         n = len(self._eval_times)
         table = Table(title=f'{self}: Time', title_style='bold', box=box.SQUARE)
-        for header in ("Total", "Mean", "95% CI"):
+        for header in ("Total", "Mean", "Median", "95% CI"):
             table.add_column(header, justify='right', no_wrap=True)
 
         interval = self._time_interval()
@@ -388,7 +389,8 @@ class EvaluatorABC(ABC):
         else:
             mean_text, ci_text = '–', '–'
         total = _format_seconds(sum(self._eval_times)) if n else '–'
-        table.add_row(total, mean_text, ci_text, style=None if n else 'dim')
+        median_text = _format_seconds(statistics.median(self._eval_times)) if n else '–'
+        table.add_row(total, mean_text, median_text, ci_text, style=None if n else 'dim')
         return table
 
     def fitness_stats(self, console: Console | None = None) -> None:
@@ -464,7 +466,6 @@ class EvaluatorABC(ABC):
         Without a `default_result`, it raises `ValueError` instead, so a
         failure is never silently turned into a fitness.
         """
-        # NOTE[CC]: fix M6, one failing evaluation aborted the run (17-dec-2026)
         default_result = getattr(self, '_default_result', '')
         details = f"command \"{result.cmdline}\" in {result.cwd}: {reason}\n---\n{result.stderr}\n---"
         if default_result:
@@ -789,9 +790,6 @@ class MakefileEvaluator(EvaluatorABC):
                 reason = _failure(result)
                 stdout = result.stdout if reason is None else self._fallback(population[i], reason, result)
                 if self._stdout_cleaner is None:
-                    # NOTE[CC]: fix M16, every token is a float, as
-                    # in the script evaluators, so the type of the fitness no
-                    # longer depends on how the program prints it (18-dec-2026)
                     value = [float(r) for r in stdout.split()]
                     if len(value) == 1:
                         value = value[0]
@@ -882,8 +880,6 @@ class ScriptEvaluator(EvaluatorABC):
         if not individuals:
             byron_logging.debug("ScriptEvaluator: All individuals in the population have already been finalized")
             return
-        # NOTE[CC]: fix M6, a failure raised from subprocess or an assert, and
-        # left the files behind (17-dec-2026)
         files = list()
         try:
             for idx, ind in individuals:

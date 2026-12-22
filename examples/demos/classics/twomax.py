@@ -32,7 +32,7 @@ def main() -> None:
         max_fitness=NUM_BITS,
     )
 
-    byron.sys.log_operators()
+    byron.sys.operators_log()
 
 
 if __name__ == "__main__":

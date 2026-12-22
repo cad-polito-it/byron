@@ -65,7 +65,7 @@ def main(args: argparse.Namespace) -> None:
         byron.logger.info("OneMaxGo: %s", individual.describe(max_recursion=None))
     byron.logger.info("OneMaxGo: final population saved in '%s'", output)
 
-    byron.sys.log_operators()
+    byron.sys.operators_log()
     byron.sys.operators_stats()
 
 

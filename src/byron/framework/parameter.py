@@ -305,8 +305,6 @@ def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterChoice
         return True
 
     assert check_valid_type(alternatives, Collection)
-    # NOTE[CC]: fix L11, the first alternative was read by indexing, which
-    # fails for a set; a tuple keeps the items of any collection (18-dec-2026)
     alternatives = tuple(alternatives)
     assert check_valid_length(alternatives, 1)
     assert all(check_valid_type(e, Hashable) for e in alternatives)
@@ -337,8 +335,6 @@ def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[Par
             self._raw_value = None
 
         def is_correct(self, obj: Any) -> bool:
-            # NOTE[CC]: fix M5, the separators made it always false
-            # (17-dec-2026)
             items = obj.split(sep) if sep else obj
             if len(items) != length:
                 return False

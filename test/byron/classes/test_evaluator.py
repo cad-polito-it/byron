@@ -386,6 +386,7 @@ def test_stats_tables() -> None:
     assert all(h in text for h in ('Total', 'Failed', 'Min', 'Max', 'Mean', 'Median', '95% CI'))
     assert '20.00' in text  # the mean fitness
     assert '400.00 ms' in text  # the mean time
+    assert '300.00 ms' in text  # the median time
     assert '1.60 s' in text  # the total time
 
 

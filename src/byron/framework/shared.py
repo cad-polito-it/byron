@@ -66,8 +66,6 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
     type[ParameterABC]
         The class of the shared parameter.
     """
-    # NOTE[CC]: fix H3, the value lived in the closure, shared by every
-    # individual of the process; now each genome keeps its own (17-dec-2026)
     unbound = _SharedValue(parameter())
 
     class T(ParameterSharedABC):
@@ -106,8 +104,6 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
             genome : MultiDiGraph
                 The genome that the instance left.
             """
-            # NOTE[CC]: fix M21, the owner left the genome with the value, so
-            # no instance could ever change it again (18-dec-2026)
             if not self.is_owner:
                 return
             self._shared.owner = next(

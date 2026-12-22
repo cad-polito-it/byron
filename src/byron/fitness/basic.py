@@ -197,8 +197,6 @@ def make_fitness(data: Any) -> FitnessABC:
     TypeError
         If the value is of any other type, strings included.
     """
-    # NOTE[CC]: fix M1, accept any integer or real number and NumPy values,
-    # reject strings, and always raise a clear TypeError (15-dec-2026)
     if hasattr(data, 'tolist') and not isinstance(data, (int, float)):
         data = data.tolist()
     if isinstance(data, numbers.Integral):
@@ -227,8 +225,6 @@ def fitness_like(value: Any, sample: FitnessABC) -> FitnessABC:
     TypeError
         If the value cannot be converted.
     """
-    # NOTE[CC]: fix M2, a target from make_fitness could be of another type than
-    # the fitness values, e.g. Integer against Scalar (17-dec-2026)
     cls: Any = type(sample)  # a subclass, whose constructor takes the arguments
     try:
         if isinstance(sample, Scalar):

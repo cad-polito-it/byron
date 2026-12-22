@@ -61,20 +61,20 @@ def test_operators_table_percentages() -> None:
     # an operator that always aborts is grayed out, not red
     assert aborts == '100.0%'
     assert successes == failures == '–'
-    assert _row_and_style(mutation, 1_000, 1_000, 0, 0, 0)[1] == 'dim'
+    assert _row_and_style(mutation, 1_000, 1_000, 0, 0, 0)[1] == 'dim italic'
     assert _row_and_style(mutation, 1_000, 999, 1, 0, 0)[1] is None
     _, _, aborts, _, _, _ = _row(mutation, 1_000, 995, 5, 0, 0)
     assert aborts == '[red]99.5%[/]'
-    _, _, aborts, _, _, _ = _row(mutation, 100, 11, 89, 0, 0)
-    assert aborts == '[#b58900]11.0%[/]'
-    _, _, aborts, _, _, _ = _row(mutation, 100, 10, 90, 0, 0)
-    assert aborts == '10.0%'
-    _, _, _, _, _, failures = _row(mutation, 100, 0, 100, 0, 11)
-    assert failures == '[#b58900]11.0%[/]'
-    _, _, _, _, _, failures = _row(mutation, 100, 0, 100, 0, 10)
-    assert failures == '10.0%'
+    _, _, aborts, _, _, _ = _row(mutation, 100, 91, 9, 0, 0)
+    assert aborts == '[#b58900]91.0%[/]'
+    _, _, aborts, _, _, _ = _row(mutation, 100, 90, 10, 0, 0)
+    assert aborts == '90.0%'
+    _, _, _, _, _, failures = _row(mutation, 100, 0, 100, 0, 91)
+    assert failures == '[#b58900]91.0%[/]'
+    _, _, _, _, _, failures = _row(mutation, 100, 0, 100, 0, 90)
+    assert failures == '90.0%'
     _, _, aborts, _, successes, failures = _row(mutation, 3, 0, 3, 2, 1)
-    assert (aborts, successes, failures) == ('0.0%', '66.7%', '[#b58900]33.3%[/]')
+    assert (aborts, successes, failures) == ('0.0%', '66.7%', '33.3%')
     _, _, aborts, _, successes, failures = _row(mutation, 100, 91, 10, 5, 0)
     assert (aborts, successes, failures) == ('[#b58900]91.0%[/]', '50.0%', '0.0%')
     _, _, _, _, successes, failures = _row(mutation, 100, 0, 100, 5, 95)

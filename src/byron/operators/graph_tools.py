@@ -146,8 +146,6 @@ def _recursive_unroll(top: type[SElement], G: nx.classes.MultiDiGraph, depths: d
 
     if isinstance(top, str):
         top = next(se for se in SE_DIRECTORY if se == top)
-    # NOTE[CC]: fix H1, recursive frames had no limit and could overflow the
-    # Python stack (17-dec-2026)
     depths = dict(depths or dict())
     limit = getattr(top, 'DEPTH_LIMIT', None)
     if limit is not None:
@@ -190,6 +188,6 @@ def _unroll_macro(macro_class: type[Macro], G: nx.classes.MultiDiGraph) -> int:
     for k, p in macro_instance.parameter_types.items():
         G.nodes[node_id][k] = p()
         if isinstance(G.nodes[node_id][k], ParameterSharedABC):
-            G.nodes[node_id][k].bind(G)  # NOTE[CC]: fix H3 (17-dec-2026)
+            G.nodes[node_id][k].bind(G)
 
     return node_id

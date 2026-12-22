@@ -43,7 +43,6 @@ class MacroZero(Macro):
 
     @property
     def text(self) -> str:
-        # NOTE[CC]: fix L16, the timestamp was the import time (17-dec-2026)
         now = datetime.today()
         return self.TEXT + f" on {now:%d-%b-%Y} at {now:%H:%M:%S}"
 

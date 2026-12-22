@@ -31,7 +31,7 @@ Mostly useful in interactive environments such as a Jupyter Notebook.
 __all__ = [
     'SYSINFO',
     'get_operators',
-    'log_operators',
+    'operators_log',
     'operators_stats',
     'state_from_json',
     'state_to_json',
@@ -92,9 +92,6 @@ class SysInfo:
     def __init__(self) -> None:
         pass
 
-    # NOTE[CC]: fix H4, these read the globals of byron.sys, not the user's;
-    # they now read the registry filled by the decorators (17-dec-2026)
-
     @property
     def genetic_operators(self) -> View:
         """Shows all the genetic operators, built-in and registered."""
@@ -134,7 +131,6 @@ def get_operators() -> list:
     elsewhere, e.g., in a user script. The order does not depend on the
     `__all__` of the modules, which are sorted.
     """
-    # NOTE[CC]: fix H4, user operators were never listed (17-dec-2026)
     # NOTE[CC]: list the operators in the order of registration, not of the
     # star imports, so that the `__all__` can be sorted (22-dec-2026)
     return list(registry.GENETIC_OPERATORS.values())
@@ -185,7 +181,7 @@ def state_from_json(state: dict, *, nodes: Iterable[int] = (), individuals: Iter
             op.stats.from_json(saved[op.__name__])
 
 
-def log_operators() -> None:
+def operators_log() -> None:
     all_ops = sorted(
         get_operators(),
         key=lambda o: (o.num_parents if o.num_parents is not None else -1, o.__name__),
@@ -218,13 +214,13 @@ def operators_stats(console: Console | None = None) -> None:
 def _operators_table() -> Table:
     """The genetic operators and their statistics, as a Rich table.
 
-    The alternative to `log_operators`: one section per kind of operator
+    The alternative to `operators_log`: one section per kind of operator
     (initializers, mutations, crossovers), each headed by its label and
     sorted by name. Rows of operators never called, or that always aborted, are
-    grayed out. Aborts are a percentage of the calls, successes and failures
-    of the offspring. All is black, except warnings (dark yellow) and
-    problems (red): aborts and failures are red above 99% and yellow above
-    10%, successes red below 1% and yellow below 10%.
+    grayed out and in italics. Aborts are a percentage of the calls, successes
+    and failures of the offspring. All is black, except warnings (dark yellow)
+    and problems (red): aborts and failures are red above 99% and yellow above
+    90%, successes red below 1% and yellow below 10%.
     Initializers have no parents to beat, so their successes and failures are
     blank. A percentage of nothing is a dash.
 
@@ -273,17 +269,17 @@ def _operators_table() -> Table:
         for op in group:
             s = op.stats
             initializer = op.num_parents is None
-            # NOTE[CC]: gray out the operators that never gave offspring, and
-            # warn from 10% of aborts or failures (22-dec-2026)
+            # NOTE[CC]: gray out, in italics, the operators that never gave
+            # offspring, and warn from 90% of aborts or failures (22-dec-2026)
             always_aborts = s.calls > 0 and s.aborts == s.calls
             table.add_row(
                 op.__name__,
                 f'{s.calls:,}',
-                percent(s.aborts, s.calls, lambda f: f > 0.99, lambda f: f > 0.1, always_aborts),
+                percent(s.aborts, s.calls, lambda f: f > 0.99, lambda f: f > 0.9, always_aborts),
                 f'{s.offspring:,}',
                 '' if initializer else percent(s.successes, s.offspring, lambda f: f < 0.01, lambda f: f < 0.1),
-                '' if initializer else percent(s.failures, s.offspring, lambda f: f > 0.99, lambda f: f > 0.1),
-                style=None if s.calls and not always_aborts else 'dim',
+                '' if initializer else percent(s.failures, s.offspring, lambda f: f > 0.99, lambda f: f > 0.9),
+                style=None if s.calls and not always_aborts else 'dim italic',
             )
         table.add_section()
 
