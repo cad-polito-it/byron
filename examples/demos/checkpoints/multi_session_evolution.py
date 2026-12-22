@@ -65,7 +65,7 @@ def run_session(generations: int) -> None:
         top_frame,
         evaluator,
         max_generation=start + generations,
-        parameter_picker_init={'mu': 20, 'lambda_': 10},
+        parameters={'mu': 20, 'lambda_': 10},
         max_fitness=NUM_BITS,
         checkpoint_file=TEMPLATE,
         resume=start > 0,

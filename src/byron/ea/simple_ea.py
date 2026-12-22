@@ -98,7 +98,7 @@ def simple_ea(
     lifespan: int | None = None,
     operators: list[Callable] | None = None,
     operator_picker_init: dict | None = None,
-    parameter_picker_init: dict | None = None,
+    parameters: dict | None = None,
     population_extra_parameters: dict | None = None,
     population: Population | None = None,
     stopper: Callable | None = None,
@@ -116,7 +116,8 @@ def simple_ea(
     evaluator
         The evaluator used to evaluate individuals
     max_generation
-        Maximum number of generations allowed
+        Maximum number of generations allowed; a shorthand of the
+        `max_generation` entry of `parameters`, which takes precedence
     max_fitness
         The fitness that stops the run when the best individual reaches or
         dominates it; a number or a sequence is converted, after the first
@@ -132,7 +133,7 @@ def simple_ea(
     operator_picker_init
         The keyword arguments of the `OperatorPicker` that picks the
         operators, e.g. ``{'utilities': (0.0, 0.5, 1.0), 'gamma': 0.98}``
-    parameter_picker_init
+    parameters
         The keyword arguments of the `ParameterPicker` that gives `mu` (the
         size of the population, 10), `lambda_` (the operator calls of each
         generation that create something, 20; the operators that abort are
@@ -141,8 +142,9 @@ def simple_ea(
         rule) and `tournament_size` (the number of contenders in the
         tournament that selects each parent, 2; a fractional part is the
         probability of one more), e.g.
-        ``{'mu': 30, 'lambda_': 20}``; when resuming, they replace the saved
-        values
+        ``{'mu': 30, 'lambda_': 20}``, where ``'μ'`` and ``'λ'`` are valid
+        aliases of ``'mu'`` and ``'lambda_'``; when resuming, they replace
+        the saved values
     population_extra_parameters
         Extra parameters for the population; when resuming, or starting from
         `population`, they replace those of the population
@@ -248,8 +250,10 @@ def simple_ea(
     stopping_conditions = list()
     if stopper:
         stopping_conditions.append(lambda: stopper(population))
-    if max_generation:
-        stopping_conditions.append(lambda: population.generation >= max_generation)
+    # (the limit is a parameter of the picker, created below)
+    stopping_conditions.append(
+        lambda: parameter_picker.max_generation is not None and population.generation >= parameter_picker.max_generation
+    )
     if max_fitness is not None:
         stopping_conditions.append(lambda: best.fitness == max_fitness or best.fitness >> max_fitness)
 
@@ -288,13 +292,18 @@ def simple_ea(
         )
         operator_picker_init = saved_init | (operator_picker_init or dict())
     operator_picker = OperatorPicker(population.operators, **(operator_picker_init or {}))
-    parameter_picker = ParameterPicker(**(parameter_picker_init or {}))
+    # NOTE[CC]: `μ` and `λ` are aliases of `mu` and `lambda_` (22-dec-2026)
+    # NOTE[CC]: `max_generation` is a constant parameter of the picker; the
+    # argument of the call gives its value, unless `parameters` has one
+    # (22-dec-2026)
+    parameters = {'max_generation': max_generation} | ParameterPicker.canonical(parameters or {})
+    parameter_picker = ParameterPicker(**parameters)
     if is_resuming:
         population.ea_state.pop('estimator', None)
         if 'operator_picker' in population.ea_state:
             operator_picker.from_json(population.ea_state['operator_picker'])
         # the values given to the call replace the saved ones, see L34
-        parameter_picker.from_json(population.ea_state.get('parameter_picker', {}) | (parameter_picker_init or {}))
+        parameter_picker.from_json(population.ea_state.get('parameter_picker', {}) | parameters)
 
     # NOTE[CC]: a progress bar of the generations, at level INFO; without
     # max_generation it pulses (16-dec-2026)
@@ -302,7 +311,7 @@ def simple_ea(
     # that it shows at once; a new population is at generation -1 until then
     # (20-dec-2026)
     with byron_logging.start_progress(
-        "SimpleEA: Generations", total=max_generation, completed=max(population.generation, 0)
+        "SimpleEA: Generations", total=parameter_picker.max_generation, completed=max(population.generation, 0)
     ):
         # Only initialize population if not resuming from checkpoint
         if not is_resuming:

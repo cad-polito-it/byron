@@ -59,7 +59,7 @@ def main() -> None:
         top_frame,
         evaluator,
         max_generation=500,
-        parameter_picker_init={'lambda_': 20, 'mu': 10},
+        parameters={'lambda_': 20, 'mu': 10},
         num_heroes=1,
         lifespan=2,
     )

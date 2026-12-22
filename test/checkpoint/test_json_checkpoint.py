@@ -83,7 +83,7 @@ def run() -> tuple[type, Population]:
         top_frame,
         byron.evaluator.PythonEvaluator(lexicographic_fitness, strip_phenotypes=True),
         max_generation=3,
-        parameter_picker_init={'mu': 8, 'lambda_': 6},
+        parameters={'mu': 8, 'lambda_': 6},
         max_fitness=[99.0, 0.0],
         operators=operators,
     )
@@ -353,7 +353,7 @@ def run_ea(name: str, top_frame: type, generations: int, *, stop_at: int | None 
         top_frame,
         evaluator,
         max_generation=generations,
-        parameter_picker_init={'mu': 6, 'lambda_': 4},
+        parameters={'mu': 6, 'lambda_': 4},
         max_fitness=999.0,
         **kwargs,
     )
@@ -547,7 +547,7 @@ def test_checkpoint_holds_the_pickers(name: str, tmp_path: Path) -> None:
     parameters = state['parameter_picker']
     # the strength starts at 0.5, and moves by 1% at each generation
     assert 0.5 / 1.01**2 <= parameters.pop('strength') <= 0.5 * 1.01**2
-    assert parameters == {'mu': 6, 'lambda_': 4, 'tournament_size': 2}
+    assert parameters == {'mu': 6, 'lambda_': 4, 'tournament_size': 2, 'max_generation': 2}
 
 
 def test_resume_replaces_the_parameters(tmp_path: Path) -> None:
@@ -561,7 +561,7 @@ def test_resume_replaces_the_parameters(tmp_path: Path) -> None:
         top_frame,
         byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True),
         max_generation=3,
-        parameter_picker_init={'mu': 3},
+        parameters={'mu': 3},
         checkpoint_file=path,
         resume=True,
     )
@@ -569,7 +569,7 @@ def test_resume_replaces_the_parameters(tmp_path: Path) -> None:
     parameters = json.loads(path.read_text())['ea_state']['parameter_picker']
     # the strength starts at 0.5, and moves by 1% at each generation
     assert 0.5 / 1.01**3 <= parameters.pop('strength') <= 0.5 * 1.01**3
-    assert parameters == {'mu': 3, 'lambda_': 4, 'tournament_size': 2}
+    assert parameters == {'mu': 3, 'lambda_': 4, 'tournament_size': 2, 'max_generation': 3}
 
 
 def test_resume_from_an_estimator_checkpoint(tmp_path: Path) -> None:

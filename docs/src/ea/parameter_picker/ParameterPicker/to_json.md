@@ -4,7 +4,7 @@ Method of `ParameterPicker`, defined in `src/byron/ea/parameter_picker.py`.
 
 ## Overview
 
-Returns the four values as a dictionary, which `simple_ea` saves in `ea_state['parameter_picker']` of each checkpoint.
+Returns the five values as a dictionary, which `simple_ea` saves in `ea_state['parameter_picker']` of each checkpoint.
 
 ## Pseudocode
 

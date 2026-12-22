@@ -28,7 +28,7 @@ def main() -> None:
         top_frame,
         evaluator,
         max_generation=5_000,
-        parameter_picker_init={'lambda_': 20, 'mu': 10},
+        parameters={'lambda_': 20, 'mu': 10},
         max_fitness=NUM_BITS,
     )
 

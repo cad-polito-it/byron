@@ -50,7 +50,7 @@ def main(args: argparse.Namespace) -> None:
         top_frame,
         evaluator,
         max_generation=args.generations,
-        parameter_picker_init={'mu': args.mu, 'lambda_': args.lambda_},
+        parameters={'mu': args.mu, 'lambda_': args.lambda_},
         max_fitness=MAX_FITNESS,
         checkpoint_file=output / CHECKPOINT,
         resume=args.resume or False,

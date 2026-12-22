@@ -46,11 +46,28 @@ def run(top_frame: type, evaluator: byron.evaluator.PythonEvaluator, **kwargs) -
     reset_operator_statistics()
     byron.rrandom.seed(42)
     kwargs = {
-        'parameter_picker_init': {'mu': MU, 'lambda_': 10},
+        'parameters': {'mu': MU, 'lambda_': 10},
         'max_generation': 5,
         'max_fitness': float(GENOME_LENGTH),
     } | kwargs
     return byron.ea.simple_ea(top_frame, evaluator, **kwargs)
+
+
+def test_greek_aliases_of_the_parameters(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+    """`μ` and `λ` stand for `mu` and `lambda_`."""
+    population = run(top_frame, evaluator, parameters={'μ': 7, 'λ': 5}, max_fitness=None)
+    assert len(population.individuals) == 7
+    with pytest.raises(TypeError, match='given twice'):
+        run(top_frame, evaluator, parameters={'mu': 7, 'μ': 5})
+
+
+def test_max_generation_in_the_parameters(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+    """A constant parameter, which wins over the argument."""
+    population = run(
+        top_frame, evaluator, parameters={'mu': MU, 'max_generation': 2}, max_generation=4, max_fitness=None
+    )
+    assert population.generation == 2
+    assert population.ea_state['parameter_picker']['max_generation'] == 2
 
 
 def test_simple_ea_run(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
@@ -177,3 +194,17 @@ def test_population_picker_stats_without_a_run(top_frame: type, caplog: pytest.L
     Population(top_frame).picker_stats(console)
     assert console.export_text() == ''
     assert any('no state of the operator picker' in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.parametrize('limit', [0, 1, 3])
+def test_max_generation_counts_generations(
+    limit: int, top_frame: type, evaluator: byron.evaluator.PythonEvaluator
+) -> None:
+    """0 stops after the initialization, 1 after the first generation, ..."""
+    population = run(top_frame, evaluator, parameters={'max_generation': limit}, max_fitness=None)
+    assert population.generation == limit
+
+
+def test_no_max_generation_runs_until_the_fitness(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
+    population = run(top_frame, evaluator, max_generation=None, max_fitness=float(GENOME_LENGTH))
+    assert float(population.individuals[0].fitness) == GENOME_LENGTH

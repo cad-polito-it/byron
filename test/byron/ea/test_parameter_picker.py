@@ -31,7 +31,7 @@ def test_update_keeps_calls_aborts_and_successes() -> None:
     picker.update(None, calls=9, aborts=4, successes=1)
     assert (picker.calls, picker.aborts, picker.successes) == (9, 4, 1)
     # not part of the state
-    assert set(picker.to_json()) == {'mu', 'lambda_', 'strength', 'tournament_size'}
+    assert set(picker.to_json()) == {'mu', 'lambda_', 'strength', 'tournament_size', 'max_generation'}
     # the default, e.g., for generation 0
     picker.update(None)
     assert (picker.calls, picker.aborts, picker.successes) == (0, 0, 0)
@@ -115,3 +115,53 @@ def test_invalid_values(kwargs: dict, message: str) -> None:
 def test_unknown_parameters() -> None:
     with pytest.raises(AssertionError, match='unknown parameters'):
         ParameterPicker().from_json({'temperature': 0.85})
+
+
+# =[ GREEK ALIASES ]==========================================================
+
+
+@pytest.mark.parametrize('key', ['μ', 'µ'])  # the Greek letter, and the micro sign
+def test_mu_alias(key: str) -> None:
+    assert ParameterPicker.canonical({key: 5}) == {'mu': 5}
+    picker = ParameterPicker()
+    picker.from_json({key: 7})
+    assert picker.mu == 7
+
+
+def test_lambda_alias() -> None:
+    assert ParameterPicker.canonical({'λ': 5}) == {'lambda_': 5}
+    picker = ParameterPicker()
+    picker.from_json({'λ': 9})
+    assert picker.lambda_ == 9
+
+
+def test_canonical_keeps_the_other_keys() -> None:
+    data = {'strength': 0.3, 'tournament_size': 3, 'temperature': 1}
+    assert ParameterPicker.canonical(data) == data
+    assert ParameterPicker.canonical({}) == {}
+
+
+@pytest.mark.parametrize('data', [{'mu': 3, 'μ': 4}, {'μ': 3, 'µ': 4}, {'lambda_': 3, 'λ': 4}])
+def test_alias_given_twice(data: dict) -> None:
+    with pytest.raises(TypeError, match='given twice'):
+        ParameterPicker.canonical(data)
+
+
+# =[ MAX GENERATION ]=========================================================
+
+
+def test_max_generation_is_a_constant() -> None:
+    picker = ParameterPicker(lambda_=10, max_generation=7)
+    assert picker.max_generation == 7
+    assert ParameterPicker().max_generation == 100
+    assert ParameterPicker(max_generation=None).max_generation is None
+    for _ in range(3 * ERA):
+        picker.update(None, calls=10, aborts=0, successes=10)
+    assert picker.max_generation == 7 and picker.to_json()['max_generation'] == 7
+
+
+@pytest.mark.paranoia
+@pytest.mark.parametrize('value', [-1, 2.5, '10'])
+def test_invalid_max_generation(value: object) -> None:
+    with pytest.raises(AssertionError, match='invalid max_generation'):
+        ParameterPicker(max_generation=value)
