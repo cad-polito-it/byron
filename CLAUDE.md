@@ -28,7 +28,7 @@ Known defects are in `extras/known-bugs.md` with stable IDs (`C1`…, `W` for we
 
 ## Rules that bite
 
-- **Docs tree:** `docs/src/` mirrors `src/byron/`, one note per function or method. In the same change, add, update, move or delete the notes of every function and method you touch (use the `describe-function` skill; `test/test_docs_pages.py` checks the tree). Helpers that nothing uses are deleted, with their notes.
+- **Docs tree:** `docs/src/` mirrors `src/byron/`, one note per function or method. When you add, change, move or delete a function or method, only mark its note as outdated: run `uv run python .claude/skills/describe-function/check_docs.py NAME` (the `--check` mode of the `describe-function` skill). Never run `/describe-function` to write or update a note unless the user asks: they describe the outdated notes later (`/describe-function --all`). `test/test_docs_pages.py` checks the tree. Helpers that nothing uses are deleted, with their notes.
 - **Randomness:** every draw goes through the global `byron.rrandom`, never `random` or `numpy.random`. The EAs draw operators in star-import order (each `__all__` in `operators/`): never reorder an `__all__` there (keep `# noqa: RUF022`). If a strict xfail suddenly XPASSes, suspect operator order or RNG consumption first.
 - **Paranoia:** consistency checks go in `assert` statements and `run_paranoia_checks()`, with `PARANOIA_*_ERROR` prefixes (`check_*` helpers in `user_messages/checks.py`), so they vanish under `-O`. Never put side effects needed in production inside an `assert`.
 - **Operators:** `@genetic_operator` aborts on `None`, `[]`, `ByronOperatorFailure`, or when no valid offspring different from its parents is left; outcomes are counted per call (see `.claude/architecture.md`).
