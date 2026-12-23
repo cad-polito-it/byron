@@ -1,5 +1,7 @@
 # remove_macro_from_bunch
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function remove_macro_from_bunch` to update it.
+
 Mutation (`num_parents=1`), defined in `src/byron/operators/mutations.py`.
 
 ## Overview

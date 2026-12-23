@@ -1,5 +1,7 @@
 # _normalize_strip
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function _normalize_strip` to update it.
+
 Private function, defined in `src/byron/framework/parameter_structural_global.py`.
 
 ## Overview

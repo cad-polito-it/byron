@@ -1,5 +1,7 @@
 # _mutate_packed_tree
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function _mutate_packed_tree` to update it.
+
 Private function, defined in `src/byron/framework/parameter_structural_global.py`.
 
 ## Overview

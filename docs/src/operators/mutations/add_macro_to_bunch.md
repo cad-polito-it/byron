@@ -1,5 +1,7 @@
 # add_macro_to_bunch
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function add_macro_to_bunch` to update it.
+
 Mutation (`num_parents=1`), defined in `src/byron/operators/mutations.py`.
 
 ## Overview

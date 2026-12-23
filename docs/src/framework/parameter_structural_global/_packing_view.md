@@ -1,5 +1,7 @@
 # _packing_view
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function _packing_view` to update it.
+
 Private function, defined in `src/byron/framework/parameter_structural_global.py`.
 
 ## Overview

@@ -1,5 +1,7 @@
 # Randy.random_float
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function Randy.random_float` to update it.
+
 Method of `Randy`, defined in `src/byron/randy/main.py`.
 
 ## Overview

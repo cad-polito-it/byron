@@ -1,5 +1,7 @@
 # _unroll_macro
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function _unroll_macro` to update it.
+
 Private function, defined in `src/byron/operators/graph_tools.py`.
 
 ## Overview

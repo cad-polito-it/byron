@@ -1,5 +1,7 @@
 # _new_best
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function _new_best` to update it.
+
 Private function, defined in `src/byron/ea/simple_ea.py`.
 
 ## Overview

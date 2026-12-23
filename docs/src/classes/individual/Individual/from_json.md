@@ -1,5 +1,7 @@
 # Individual.from_json
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function Individual.from_json` to update it.
+
 Method of `Individual`, defined in `src/byron/classes/individual.py`.
 
 ## Overview

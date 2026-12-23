@@ -1,5 +1,7 @@
 # choice_parameter
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function choice_parameter` to update it.
+
 Factory function, defined in `src/byron/framework/parameter.py`.
 
 ## Overview

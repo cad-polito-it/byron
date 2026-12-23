@@ -1,5 +1,7 @@
 # OperatorPicker._quarantine
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function OperatorPicker._quarantine` to update it.
+
 Private method of `OperatorPicker`, defined in `src/byron/ea/operator_picker.py`.
 
 ## Overview

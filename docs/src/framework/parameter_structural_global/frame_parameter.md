@@ -1,5 +1,7 @@
 # frame_parameter
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function frame_parameter` to update it.
+
 Factory function, defined in `src/byron/framework/parameter_structural_global.py`.
 
 ## Overview

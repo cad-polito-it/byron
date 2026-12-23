@@ -1,5 +1,7 @@
 # _add_to_bunch
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function _add_to_bunch` to update it.
+
 Private function, defined in `src/byron/framework/parameter_structural_global.py`.
 
 ## Overview

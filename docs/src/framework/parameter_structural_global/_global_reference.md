@@ -1,5 +1,7 @@
 # _global_reference
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function _global_reference` to update it.
+
 Private function decorated with `@functools.lru_cache(maxsize=None, typed=True)`, defined in `src/byron/framework/parameter_structural_global.py`.
 
 ## Overview

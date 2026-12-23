@@ -1,5 +1,7 @@
 # local_reference
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function local_reference` to update it.
+
 Factory function, defined in `src/byron/framework/parameter_structural_local.py`.
 
 ## Overview

@@ -1,5 +1,7 @@
 # Individual.discard_useless_components
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function Individual.discard_useless_components` to update it.
+
 Method of `Individual`, defined in `src/byron/classes/individual.py`.
 
 ## Overview

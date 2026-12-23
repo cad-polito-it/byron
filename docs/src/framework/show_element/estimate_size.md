@@ -1,5 +1,7 @@
 # estimate_size
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function estimate_size` to update it.
+
 Function, defined in `src/byron/framework/show_element.py`, exported as `byron.f.estimate_size`.
 
 ## Overview

@@ -1,5 +1,7 @@
 # set_global_parameter
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function set_global_parameter` to update it.
+
 Function, defined in `src/byron/framework/defaults.py`.
 
 ## Overview

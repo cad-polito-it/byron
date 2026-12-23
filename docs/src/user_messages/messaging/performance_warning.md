@@ -1,5 +1,7 @@
 # performance_warning
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function performance_warning` to update it.
+
 Function, defined in `src/byron/user_messages/messaging.py`.
 
 ## Overview

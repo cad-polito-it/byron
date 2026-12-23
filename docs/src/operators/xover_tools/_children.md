@@ -1,5 +1,7 @@
 # _children
 
+> **OUTDATED:** the code changed after this note was written. Run `/describe-function _children` to update it.
+
 Private function, defined in `src/byron/operators/xover_tools.py`.
 
 ## Overview
