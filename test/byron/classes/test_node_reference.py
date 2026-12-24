@@ -12,7 +12,7 @@ def test_node_reference() -> None:
     p1 = NodeReference(G, 1)
     p2 = NodeReference(G, 2)
     assert p1 is not None
-    assert type(p1.graph) == type(G)
+    assert type(p1.graph) is type(G)
     assert p1.node == 1
     assert p1 != p2
     assert p2.node != 3

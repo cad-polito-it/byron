@@ -5,7 +5,6 @@
 # v1.1 / December 2026 / Claude Code (CC)
 
 from collections.abc import Iterator
-from functools import partial
 from unittest.mock import MagicMock, patch
 
 import networkx as nx

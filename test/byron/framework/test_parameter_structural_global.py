@@ -42,7 +42,7 @@ class TestGlobalReferenceFactory:
         class DummyMacro:
             pass
 
-        cls2 = _global_reference(target_frame=DummyMacro, first_macro=True, creative_zeal=0)
+        _cls2 = _global_reference(target_frame=DummyMacro, first_macro=True, creative_zeal=0)
         mock_patch_info.assert_called_with(name=f"GlobalReference[{DummyMacro}]")
 
         cls3 = _global_reference(target_frame="MyMacro", first_macro=True, creative_zeal=0)

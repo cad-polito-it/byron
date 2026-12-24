@@ -134,7 +134,7 @@ def test_tokenize_removes_any_header(comment: str) -> None:
 
 def test_not_implemented_evaluate_population() -> None:
     with pytest.raises(TypeError):
-        evaluator = EvaluatorABC()
+        _evaluator = EvaluatorABC()
 
 
 @pytest.fixture

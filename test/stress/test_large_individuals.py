@@ -49,8 +49,8 @@ def test_mutation(individuals: defaultdict, mutation: Callable[..., object], siz
     bunch2 = byron.f.bunch(
         get_base_macros() + [bar1], size=(round(size * 0.8), round(size * 1.2)), name=f'bunch2_{mutation}_{size}'
     )
-    body = byron.f.sequence([bunch1, bunch2])
-    offspring = mutation(individuals[size][0])
+    _body = byron.f.sequence([bunch1, bunch2])
+    _offspring = mutation(individuals[size][0])
 
 
 @pytest.mark.avoidable
@@ -64,5 +64,5 @@ def test_crossover(individuals: defaultdict, xover: Callable[..., object], size:
     bunch2 = byron.f.bunch(
         get_base_macros() + [bar1], size=(round(size * 0.8), round(size * 1.2)), name=f'bunch2_{xover}_{size}'
     )
-    body = byron.f.sequence([bunch1, bunch2])
-    offspring = xover(individuals[size][0], individuals[size][1])
+    _body = byron.f.sequence([bunch1, bunch2])
+    _offspring = xover(individuals[size][0], individuals[size][1])

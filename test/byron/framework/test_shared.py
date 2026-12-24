@@ -110,7 +110,7 @@ class TestSharedParameter:
     def test_class_naming(self, mock_patch_info: MagicMock) -> None:
         DummyClass = create_dummy_parameter_class()
 
-        SharedParamClass = shared.make_shared_parameter(DummyClass)
+        _SharedParamClass = shared.make_shared_parameter(DummyClass)
 
         mock_patch_info.assert_called_once_with(name="Shared❬DummyParameter❭")
 
