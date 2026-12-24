@@ -14,7 +14,7 @@ SCRIPT = '''
 import hashlib, logging, sys, warnings
 warnings.simplefilter('ignore')
 import byron
-byron.logger.setLevel(logging.CRITICAL)
+byron.logging.set_level(byron.logging.CRITICAL)
 name, mode, path = sys.argv[1:4]
 num = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
 bits = byron.f.macro('bits {b}', b=byron.f.array_parameter('01', 8))

@@ -74,7 +74,7 @@ def phenotypes(population: Population) -> list[str]:
 @pytest.fixture(scope='module')
 def run() -> tuple[type, Population]:
     """A short run on the grammar with references, with every operator."""
-    byron.logger.setLevel(logging.WARNING)
+    byron.logging.set_level(byron.logging.WARNING)
     top_frame = make_grammar()
     operators = byron.status.get_operators()
     reset_operator_statistics()

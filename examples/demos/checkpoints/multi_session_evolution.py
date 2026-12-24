@@ -99,7 +99,7 @@ def main() -> None:
     parser.add_argument('--status', action='store_true', help="describe the latest checkpoint")
     parser.add_argument('--reset', action='store_true', help="delete the checkpoints")
     args = parser.parse_args()
-    byron.logger.setLevel(logging.WARNING)
+    byron.logging.set_level(byron.logging.WARNING)
     if args.reset:
         reset()
     elif args.status:

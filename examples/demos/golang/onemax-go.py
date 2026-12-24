@@ -121,7 +121,7 @@ def main() -> None:
         # run() moves to the folder of the script
         args.resume = str(Path(args.resume).resolve())
 
-    byron.logger.setLevel(level=[logging.WARNING, logging.INFO, logging.DEBUG][args.verbose])
+    byron_logging.set_level(level=[byron_logging.WARNING, byron_logging.INFO, byron_logging.DEBUG][args.verbose])
     run(args)
 
 

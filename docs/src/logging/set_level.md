@@ -10,11 +10,11 @@ Function.
 
 ## Overview
 
-Sets the threshold of the logger `byron`: messages below `level` are dropped. The level is a number, such as `byron.logging.INFO`, or its name in any case.
+Sets the threshold of the logger `byron`: messages below `level` are dropped. The level is a number, such as `byron.logging.INFO`, or its name in any case. It is what `byron.logger.setLevel` used to be: that method is deprecated, see [`_deprecated_set_level`](_deprecated_set_level.md).
 
 ## Implementation
 
 ```python
 def set_level(level: int | str) -> None:
-    logger.setLevel(level.upper() if isinstance(level, str) else level)
+    _set_threshold(logger, level.upper() if isinstance(level, str) else level)
 ```

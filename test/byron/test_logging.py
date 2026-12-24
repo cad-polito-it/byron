@@ -391,3 +391,17 @@ def test_notebook_detection_needs_ipython() -> None:
         print(notebook_mode)
     """)
     assert out == "False"
+
+
+def test_logger_set_level_is_deprecated_but_works() -> None:
+    """`byron.logger.setLevel` warns, then does what `set_level` does."""
+    before = byron_logging.get_level()
+    try:
+        with pytest.warns(DeprecationWarning, match='set_level'):
+            byron.logger.setLevel('debug')  # a name, as `set_level` takes it
+        assert byron_logging.get_level() == byron_logging.DEBUG
+        with pytest.warns(DeprecationWarning, match='set_level'):
+            byron.logger.setLevel(level=byron_logging.ERROR)
+        assert byron_logging.get_level() == byron_logging.ERROR
+    finally:
+        byron_logging.set_level(before)

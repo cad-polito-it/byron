@@ -66,6 +66,6 @@ def main() -> None:
     byron.status.operators_log()
 
 
-byron.logger.setLevel(level=logging.INFO)
+byron_logging.set_level(level=byron_logging.INFO)
 
 main()

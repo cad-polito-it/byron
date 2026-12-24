@@ -51,10 +51,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.verbose == 0:
-        byron.logger.setLevel(level=logging.WARNING)
+        byron_logging.set_level(level=byron_logging.WARNING)
     elif args.verbose == 1:
-        byron.logger.setLevel(level=logging.INFO)
+        byron_logging.set_level(level=byron_logging.INFO)
     elif args.verbose == 2:
-        byron.logger.setLevel(level=logging.DEBUG)
+        byron_logging.set_level(level=byron_logging.DEBUG)
 
     main()

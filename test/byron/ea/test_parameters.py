@@ -5,8 +5,8 @@
 import byron
 
 
-def test_shared():
-    # byron.logger.setLevel(logging.WARNING)
+def test_shared() -> None:
+    # byron.logging.set_level(byron.logging.WARNING)
 
     p = byron.f.integer_parameter(0, 10_000_000)
     for p in [

@@ -18,7 +18,7 @@ CHILD = r'''
 import gc, hashlib, logging, sys, warnings
 warnings.simplefilter('ignore')
 import byron
-byron.logger.setLevel(logging.CRITICAL)
+byron.logging.set_level(byron.logging.CRITICAL)
 seed, warmup = int(sys.argv[1]), sys.argv[2] == 'warmup'
 if warmup:
     # shifts the addresses of the objects, which hash by id(), in this process

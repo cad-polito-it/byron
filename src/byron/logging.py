@@ -194,6 +194,10 @@ else:
 
 logger = logging.getLogger('byron')
 
+# The real `Logger.setLevel`, which `logger.setLevel` no longer is (see
+# `_deprecated_set_level`): Byron sets the threshold through it
+_set_threshold = logging.Logger.setLevel
+
 # The level that Byron set last on 'byron', in setup_logger or with a profile;
 # None if Byron never set it, i.e., the application did
 _own_level: int | None = None
@@ -254,7 +258,7 @@ def setup_logger() -> None:
     global _own_level
     if logger.level == logging.NOTSET:
         _own_level = _default_level()
-        logger.setLevel(_own_level)
+        _set_threshold(logger, _own_level)
     # NOTE[CC]: the Python warnings are no longer captured on the logger
     # 'py.warnings' (logging.captureWarnings): Python shows them as usual
     # (19-dec-2026)
@@ -276,7 +280,7 @@ def _set_own_level(level: int) -> None:
     if _own_level is None or logger.level != _own_level:
         return
     _own_level = level
-    logger.setLevel(level)
+    _set_threshold(logger, level)
 
 
 def _logging_is_set_up() -> bool:
@@ -300,7 +304,22 @@ def set_level(level: int | str) -> None:
         A level, such as `byron.logging.INFO`, or its name, in any case,
         such as 'info'.
     """
-    logger.setLevel(level.upper() if isinstance(level, str) else level)
+    _set_threshold(logger, level.upper() if isinstance(level, str) else level)
+
+
+def _deprecated_set_level(level: int | str) -> None:
+    """Replaces `logger.setLevel`: warns, then calls `set_level`."""
+    # NOTE[CC]: `byron.logger.setLevel` is deprecated in favor of `set_level`;
+    # a lazy import, as `user_messages` imports this module (24-dec-2026)
+    from byron.user_messages import deprecation_warning
+
+    deprecation_warning("'byron.logger.setLevel' is deprecated: expected 'byron.logging.set_level' — same arguments")
+    set_level(level)
+
+
+# An instance attribute shadows the method: the logger stays a plain
+# `logging.Logger`
+setattr(logger, 'setLevel', _deprecated_set_level)
 
 
 def get_level() -> int:

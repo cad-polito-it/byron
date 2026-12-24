@@ -29,7 +29,7 @@ def fitness(genotype: str) -> int:
 
 
 def main() -> None:
-    byron.logger.setLevel(logging.WARNING)
+    byron.logging.set_level(byron.logging.WARNING)
     byron.rrandom.seed(42)
     OUTPUT.mkdir(exist_ok=True)
     macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS))
