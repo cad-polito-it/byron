@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import byron
+from byron.classes.frame import FrameABC
 
 
-def framework():
+def framework() -> type[FrameABC]:
     byron.f.set_global_parameter('_comment', '//')
     byron.f.set_global_option('$dump_node_info', False)
 
@@ -16,8 +17,6 @@ def framework():
     int64 = byron.f.integer_parameter(0, 2**64)
     math_op = byron.f.choice_parameter(['+', '-', '*', '/', '&', '^', '|'])
     variable = byron.f.macro('var {_node} uint64', _label='')
-    # NOTE[CC]: the global references create the new variables in a bunch
-    # that can hold them, here right after the prologue (19-dec-2026)
     declarations = byron.f.bunch([variable], size=(1, 10))
 
     # standard

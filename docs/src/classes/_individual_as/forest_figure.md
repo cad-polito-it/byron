@@ -24,7 +24,7 @@ size of the figure ← f(zoom, height, number of macros)      # [3]
 T ← T − {0}; pos ← multipartite_layout(T, by depth)         # [4]
 patch_pos(structure, pos)                                   # [4]
 draw structure edges, macros, frames, labels                # [5]
-draw LINK edges within a depth (curved)                     # [6]
+draw LINK edges u ≠ v within a depth (curved)               # [6]
 draw LINK edges across depths (straight)                    # [7]
 return fig                                                  # [8]
 ```

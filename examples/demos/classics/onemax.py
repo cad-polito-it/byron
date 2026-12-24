@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import argparse
-import logging
 
 import byron
+from byron import logging as byron_logging
 
 NUM_BITS = 1000
 
@@ -24,7 +24,7 @@ def main() -> None:
     top_frame = byron.f.sequence([macro])
 
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend=None)
-    byron.logger.info("main: Using %s", evaluator)
+    byron_logging.info("main: Using %s", evaluator)
     population = byron.ea.simple_ea(
         top_frame,
         evaluator,

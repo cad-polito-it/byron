@@ -363,14 +363,15 @@ Not implemented: it raises `NotImplementedError` at once, and the lines after th
 
 ## `sort`
 
-Sorts the individuals in place by Pareto fronts: each front holds the individuals whose fitness is equal to or better than that of all the remaining ones; within a front they are sorted by fitness, with the newer individual (higher id) first among equals.
+Sorts the individuals in place by Pareto fronts: each front holds the individuals that no remaining one dominates (with a total order, those whose fitness is equal to or better than that of all the others; if a cyclic dominance leaves no such individual, all the remaining ones form the last front); within a front they are sorted by fitness, with the newer individual (higher id) first among equals.
 
 ### Pseudocode
 
 ```text
 remaining ← set of individuals; sorted ← []                           # [1]
 while remaining:                                                      # [2]
-    front ← {i : ∀ j ∈ remaining, f(i) = f(j) ∨ f(i) ≻ f(j)}          # [2]
+    front ← {i : ¬∃ j ∈ remaining, f(j) ≠ f(i) ∧ f(j) ≻ f(i)}         # [2]
+    if front = ∅: front ← remaining                                   # [2]
     remaining ← remaining − front                                     # [3]
     sorted += sort(front by (fitness, −id))                           # [4]
 individuals ← sorted                                                  # [5]
@@ -378,22 +379,26 @@ individuals ← sorted                                                  # [5]
 
 ### Known bugs
 
-- **M12** (Medium): the first front is the set of individuals equal to or dominating all the others, so with a real Pareto dominance two incomparable individuals belong to no front and the loop never ends.
 - **L30** (Low): every pair of individuals is compared per front.
 
 ### Implementation
 
 ```python
 def sort(self) -> None:
-    fronts = list()
-    sorted_ = list()
+    # NOTE[CC]: fix M12, a front is made of the individuals that nothing
+    # dominates, so it is never empty for a partial order (24-dec-2026)
+    sorted_: list[Individual] = list()
     # [step 1]
     individuals = set(self._individuals)
     # [step 2]
     while individuals:
-        pareto = set(i1 for i1 in individuals
-                     if all(i1.fitness == i2.fitness or i1.fitness >> i2.fitness for i2 in individuals))
-        fronts.append(pareto)
+        pareto = {
+            i1
+            for i1 in individuals
+            if not any(i1.fitness != i2.fitness and i2.fitness >> i1.fitness for i2 in individuals)
+        }
+        # a cyclic dominance would leave no front: take everybody, to end
+        pareto = pareto or set(individuals)
         # [step 3]
         individuals -= pareto
         # [step 4]

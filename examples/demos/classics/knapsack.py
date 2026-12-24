@@ -3,9 +3,9 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
-import logging
 
 import byron
+from byron import logging as byron_logging
 
 # data from: https://en.wikipedia.org/wiki/Knapsack_problem
 # MAX_WEIGHT = 15
@@ -53,7 +53,7 @@ def main() -> None:
     #     fitness, strip_phenotypes=True, backend='joblib'
     # )
 
-    byron.logger.info("main: Using %s", evaluator)
+    byron_logging.info("main: Using %s", evaluator)
 
     population = byron.ea.simple_ea(
         top_frame,

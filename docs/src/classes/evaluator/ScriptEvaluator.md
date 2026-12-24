@@ -49,7 +49,7 @@ Dumps the phenotypes, runs the script once on the files (always deleting them af
 ```text
 individuals ← not finalized individuals                            # [1]
 if none: log DEBUG; return                                         # [2]
-try: write one file per individual; run script on all files        # [3]
+try: count the calls; write one file per individual; run script on all files   # [3]
 finally: delete the files                                          # [4]
 reason ← _failure(result); results ← non-empty output lines        # [5]
 if the number of lines ≠ number of individuals: reason ← ...       # [6]

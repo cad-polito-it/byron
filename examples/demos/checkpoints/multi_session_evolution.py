@@ -20,7 +20,6 @@ A resumed run goes on exactly as an uninterrupted run would have.
 """
 
 import argparse
-import logging
 from pathlib import Path
 
 import byron
@@ -93,7 +92,6 @@ def reset() -> None:
 
 
 def main() -> None:
-    # NOTE[CC]: fix, with -OO the docstring is None (15-dec-2026)
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0] if __doc__ else None)
     parser.add_argument('-g', '--generations', type=int, default=10, help="generations per session (default: 10)")
     parser.add_argument('--status', action='store_true', help="describe the latest checkpoint")

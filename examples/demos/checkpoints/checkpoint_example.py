@@ -13,7 +13,6 @@ Every file is JSON (see `byron.classes.jsonable`), in the folder `output`.
 """
 
 import json
-import logging
 from pathlib import Path
 
 import byron

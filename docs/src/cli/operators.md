@@ -10,7 +10,7 @@ Function.
 
 ## Overview
 
-The command `byron operators`: shows the statistics of the genetic operators saved in a checkpoint, as the table of [`operators_stats`](../sys/operators_stats.md). It loads the saved statistics into the operators of the current process, so the operators known to this version of Byron are shown, with the numbers of the checkpoint; unknown names are ignored.
+The command `byron operators`: shows the statistics of the genetic operators saved in a checkpoint, as the table of [`operators_stats`](../status/operators_stats.md). It loads the saved statistics into the operators of the current process, so the operators known to this version of Byron are shown, with the numbers of the checkpoint; unknown names are ignored.
 
 ## Implementation
 

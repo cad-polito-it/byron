@@ -33,7 +33,7 @@ Returns the last id given for a key, 0 if none.
 
 ## advance
 
-Moves the counter of a key to at least `value`, never back; thread-safe. Used by [`state_from_json`](../../sys/state_from_json.md) to move past the ids in use.
+Moves the counter of a key to at least `value`, never back; thread-safe. Used by [`state_from_json`](../../status/state_from_json.md) to move past the ids in use.
 
 ```python
 def advance(self, key: str, value: int) -> None:

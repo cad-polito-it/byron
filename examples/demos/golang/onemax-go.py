@@ -11,13 +11,13 @@ the fitness (at most 64). The `go` toolchain must be in the PATH.
 """
 
 import argparse
-import logging
 import os
 from pathlib import Path
 
 import golang2 as golang
 
 import byron
+from byron import logging as byron_logging
 
 MAX_FITNESS = 64.0
 OUTPUT = 'results'
@@ -61,8 +61,8 @@ def run(args: argparse.Namespace) -> None:
         if byron.global_symbols.matplotlib_available:
             individual.as_lgp(str(output / f'final-individual_{individual.id}-lgp.png'))
             individual.as_forest(str(output / f'final-individual_{individual.id}-structure.png'))
-        byron.logger.info("OneMaxGo: %s", individual.describe(max_recursion=None))
-    byron.logger.info("OneMaxGo: final population saved in '%s'", output)
+        byron_logging.info("OneMaxGo: %s", individual.describe(max_recursion=None))
+    byron_logging.info("OneMaxGo: final population saved in '%s'", output)
 
     byron.status.operators_log()
     byron.status.operators_stats()
@@ -71,15 +71,10 @@ def run(args: argparse.Namespace) -> None:
 def main() -> None:
     """Parses the command line and runs the evolution."""
 
-    # NOTE[CC]: fix, with -OO the docstring is None (15-dec-2026)
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
-    parser.add_argument(
-        '-g', '--generations', type=int, default=20, help="maximum number of generations"
-    )
+    parser.add_argument('-g', '--generations', type=int, default=20, help="maximum number of generations")
     parser.add_argument('--mu', type=int, default=50, help="population size")
-    parser.add_argument(
-        '--lambda', dest='lambda_', type=int, default=50, help="offspring per generation"
-    )
+    parser.add_argument('--lambda', dest='lambda_', type=int, default=50, help="offspring per generation")
     parser.add_argument('-s', '--seed', type=int, default=42, help="seed of the random generator")
     parser.add_argument(
         '-o',
@@ -88,9 +83,7 @@ def main() -> None:
         help=f"folder for the checkpoint and the final population (default: {OUTPUT})",
     )
     # the checkpoint that --resume would use, with the default output folder
-    latest = byron.ea.Checkpointer(
-        Path(__file__).resolve().parent / OUTPUT / CHECKPOINT, 'OneMaxGo'
-    ).latest
+    latest = byron.ea.Checkpointer(Path(__file__).resolve().parent / OUTPUT / CHECKPOINT, 'OneMaxGo').latest
     parser.add_argument(
         '--resume',
         nargs='?',

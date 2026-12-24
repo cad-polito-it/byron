@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import argparse
-import logging
 
 import byron
+from byron import logging as byron_logging
 
 NUM_BITS = 50
 
@@ -54,7 +54,7 @@ def main() -> None:
     #     )
     # )
 
-    byron.logger.info("main: Using %s", evaluator)
+    byron_logging.info("main: Using %s", evaluator)
     population = byron.ea.simple_ea(
         top_frame,
         evaluator,

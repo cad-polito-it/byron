@@ -22,7 +22,7 @@ MAGIC_NUMBERS = [
 ]
 
 
-def run_comparison(type_, n1, n2):
+def run_comparison(type_: type, n1: float, n2: float) -> None:
     f1 = type_(n1)
     f2 = type_(n2)
     # the comparisons used to be shown with icecream's ic
@@ -33,7 +33,7 @@ def run_comparison(type_, n1, n2):
     print(f"  {f1} >> {f2}: {f1 >> f2}")
 
 
-def main():
+def main() -> None:
     for d, n1, n2 in MAGIC_NUMBERS:
         for type_ in FITNESS_TYPES:
             print(f"{d}, {type_.__name__}")
