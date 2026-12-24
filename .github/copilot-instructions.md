@@ -49,8 +49,8 @@ uv run python examples/demos/classics/onemax.py
 `uv run pytest --all` enables tests marked `test.conftest.avoidable`; the normal
 suite skips those slow tests. Test directories have no `__init__.py`, so test
 filenames must be unique. Files named `_test_*.py` or `disabled-test_*.py` are
-intentionally not collected. The `test_old/`, `extras/test_old/`, and
-`_experiments/` trees are not part of the build or pytest suite.
+intentionally not collected. The `_experiments/` tree is not part of the
+build or pytest suite.
 
 Run at least the smallest relevant pytest target, plus Ruff on touched files,
 when changing code. Ruff is configured for code/docstring lengths of 120/80,

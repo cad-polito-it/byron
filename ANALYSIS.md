@@ -263,7 +263,7 @@ Testing covers:
 
 `test/conftest.py` adds an `--all` option for tests marked `avoidable` (the stress tests and the external evaluator run), allowing the default suite to omit tests that are expensive or intentionally optional. CI runs only the default suite. Coverage configuration includes both `src/*` and `test/*`.
 
-Nine test files are inactive, all with names that start with `_test_` (in `ea`, `framework`, `tools`, and `user_messages`). Shared parameters are not tested at all. The repository also contains `extras/test_old`, which should be treated as historical material rather than the authoritative test suite.
+Nine test files are inactive, all with names that start with `_test_` (in `ea`, `framework`, `tools`, and `user_messages`). Shared parameters are not tested at all.
 
 ## 8. Examples, tutorials, and documentation
 

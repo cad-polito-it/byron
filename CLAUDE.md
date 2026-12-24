@@ -22,7 +22,7 @@ uv run ty check                           # type check src/ (pre-existing diagno
 uv run python examples/demos/classics/onemax.py # examples are plain scripts
 ```
 
-Tests: `test/conftest.py` defines `--all`, the `avoidable` marker and `reset_operator_statistics()` (`from conftest import ...`). Test directories have no `__init__.py`, so test file basenames must be unique. `_test_*` and `disabled-test_*` files are not collected; `test_old/`, `extras/test_old/` and `_experiments/` are outside the build and the suite.
+Tests: `test/conftest.py` defines `--all`, the `avoidable` marker and `reset_operator_statistics()` (`from conftest import ...`). Test directories have no `__init__.py`, so test file basenames must be unique. `_test_*` and `disabled-test_*` files are not collected; `_experiments/` is outside the build and the suite.
 
 Known defects are in `extras/known-bugs.md` with stable IDs (`C1`…, `W` for weird behaviors; fixed ones are removed). Check it before debugging a crash in the EAs, crossovers, checkpointing or shared parameters. `test/known_bugs/test_known_bugs.py` holds a strict `xfail` per reproducible bug: when a fix makes one pass, remove its marker and the catalogue entry.
 
