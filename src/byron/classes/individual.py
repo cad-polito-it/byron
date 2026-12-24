@@ -665,7 +665,9 @@ class Individual(Paranoid, Jsonable):
         max_recursion: int | None = 0,
         _indent_level: str = '',
     ) -> str:
-        desc = str(self)
+        # NOTE[CC]: fix, str(self) already holds fitness and age, which were
+        # then repeated after the arrow; only the id is used here (23-dec-2026)
+        desc = f"{'𝐢' if self.finalized else '𝕚'}{self._id}"
         delem = list()
         if include_fitness:
             delem.append(f"fitness: {self.fitness}")
