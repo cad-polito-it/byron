@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `operators/graph_tools.py` |
+| --- | --- |
 | Code last changed | `6d842ca`, 2026-12-18, version 0.8a1.dev68 (feat(framework): mutate the tree of a frame parameter by strength) |
 | Page written | 2026-12-24 |
 

@@ -2,9 +2,8 @@
 
 Class.
 
-| | |
-| --- | --- |
 | Source | `user_messages/exception.py` |
+| --- | --- |
 | Code last changed | `d918f0e`, 2023-08-14, version 0.1.dev11 (0.1.dev10) |
 | Page written | 2026-12-24 |
 

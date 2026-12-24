@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `classes/_individual_as.py` |
+| --- | --- |
 | Code last changed | `6ea3aff`, 2026-12-20, version 0.8a2.dev0 (refactor(classes): draw forests and LGP figures from a plain genome) |
 | Page written | 2026-12-24 |
 

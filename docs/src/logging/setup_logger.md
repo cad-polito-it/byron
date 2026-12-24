@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `logging.py` |
+| --- | --- |
 | Code last changed | `2d7f89f`, 2026-12-24, version 0.8a2.dev0 (feat(logging): deprecate byron.logger.setLevel in favor of set_level) |
 | Page written | 2026-12-24 |
 

@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `framework/parameter.py` |
+| --- | --- |
 | Code last changed | `5eb2a5f`, 2024-09-18, version 0.8a1.dev65 (patch: array_parameter) |
 | Page written | 2026-12-24 |
 

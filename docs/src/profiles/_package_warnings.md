@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `profiles.py` |
+| --- | --- |
 | Code last changed | `566f5a5`, 2026-12-19, version 0.8a1.dev70 (fix(profiles): align the profiles with their user page) |
 | Page written | 2026-12-24 |
 

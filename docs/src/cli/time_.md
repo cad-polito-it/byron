@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `cli.py` |
+| --- | --- |
 | Code last changed | not committed, plus uncommitted changes |
 | Page written | 2026-12-24 |
 

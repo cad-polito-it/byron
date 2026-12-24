@@ -2,9 +2,8 @@
 
 Class.
 
-| | |
-| --- | --- |
 | Source | `fitness_log.py` |
+| --- | --- |
 | Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
 | Page written | 2026-12-24 |
 

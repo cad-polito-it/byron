@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `ea/selection.py` |
+| --- | --- |
 | Code last changed | `fec92d5`, 2026-12-15, version 0.8a1.dev68 (feat(ea)!: select parents by fitness tournaments of two, drop topk EA) |
 | Page written | 2026-12-24 |
 

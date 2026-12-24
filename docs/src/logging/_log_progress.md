@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `logging.py` |
+| --- | --- |
 | Code last changed | `1539e1b`, 2026-12-17, version 0.8a1.dev68 (feat(logging): log progress in notebooks, full-width bars in terminals) |
 | Page written | 2026-12-24 |
 

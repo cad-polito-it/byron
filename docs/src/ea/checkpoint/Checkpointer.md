@@ -2,9 +2,8 @@
 
 Class.
 
-| | |
-| --- | --- |
 | Source | `ea/checkpoint.py` |
+| --- | --- |
 | Code last changed | `c160567`, 2026-12-20, version 0.8a2.dev0 (feat(ea)!: checkpoints always complete, old ones removed on start) |
 | Page written | 2026-12-24 |
 

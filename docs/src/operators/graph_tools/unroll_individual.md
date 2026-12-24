@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `operators/graph_tools.py` |
+| --- | --- |
 | Code last changed | `8ff5664`, 2026-12-13, version 0.8a1.dev67 (docs: fix typos and adopt the NumPy style in docstrings) |
 | Page written | 2026-12-24 |
 

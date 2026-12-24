@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `tools/graph.py` |
+| --- | --- |
 | Code last changed | `84735bf`, 2026-12-13, version 0.8a1.dev67 (feat(tools): add get_context, the neighborhood of a node) |
 | Page written | 2026-12-24 |
 

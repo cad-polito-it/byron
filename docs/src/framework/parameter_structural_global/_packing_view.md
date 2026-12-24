@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `framework/parameter_structural_global.py` |
+| --- | --- |
 | Code last changed | `87a36b1`, 2026-12-20, version 0.8a2.dev0 (feat(framework): scope global references to an enclosing frame) |
 | Page written | 2026-12-24 |
 

@@ -2,9 +2,8 @@
 
 Class.
 
-| | |
-| --- | --- |
 | Source | `logging.py` |
+| --- | --- |
 | Code last changed | `da0abf7`, 2026-12-18, version 0.8a1.dev68 (fix(logging): set up only Byron's loggers, and detect notebooks through get_ipython (M18)) |
 | Page written | 2026-12-24 |
 

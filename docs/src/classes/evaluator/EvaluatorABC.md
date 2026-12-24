@@ -2,9 +2,8 @@
 
 Class.
 
-| | |
-| --- | --- |
 | Source | `classes/evaluator.py` |
+| --- | --- |
 | Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports), plus uncommitted changes |
 | Page written | 2026-12-24 |
 

@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `registry.py` |
+| --- | --- |
 | Code last changed | `efdf811`, 2023-08-24, version 0.8a1.dev13 (Add an (almost) working xover) |
 | Page written | 2026-12-24 |
 

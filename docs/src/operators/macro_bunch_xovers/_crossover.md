@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `operators/macro_bunch_xovers.py` |
+| --- | --- |
 | Code last changed | `c9cb92a`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: abort no-op offspring and count outcomes per call) |
 | Page written | 2026-12-24 |
 

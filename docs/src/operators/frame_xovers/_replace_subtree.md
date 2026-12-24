@@ -2,9 +2,8 @@
 
 .
 
-| | |
-| --- | --- |
 | Source | `operators/frame_xovers.py` |
+| --- | --- |
 | Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
 | Page written | 2026-12-24 |
 

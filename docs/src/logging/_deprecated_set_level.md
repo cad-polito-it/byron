@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `logging.py` |
+| --- | --- |
 | Code last changed | uncommitted changes |
 | Page written | 2026-12-24 |
 

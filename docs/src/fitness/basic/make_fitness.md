@@ -2,9 +2,8 @@
 
 Function
 
-| | |
-| --- | --- |
 | Source | `fitness/basic.py` |
+| --- | --- |
 | Code last changed | `508c893`, 2026-12-15, version 0.8a1.dev68 (fix(fitness): accept NumPy values, reject strings in make_fitness) |
 | Page written | 2026-12-24 |
 

@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `logging.py` |
+| --- | --- |
 | Code last changed | `41f160a`, 2026-12-22, version 0.8a2.dev0 (feat(logging): log levels by name and transient progress bars) |
 | Page written | 2026-12-24 |
 

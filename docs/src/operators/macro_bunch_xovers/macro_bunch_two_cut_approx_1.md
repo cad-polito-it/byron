@@ -2,9 +2,8 @@
 
 Crossover.
 
-| | |
-| --- | --- |
 | Source | `operators/macro_bunch_xovers.py` |
+| --- | --- |
 | Code last changed | `7778310`, 2026-12-22, version 0.8a2.dev0 (feat(operators)!: drop the unused strength argument from crossovers) |
 | Page written | 2026-12-24 |
 

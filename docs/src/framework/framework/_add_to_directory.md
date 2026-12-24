@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `framework/framework.py` |
+| --- | --- |
 | Code last changed | `a2e29f8`, 2026-12-18, version 0.8a1.dev68 (fix: harden SymPy strip, shared values, Randy, references and names) |
 | Page written | 2026-12-24 |
 

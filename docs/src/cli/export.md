@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `cli.py` |
+| --- | --- |
 | Code last changed | `d4a1383`, 2026-12-20, version 0.8a2.dev0 (feat(cli)!: export sources, forests or LGP figures with -f, normalizing ids), plus uncommitted changes |
 | Page written | 2026-12-24 |
 

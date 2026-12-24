@@ -2,9 +2,8 @@
 
 Class.
 
-| | |
-| --- | --- |
 | Source | `ea/parameter_picker.py` |
+| --- | --- |
 | Code last changed | `46e12cc`, 2026-12-22, version 0.8a2.dev0 (feat(ea)!: rename parameter_picker_init to parameters) |
 | Page written | 2026-12-24 |
 

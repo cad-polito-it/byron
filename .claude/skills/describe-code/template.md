@@ -2,9 +2,8 @@
 
 <Kind: Function, Class, Crossover (`num_parents >= 2`), Mutation, Initializer, …>
 
-| | |
-| --- | --- |
 | Source | `<path from src/byron/, e.g. ea/operator_picker.py>` |
+| --- | --- |
 | Code last changed | `<short hash>`, <YYYY-MM-DD>, version <X.Y…> (<commit subject>) |
 | Page written | <YYYY-MM-DD> |
 

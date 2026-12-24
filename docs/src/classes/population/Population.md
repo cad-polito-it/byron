@@ -2,9 +2,8 @@
 
 Class.
 
-| | |
-| --- | --- |
 | Source | `classes/population.py` |
+| --- | --- |
 | Code last changed | `de4cbf1`, 2026-12-22, version 0.8a2.dev0 (feat(ea): show the operator picker table, inactive operators on request) |
 | Page written | 2026-12-24 |
 

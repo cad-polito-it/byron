@@ -185,8 +185,7 @@ def header(name: str, kind: str | None = None) -> None:
     if dirty:
         last_change += ', plus uncommitted changes'
     print(f'# {short}\n\n{kind}.\n')
-    print('| | |\n| --- | --- |')
-    print(f'| Source | `{path.relative_to(SOURCES)}` |')
+    print(f'| Source | `{path.relative_to(SOURCES)}` |\n| --- | --- |')
     print(f'| Code last changed | {last_change} |')
     print(f'| Page written | {datetime.date.today():%Y-%m-%d} |\n')
 

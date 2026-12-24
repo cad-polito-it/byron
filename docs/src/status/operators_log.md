@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `status.py` |
+| --- | --- |
 | Code last changed | `0405fa1`, 2026-12-24, version 0.8a2.dev0 (fix(classes): fix M12 in sort and M24 in operators_log) |
 | Page written | 2026-12-24 |
 

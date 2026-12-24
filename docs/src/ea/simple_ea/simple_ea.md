@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `ea/simple_ea.py` |
+| --- | --- |
 | Code last changed | `bb57bc0`, 2026-12-24, version 0.8a2.dev0 (style(src): replace star imports with explicit imports) |
 | Page written | 2026-12-24 |
 

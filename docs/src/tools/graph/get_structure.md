@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `tools/graph.py` |
+| --- | --- |
 | Code last changed | `f7298b6`, 2026-12-18, version 0.8a1.dev68 (fix(graph): honor the order of the children everywhere (H5)) |
 | Page written | 2026-12-24 |
 

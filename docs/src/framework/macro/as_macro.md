@@ -2,9 +2,8 @@
 
 Function.
 
-| | |
-| --- | --- |
 | Source | `framework/macro.py` |
+| --- | --- |
 | Code last changed | `567324f`, 2026-12-20, version 0.8a2.dev0 (feat(framework): cast strings to macros with safe format) |
 | Page written | 2026-12-24 |
 
