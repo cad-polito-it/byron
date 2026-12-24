@@ -4,7 +4,7 @@
 
 # Known bugs
 
-This catalogue lists the defects of `src/byron`, and the behaviors that are surprising but do not give wrong results on the documented features. Each item was reproduced with a small script, unless it says that it was checked by reading the code. Its status was checked on 18-Dec-2026; a fixed item is removed, and its ID is not reused. Fixed on 18-Dec-2026, after the check: M19, M23, L7, L9, L11, L18, L32, L33, L34 and W4. `uv run pytest` passes on that date (561 passed, 48 skipped, 3 xfailed). Unless noted otherwise, a problem occurs both with and without `-O`.
+This catalogue lists the defects of `src/byron`, and the behaviors that are surprising but do not give wrong results on the documented features. Each item was reproduced with a small script, unless it says that it was checked by reading the code. Its status was checked on 18-Dec-2026; a fixed item is removed, and its ID is not reused. Fixed on 24-Dec-2026: M12 and M24. Fixed on 18-Dec-2026, after the check: M19, M23, L7, L9, L11, L18, L32, L33, L34 and W4. `uv run pytest` passes on that date (561 passed, 48 skipped, 3 xfailed). Unless noted otherwise, a problem occurs both with and without `-O`.
 
 The items of the former `PROBLEMS.md` are here too, with their IDs, except the statistics item that was `M13` there, now `M23`, since `M13` is the seeded-runs item below, and the four items of the Weird behaviors level, which have `W` IDs.
 
@@ -44,14 +44,6 @@ None at the moment.
 
 **Fix:** key the operators by module and qualified name, as `registry.GENETIC_OPERATORS` does.
 
-### M12. `Population.sort()` hangs on mutually non-dominated fitness values
-
-**Where:** [population.py:303-318](src/byron/classes/population.py#L303-L318).
-
-**What happens:** The first front is the set of individuals that are equal to or dominate every other individual. With a fitness class whose `is_dominant` implements real Pareto dominance (the documented way to support "more complex scenarios", [fitness.py:39-44](src/byron/classes/fitness.py#L39-L44)), two incomparable individuals such as `(1, 0)` and `(0, 1)` belong to no front, the set is empty, `individuals -= pareto` removes nothing, and the `while` loop never ends. Reproduced: `sort()` on a two-individual population did not return within 3 seconds. The built-in `Vector` is not affected only because its `is_dominant` falls back to the lexicographic `is_fitter`, which is a total order.
-
-**Fix:** compute fronts as "not dominated by any other individual" (`not any(i2 >> i1 ...)`), which is never empty, and order a front by a stable key.
-
 ### M13. Seeded runs differ between processes
 
 **Where:** unknown. The ids that `SElementMeta.__new__` gives to the classes (`src/byron/classes/selement.py:63`) contained a `uuid1()` until 17-Dec-2026; classes hash by these ids, as strings, so they hash differently in every process.
@@ -64,25 +56,81 @@ Since 17-Dec-2026 the class ids come from a counter (`IDS`, `src/byron/classes/i
 
 **Fix:** find the remaining source, e.g. by running each operator alone.
 
-### M24. `operators_log` fails for operators with 0 or 3 or more parents
-
-**Where:** `Population.__isub__` ([population.py:364-373](src/byron/classes/population.py#L364-L373)) and `Individual.__eq__` ([individual.py:227-234](src/byron/classes/individual.py#L227-L234)).
-
-**Fix:** use `descr.get(op.num_parents, f'{op.num_parents} parents')`.
-
 ## Low
 
 ### L5. Removing individuals from a population is slow
 
-[population.py:266-275](src/byron/classes/population.py#L266-L275) and [individual.py:168-175](src/byron/classes/individual.py#L168-L175). `list.remove()` compares with `Individual.__eq__`, which runs a graph isomorphism test against every preceding individual with equal fitness. Node attributes compare by identity, so `__eq__` is effectively an identity test anyway. `__isub__` also runs the full validity check of every individual it removes ([population.py:269](src/byron/classes/population.py#L269)).
+**Where:** `Population.__isub__` ([population.py:364-373](src/byron/classes/population.py#L364-L373)) and `Individual.__eq__` ([individual.py:227-234](src/byron/classes/individual.py#L227-L234)).
+
+**What happens:** `__isub__` calls `list.remove()` once per victim. `list.remove()` scans from the front and calls `__eq__` on every individual before the target (the identity shortcut applies only to the target itself). `Individual.__eq__` compares the type, then the fitness, and only if the fitness is equal runs `nx.isomorphism.is_isomorphic` on the two genomes. So the cost depends on how many individuals share a fitness: with all-distinct fitness values the isomorphism test never runs; with ties (the normal case for coarse fitness functions such as onemax, and for the initial population) it runs for almost every pair scanned. Measured on random sequences of 8-12 `bits` macros (the same with and without `-O`), removing the last half of a population:
+
+| individuals | equal fitness | victims | `__eq__` calls | isomorphism tests | time |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 200 | no | 100 | 14,950 | 0 | 4 ms |
+| 200 | yes | 100 | 14,950 | 14,950 | 203 ms |
+| 800 | yes | 400 | 239,800 | 239,800 | 3.4 s |
+
+The number of calls grows with the square of the population (about 15,000 for 200 individuals, 240,000 for 800), and each isomorphism test costs about 14 µs here, more for bigger genomes. The cost is paid by every selection step that drops a whole generation of the population (`life_cycle`, the survivor selection of the EAs).
+
+The result is the same as an identity test. Individuals are `hash`ed by `id`, and their node attributes compare by identity, so two distinct individuals are never isomorphic in practice: `__eq__` can only answer `True` for the same object (which `list.remove()` has already short-circuited) or for an individual that was cloned without the attributes being copied. In the worst case the isomorphism test answers `False` after a full comparison, which is the expensive path.
+
+Two more costs are paid with paranoia checks enabled: `__isub__` runs `all(i.valid for i in individual)` in an `assert`, a full validity check of every victim, and `Individual.valid` is not cached. Under `-O` this cost disappears; the `__eq__` cost does not.
+
+**Fix:** remove by identity, in one pass: `victims = {id(i) for i in individual}` and `self._individuals = [i for i in self._individuals if id(i) not in victims]`. The cost becomes linear, with no `__eq__` call. The side effect is that an individual that is *equal* but not *the same* is no longer removed; nothing in the package relies on that, and `__isub__` already ignores victims that are absent. Keep the order of the survivors (the list may be sorted). Regression test: a population of 400 individuals with equal fitness, removing 200, must call `Individual.__eq__` zero times.
 
 ### L8. `Byron` answers every attribute lookup
 
-[byron.py:48-70](src/byron/classes/byron.py#L48-L70) returns a placeholder string for any unknown attribute, under a bare `except:`. As a result `hasattr()` is always true and `copy.deepcopy(Byron())` raises `TypeError: 'str' object is not callable` (both reproduced).
+[byron.py:48-70](src/byron/classes/byron.py#L48-L70) returns a placeholder string for any unknown attribute, under a bare `except Exception`. As a result `hasattr()` is always true and `copy.deepcopy(Byron())` raises `TypeError: 'str' object is not callable` (both reproduced; `copy.copy` and `pickle` happen to work).
 
-### L10. `Vector` consistency checks never run
+**Why it is written so:** the object is passed to the macros as `_byron`, and the header macro of `readymade_macros.py` formats `{_byron.byron}`, `{_byron.python}`, `{_byron.nx}`, `{_byron.system}` and `{_byron.machine}`. A failure to read the system information must not break a dump, and a typo in a user's text (`{_byron.typo}`) prints `{_byron.typo}` instead of raising. That is the only intended behavior, and the bug is that it is implemented for *every* name, dunder methods included.
 
-[basic.py:125](src/byron/fitness/basic.py#L125) defines `cheeck_comparable` (a typo), so vectors of different lengths are not detected (`Lexicographic([1, 2]) > Lexicographic([1])` is simply `True`). `Vector.__mul__` ([:159-162](src/byron/fitness/basic.py#L159-L162)) returns a `list` instead of a `Vector` (reproduced).
+**Suggested fix:** keep the lenient behavior only for the names that the object documents, and leave the protocol to Python.
+
+```python
+class Byron:
+    # NOTE[CC]: fix L8, answer only the documented names (24-dec-2026)
+    _FIELDS = ('byron', 'version', 'nx', 'networkx', 'python', 'system', 'os', 'machine')
+
+    def __getattr__(self, item: str) -> str:
+        if item.startswith('__') or item not in self._FIELDS:
+            raise AttributeError(item)  # hasattr(), copy, pickle: as for any object
+        try:
+            return self._read(item)  # the current if/elif chain, in a method
+        except Exception:  # an unreadable system: a placeholder, never a crash
+            return f'{{_byron.{item}}}'
+```
+
+With this, `hasattr(b, 'x')` is false, `copy.deepcopy` works, and `{_byron.typo}` raises `AttributeError` inside `str.format`, which the dump turns into its usual error for an unknown field (check `Individual.dump` first: if a header with a typo must not crash, catch `AttributeError` there, not here). The bare `else: raise SyntaxError` is replaced by the guard. Two smaller points: the `try` should wrap only the system probes (`platform`, `psutil`), and the values could be cached, since `psutil` and `platform.processor()` are slow and run on every dump of every individual. Test: `hasattr(Byron(), 'x') is False`, `deepcopy(Byron())` works, `Byron().python` is a non-empty string, and `Byron().machine` falls back to the placeholder when `platform.machine` is patched to raise.
+
+### L10. `Vector.__mul__` returns a list
+
+`Vector.__mul__` ([basic.py:180-183](src/byron/fitness/basic.py#L180-L183)) returns a `list` instead of a `Vector` (reproduced). (The misspelled `check_comparable` override, which skipped the size check, was fixed on 24-Dec-2026.)
+
+**What happens, in detail** (all reproduced): `Lexicographic([1, 2.5]) * 2` gives `[2.0, 5.0]`, a plain `list` of plain `float`s. Three defects are folded in the one-line description:
+
+1. the return type is `list`, against the annotation `-> Vector`;
+2. the items lose their fitness type: `Scalar * 2` is a plain `float`, so the tolerances of each `Scalar` and the reversal of a reversed fitness are gone, and `Integer * 2` is an `int`;
+3. there is no `__rmul__`, so `2 * v` raises `TypeError`, while `v * 2` works.
+
+Moreover, a negative factor reverses the order of the values (the result is *worse* than the original), and `0` makes all the values equal: both are legitimate arithmetic, but the result is not a scaled copy of a fitness in the sense of the EAs.
+
+**Who uses it:** nothing in `src`, `examples` or `docs` calls it; the only caller is the strict `xfail` `test_l10_vector_multiplication` in `test/known_bugs/test_known_bugs.py`. It is meant as a helper to weight objectives, and it is the only arithmetic on a fitness `Vector`.
+
+**Suggested fix:** build a new vector of the same class, with each item rebuilt like the original through `fitness_like`, which keeps tolerances and reversal (it is defined in the same module):
+
+```python
+def __mul__(self, other: float) -> Self:
+    assert isinstance(other, (int, float)), f"{PARANOIA_TYPE_ERROR}: Can't multiply Vector by {type(other)}"
+    # NOTE[CC]: fix L10, return a Vector of fitness values (24-dec-2026)
+    scaled = [fitness_like(v * other, v) for v in self._values]
+    vector = type(self).__new__(type(self))
+    Vector.__init__(vector, scaled)
+    return vector
+
+__rmul__ = __mul__
+```
+
+(the `__new__`/`Vector.__init__` pair is the one `fitness_from_json` already uses to bypass `Lexicographic.__init__`, which converts its items again). The existing xfail builds `Vector([1.0, 2.0])` from raw floats, which are not fitness values and cannot be rebuilt by `fitness_like`: the test should use `Vector([Scalar(1.0), Scalar(2.0)])`, and also check the type of the items, the tolerances after scaling, `2 * v`, and that `v * -1` is worse than `v`. Alternatively, if nobody needs weighted objectives, delete `__mul__` and its docs page, as the catalogue does for other unused helpers (L12).
 
 ### L12. Broken, duplicated, or debugging helpers are still exported
 

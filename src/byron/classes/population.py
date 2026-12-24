@@ -366,17 +366,19 @@ class Population(Iterable, Jsonable):
             i.fitness = f
 
     def sort(self) -> None:
-        fronts = list()
-        sorted_ = list()
+        """Sorts the population from the fittest to the least fit."""
+
+        sorted_: list[Individual] = list()
         individuals = set(self._individuals)
 
         while individuals:
-            pareto = set(
+            pareto = {
                 i1
                 for i1 in individuals
-                if all(i1.fitness == i2.fitness or i1.fitness >> i2.fitness for i2 in individuals)
-            )
-            fronts.append(pareto)
+                if not any(i1.fitness != i2.fitness and i2.fitness >> i1.fitness for i2 in individuals)
+            }
+            # a cyclic dominance would leave no front: take everybody, to end
+            pareto = pareto or set(individuals)
             individuals -= pareto
             sorted_ += sorted(pareto, key=lambda i: (i.fitness, -i.id))
 
