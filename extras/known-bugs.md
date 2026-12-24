@@ -64,6 +64,12 @@ Since 17-Dec-2026 the class ids come from a counter (`IDS`, `src/byron/classes/i
 
 **Fix:** find the remaining source, e.g. by running each operator alone.
 
+### M24. `operators_log` fails for operators with 0 or 3 or more parents
+
+[sys.py:194](src/byron/sys.py#L194). The label of each operator is `descr[op.num_parents]`, and `descr` holds only `None` (init), 1 (mut) and 2 (xover), so a registered operator with `num_parents=0` or 3 or more raises `KeyError` while the report is written (by reading the code; `genetic_operator` accepts any number of parents).
+
+**Fix:** use `descr.get(op.num_parents, f'{op.num_parents} parents')`.
+
 ## Low
 
 ### L5. Removing individuals from a population is slow
@@ -116,6 +122,14 @@ Fixed since the first review: the claim that all factories are cached, and the c
 
 By reading the code: every evaluation clones and relabels each new individual (`Population.dump_individual` → `canonic_representation`, [population.py:290](src/byron/classes/population.py#L290)); `_check_instances_number` ([framework.py:299-303](src/byron/framework/framework.py#L299-L303)) scans the whole genome for every node of that class on every validity check, so `max_instances` makes validation quadratic; `get_structure` ([graph.py:364-377](src/byron/tools/graph.py#L364-L377)) sorts all nodes, and hashes them with all the edges, on every call before hitting its cache; `Population.sort()` compares every pair of individuals per front; and the operator wrapper validates every offspring twice ([registry.py:204](src/byron/registry.py#L204), then the paranoia checks in `Population.__iadd__`, [population.py:255](src/byron/classes/population.py#L255)).
 
+### L35. Dead code in `Individual` and `Population`
+
+By reading the code: `Individual._dump_node_recursive` ([individual.py:968](src/byron/classes/individual.py#L968)) is called only by itself, `_dump_frame_list` having replaced it, and lacks the separators, the packed trees and `$omit_from_dump`; `Population.evaluate` ([population.py](src/byron/classes/population.py)) raises `NotImplementedError` on its first line, and the code after it uses an attribute `_evaluator` that does not exist. (The unreachable statements of `Individual.valid` and `check_valid_length` are in L29.)
+
+### L36. `ValueBag.__hash__` is unfinished
+
+[value_bag.py:157](src/byron/classes/value_bag.py#L157) is marked `# todo`: it hashes `tuple(sorted(self.items()))`, so it raises `TypeError` if a value is unhashable (e.g., a list) or if the keys hold values that cannot be compared (by reading the code).
+
 ## Weird behaviors
 
 ### W1. Clones consume individual ids and carry an operator-less lineage
@@ -129,3 +143,8 @@ By reading the code: every evaluation clones and relabels each new individual (`
 ### W3. Plot helpers write files silently
 
 [show_element.py:112-115](src/byron/framework/show_element.py#L112-L115), [:127-130](src/byron/framework/show_element.py#L127-L130). Outside a notebook, `f.as_lgp()` and `f.as_forest()` write `byron_lgp.svg` / `byron_forest.svg` into the current directory without saying so, overwriting previous files. `f.estimate_size()` is broken (L7).
+
+
+### W5. Two evaluators do not record statistics
+
+`MakefileEvaluator` and `ScriptEvaluator` never call `_record_evaluation`, so `fitness_stats()` and `time_stats()` print empty tables for them, and a checkpoint saves empty statistics; only `PythonEvaluator` and `ParallelScriptEvaluator` record them, as the docstring of `EvaluatorABC` says ([evaluator.py](src/byron/classes/evaluator.py)).
