@@ -11,10 +11,9 @@ Each ``NAME`` is a function (``save_checkpoint``), a class (``OperatorPicker``),
 note path; none means all notes.
 """
 
-import re
-import datetime
-
 import ast
+import datetime
+import re
 import subprocess
 import sys
 from pathlib import Path
