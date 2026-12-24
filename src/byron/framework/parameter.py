@@ -456,7 +456,6 @@ def array_parameter(
         assert check_valid_length(symbols, 1)
         assert all(check_valid_type(d, str) for d in symbols)
         assert check_no_duplicates(symbols)
-        assert all(check_valid_length(d, 1, 2) for d in symbols)
         if sep is None:
             sep = ''
         return _array_parameter_str(tuple(sorted(symbols)), int(length), sep=sep)
