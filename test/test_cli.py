@@ -6,6 +6,7 @@
 
 import csv
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -54,9 +55,35 @@ def test_list_recursive(run_dir: Path) -> None:
 
 
 def test_show_defaults_to_the_latest_checkpoint(run_dir: Path) -> None:
-    result = runner.invoke(app, ['show', '-n', '2'], terminal_width=200)
+    """The most recently modified file wins, whatever its name or generation."""
+    text = (run_dir / 'checkpoint_3.json').read_text()
+    for name in ('older.json', 'newer.json'):
+        (run_dir / name).write_text(text)
+    for names in (('older.json', 'checkpoint_3.json', 'newer.json'), ('newer.json', 'checkpoint_3.json', 'older.json')):
+        for tick, name in enumerate(names, start=1):
+            os.utime(run_dir / name, (tick, tick))
+        result = runner.invoke(app, ['show', '-n', '2'], terminal_width=200)
+        assert result.exit_code == 0
+        assert 'generation 3' in result.output
+        assert names[-1] in result.output
+
+
+def test_show_breaks_a_tie_with_the_generation(run_dir: Path) -> None:
+    """Files modified at the same time: the highest generation wins."""
+    data = json.loads((run_dir / 'checkpoint_3.json').read_text())
+    data['generation'] = 1
+    (run_dir / 'zzz.json').write_text(json.dumps(data))
+    for name in ('zzz.json', 'checkpoint_3.json'):
+        os.utime(run_dir / name, ns=(10**9, 10**9))
+    result = runner.invoke(app, ['show', '-n', '1'], terminal_width=200)
     assert result.exit_code == 0
-    assert 'generation 3' in result.output
+    assert 'checkpoint_3.json' in result.output
+
+
+def test_show_without_checkpoints_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'notes.json').write_text('{"not": "a checkpoint"}')
+    assert runner.invoke(app, ['show']).exit_code == 1
 
 
 def test_export_best(run_dir: Path) -> None:
@@ -134,7 +161,7 @@ def test_export_type(run_dir: Path, type_: str, suffix: str) -> None:
     result = runner.invoke(app, ['export', '-t', type_, '-c', 'checkpoint_3.json', '-o', str(out), '--best', '1'])
     assert result.exit_code == 0
     row = next(csv.DictReader((out / 'index.csv').open()))
-    assert row['file'] == f"individual_001_{row['id']}{suffix}"
+    assert row['file'] == f'individual_001_{row["id"]}{suffix}'
     assert (out / row['file']).exists()
 
 
@@ -146,7 +173,7 @@ def test_name_sets_the_type_to_empty(run_dir: Path, caplog: pytest.LogCaptureFix
     )
     assert result.exit_code == 0
     row = next(csv.DictReader((out / 'index.csv').open()))
-    assert row['file'] == f"ind_{row['id']}"
+    assert row['file'] == f'ind_{row["id"]}'
     assert any(r.levelname == 'WARNING' and 'ignored' in r.getMessage() for r in caplog.records)
 
 
@@ -197,7 +224,7 @@ def references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[byron.c
     return population, json.loads(Path('saved.json').read_text())
 
 
-def test_genome_matches_the_canonic_individual(references: tuple) -> None:
+def test_genome_matches_the_canonic_individual(references: tuple[byron.classes.population.Population, dict]) -> None:
     """The genome rebuilt from a checkpoint, without the grammar, has the
     nodes, the edges and the texts of the canonic form of the individual."""
     from byron.classes.node_reference import NodeReference
@@ -221,14 +248,14 @@ def test_genome_matches_the_canonic_individual(references: tuple) -> None:
         assert len(set(colors.values())) == len({type(canonic.nodes[n]['_selement']) for n in canonic})
 
 
-def test_export_normalizes_the_ids(references: tuple) -> None:
+def test_export_normalizes_the_ids(references: tuple[byron.classes.population.Population, dict]) -> None:
     """By default, the phenotype of the canonic form; with --no-normalize, as
     saved. The first line, the header, holds the time of the dump."""
     population, data = references
     extra = population.population_extra_parameters
     for flag, out in (([], 'normal'), (['--no-normalize'], 'saved')):
         assert runner.invoke(app, ['export', '-c', 'saved.json', '-o', out, *flag]).exit_code == 0
-    for row in csv.DictReader(open('normal/index.csv')):
+    for row in csv.DictReader((Path('normal') / 'index.csv').open()):
         individual = next(i for i in population.individuals if str(i.id) == row['id'])
         body = Path('normal', row['file']).read_text().split('\n', 1)[1]
         assert body == individual.canonic_representation.dump(extra).split('\n', 1)[1]
@@ -240,9 +267,7 @@ def test_default_checkpoint_is_the_most_recent_and_logs_the_ignored(
     run_dir: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Without '-c', the most recently modified checkpoint of the directory."""
-    import os
-
-    byron.logging.logger.setLevel('INFO')
+    byron.logging.set_level('INFO')
     caplog.set_level('INFO', logger='byron')
     (run_dir / 'checkpoint_3.json').rename(run_dir / 'old.json')
     os.utime(run_dir / 'old.json', (1, 1))

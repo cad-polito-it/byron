@@ -98,6 +98,14 @@ def _read(path: Path) -> dict | None:
     return data if isinstance(data, dict) and data.get('format') == POPULATION_FORMAT else None
 
 
+def _recency(path: Path, data: dict) -> tuple[int, int, str]:
+    """Sort key of a checkpoint, the greater the more recent."""
+    # NOTE[CC]: break the ties of the modification time with the generation
+    # and the name, so the choice never depends on the directory order
+    # (24-dec-2026)
+    return path.stat().st_mtime_ns, data['generation'], path.name
+
+
 def _resolve(checkpoint: str | None) -> Path:
     """The file of a checkpoint: a file, or the latest match of a template.
 
@@ -114,9 +122,8 @@ def _resolve(checkpoint: str | None) -> Path:
             _fail(f"No checkpoint found: expected a file named {checkpoint}")
         assert latest is not None
         return latest
-    found = sorted(
-        (p for p in Path('.').iterdir() if _read(p) is not None), key=lambda p: p.stat().st_mtime, reverse=True
-    )
+    pairs = ((p, d) for p in Path('.').iterdir() if (d := _read(p)) is not None)
+    found = [p for p, d in sorted(pairs, key=lambda pd: _recency(*pd), reverse=True)]
     if not found:
         _fail("No checkpoint found: expected one in the current directory — or name it with --checkpoint")
     for ignored in found[1:]:
@@ -189,7 +196,7 @@ def list_checkpoints(
     if not found:
         byron_logging.info("No checkpoints in %s", directory)
         return
-    found.sort(key=lambda pd: pd[0].stat().st_mtime, reverse=True)
+    found.sort(key=lambda pd: _recency(*pd), reverse=True)
     table = Table(title=f"Checkpoints in {directory}")
     # the names are never cut, the other columns shrink
     table.add_column('File', no_wrap=True, min_width=max(len(str(p.relative_to(directory))) for p, _ in found))
@@ -371,7 +378,7 @@ def _genome(
     color.
     """
     elements = data['grammar']['elements']
-    G = nx.MultiDiGraph()
+    graph = nx.MultiDiGraph()
     colors: dict[int, int] = dict()
     known: dict[int | str, int] = dict()
     texts: dict[int, str] = dict()
@@ -379,17 +386,17 @@ def _genome(
         element, n = node['element'], ids[node['id']]
         # node zero, the root, is a macro as in an Individual
         macro = element == 'zero' or elements[element]['kind'] == 'macro'
-        G.add_node(n, _type=MACRO if macro else FRAME)
+        graph.add_node(n, _type=MACRO if macro else FRAME)
         colors[n] = known.setdefault(element, len(known))
         if macro and element != 'zero':
             texts[n] = _macro_text(elements, node, ids)
     for node in individual['nodes']:
         for child in node['children']:
-            G.add_edge(ids[node['id']], ids[child], _type=FRAMEWORK)
+            graph.add_edge(ids[node['id']], ids[child], _type=FRAMEWORK)
         for parameter in node.get('parameters', dict()).values():
             if parameter.get('target') is not None:
-                G.add_edge(ids[node['id']], ids[parameter['target']], _type=LINK)
-    return G, colors, texts
+                graph.add_edge(ids[node['id']], ids[parameter['target']], _type=LINK)
+    return graph, colors, texts
 
 
 FORMATS = ('src', 'forest', 'lgp')
@@ -498,8 +505,8 @@ def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Pa
     from byron.classes._individual_as import forest_figure, lgp_figure
 
     plt.switch_backend('agg')  # files only, no window
-    G, colors, texts = _genome(data, individual, ids)
-    figure = forest_figure(G, colors, zoom) if kind == 'forest' else lgp_figure(G, colors, texts, zoom)
+    graph, colors, texts = _genome(data, individual, ids)
+    figure = forest_figure(graph, colors, zoom) if kind == 'forest' else lgp_figure(graph, colors, texts, zoom)
     figure.savefig(file, bbox_inches='tight')
     plt.close(figure)
 
@@ -550,6 +557,7 @@ class _SavedEvaluator(EvaluatorABC):
         return self._name
 
     def evaluate_population(self, population: Population) -> None:
+        """Not supported: the saved evaluator can not evaluate."""
         raise NotImplementedError
 
 
