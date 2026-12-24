@@ -16,7 +16,7 @@ Returns the file of each selected individual, as `(file, rank, individual, fitne
 
 ```text
 if name ≠ None ∧ type_ ≠ None: warn that the type is ignored                         # [1]
-if name = None: name ← stem + '.' + extension (type or default type, no leading '.')  # [2]
+if name = None: name ← stem + '.' + extension (type or default type, no leading '.'; only stem if it is empty)  # [2]
 for rank, individual, fitness ∈ selected:                                            # [3]
     filename ← name.format(rank, id, generation); on error: fail "malformed name"    # [3]
     files += (directory / filename, ...)                                             # [4]

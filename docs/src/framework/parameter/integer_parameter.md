@@ -11,7 +11,7 @@ Function.
 
 ## Overview
 
-Class factory: an integer parameter in the half-open range `[min_, max_)` (see [`_integer`](_integer.md)). Paranoia checks require integers and, through `check_range`, warn with hints about common half-open mistakes: a range of one value (`(a, a+1)`), a range of 10, 100, … values that looks like `[0, 10]` inclusive, and ranges of 2**n−1 or 2**n+1 values.
+Class factory: an integer parameter in the half-open range `[min_, max_)` (see [`_integer`](_integer.md)). Paranoia checks require integers and, through `check_range`, warn with hints about common half-open mistakes: a range of one value (`(a, a+1)`), a range of 9, 99, … values (e.g., `(0, 9)`, which leaves out 9), and ranges of 2**n−1 or 2**n+1 values.
 
 ## Pseudocode
 

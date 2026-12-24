@@ -16,7 +16,7 @@ Crossover (`num_parents=2`): one-cut crossover, with a cut in each bunch, betwee
 ## Pseudocode
 
 ```text
-return _one_cut_different(parent1, parent2, [strength,] limit_context=None)    # [1]
+return _one_cut_different(parent1, parent2, limit_context=None)    # [1]
 ```
 
 ## Implementation

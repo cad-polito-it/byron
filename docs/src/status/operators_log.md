@@ -10,7 +10,7 @@ Function.
 
 ## Overview
 
-Logs the genetic operators and their statistics, one line each, at INFO level: sorted by number of parents (initializers first) and name, with the kind (`init`, `mut`, `xover`). It is the plain-text alternative to [`operators_stats`](operators_stats.md). The kind is looked up in a dict with keys `None`, 1 and 2, so an operator with 0 or 3 or more parents raises `KeyError` (not reported in `extras/known-bugs.md`).
+Logs the genetic operators and their statistics, one line each, at INFO level: sorted by number of parents (initializers first) and name, with the kind (`init`, `mut`, `xover`). It is the plain-text alternative to [`operators_stats`](operators_stats.md). An operator with 0 or 3 or more parents, which has no label, is shown with the number of its parents (`3 parents`).
 
 ## Pseudocode
 

@@ -583,6 +583,10 @@ if recursion left: for each parent: descr += '\n' + parent.describe(...)   # [4]
 return descr                                                   # [5]
 ```
 
+### Known bugs
+
+- **L37** (Low): with `include_fitness` (the default) it reads the property `fitness`, which asserts that the individual is finalized, so in paranoia mode an individual without a fitness cannot be described.
+
 ### Implementation
 
 ```python
@@ -745,6 +749,10 @@ for (nr, path) in frame_list:                                              # [2]
     if not $omit_from_dump: phenotype += node_str                          # [6]
 return phenotype                                                           # [7]
 ```
+
+### Known bugs
+
+- **L38** (Low): the separator is added before `$omit_from_dump` is tested, so an omitted child of a bunch still writes its separator, and if the first child is omitted the text starts with a separator.
 
 ### Implementation
 

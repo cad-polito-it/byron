@@ -683,8 +683,9 @@ Restores the state saved by `to_json`; operators no longer present in the saved 
 ### Pseudocode
 
 ```text
-t, global, outage, flatten ← saved (flatten defaults to 0)          # [1]
+t, global ← saved                                                   # [1]
 last ← index of the saved name, or None if it is gone               # [2]
+outage, flatten ← saved (flatten defaults to 0)                     # [2]
 for arm ∈ arms:                                                     # [3]
     saved ← data.arms[arm name]; if none: continue                  # [3] a new operator starts fresh
     copy n, s, hist, pending, tries, streak, window, until, strike, seen   # [4]

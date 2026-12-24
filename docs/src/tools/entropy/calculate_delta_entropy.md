@@ -23,6 +23,7 @@ for m ∈ messages: big ← big − m; entropy ← entropy of big; print; big �
 ## Known bugs
 
 - **L12** (Low): it prints its results and returns `None`.
+- **L39** (Low): `big` counts a symbol once per message, but each `m` is removed and added back with all its repetitions, so a message with repeated symbols gives a wrong entropy, and changes `big` for the messages that follow.
 
 ## Implementation
 

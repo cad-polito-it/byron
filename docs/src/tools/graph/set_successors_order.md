@@ -15,6 +15,7 @@ Reorders the children of a node in the structure tree. The order of the `FRAMEWO
 ## Pseudocode
 
 ```text
+assert new_order is a Sequence                                                 # [1]
 edges ← out-edges of the node; current ← its FRAMEWORK children                # [1]
 assert keys of FRAMEWORK edges = 0; assert sorted(current) = sorted(new_order)  # [2]
 attributes ← attributes of the FRAMEWORK edges, by child                       # [3]

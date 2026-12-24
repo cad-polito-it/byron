@@ -16,7 +16,7 @@ Crossover (`num_parents=2`): one-cut crossover of bunches of the same size betwe
 ## Pseudocode
 
 ```text
-return _one_cut_equal(parent1, parent2, [strength,] limit_context=1)    # [1]
+return _one_cut_equal(parent1, parent2, limit_context=1)    # [1]
 ```
 
 ## Implementation

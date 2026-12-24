@@ -10,15 +10,15 @@ Function.
 
 ## Overview
 
-Formats the time elapsed since `start` (a pair of nanosecond counters, process time and wall time) for the log of [`simple_ea`](simple_ea.md): the process time, optionally the time per step (`steps`) and optionally the wall time of Byron (`process`). The fields are joined by `/`; durations are cut to two decimals of a second.
+Formats the time elapsed since `start` (a pair of nanosecond counters, wall time and process time) for the log of [`simple_ea`](simple_ea.md): the wall time, optionally the time per step (`steps`) and optionally the process time of Byron (`process`). The fields are joined by `/`; durations are cut to two decimals of a second.
 
 ## Pseudocode
 
 ```text
 end ← (perf_counter, process_time)                                 # [1]
-data ← [⌛ process time since start]                               # [2]
+data ← [⌛ wall time since start]                                  # [2]
 if steps: data += [🏃 that time / steps]                           # [3]
-if process: data += [🕙 wall time since start]                     # [4]
+if process: data += [🕙 process time since start]                  # [4]
 return ' / '.join(data)                                            # [5]
 ```
 
@@ -28,7 +28,7 @@ return ' / '.join(data)                                            # [5]
 def _elapsed(start: Sequence[int], *, process: bool = False, steps: int = 0) -> str:
     data = list()
     # [step 1]
-    # the order is reversed: end[0] is the process time, end[1] the wall time
+    # the order is reversed: end[0] is the wall time, end[1] the process time
     end = [process_time_ns(), perf_counter_ns()][::-1]
     # [step 2]
     # the padding makes the cut at two decimals safe for exact seconds

@@ -15,7 +15,7 @@ Creates, and caches, the class of a global reference: a structural parameter ([`
 
 The class has three parts. `_first_macro` resolves the default of `first_macro` at use, since a name may be defined after the reference: true for a frame, meaningless for a macro. `_scope_instance` finds the enclosing frame that bounds the targets, if there is a scope: an integer counts the frames from the nearest (0), and stops at the outermost; a name or a class picks the nearest frame of that class, and [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) is raised if there is none. `get_potential_targets` lists the legal targets: the macros of the target frame (those inside the scope; only the first macro of each instance, by preorder, if `first_macro`, a fix of 21-dec-2026).
 
-`mutate` picks a new target (the strength is not meaningful). The current target is removed from the options, so the mutation changes something; with no other option and no zeal it raises `ByronOperatorFailure`. The *creative zeal* then adds creation slots (an integer) or forces a creation with that probability (a float); a creation of a macro goes in a bunch that can hold it ([`_host_nodes`](_host_nodes.md), [`_add_to_bunch`](_add_to_bunch.md)); a creation of a frame grows a bunch of the frame if `first_macro` is off, or hangs a new tree from `NODE_ZERO` (never when scoped). If no target is found it raises `ByronOperatorFailure`. At the end, trees no longer connected to `NODE_ZERO` are removed in sorted order (fixed 18-dec-2026).
+`mutate` picks a new target (the strength is not meaningful). The current target is removed from the options, so the mutation changes something; with no other option and no zeal it raises `ByronOperatorFailure`, but only if the reference already had a value: a reference with no value yet and no target still creates one, even with no zeal, so that the individual gets the target it needs (M17). The *creative zeal* then adds creation slots (an integer) or forces a creation with that probability (a float); a creation of a macro goes in a bunch that can hold it ([`_host_nodes`](_host_nodes.md), [`_add_to_bunch`](_add_to_bunch.md)); a creation of a frame grows a bunch of the frame if `first_macro` is off, or hangs a new tree from `NODE_ZERO` (never when scoped). If no target is found it raises `ByronOperatorFailure`. At the end, trees no longer connected to `NODE_ZERO` are removed in sorted order (fixed 18-dec-2026).
 
 ## Pseudocode
 
@@ -23,14 +23,15 @@ The class has three parts. `_first_macro` resolves the default of `first_macro` 
 mutate(strength):
     assert fastened; macro ← _macro_target(target)                                  # [1]
     potential ← get_potential_targets(); existing ← set(potential)                  # [2]
-    remove the current value from potential; if none and zeal = 0: fail             # [3]
+    if value ∈ potential: remove it; if none is left and zeal = 0: fail             # [3]
     if none and zeal > 0: potential ← [∅]                                           # [4]
     elif zeal is an int: add `zeal` creation slots (∅)                              # [4]
     elif random < zeal: potential ← [∅]                                             # [4]
     target ← random choice of potential, or ∅                                       # [5]
     if target = ∅ and target is a macro: add it to a random host bunch              # [6]
     elif target = ∅:                                                                # [7]
-        if not first_macro: grow a random growable bunch (inside the scope)         # [7]
+        growable ← ∅ if first_macro else growable bunches of the target (in scope)  # [7]
+        if growable ≠ ∅: add a random macro of its POOL to a random one             # [7]
         elif scoped: nothing                                                        # [7]
         else: new tree from NODE_ZERO; choose among the new targets                 # [7]
     if target = ∅: fail                                                             # [8]

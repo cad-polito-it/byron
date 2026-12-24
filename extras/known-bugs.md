@@ -179,6 +179,38 @@ By reading the code: `Individual._dump_node_recursive` ([individual.py:968](src/
 
 [value_bag.py:157](src/byron/classes/value_bag.py#L157) is marked `# todo`: it hashes `tuple(sorted(self.items()))`, so it raises `TypeError` if a value is unhashable (e.g., a list) or if the keys hold values that cannot be compared (by reading the code).
 
+### L37. `Individual.describe` fails on an individual without a fitness
+
+**Where:** `Individual.describe` in [individual.py](src/byron/classes/individual.py).
+
+**What happens:** With `include_fitness=True`, the default, it reads the property `fitness`, whose getter asserts that the individual is finalized. In paranoia mode `describe()` raises `AssertionError` on an individual not evaluated yet, although its first step has a mark (`𝕚`) for such individuals; with `max_recursion`, so does describing one with a parent not evaluated. `__str__` reads `_fitness` for this reason. Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.
+
+**Fix:** read `self._fitness`, or leave the fitness out when the individual is not finalized.
+
+### L38. An omitted node still writes the separator of its bunch
+
+**Where:** `Individual._dump_frame_list` in [individual.py](src/byron/classes/individual.py).
+
+**What happens:** The `SEPARATOR` of the parent bunch is added to the phenotype before `$omit_from_dump` is tested, and the first child is told by its position among all the children, omitted ones included. So an omitted child writes no text but leaves its separator, and if the first child is omitted the text of the bunch starts with a separator. Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.
+
+**Fix:** add the separator only when the node is written and an earlier child of the same bunch was written.
+
+### L39. `calculate_delta_entropy` miscounts repeated symbols
+
+**Where:** `calculate_delta_entropy` in [entropy.py](src/byron/tools/entropy.py).
+
+**What happens:** The total counts each symbol once per message, but each message is subtracted, and then added back, as a `Counter` with all its repetitions. If a message holds a symbol more than once, the entropy without it is wrong, and the total is not restored, so the values printed for the messages that follow are wrong too. The function is unused (L12). Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.
+
+**Fix:** count each symbol once in the messages too, `Counter(set(m))`, or delete the function (L12).
+
+### L40. `check_no_duplicates` fails on duplicates that are unhashable or not comparable
+
+**Where:** `check_no_duplicates` in [checks.py](src/byron/user_messages/checks.py).
+
+**What happens:** The search of the duplicates uses `list.index`, so it works on unhashable elements, but the duplicates found are collected in a `set` and sorted for the log. Duplicated elements that are unhashable, or different duplicates that cannot be compared, raise `TypeError` instead of the logged error and the `ByronError`. Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.
+
+**Fix:** collect the `repr` of the duplicates, `sorted({repr(x) for ...})`.
+
 ## Weird behaviors
 
 ### W1. Clones consume individual ids and carry an operator-less lineage
@@ -197,3 +229,11 @@ By reading the code: `Individual._dump_node_recursive` ([individual.py:968](src/
 ### W5. Two evaluators do not record statistics
 
 `MakefileEvaluator` and `ScriptEvaluator` never call `_record_evaluation`, so `fitness_stats()` and `time_stats()` print empty tables for them, and a checkpoint saves empty statistics; only `PythonEvaluator` and `ParallelScriptEvaluator` record them, as the docstring of `EvaluatorABC` says ([evaluator.py](src/byron/classes/evaluator.py)).
+
+### W6. The cache of `get_parent_frame_dictionary` is never reused
+
+`get_parent_frame_dictionary` ([graph.py](src/byron/tools/graph.py)) defines its `lru_cache`d inner function in its own body, so every call builds a new function with an empty cache, and nothing is ever reused; for the same reason its results are not stale after edits, contrary to L12. The function is unused (L12). Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.
+
+### W7. `_operators_table` shows counts of calls as percentages of the offspring
+
+[status.py:292-295](src/byron/status.py#L292-L295). The columns "Successes" and "Failures" are percentages of the `offspring` column, but `successes` and `failures` count calls, once per brood ([individual.py:416-427](src/byron/classes/individual.py#L416-L427)), not offspring. An operator that gives two offspring per call cannot exceed 50%, and the percentages are not comparable between operators that give a different number of offspring. The denominator that matches is the number of calls that gave offspring (`calls - aborts`). Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.

@@ -16,7 +16,7 @@ Generates a valid random individual by calling [`random_individual`](random_indi
 ## Pseudocode
 
 ```text
-attempts ← max_attempts or MAX_ATTEMPTS                         # [1]
+attempts ← MAX_ATTEMPTS if max_attempts = None else max_attempts   # [1]
 before ← copy of the abort reasons of random_individual         # [2]
 repeat attempts times: if random_individual(top_frame) gives offspring: return the first   # [3]
 reasons ← abort reasons − before                                # [4]

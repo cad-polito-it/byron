@@ -21,6 +21,10 @@ if some element is not at its first index: dups ← those elements   # [2]
 return True                                                        # [4]
 ```
 
+## Known bugs
+
+- **L40** (Low): the duplicates are collected in a `set` and sorted for the log, so duplicated elements that are unhashable, or that cannot be compared, raise `TypeError` instead of `ByronError`.
+
 ## Implementation
 
 ```python

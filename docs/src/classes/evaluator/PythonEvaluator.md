@@ -59,9 +59,11 @@ Evaluates the individuals that are not finalized, with the backend selected, and
 ```text
 individuals ← [(i, ind, cook(dump(i))) for not finalized i]   # [1]
 if none: log DEBUG; return                                     # [2]
-if sequential: for each: fitness, time ← timed_call; record    # [3]
+if sequential: for each: fitness_calls += 1; fitness, time ← timed_call; record    # [3]
 elif thread_pool: map timed_call over a ThreadPoolExecutor     # [4]
+    for each result: fitness_calls += 1; set the fitness; record   # [4]
 elif joblib: Parallel(n_jobs) over timed_call, as a generator  # [5]
+    for each result: fitness_calls += 1; set the fitness; record   # [5]
 else: raise NotImplementedError                                # [6]
 ```
 

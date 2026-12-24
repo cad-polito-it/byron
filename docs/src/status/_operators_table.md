@@ -24,6 +24,10 @@ for each group of equal num_parents: add a bold row with its label             #
 return table                                                                   # [6]
 ```
 
+## Known bugs
+
+- **W7** (weird): the percentages of successes and failures use the offspring as the denominator, but both count calls, once per brood.
+
 ## Implementation
 
 ```python

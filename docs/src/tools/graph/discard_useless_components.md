@@ -10,7 +10,7 @@ Function.
 
 ## Overview
 
-Removes the unconnected and the unreached components of a genome: the nodes that are not descendants of the first tree, nor part of the subroutines (the trees called through references) that the first tree reaches. The subtrees that are reached are attached to `NODE_ZERO`, so that the tree structure stays valid. It changes the graph in place, and is called on every offspring by the `@genetic_operator` wrapper.
+Removes the unconnected and the unreached components of a genome: the nodes that are not descendants of the first tree, nor part of the subroutines (the trees called through references) that the first tree reaches. The subtrees that are reached are attached to `NODE_ZERO`, so that the tree structure stays valid. It changes the graph in place. The `@genetic_operator` wrapper does not call it, but the method of [`Individual`](../../classes/individual/Individual.md) with the same name.
 
 ## Pseudocode
 

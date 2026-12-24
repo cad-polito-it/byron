@@ -11,7 +11,7 @@ Function.
 
 ## Overview
 
-Creates, and caches, the class of an array parameter of `length` symbols (strings of one or two characters), deriving from [`ParameterArrayABC`](../../classes/parameter/ParameterArrayABC.md), named `Array[symbolsｘlength]`. The value is the symbols joined by `sep`; `_raw_value` keeps the list. `is_correct` checks the length and that each item is a symbol. A mutation at full strength draws every symbol; otherwise each symbol is redrawn with probability `strength` and the others stay. Used by [`array_parameter`](array_parameter.md).
+Creates, and caches, the class of an array parameter of `length` symbols (strings), deriving from [`ParameterArrayABC`](../../classes/parameter/ParameterArrayABC.md), named `Array[symbolsｘlength]`. The value is the symbols joined by `sep`; `_raw_value` keeps the list. `is_correct` checks the length and that each item is a symbol. A mutation at full strength draws every symbol; otherwise each symbol is redrawn with probability `strength` and the others stay. Used by [`array_parameter`](array_parameter.md).
 
 ## Pseudocode
 

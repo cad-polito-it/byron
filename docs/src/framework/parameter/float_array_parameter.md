@@ -11,7 +11,7 @@ Function.
 
 ## Overview
 
-Class factory: an array of `length` floats in `[min_, max_)`, with the value as the string of the floats joined by `sep` (a single character, a space by default). It mutates as a float parameter, with a single standard deviation for all the elements, `sigma` when the array is drawn (see [`_float_array_parameter`](_float_array_parameter.md)). Paranoia checks require numbers with `min_ < max_`, a positive length, a one-character separator and a positive sigma.
+Class factory: an array of `length` floats in `[min_, max_)`, with the value as the string of the floats joined by `sep` (a non-empty string, a space by default). It mutates as a float parameter, with a single standard deviation for all the elements, `sigma` when the array is drawn (see [`_float_array_parameter`](_float_array_parameter.md)). Paranoia checks require numbers with `min_ < max_`, a positive length, a non-empty separator and a positive sigma.
 
 ## Implementation
 

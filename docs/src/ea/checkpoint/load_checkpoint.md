@@ -12,7 +12,7 @@ Function.
 
 Loads the status of a population to resume its run. The grammar must be built again, by the same code, before loading (see [`Population.from_json`](../../classes/population/Population.md) for what happens if it differs). If the name contains symbols, such as `{generation}`, the latest existing file it matches is loaded (see [`Checkpointer.latest`](Checkpointer.md)); `None` stands for the global option `$checkpoint_file`, or `checkpoint_{generation}.json`.
 
-With `restore_state=False` the random generator and the statistics of the operators are not restored, but the counters of the ids are, so that new ids never clash. It raises [`ByronError`](../../user_messages/exception/ByronError.md) for a bad name or when no file matches, and [`SerializationError`](../../classes/jsonable/SerializationError.md) if the file does not hold a population.
+With `restore_state=False` the random generator and the statistics of the operators are not restored, but the counters of the ids are, so that new ids never clash. It raises [`ByronError`](../../user_messages/exception/ByronError.md) for a bad name, or when no file matches a name with symbols; a fixed name that does not exist is not checked, and the open of the file raises `FileNotFoundError`. It raises [`SerializationError`](../../classes/jsonable/SerializationError.md) if the file does not hold a population.
 
 ## Pseudocode
 

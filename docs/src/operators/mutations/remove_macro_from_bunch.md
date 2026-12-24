@@ -21,7 +21,7 @@ bunches ← macro bunches that can shrink; if none: fail                       #
 bunch ← random choice                                                        # [3]
 candidates ← macros in the bunch that are not referenced; if none: fail      # [4]
 sort the candidates from the most to the least common class                  # [5]
-node ← random among the last ⌈(1 − strength)·n⌉.. of them                    # [6]
+node ← random among those from position ⌊(1 − strength)·n⌋ to the end        # [6]
 remove node; return [offspring]                                              # [7]
 ```
 

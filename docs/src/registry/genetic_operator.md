@@ -23,7 +23,7 @@ decorator(func): wrapper(*args, **kwargs):                                      
     stats.calls ← stats.calls + 1                                                      # [4]
     try offspring ← func(...)                                                          # [5]
     on ByronOperatorFailure: count its reason; offspring ← []                          # [5]
-    if offspring = None: offspring ← []                                                # [5]
+    if offspring = None: offspring ← []; assert all are individuals                    # [5]
     for i ∈ offspring: discard useless components; reorder the genome                  # [6]
     offspring ← valid ones                                                             # [7]
     offspring ← those with a fingerprint unlike every parent's                         # [8]

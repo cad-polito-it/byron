@@ -23,7 +23,7 @@ root ← copy of the donor subtree (with its packed trees); new ← its preorder
 copy the trees needed by its global references                           # [4]
 link parent → root; siblings[position] ← root; keep the other new trees last   # [5]
 set the order of the successors of the parent                            # [5]
-for each offset: the local reference of root ← sibling at position+offset      # [6]
+for each offset: the local reference of root ← sibling at position+offset, or ∅   # [6]
 for each referrer: if the node in the same position has the same class: retarget   # [7]
 _repair_references(G)                                                    # [8]
 ```

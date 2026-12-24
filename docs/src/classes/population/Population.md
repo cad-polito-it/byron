@@ -159,7 +159,8 @@ Returns the population and the state of the run as JSON-able data: format tag (`
 ```text
 extra ← population extra parameters                            # [1]
 unsaved ← sorted names of the non-scalar ones                  # [1]
-if unsaved changed: user_warning                               # [2]
+if unsaved ≠ ∅ and unsaved ≠ last unsaved: user_warning        # [2]
+last unsaved ← unsaved                                         # [2]
 return {format, version, grammar, generation, scalar extras,   # [3]
         ea_state, individuals + phenotypes, global state}      # [3]
 ```

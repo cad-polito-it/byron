@@ -17,13 +17,14 @@ The filters on the path, the depth, `within` and the order `'preorder'` visit th
 ## Pseudocode
 
 ```text
-assert order, kind, element, within are valid                                          # [1]
+assert order, kind, element are valid                                                  # [1]
 elements, parameters, pattern ← the filters as tuples                                  # [2]
 is_selected(n): tests on the node alone, cheapest first                                # [3]
 is_on_path(path): depth, typepath and within tests on the path                         # [4]
 passes_where(n): where(NodeView(n)), or True                                           # [5]
+assert within is not a bool                                                            # [6]
 if no visit is needed: yield the selected nodes in the order asked; return             # [6]
-root ← within if it is a node, else NODE_ZERO                                          # [7]
+root ← within if it is a node, else NODE_ZERO; assert root ∈ G                         # [7]
 visit ← nodes of the preorder visit with is_selected ∧ is_on_path                      # [8]
 if order = preorder: yield those that pass where; return                               # [9]
 found ← set(visit); yield the nodes of the genome, or sorted, that are in found and pass where   # [10]

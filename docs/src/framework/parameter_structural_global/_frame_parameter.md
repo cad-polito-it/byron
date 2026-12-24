@@ -26,7 +26,7 @@ mutate(strength):
     if no old: target ← _draw(potential targets, zeal); if target: value ← target; return;
                followers ← [self]                                           # [3]
     else: others ← frame parameters sharing the old tree                    # [4]
-          followers ← [self] + others if _draw([True], zeal) else [self]    # [4]
+          followers ← [self] + others if others ≠ ∅ and _draw([True], zeal) else [self]    # [4]
     if steps: new ← copy of the old tree linked to NODE_ZERO; followers.value ← new;   # [5]
               apply `steps` steps of _mutate_packed_tree; return            # [5]
     new ← unroll target_frame, link it to NODE_ZERO, followers.value ← new; initialize it   # [6]

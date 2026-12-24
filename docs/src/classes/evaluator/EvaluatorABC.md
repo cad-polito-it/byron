@@ -218,6 +218,7 @@ interval ← _time_interval()                        # [2]
 if interval: mean and CI from it                   # [3]
 elif n > 0: mean from the times; CI dash or "needs scipy"   # [4]
 else: dashes                                       # [5]
+total, median ← from the times (dashes if n = 0)   # [6]
 add the row (dim if n = 0); return table           # [6]
 ```
 

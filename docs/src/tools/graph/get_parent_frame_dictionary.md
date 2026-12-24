@@ -25,6 +25,7 @@ return cached(genome, tuple(genome.nodes))                                      
 ## Known bugs
 
 - **L12** (Low): unused, and cached by graph identity, so it returns stale results after edits.
+- **W6** (Weird): the cached function is defined again, with an empty cache, at every call, so nothing is ever reused (and, contrary to L12, no result is stale).
 
 ## Implementation
 

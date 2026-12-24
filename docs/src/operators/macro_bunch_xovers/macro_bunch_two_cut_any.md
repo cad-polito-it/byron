@@ -16,7 +16,7 @@ Crossover (`num_parents=2`): two-cut crossover, exchanging the middle segments, 
 ## Pseudocode
 
 ```text
-return _two_cut(parent1, parent2, [strength,] limit_context=1)    # [1]
+return _two_cut(parent1, parent2, limit_context=1)    # [1]
 ```
 
 ## Implementation
