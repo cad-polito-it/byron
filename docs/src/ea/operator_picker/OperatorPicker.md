@@ -444,9 +444,7 @@ def _observe_pull(self, k: int, *, aborted: bool) -> None:
         return
     # [step 6]
     # too many aborts in the window, once it holds enough calls
-    too_many = len(arm.window) >= self._min_abort_samples and (
-        sum(arm.window) / len(arm.window) > self._max_abort_rate
-    )
+    too_many = len(arm.window) >= self._min_abort_samples and (sum(arm.window) / len(arm.window) > self._max_abort_rate)
     # [step 7]
     if arm.streak >= self._max_consecutive_aborts or too_many:
         self._quarantine(k)

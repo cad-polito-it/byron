@@ -35,7 +35,7 @@ def __init__(self, fitness_function, backend=None, **kwargs):
     # [step 1]
     super().__init__(**kwargs)
     # [step 2]
-    assert get_byron_type(fitness_function) == FITNESS_FUNCTION, (...)
+    assert get_byron_type(fitness_function) == FITNESS_FUNCTION, ...
     # [step 3]
     if not backend or (self._max_workers is not None and self._max_workers < 2):
         backend = ''

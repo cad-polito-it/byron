@@ -29,11 +29,13 @@ return _frame_parameter(target_frame, zeal, _normalize_strip(strip))   # [4]
 ```python
 def frame_parameter(target_frame, *, creative_zeal=1.0, strip=True):
     # [step 1]
-    assert isinstance(target_frame, str) or (isinstance(target_frame, type) and issubclass(target_frame, FrameABC)), (...)
+    assert isinstance(target_frame, str) or (isinstance(target_frame, type) and issubclass(target_frame, FrameABC)), ...
     # [step 2]
-    assert (isinstance(creative_zeal, int) and creative_zeal >= 0) or (isinstance(creative_zeal, float) and 0.0 <= creative_zeal <= 1.0), (...)
+    assert (isinstance(creative_zeal, int) and creative_zeal >= 0) or (
+        isinstance(creative_zeal, float) and 0.0 <= creative_zeal <= 1.0
+    ), ...
     # [step 3]
-    assert isinstance(strip, (bool, str)) or strip is None or callable(strip), (...)
+    assert isinstance(strip, (bool, str)) or strip is None or callable(strip), ...
     # [step 4]
     return _frame_parameter(target_frame, creative_zeal, _normalize_strip(strip))
 ```

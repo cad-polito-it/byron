@@ -67,7 +67,9 @@ def _local_reference(backward=True, self_loop=True, forward=True):
                 self.value = rrandom.choice(pt, pt.index(self.value), strength=strength)
 
     # [step 4]
-    T._patch_info(name=f"LocalReference[{'<' if backward else '≮'}{'=' if self_loop else '≠'}{'>' if forward else '≯'}]")
+    T._patch_info(
+        name=f"LocalReference[{'<' if backward else '≮'}{'=' if self_loop else '≠'}{'>' if forward else '≯'}]"
+    )
     assert T not in SE_DIRECTORY, f"{PARANOIA_VALUE_ERROR}: Can't add {T}: already in SE_DIRECTORY"
     SE_DIRECTORY.add(T)
     return T

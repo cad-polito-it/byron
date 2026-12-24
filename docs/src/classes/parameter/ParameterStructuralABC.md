@@ -45,7 +45,7 @@ def fasten(self, node_reference: NodeReference) -> None:
     assert check_valid_type(node_reference, NodeReference)
     assert check_valid_type(node_reference.graph, MultiDiGraph)
     assert check_valid_type(node_reference.node, int)
-    assert node_reference.node in node_reference.graph, (...)
+    assert node_reference.node in node_reference.graph, ...
     # [step 2]
     self._node_reference = node_reference
     # [step 3]
@@ -76,6 +76,7 @@ Restores the target. The parameter must already be fastened and the target must 
 ```python
 def from_json(self, data: dict) -> None:
     from byron.classes.node import Node
+
     target = data.get('target')
     if target is not None and Node(target) not in self.graph:
         raise SerializationError(f"{type(self)!r}: the target node {target} does not exist")
@@ -115,11 +116,14 @@ setter: old ← value                                              # [3]
 @property
 def value(self):
     # [step 1]
-    assert self.is_fastened, (...)
+    assert self.is_fastened, ...
     if self._node_reference is None:
         return None
     # [step 2]
-    return next((v for u, v, k in self._node_reference.graph.edges(self._node_reference.node, keys=True) if k == self.key), None)
+    return next(
+        (v for u, v, k in self._node_reference.graph.edges(self._node_reference.node, keys=True) if k == self.key), None
+    )
+
 
 @value.setter
 def value(self, target) -> None:

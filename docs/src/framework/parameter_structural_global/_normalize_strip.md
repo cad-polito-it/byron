@@ -36,12 +36,18 @@ def _normalize_strip(strip):
     # [step 3]
     if strip == 'sympy':
         if importlib.util.find_spec('sympy') is None:
-            user_warning("SymPy is not installed: expected the module 'sympy' for strip='sympy' — the tree is not stripped", stacklevel_offset=1)
+            user_warning(
+                "SymPy is not installed: expected the module 'sympy' for strip='sympy' — the tree is not stripped",
+                stacklevel_offset=1,
+            )
             return None
         return 'sympy'
     # [step 4]
     if isinstance(strip, str):
-        user_warning(f"unknown strip {strip!r}: expected True, 'strip', 'sympy', a callable or None — the tree is not stripped", stacklevel_offset=1)
+        user_warning(
+            f"unknown strip {strip!r}: expected True, 'strip', 'sympy', a callable or None — the tree is not stripped",
+            stacklevel_offset=1,
+        )
         return None
     # [step 5]
     return strip

@@ -55,7 +55,7 @@ def _choice_parameter(alternatives, types):
             return obj in alternatives
 
         def run_paranoia_checks(self) -> bool:
-            assert self.is_correct(self.value), (...)
+            assert self.is_correct(self.value), ...
             return super().run_paranoia_checks()
 
         def mutate(self, strength: float = 1.0) -> None:

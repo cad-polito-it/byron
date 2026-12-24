@@ -28,7 +28,9 @@ return bar                                                                      
 ## Implementation
 
 ```python
-def start_progress(description: str = '', total: float | None = None, completed: float = 0, level: int = INFO) -> ProgressBar:
+def start_progress(
+    description: str = '', total: float | None = None, completed: float = 0, level: int = INFO
+) -> ProgressBar:
     global _progress
     # [step 1]
     bar = ProgressBar(description, total, completed, level)

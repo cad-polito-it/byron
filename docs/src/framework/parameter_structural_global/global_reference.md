@@ -33,16 +33,19 @@ def global_reference(target_frame, *, creative_zeal=1, first_macro=None, scope=N
     def _debug_hints() -> bool:
         # a bunch defined later is fine: this is just a suggestion
         if macro is not None and not any(issubclass(b, MacroBunch) and macro in b.POOL for b in SE_DIRECTORY):
-            syntax_warning_hint(f"New targets are created in macro bunches that can contain a {macro!r} — define one with 'size=(0, 42, 0)'", stacklevel_offset=1)
+            syntax_warning_hint(
+                f"New targets are created in macro bunches that can contain a {macro!r} — define one with 'size=(0, 42, 0)'",
+                stacklevel_offset=1,
+            )
         return True
 
     # [step 1]
-    assert isinstance(creative_zeal, int) or 0.0 <= creative_zeal <= 1.0, (...)
+    assert isinstance(creative_zeal, int) or 0.0 <= creative_zeal <= 1.0, ...
     # [step 2]
     # NOTE[CC]: a name is checked here only if it already names a macro
     # (19-dec-2026)
     macro = _macro_target(target_frame)
-    assert macro is None or not first_macro, (...)
+    assert macro is None or not first_macro, ...
     # [step 3]
     assert _debug_hints()
     # [step 4]
@@ -50,8 +53,14 @@ def global_reference(target_frame, *, creative_zeal=1, first_macro=None, scope=N
     first_macro = None if first_macro is None else bool(first_macro)
     # [step 5]
     # NOTE[CC]: a scope, by level, by name or by class (20-dec-2026)
-    assert (scope is None or (isinstance(scope, int) and not isinstance(scope, bool) and scope >= 0)
-            or isinstance(scope, str) or (isinstance(scope, type) and issubclass(scope, FrameABC))), (...)
+    assert (
+        scope is None
+        or (isinstance(scope, int) and not isinstance(scope, bool) and scope >= 0)
+        or isinstance(scope, str)
+        or (isinstance(scope, type) and issubclass(scope, FrameABC))
+    ), ...
     # [step 6]
-    return _global_reference(target_frame=target_frame, first_macro=first_macro, creative_zeal=creative_zeal, scope=scope)
+    return _global_reference(
+        target_frame=target_frame, first_macro=first_macro, creative_zeal=creative_zeal, scope=scope
+    )
 ```

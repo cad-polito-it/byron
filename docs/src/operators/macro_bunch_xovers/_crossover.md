@@ -31,7 +31,7 @@ return offspring                                                         # [8]
 ```python
 def _crossover(parent1, parent2, limit_context, accept, draw) -> list[Individual]:
     # [step 1]
-    assert limit_context is None or limit_context >= 0, (...)
+    assert limit_context is None or limit_context >= 0, ...
     genomes = parent1.genome, parent2.genome
     # [step 2]
     bunches = _choose_pair(*genomes, limit_context, accept)

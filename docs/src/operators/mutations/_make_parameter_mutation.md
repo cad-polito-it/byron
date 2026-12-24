@@ -31,7 +31,9 @@ def _make_parameter_mutation(parameter, name) -> Callable[..., list[Individual]]
 
     # [step 2]
     operator.__name__ = operator.__qualname__ = name
-    operator.__doc__ = f"Mutates one random {parameter.__name__} parameter of a clone of the parent (see `_parameter_mutation`)."
+    operator.__doc__ = (
+        f"Mutates one random {parameter.__name__} parameter of a clone of the parent (see `_parameter_mutation`)."
+    )
     # [step 3]
     return genetic_operator(num_parents=1)(operator)
 ```

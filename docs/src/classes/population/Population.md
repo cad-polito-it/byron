@@ -108,6 +108,7 @@ Static method: the number of weakly connected components of an individual withou
 @staticmethod
 def _count_components(i: Individual) -> int:
     import networkx as nx
+
     G = nx.MultiDiGraph()
     G.add_edges_from(i.G.edges)
     G.remove_node(NODE_ZERO)
@@ -134,6 +135,7 @@ print picker.table(inactive)                                # [4]
 def picker_stats(self, console=None, inactive=False) -> None:
     from byron.ea.operator_picker import OperatorPicker
     from byron.status import get_operators
+
     # [step 1]
     state = self.ea_state.get('operator_picker')
     if not state:
@@ -168,6 +170,7 @@ return {format, version, grammar, generation, scalar extras,   # [3]
 def to_json(self) -> dict:
     from byron.framework.signature import signature
     from byron.status import state_to_json
+
     # [step 1]
     extra_parameters = self.population_extra_parameters
     unsaved = tuple(sorted(k for k, v in extra_parameters.items() if not _is_json_scalar(v)))
@@ -213,6 +216,7 @@ def from_json(self, data: dict) -> None:
     import weakref
     from byron.framework.signature import GrammarSignature, signature
     from byron.status import state_from_json
+
     # [step 1]
     if not isinstance(data, dict) or data.get('format') != POPULATION_FORMAT:
         raise SerializationError(f"Not a serialized Byron population: expected format {POPULATION_FORMAT!r}")
@@ -221,7 +225,9 @@ def from_json(self, data: dict) -> None:
     current = signature(self._top_frame)
     saved = GrammarSignature.from_description(data['grammar'])
     if saved != current:
-        user_warning(f"Population: the saved grammar differs from the current one:\n{saved.summarize_diff(current)}\n" + "...")
+        user_warning(
+            f"Population: the saved grammar differs from the current one:\n{saved.summarize_diff(current)}\n" + "..."
+        )
     # [step 3]
     self._generation = data['generation']
     self._population_extra_parameters |= data['extra_parameters']
@@ -265,6 +271,7 @@ Warns (does not fail) about the individuals whose recorded grammar signature dif
 ```python
 def _check_signatures(self, individuals) -> None:
     from byron.framework.signature import signature
+
     current = signature(self._top_frame).digest
     strangers = [i for i in individuals if i.signature != current]
     if strangers:

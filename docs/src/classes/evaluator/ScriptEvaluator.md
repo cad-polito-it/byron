@@ -26,8 +26,9 @@ Stores the script name and the options.
 ### Implementation
 
 ```python
-def __init__(self, script_name, args=None, *, filename_format='phenotype_{i:x}.txt', timeout=60,
-             default_result='', **kwargs):
+def __init__(
+    self, script_name, args=None, *, filename_format='phenotype_{i:x}.txt', timeout=60, default_result='', **kwargs
+):
     super().__init__(**kwargs)
     self._script_name = script_name
     self._script_options = args if args else list()

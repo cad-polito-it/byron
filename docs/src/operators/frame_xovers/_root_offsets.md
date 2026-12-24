@@ -20,5 +20,7 @@ def _root_offsets(G, node) -> dict[str, int]:
     siblings = _children(G, get_predecessor(NodeReference(G, node)))
     position = {s: i for i, s in enumerate(siblings)}
     here = position[node]
-    return {k: position[p.value] - here for k, p in G.nodes[node].items() if _is_local_reference(p) and p.value in position}
+    return {
+        k: position[p.value] - here for k, p in G.nodes[node].items() if _is_local_reference(p) and p.value in position
+    }
 ```

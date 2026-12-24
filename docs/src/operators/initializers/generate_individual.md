@@ -42,5 +42,7 @@ def generate_individual(top_frame, *, max_attempts=None) -> Individual:
     reasons = initializer.abort_reasons - before
     reason, count = reasons.most_common(1)[0] if reasons else ("unknown", attempts)
     # [step 5]
-    raise ByronError(f"no valid individual of {top_frame!r} in {attempts:,} attempts: ... — the most frequent reason, in {count:,} attempts, was: {reason} ...")
+    raise ByronError(
+        f"no valid individual of {top_frame!r} in {attempts:,} attempts: ... — the most frequent reason, in {count:,} attempts, was: {reason} ..."
+    )
 ```

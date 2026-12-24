@@ -62,8 +62,12 @@ def make_shared_parameter(parameter):
             if not self.is_owner:
                 return
             self._shared.owner = next(
-                (p for n in genome for p in genome.nodes[n].values()
-                 if isinstance(p, T) and p is not self and p._shared is self._shared),
+                (
+                    p
+                    for n in genome
+                    for p in genome.nodes[n].values()
+                    if isinstance(p, T) and p is not self and p._shared is self._shared
+                ),
                 None,
             )
 

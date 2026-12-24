@@ -22,7 +22,9 @@ Stores the options and the current directory (the symlinks point there).
 ### Implementation
 
 ```python
-def __init__(self, script, filename, *, other_required_files=(), flags=tuple(), timeout=60, default_result='', **kwargs):
+def __init__(
+    self, script, filename, *, other_required_files=(), flags=tuple(), timeout=60, default_result='', **kwargs
+):
     super().__init__(**kwargs)
     self._script = script
     self._filename = filename
@@ -58,15 +60,18 @@ def _evaluate(self, phenotype: str) -> DebugInfo:
     with tempfile.TemporaryDirectory(prefix="byron_", ignore_cleanup_errors=True) as tmp_dir:
         # [step 2]
         for f in [*self._other_required_files]:
-            assert os.path.exists(f), (...)
+            assert os.path.exists(f), ...
             os.symlink(os.path.join(self._byron_base_dir, f), os.path.join(tmp_dir, f))
         # [step 3]
         with open(os.path.join(tmp_dir, self._filename), "w") as dump:
             dump.write(phenotype)
         # [step 4]
         # a timeout is a failure too, see _fallback
-        return _run([self._script, *self._flags, self._filename, *self._other_required_files],
-                    cwd=tmp_dir, timeout=self._timeout)
+        return _run(
+            [self._script, *self._flags, self._filename, *self._other_required_files],
+            cwd=tmp_dir,
+            timeout=self._timeout,
+        )
 ```
 
 ## `evaluate_population`

@@ -31,9 +31,13 @@ return _integer(min_, max_)                            # [3]
 def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
     def check_range() -> bool:
         if max_ - min_ == 1:
-            syntax_warning_hint("Parameter ranges are half-open: the value can only be ... — did you mean '(a, b+1)'?", ...)
+            syntax_warning_hint(
+                "Parameter ranges are half-open: the value can only be ... — did you mean '(a, b+1)'?", ...
+            )
         elif any(max_ - min_ + 1 == 10**n for n in range(1, 10)):
-            syntax_warning_hint("... the maximum value is {max_ - 1} (i.e., a range of {max_ - min_:,} possible values)", ...)
+            syntax_warning_hint(
+                "... the maximum value is {max_ - 1} (i.e., a range of {max_ - min_:,} possible values)", ...
+            )
         elif any(max_ - min_ == 2**n - 1 for n in range(6, 128 + 1)):
             syntax_warning_hint("... a range of 2**p-1 possible values", ...)
         elif any(max_ - min_ == 2**n + 1 for n in range(6, 128 + 1)):

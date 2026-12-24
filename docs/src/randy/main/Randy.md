@@ -42,6 +42,7 @@ A property with a setter: the pair of the internal state of the generator and th
 def state(self) -> tuple[Any, int]:
     return self._generator.getstate(), self._calls
 
+
 @state.setter
 def state(self, state: tuple[Any, int]) -> None:
     self._generator.setstate(state[0])
@@ -94,6 +95,7 @@ def _save_state(self) -> bool:
     self._saved_state = self.state
     return True
 
+
 def _check_saved_state(self) -> bool:
     return self._saved_state == self.state
 ```
@@ -128,7 +130,7 @@ def _check_parameters(a: Any, b: Any, *, loc: float | None = None, strength: flo
     # ... the strength in [0, 1], and loc in [a, b]
     if strength is None:
         strength = 1.0
-    assert strength == 1.0 or loc is not None, (...)
+    assert strength == 1.0 or loc is not None, ...
     return True
 ```
 
@@ -166,7 +168,7 @@ save the state (always); return val                                     # [6]
 def random_float(self, a=0, b=1, *, loc=None, strength=1.0) -> float:
     # [step 1]
     # paranoia only
-    assert self._check_saved_state(), (...)
+    assert self._check_saved_state(), ...
     assert Randy._check_parameters(a, b, loc=loc, strength=strength)
     # [step 2]
     if strength is None:
@@ -212,7 +214,7 @@ save the state (always); return val                                     # [6]
 def random_int(self, a: int, b: int, *, loc=None, strength=1.0) -> int:
     # [step 1]
     # paranoia only
-    assert self._check_saved_state(), (...)
+    assert self._check_saved_state(), ...
     assert Randy._check_parameters(a, b, loc=loc, strength=strength)
     # [step 2]
     if a >= b:
@@ -244,7 +246,7 @@ A normal draw, with mean `mu` and standard deviation `sigma` (in paranoia mode, 
 
 ```python
 def normal(self, mu: float = 0.0, sigma: float = 1.0) -> float:
-    assert self._check_saved_state(), (...)
+    assert self._check_saved_state(), ...
     assert sigma >= 0, f"{PARANOIA_VALUE_ERROR}: invalid standard deviation {sigma}: expected a value ≥ 0"
     self._calls += 1
     try:
@@ -284,7 +286,7 @@ return random_float(0, 1) < p_true                                 # [4]
 def boolean(self, p_true: float | None = None, p_false: float | None = None) -> bool:
     # [step 1]
     # paranoia only
-    assert (...), f"{PARANOIA_VALUE_ERROR}: incorrect p_true/p_false: found {p_true}, {p_false}"
+    assert ..., f"{PARANOIA_VALUE_ERROR}: incorrect p_true/p_false: found {p_true}, {p_false}"
     # [step 2]
     if p_true is None and p_false is None:
         p_true = 0.5
@@ -301,7 +303,7 @@ Shuffles a mutable sequence in place with the generator, and returns `None`. It 
 
 ```python
 def shuffle(self, seq: MutableSequence) -> None:
-    assert self._check_saved_state(), (...)
+    assert self._check_saved_state(), ...
     self._generator.shuffle(seq)
     assert self._save_state()
 ```

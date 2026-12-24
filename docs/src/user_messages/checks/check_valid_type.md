@@ -38,7 +38,11 @@ def check_valid_type(obj: object, valid: type, subclass: bool = False) -> bool:
     # [step 3]
     byron_logging.error(
         "TypeError: invalid type %s for %s: expected %s%s%s",
-        type(obj), repr(obj), "subclass of " if subclass else "", valid, hint,
+        type(obj),
+        repr(obj),
+        "subclass of " if subclass else "",
+        valid,
+        hint,
     )
     raise ByronError(PARANOIA_TYPE_ERROR)
 ```

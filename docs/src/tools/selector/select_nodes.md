@@ -32,14 +32,29 @@ found ← set(visit); yield the nodes of the genome, or sorted, that are in foun
 ## Implementation
 
 ```python
-def select_nodes(G, *, kind=None, element=None, typepath=None, within=None, parameter=None, min_children=None,
-                 max_children=None, growable=None, shrinkable=None, referenced=None, depth=None, where=None,
-                 include_zero=False, order='preorder') -> Iterator[int]:
+def select_nodes(
+    G,
+    *,
+    kind=None,
+    element=None,
+    typepath=None,
+    within=None,
+    parameter=None,
+    min_children=None,
+    max_children=None,
+    growable=None,
+    shrinkable=None,
+    referenced=None,
+    depth=None,
+    where=None,
+    include_zero=False,
+    order='preorder',
+) -> Iterator[int]:
     # [step 1]
     # paranoia only
     assert order in _ORDERS, f"{PARANOIA_VALUE_ERROR}: invalid order {order!r}: expected one of {_ORDERS}"
     assert kind in (None, MACRO, FRAME), f"{PARANOIA_VALUE_ERROR}: invalid kind {kind!r}: expected MACRO or FRAME"
-    assert element is None or isinstance(element, (type, str, tuple)), (...)
+    assert element is None or isinstance(element, (type, str, tuple)), ...
     # [step 2]
     elements = element if isinstance(element, tuple) else (element,) if element is not None else None
     parameters = parameter if parameter is None or isinstance(parameter, tuple) else (parameter,)

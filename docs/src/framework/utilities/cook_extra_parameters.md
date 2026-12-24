@@ -26,9 +26,9 @@ return extra_parameters ∪ {keywords starting with '_'}     # [3]
 ```python
 def cook_extra_parameters(extra_parameters, kwargs) -> dict:
     # [step 1]
-    assert all(k.startswith('_') for k in kwargs), (...)
+    assert all(k.startswith('_') for k in kwargs), ...
     # [step 2]
-    assert not set(extra_parameters or dict()) & set(kwargs), (...)
+    assert not set(extra_parameters or dict()) & set(kwargs), ...
     # [step 3]
     # under -O, the keywords that are not extra parameters are still dropped
     return dict(extra_parameters or dict()) | {k: v for k, v in kwargs.items() if k.startswith('_')}

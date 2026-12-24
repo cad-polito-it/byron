@@ -48,9 +48,9 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
         def wrapper(*args: Individual | FrameABC, **kwargs: Any) -> list[Individual]:
             # [step 3]
             # paranoia only
-            assert all(i.__class__ == args[0].__class__ for i in args), (...)
-            assert all(not isinstance(i, Individual) or i.top_frame == args[0].top_frame for i in args), (...)
-            assert kwargs.get('strength', 1.0) > 0, (...)
+            assert all(i.__class__ == args[0].__class__ for i in args), ...
+            assert all(not isinstance(i, Individual) or i.top_frame == args[0].top_frame for i in args), ...
+            assert kwargs.get('strength', 1.0) > 0, ...
 
             # [step 4]
             wrapper.stats.calls += 1
@@ -69,7 +69,7 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
                 if offspring is None:
                     offspring = []
 
-            assert all(isinstance(i, Individual) for i in offspring), (...)
+            assert all(isinstance(i, Individual) for i in offspring), ...
             for i in offspring:
                 # [step 6]
                 # NOTE[CC]: sort the children of every node by the `_order`

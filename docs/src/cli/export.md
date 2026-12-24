@@ -32,8 +32,18 @@ log the summary                                                                 
 {% raw %}
 ```python
 @app.command('export')
-def export(checkpoint=None, directory=Path('.'), format_='src', best=None, ids=None, normalize=True,
-           name=None, type_=None, zoom=1.0, force=False) -> None:
+def export(
+    checkpoint=None,
+    directory=Path('.'),
+    format_='src',
+    best=None,
+    ids=None,
+    normalize=True,
+    name=None,
+    type_=None,
+    zoom=1.0,
+    force=False,
+) -> None:
     # [step 1]
     path, data = _load(checkpoint)
     selected = _select(path, data, best, ids)

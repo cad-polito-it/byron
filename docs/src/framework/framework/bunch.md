@@ -36,10 +36,15 @@ add T to SE_DIRECTORY; return T                                  # [10]
 ## Implementation
 
 ```python
-def bunch(pool, size=1, *, name=None, max_instances=None, weights=None, separator=None, extra_parameters=None, **kwargs):
+def bunch(
+    pool, size=1, *, name=None, max_instances=None, weights=None, separator=None, extra_parameters=None, **kwargs
+):
     def _debug_hints() -> bool:
         if not isinstance(original_size, int) and size[0] + 1 == size[1]:
-            syntax_warning_hint(f"Ranges are half open: the size of this macro bunch is always {size[0]} — did you mean 'size={size[0]}'?", stacklevel_offset=1)
+            syntax_warning_hint(
+                f"Ranges are half open: the size of this macro bunch is always {size[0]} — did you mean 'size={size[0]}'?",
+                stacklevel_offset=1,
+            )
         if len(pool) > len(set(pool)):
             syntax_warning_hint("Found duplicate macros in pool — considering using 'weights'", stacklevel_offset=1)
         return True
@@ -63,9 +68,9 @@ def bunch(pool, size=1, *, name=None, max_instances=None, weights=None, separato
     if isinstance(size, int):
         size = (size, size + 1)
     else:
-        assert len(size) == 2 or len(size) == 3, (...)
-    assert 0 <= size[0] < size[1], (...)
-    assert len(size) != 3 or size[0] <= size[2] < size[1], (...)
+        assert len(size) == 2 or len(size) == 3, ...
+    assert 0 <= size[0] < size[1], ...
+    assert len(size) != 3 or size[0] <= size[2] < size[1], ...
     assert _debug_hints()
     # [step 4]
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
@@ -73,14 +78,14 @@ def bunch(pool, size=1, *, name=None, max_instances=None, weights=None, separato
     if weights is None:
         weights = [1] * len(pool)
     else:
-        assert len(weights) == len(pool), (...)
+        assert len(weights) == len(pool), ...
     # [step 6]
     if all(issubclass(e, Macro) for e in pool):
         class_type = MacroBunch
     elif all(issubclass(e, FrameABC) for e in pool):
         class_type = FrameBunch
     else:
-        assert False, (...)
+        assert False, ...
 
     # [step 7]
     class T(class_type, FrameABC):

@@ -52,7 +52,9 @@ def _operators_table() -> Table:
     table.add_column("Operator", no_wrap=True, min_width=width)
     for header in ("Calls", "Aborts", "Offspring", "Successes", "Failures"):
         # percentages are never cut: '100.0%' is 6 characters
-        table.add_column(header, justify='right', min_width=6 if header in ("Aborts", "Successes", "Failures") else None)
+        table.add_column(
+            header, justify='right', min_width=6 if header in ("Aborts", "Successes", "Failures") else None
+        )
 
     # [step 3]
     # all_ops is sorted by number of parents, so each kind is one run

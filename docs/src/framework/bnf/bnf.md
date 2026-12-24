@@ -33,7 +33,7 @@ return root                                                    # [6]
 ```python
 def bnf(production, name=None, extra_parameters=None, *, depth_limit=20, **kwargs) -> type[FrameABC]:
     # [step 1]
-    assert depth_limit is None or (isinstance(depth_limit, int) and depth_limit >= 1), (...)
+    assert depth_limit is None or (isinstance(depth_limit, int) and depth_limit >= 1), ...
     # [step 2]
     # each alternative sequence is a frame of its own
     derivations = list()

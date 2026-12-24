@@ -24,7 +24,9 @@ return ranked if best = None else ranked[:best]                                 
 ## Implementation
 
 ```python
-def _select(path: Path, data: dict, best: int | None, ids: list[int] | None) -> list[tuple[int, dict, FitnessABC | None]]:
+def _select(
+    path: Path, data: dict, best: int | None, ids: list[int] | None
+) -> list[tuple[int, dict, FitnessABC | None]]:
     # [step 1]
     if best is not None and ids:
         _fail("Both '--best' and '--id' given: expected at most one of them")

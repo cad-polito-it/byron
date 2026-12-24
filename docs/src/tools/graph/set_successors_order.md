@@ -34,8 +34,8 @@ def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
     current = [v for _, v, k, d in edges if d['_type'] == FRAMEWORK]
     # [step 2]
     # paranoia only
-    assert all(k == 0 for _, _, k, d in edges if d['_type'] == FRAMEWORK), (...)
-    assert sorted(current) == sorted(new_order), (...)
+    assert all(k == 0 for _, _, k, d in edges if d['_type'] == FRAMEWORK), ...
+    assert sorted(current) == sorted(new_order), ...
 
     # [step 3]
     # NOTE[CC]: remove and add back all the out-edges, the LINK ones too: a

@@ -33,7 +33,7 @@ return offspring                                                    # [7]
 ```python
 def _swap_frame(parent1, parent2, *, limit_context) -> list[Individual]:
     # [step 1]
-    assert limit_context is None or limit_context >= 0, (...)
+    assert limit_context is None or limit_context >= 0, ...
     genomes = parent1.genome, parent2.genome
     # [step 2]
     nodes = _choose_pair(*genomes, limit_context)

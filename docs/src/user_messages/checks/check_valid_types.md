@@ -22,7 +22,9 @@ def check_valid_types(obj: object, *valid_types: type, subclass: bool = False) -
             return True
     byron_logging.error(
         "TypeError: invalid type %s for %s: expected %s",
-        type(obj), repr(obj), " or ".join(repr(v) for v in valid_types),
+        type(obj),
+        repr(obj),
+        " or ".join(repr(v) for v in valid_types),
     )
     raise ByronError(PARANOIA_TYPE_ERROR)
 ```

@@ -48,8 +48,15 @@ def _frame_parameter(target_frame, creative_zeal, strip):
             G = self.graph
             view = _packing_view(G)
             # `element` takes the class or its name (see SElementMeta)
-            return list(select_nodes(G, element=target_frame, depth=1, referenced=True,
-                                     where=lambda v: not nx.has_path(view, v.node, self.node)))
+            return list(
+                select_nodes(
+                    G,
+                    element=target_frame,
+                    depth=1,
+                    referenced=True,
+                    where=lambda v: not nx.has_path(view, v.node, self.node),
+                )
+            )
 
         def mutate(self, strength: float = 1.0) -> None:
             # [step 1]
@@ -74,8 +81,11 @@ def _frame_parameter(target_frame, creative_zeal, strip):
                 followers = [self]
             else:
                 # [step 4]
-                others = [p for _, p in get_node_parameters(G)
-                          if isinstance(p, ParameterFrameABC) and p is not self and p.value == old_tree]
+                others = [
+                    p
+                    for _, p in get_node_parameters(G)
+                    if isinstance(p, ParameterFrameABC) and p is not self and p.value == old_tree
+                ]
                 if others and _draw([True], creative_zeal):
                     followers = [self] + others  # they all change together
                 else:

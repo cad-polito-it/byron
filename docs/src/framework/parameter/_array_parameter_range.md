@@ -41,7 +41,9 @@ def _array_parameter_range(min_, max_, length, sep):
             if strength == 1:
                 self._raw_value = [rrandom.random_int(min_, max_) for _ in range(length)]
             else:
-                self._raw_value = [rrandom.random_int(min_, max_) if rrandom.boolean(strength) else old for old in self._raw_value]
+                self._raw_value = [
+                    rrandom.random_int(min_, max_) if rrandom.boolean(strength) else old for old in self._raw_value
+                ]
                 self.value = sep.join(str(_) for _ in self._raw_value)  # repeated below
             self.value = sep.join(str(_) for _ in self._raw_value)
 

@@ -32,7 +32,7 @@ _package_warnings(name)                                                         
 def apply_profile(name: str) -> None:
     # [step 1]
     # paranoia only
-    assert name == 'auto' or name in PROFILES, (...)
+    assert name == 'auto' or name in PROFILES, ...
     # [step 2]
     auto = name == 'auto'
     if auto:

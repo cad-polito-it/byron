@@ -27,6 +27,7 @@ return _choice_parameter(sorted, their types)                                   
 ```python
 def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterChoiceABC]:
     def check_size() -> bool: ...  # hint if len(alternatives) > 999
+
     # [step 1]
     assert check_valid_type(alternatives, Collection)
     alternatives = tuple(alternatives)

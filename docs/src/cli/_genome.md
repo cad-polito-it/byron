@@ -28,7 +28,9 @@ return G, colors, texts                                                         
 ## Implementation
 
 ```python
-def _genome(data: dict, individual: dict, ids: dict[int, int]) -> tuple[nx.MultiDiGraph, dict[int, int], dict[int, str]]:
+def _genome(
+    data: dict, individual: dict, ids: dict[int, int]
+) -> tuple[nx.MultiDiGraph, dict[int, int], dict[int, str]]:
     # [step 1]
     elements = data['grammar']['elements']
     G = nx.MultiDiGraph()

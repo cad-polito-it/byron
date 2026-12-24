@@ -104,7 +104,7 @@ def _global_reference(*, target_name=None, target_frame=None, first_macro=None, 
             tree = get_structure(G)
             provide_tags(G, '_typepath')
             macro = _macro_target(self._target_frame)  # a name is resolved only now
-            assert macro is None or not first_macro, (...)
+            assert macro is None or not first_macro, ...
             # [step 2]
             potential_targets = self.get_potential_targets(tree)
             enclosing = self._scope_instance() if scope is not None else None
@@ -139,7 +139,9 @@ def _global_reference(*, target_name=None, target_frame=None, first_macro=None, 
                 # (13-dec-2026)
                 growable_nodes = list()
                 if not self._first_macro():
-                    growable_nodes = list(select_nodes(G, element=MacroBunch, growable=True, within=self._target_frame, order='genome'))
+                    growable_nodes = list(
+                        select_nodes(G, element=MacroBunch, growable=True, within=self._target_frame, order='genome')
+                    )
                 if growable_nodes and enclosing is not None:
                     inside = set(select_nodes(G, within=enclosing))
                     growable_nodes = [n for n in growable_nodes if n in inside]
@@ -154,7 +156,9 @@ def _global_reference(*, target_name=None, target_frame=None, first_macro=None, 
                     self._node_reference.graph.add_edge(NODE_ZERO, new_node.node, _type=FRAMEWORK)
                     initialize_subtree(new_node)
                     new_tree = get_structure(G)
-                    new_potential_targets = [t for t in self.get_potential_targets(new_tree) if t not in existing_targets]
+                    new_potential_targets = [
+                        t for t in self.get_potential_targets(new_tree) if t not in existing_targets
+                    ]
                     if self.value in new_potential_targets:
                         new_potential_targets.remove(self.value)
                     if new_potential_targets:

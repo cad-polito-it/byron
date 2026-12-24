@@ -36,7 +36,9 @@ def shuffle_frame(parent, strength=1.0) -> list[Individual]:
     offspring = parent.clone
     G = offspring.genome
     # [step 2]
-    candidates = list(select_nodes(G, element=(FrameBunch, FrameSequence), where=_has_swappable_children, order='genome'))
+    candidates = list(
+        select_nodes(G, element=(FrameBunch, FrameSequence), where=_has_swappable_children, order='genome')
+    )
     if not candidates:
         raise ByronOperatorFailure("No frame with children that may trade places")
     # [step 3]

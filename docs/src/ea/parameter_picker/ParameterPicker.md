@@ -102,17 +102,21 @@ Properties. Each returns its entry of the values: the size of the population; th
 def mu(self) -> int:
     return self._values['mu']
 
+
 @property
 def lambda_(self) -> int:
     return self._values['lambda_']
+
 
 @property
 def strength(self) -> float:
     return self._values['strength']
 
+
 @property
 def tournament_size(self) -> float:
     return self._values['tournament_size']
+
 
 @property
 def max_generation(self) -> int | None:
@@ -193,7 +197,7 @@ def from_json(self, data: dict) -> None:
     # [step 1]
     data = self.canonical(data)
     # [step 2]
-    assert set(data) <= set(_PARAMETERS), (...)
+    assert set(data) <= set(_PARAMETERS), ...
     # [step 3]
     # the values given replace those already there
     values = self._values | data

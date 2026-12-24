@@ -26,8 +26,19 @@ Stores the options, remembers the current directory (the symlinks point there), 
 ### Implementation
 
 ```python
-def __init__(self, filename, *, required_files=(), make_command='make', make_flags=('-s',), makefile='Makefile',
-             stdout_cleaner=None, timeout=60, default_result='', **kwargs):
+def __init__(
+    self,
+    filename,
+    *,
+    required_files=(),
+    make_command='make',
+    make_flags=('-s',),
+    makefile='Makefile',
+    stdout_cleaner=None,
+    timeout=60,
+    default_result='',
+    **kwargs,
+):
     super().__init__(**kwargs)
     self._filename = filename
     self._make_command = make_command
@@ -42,8 +53,14 @@ def __init__(self, filename, *, required_files=(), make_command='make', make_fla
     # a missing required file is a make target
     for f in self._required_files:
         if not os.path.exists(f):
-            subprocess.run([self._make_command, *self._make_flags, f], shell=False, check=True, text=True,
-                           timeout=self._timeout, capture_output=True)
+            subprocess.run(
+                [self._make_command, *self._make_flags, f],
+                shell=False,
+                check=True,
+                text=True,
+                timeout=self._timeout,
+                capture_output=True,
+            )
 ```
 
 ## `__str__`
@@ -71,7 +88,7 @@ def _evaluate(self, phenotype: str) -> DebugInfo:
     with tempfile.TemporaryDirectory(prefix="byron_", ignore_cleanup_errors=True) as tmp_dir:
         # [step 2]
         for f in [self._makefile, *self._required_files]:
-            assert os.path.exists(f), (...)
+            assert os.path.exists(f), ...
             os.symlink(os.path.join(self._byron_base_dir, f), os.path.join(tmp_dir, f))
         # [step 3]
         with open(os.path.join(tmp_dir, self._filename), "w") as dump:

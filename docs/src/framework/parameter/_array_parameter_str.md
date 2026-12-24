@@ -54,7 +54,9 @@ def _array_parameter_str(symbols, length, sep):
                 self._raw_value = [rrandom.choice(symbols) for _ in range(length)]
             else:
                 # [step 2]
-                self._raw_value = [rrandom.choice(symbols) if rrandom.boolean(strength) else old for old in self._raw_value]
+                self._raw_value = [
+                    rrandom.choice(symbols) if rrandom.boolean(strength) else old for old in self._raw_value
+                ]
             # [step 3]
             self.value = sep.join(self._raw_value)
 

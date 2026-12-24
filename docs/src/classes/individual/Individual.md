@@ -46,6 +46,7 @@ def __init__(self, top_frame, genome=None):
     # imported here to avoid a circular import
     if ATTRIBUTE_SIGNATURE not in self._genome.graph:
         from byron.framework.signature import signature
+
         self._genome.graph[ATTRIBUTE_SIGNATURE] = signature(top_frame).digest
     # [step 4]
     self._fitness = None
@@ -268,7 +269,7 @@ Paranoia helper of the setter: checks that the value is a [`FitnessABC`](../fitn
 ```python
 def _check_fitness(self, value) -> bool:
     check_valid_types(value, FitnessABC)
-    assert not self.finalized, (...)
+    assert not self.finalized, ...
     return True
 ```
 
@@ -399,6 +400,7 @@ return {id, signature, fitness, age, lineage, nodes}         # [5]
 ```python
 def to_json(self) -> dict:
     from byron.framework.signature import signature
+
     G = self._genome
     # [step 1]
     numbers = {id(e): i for i, e in enumerate(signature(self.top_frame).elements)}
@@ -584,8 +586,16 @@ return descr                                                   # [5]
 ### Implementation
 
 ```python
-def describe(self, *, include_fitness=True, include_structure=True, include_age=True, include_lineage=True,
-             max_recursion=0, _indent_level=''):
+def describe(
+    self,
+    *,
+    include_fitness=True,
+    include_structure=True,
+    include_age=True,
+    include_lineage=True,
+    max_recursion=0,
+    _indent_level='',
+):
     # [step 1]
     # NOTE[CC]: fix, str(self) already holds fitness and age (23-dec-2026)
     desc = f"{'𝐢' if self.finalized else '𝕚'}{self._id}"
@@ -599,9 +609,17 @@ def describe(self, *, include_fitness=True, include_structure=True, include_age=
         n_macros = node_types.count(MACRO) - 1
         n_frames = node_types.count(FRAME)
         n_links = sum(True for _, _, k in self.G.edges(data='_type') if k != FRAMEWORK)
-        n_params = sum(True for p in chain.from_iterable(
-            self.G.nodes[n]['_selement'].parameter_types.items() for n in self.G if self.G.nodes[n]['_type'] == MACRO))
-        delem.append(f"{n_frames} frame(s) and {n_macros} macro(s) ({n_params:,} parameter(s) total, {n_links:,} structural)")
+        n_params = sum(
+            True
+            for p in chain.from_iterable(
+                self.G.nodes[n]['_selement'].parameter_types.items()
+                for n in self.G
+                if self.G.nodes[n]['_type'] == MACRO
+            )
+        )
+        delem.append(
+            f"{n_frames} frame(s) and {n_macros} macro(s) ({n_params:,} parameter(s) total, {n_links:,} structural)"
+        )
     if include_age:
         delem.append(str(self.age))
     if include_lineage:
@@ -756,7 +774,9 @@ def _dump_frame_list(frame_list, tree, extra_parameters, packed) -> str:
         local_parameters |= {'_byron': Individual.BYRON}
         local_parameters |= nr.graph.nodes[nr.node]
         local_parameters |= {
-            k: Individual._dump_packed(nr.graph, tree, p, Individual._path_parameters(extra_parameters, path[:-1]), packed)
+            k: Individual._dump_packed(
+                nr.graph, tree, p, Individual._path_parameters(extra_parameters, path[:-1]), packed
+            )
             for k, p in nr.graph.nodes[nr.node].items()
             if isinstance(p, ParameterFrameABC)
         }
@@ -806,7 +826,9 @@ def _dump_packed(G, tree, parameter, context, packed) -> str:
     parameters = copy(context)
     if strip in ('strip', 'sympy'):
         parameters |= {'$stripped': True} | STRIPPED_PARAMETERS
-    frame_list = Individual._recursive_flatten_frames(NodeReference(G, parameter.value), tree, parameters, tuple(), list())
+    frame_list = Individual._recursive_flatten_frames(
+        NodeReference(G, parameter.value), tree, parameters, tuple(), list()
+    )
     text = Individual._dump_frame_list(frame_list, tree, parameters, packed)
     # NOTE[CC]: post-process the text as `frame_parameter(strip=...)` asks (18-dec-2026)
     if strip == 'sympy':
@@ -828,6 +850,7 @@ def _simplify_with_sympy(text: str) -> str:
     import io, keyword, tokenize
     from sympy import Symbol
     from sympy.parsing.sympy_parser import convert_xor, parse_expr, standard_transformations
+
     try:
         tokens = tokenize.generate_tokens(io.StringIO(text).readline)
         names = {t.string for t in tokens if t.type == tokenize.NAME and not keyword.iskeyword(t.string)}
@@ -835,7 +858,9 @@ def _simplify_with_sympy(text: str) -> str:
         parsed = parse_expr(text, local_dict=local_dict, transformations=standard_transformations + (convert_xor,))
         return str(parsed)
     except Exception as error:  # SymPy and tokenize raise many kinds of errors
-        user_warning(f"SymPy can't simplify the text {text!r}: {error} — the tree is not simplified", stacklevel_offset=1)
+        user_warning(
+            f"SymPy can't simplify the text {text!r}: {error} — the tree is not simplified", stacklevel_offset=1
+        )
         return text
 ```
 
@@ -886,8 +911,9 @@ Static method: an older recursive writer of the text of a subtree. Nothing calls
 
 ```python
 @staticmethod
-def _dump_node_recursive(nr, T, extra_parameters, dump) -> str:
-    ...  # as the body of _dump_frame_list, for one node, then recurses on the children
+def _dump_node_recursive(
+    nr, T, extra_parameters, dump
+) -> str: ...  # as the body of _dump_frame_list, for one node, then recurses on the children
 ```
 
 ### Known bugs

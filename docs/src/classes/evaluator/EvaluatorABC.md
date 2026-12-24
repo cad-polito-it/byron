@@ -148,7 +148,10 @@ def _time_interval(self):
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
             ci = scipy.stats.bootstrap(
-                (self._eval_times,), numpy.mean, confidence_level=0.95, method=method,
+                (self._eval_times,),
+                numpy.mean,
+                confidence_level=0.95,
+                method=method,
                 batch=1000,  # bounds the memory of the BCa jackknife
                 rng=self._stats_rng,
             ).confidence_interval

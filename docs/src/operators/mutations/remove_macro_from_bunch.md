@@ -50,7 +50,9 @@ def remove_macro_from_bunch(parent, strength=1.0) -> list[Individual]:
     if not candidates:
         raise ByronOperatorFailure
     # [step 5]
-    frequency_candidates = [c[0] for c in sorted(candidates, key=lambda x: Counter(i[1] for i in candidates)[x[1]], reverse=True)]
+    frequency_candidates = [
+        c[0] for c in sorted(candidates, key=lambda x: Counter(i[1] for i in candidates)[x[1]], reverse=True)
+    ]
     # [step 6]
     node = rrandom.choice(frequency_candidates[floor(len(frequency_candidates) * (1 - strength)) :])
     # [step 7]

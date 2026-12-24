@@ -21,6 +21,7 @@ A property with a setter. The getter returns the dimensions with the width of [`
 def size(self) -> ConsoleDimensions:
     return ConsoleDimensions(_notebook_width(), super().size.height)
 
+
 @size.setter
 def size(self, new_size: tuple[int, int]) -> None:
     Console.size.fset(self, new_size)

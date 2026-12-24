@@ -52,7 +52,7 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
 
         from byron._portrait import PORTRAIT_PNG_BASE64
 
-        text = (...)  # the same three lines, HTML-escaped
+        text = ...  # the same three lines, HTML-escaped
         display(HTML(...))  # a flex row: the portrait (64 px) and the text
     else:
         # [step 5]
