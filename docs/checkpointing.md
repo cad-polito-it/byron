@@ -11,10 +11,10 @@ top_frame = my_grammar()  # build the grammar, as usual
 evaluator = make_evaluator()  # and the evaluator
 
 # saves checkpoint_0.json, then checkpoint_1.json (deleting checkpoint_0.json), ...
-population = byron.ea.simple_ea(top_frame, evaluator, max_generation=100)
+population = byron.ea.simple_ea(top_frame, evaluator, parameters={'max_generation': 100})
 
 # later, possibly in another process: build the grammar again, then resume
-population = byron.ea.simple_ea(top_frame, evaluator, max_generation=200, resume=True)
+population = byron.ea.simple_ea(top_frame, evaluator, parameters={'max_generation': 200}, resume=True)
 ```
 
 A run that does not resume starts by deleting the existing checkpoints of its name, with an INFO message for each: copy or rename a checkpoint you want to keep. Resume a run with `resume=True`. A resumed run goes on exactly as the uninterrupted run would have (but see known bug M13 for runs in different processes).
@@ -82,7 +82,7 @@ print(population.generation, population[0].fitness)
 old = byron.ea.load_checkpoint('final.json.gz', top_frame, restore_state=False)
 seed = byron.C.Population(top_frame)
 seed += old.individuals[:5]
-population = byron.ea.simple_ea(top_frame, evaluator, max_generation=50, population=seed)
+population = byron.ea.simple_ea(top_frame, evaluator, parameters={'max_generation': 50}, population=seed)
 ```
 
 ## Recipes
@@ -97,7 +97,7 @@ def milestone(population, generation):
         byron.ea.save_checkpoint(population, f'milestone_{generation}.json')
 
 
-population = byron.ea.simple_ea(top_frame, evaluator, max_generation=500, checkpoint_callback=milestone)
+population = byron.ea.simple_ea(top_frame, evaluator, parameters={'max_generation': 500}, checkpoint_callback=milestone)
 ```
 
 ### Several sessions
@@ -107,7 +107,7 @@ Run a few generations at a time, each session resuming the previous one: `exampl
 ```python
 template = 'runs/exp1_{generation}.json'
 resume = any(Path('runs').glob('exp1_*.json'))
-population = byron.ea.simple_ea(top_frame, evaluator, max_generation=1000, checkpoint_file=template, resume=resume)
+population = byron.ea.simple_ea(top_frame, evaluator, parameters={'max_generation': 1000}, checkpoint_file=template, resume=resume)
 ```
 
 ### Reading a checkpoint without Byron
@@ -127,16 +127,20 @@ The command `byron`, installed with the extra `cli` (`pip install 'byron[cli]'`,
 ```shell
 byron                                     # list the checkpoints in the current directory
 byron list runs -r                        # ... in runs/ and its subdirectories
-byron show                                # the latest checkpoint, and its 10 best individuals
-byron show 'run_{generation}.json' -n 0   # the latest of a template, all its individuals
-byron export -t go checkpoint_42.json best --best 5
-byron export checkpoint_42.json picked --id 812 --id 907 --name 'ind_{id}.go'
-byron export -ff checkpoint_42.json plots -b 3      # the 3 best, as forests (png)
-byron export -fl checkpoint_42.json plots -t svg    # all, as LGP genomes, in svg
+byron show                                # the most recent checkpoint here, and its 10 best individuals
+byron show -c 'run_{generation}.json' -n 0   # the latest of a template, all its individuals
+byron operators                           # the statistics of the genetic operators
+byron picker                              # the status of the operator picker (--inactive: all)
+byron time                                # the statistics of the evaluation times
+byron fitness                             # the statistics of the fitness values
+byron export -t go -c checkpoint_42.json -o best --best 5
+byron export -c checkpoint_42.json -o picked --id 812 --id 907 --name 'ind_{id}.go'
+byron export -ff -c checkpoint_42.json -o plots -b 3      # the 3 best, as forests (png)
+byron export -fl -c checkpoint_42.json -o plots -t svg    # all, as LGP genomes, in svg
 byron version
 ```
 
-`byron export` writes one file per individual, best first, and an `index.csv` with the rank, id, fitness, birth, age and operator of each, in a directory, the current one if omitted. `--format`/`-f` says what: `src`, the phenotype (the default), or `forest` or `lgp`, the image of the individual as `as_forest` and `as_lgp` draw it; a prefix is enough, so `-ff` is `--format forest`. The nodes are numbered in the order of the phenotype (`n1`, `n2`…), as in the canonic form that the evaluators dump; `--no-normalize` keeps the ids of the checkpoint. The files are named `individual_{rank:03d}_{id}` (`individual_{rank:03d}_{id}_forest` or `_lgp` for images) with the extension given by `--type`/`-t` (`txt`, or `png` for images; `go` and `.go` alike, `''` for none), or by `--name`, the whole name, a template of `rank`, `id` and `generation` that sets the type to `''` (a `--type` given with it is ignored, with a warning). Existing files are not overwritten without `--force`. The images are drawn from the checkpoint alone: the genome is rebuilt from the saved nodes, and the texts of the macros from the description of the grammar the checkpoint holds. A file without phenotypes, written by an older Byron, is refused: load it and save it again with `save_checkpoint`. `byron --help` and `byron COMMAND --help` (or `-h`) list all the options.
+The checkpoint is given by `--checkpoint`/`-c`; without it, it is the most recently modified one in the current directory, and the others are logged (INFO) as ignored. `byron operators`, `picker`, `time` and `fitness` print the tables of `byron.sys.operators_stats`, `Population.picker_stats`, `time_stats` and `fitness_stats` from what the checkpoint saved; the last two need a checkpoint saved by `simple_ea`, which stores the statistics of the evaluator. `byron export` writes one file per individual, best first, and an `index.csv` with the rank, id, fitness, birth, age and operator of each, in the directory given by `--output`/`-o`, the current one if omitted. `--format`/`-f` says what: `src`, the phenotype (the default), or `forest` or `lgp`, the image of the individual as `as_forest` and `as_lgp` draw it; a prefix is enough, so `-ff` is `--format forest`. The nodes are numbered in the order of the phenotype (`n1`, `n2`…), as in the canonic form that the evaluators dump; `--no-normalize` keeps the ids of the checkpoint. The files are named `individual_{rank:03d}_{id}` (`individual_{rank:03d}_{id}_forest` or `_lgp` for images) with the extension given by `--type`/`-t` (`txt`, or `png` for images; `go` and `.go` alike, `''` for none), or by `--name`, the whole name, a template of `rank`, `id` and `generation` that sets the type to `''` (a `--type` given with it is ignored, with a warning). Existing files are not overwritten without `--force`. The images are drawn from the checkpoint alone: the genome is rebuilt from the saved nodes, and the texts of the macros from the description of the grammar the checkpoint holds. A file without phenotypes, written by an older Byron, is refused: load it and save it again with `save_checkpoint`. `byron --help` and `byron COMMAND --help` (or `-h`) list all the options.
 
 ## A different grammar
 
