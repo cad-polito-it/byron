@@ -1,0 +1,12 @@
+# Local preview: what GitHub Pages sets by default
+markdown: kramdown
+kramdown:
+  input: GFM
+exclude: [Gemfile, Gemfile.lock, vendor, _config_local.yml]
+plugins:
+  - jekyll-remote-theme
+  - jekyll-seo-tag
+  - jekyll-optional-front-matter
+  - jekyll-default-layout
+  - jekyll-titles-from-headings
+  - jekyll-relative-links

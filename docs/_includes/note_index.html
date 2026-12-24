@@ -1,0 +1,71 @@
+{%- comment -%}
+# The landing pages of the notes in src/: with kind='class' or kind='function'
+# the notes of the classes or of the functions in alphabetical order (leading
+# underscores ignored), grouped by initial; with kind='file' the source files in
+# alphabetical order, each with its notes. The folder of a note is its source
+# file (docs/src/ea/checkpoint/ is ea/checkpoint.py) and a class has a name that
+# starts with a capital (the pages are not read: Jekyll turns them into HTML).
+{%- endcomment -%}
+{%- assign rows = '' | split: '' -%}
+{%- for p in site.pages -%}
+{%- assign head = p.dir | slice: 0, 5 -%}
+{%- if head == '/src/' and p.name != 'index.md' -%}
+{%- comment -%} the file is the folder of the note, the kind is given by the case of its first letter {%- endcomment -%}
+{%- assign source = p.dir | remove_first: '/src/' | split: '/' | join: '/' | append: '.py' -%}
+{%- assign initial = p.name | remove_first: '_' | slice: 0 -%}
+{%- assign initial_upcase = initial | upcase -%}
+{%- if initial == initial_upcase -%}{%- assign p_kind = 'class' -%}{%- else -%}{%- assign p_kind = 'function' -%}{%- endif -%}
+{%- assign title = p.name | remove: '.md' -%}
+{%- assign title_key = title | remove_first: '_' | downcase -%}
+{%- if include.kind == 'file' -%}
+{%- assign row_key = source | append: '~' | append: title_key -%}
+{%- elsif p_kind == include.kind -%}
+{%- assign row_key = title_key | append: '~' | append: source -%}
+{%- else -%}
+{%- assign row_key = '' -%}
+{%- endif -%}
+{%- if row_key != '' -%}
+{%- capture row -%}{{ row_key }}§{{ p.url | relative_url }}§{{ title }}§{{ source }}{%- endcapture -%}
+{%- assign rows = rows | push: row -%}
+{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
+{%- assign rows = rows | sort -%}
+{%- assign count = rows | size -%}
+
+{{ count }} {% if include.kind == 'class' %}classes{% elsif include.kind == 'function' %}functions and methods{% else %}notes{% endif %}.
+{% if include.kind != 'file' %}
+{%- assign letters = '' | split: '' -%}
+{%- for row in rows -%}
+{%- assign letter = row | slice: 0 | upcase -%}
+{%- assign letters = letters | push: letter -%}
+{%- endfor -%}
+{%- assign letters = letters | uniq %}
+<p class="letters">{% for letter in letters %}<a href="#letter-{{ letter }}">{{ letter }}</a> {% endfor %}</p>
+{% endif -%}
+
+{%- assign last_group = '' -%}
+{%- assign open = false -%}
+{%- for row in rows -%}
+{%- assign f = row | split: '§' -%}
+{%- assign dotted = f[3] | remove: '.py' | replace: '/', '.' | prepend: 'byron.' -%}
+{%- if include.kind == 'file' -%}
+{%- assign group = f[3] -%}
+{%- else -%}
+{%- assign group = row | slice: 0 | upcase -%}
+{%- endif -%}
+{%- if group != last_group -%}
+{%- if open %}</ul>{% endif %}
+{%- if include.kind == 'file' %}
+<h3 id="{{ dotted }}"><code>{{ dotted }}</code></h3>
+<p><a href="https://github.com/cad-polito-it/byron/blob/alpha/src/byron/{{ f[3] }}"><code>src/byron/{{ f[3] }}</code></a></p>
+{%- else %}
+<h2 id="letter-{{ group }}">{{ group }}</h2>
+{%- endif %}
+<ul>
+{%- assign open = true -%}
+{%- assign last_group = group -%}
+{%- endif %}
+<li><a href="{{ f[1] }}"><code>{{ f[2] }}</code></a>{% if include.kind != 'file' %} <small>in <code>{{ dotted }}</code></small>{% endif %}</li>
+{%- endfor -%}
+{%- if open %}</ul>{% endif %}

@@ -24,7 +24,7 @@ pip install --upgrade byron
 A few dependencies can enhance Byron functionalities, but are not strictly required. You can get them all with
 
 ```
-pip install --upgrade "byron[full]"
+pip install --upgrade "byron[all]"
 ```
 
 ## Documentation

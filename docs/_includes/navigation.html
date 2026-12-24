@@ -1,24 +1,37 @@
 <!--
-# The navigation bar: the pages listed under 'navigation' in _config.yml, with
-# their description as a tooltip. The link of the current page is marked; the
-# function notes count as one page, so any page under src/ marks 'Functions'.
+# The navigation bar: the entries listed under 'navigation' in _config.yml, with
+# their description as a tooltip. An entry with 'children' is a drop-down menu
+# (it opens on hover or focus). The link of the current page is marked, and so
+# is the entry of a menu when the current page is one of its children.
 -->
 <style>
-  .site-nav { margin-top: 1rem; font-size: 0.9rem; line-height: 2; }
-  .site-nav a { color: rgba(255, 255, 255, 0.8); margin: 0 0.5rem; white-space: nowrap; }
+  .site-nav { margin-top: 0.5rem; font-size: 0.85rem; line-height: 1.8; }
+  .site-nav a { color: rgba(255, 255, 255, 0.8); margin: 0 0.4rem; white-space: nowrap; }
   .site-nav a:hover { color: #fff; text-decoration: none; border-bottom: 1px solid #fff; }
   .site-nav a.current { color: #fff; font-weight: bold; }
+  .site-nav .menu { display: inline-block; position: relative; }
+  .site-nav .menu > a::after { content: " \25BE"; font-size: 0.7em; }
+  .site-nav .submenu { display: none; position: absolute; left: 0; top: 100%; z-index: 10; min-width: 100%;
+    padding: 0.3rem 0.5rem; background: #2d6a7a; border-radius: 0 0 0.3rem 0.3rem; text-align: left; }
+  .site-nav .menu:hover .submenu, .site-nav .menu:focus-within .submenu { display: block; }
+  .site-nav .submenu a { display: block; margin: 0; }
 </style>
 <nav class="site-nav" aria-label="Pages">
-{%- assign nav_url = page.url | remove: '.html' -%}
+{%- assign nav_url = page.url | remove: '.html' | remove: 'index' -%}
+{%- if nav_url != '/' -%}{%- assign nav_url = nav_url | remove_first: '/' | split: '/' | first | prepend: '/' -%}{%- endif -%}
 {%- for item in site.navigation -%}
 {%- assign nav_current = false -%}
-{%- if item.url == '/src/' -%}
-{%- assign nav_head = nav_url | slice: 0, 5 -%}
-{%- if nav_head == '/src/' -%}{%- assign nav_current = true -%}{%- endif -%}
-{%- elsif item.url == nav_url or item.url == '/' and nav_url == '/index' -%}
-{%- assign nav_current = true -%}
-{%- endif %}
-  <a href="{{ item.url | relative_url }}" title="{{ item.description | escape }}"{% if nav_current %} class="current" aria-current="page"{% endif %}>{{ item.title }}</a>
+{%- if item.url == nav_url -%}{%- assign nav_current = true -%}{%- endif -%}
+{%- for child in item.children -%}
+{%- if child.url == nav_url -%}{%- assign nav_current = true -%}{%- endif -%}
+{%- endfor %}
+  {% if item.children %}<span class="menu">{% endif -%}
+  <a href="{% if item.external %}{{ item.url }}{% else %}{{ item.url | relative_url }}{% endif %}" title="{{ item.description | escape }}"{% if nav_current %} class="current" aria-current="page"{% endif %}>{{ item.title }}</a>
+  {%- if item.children %}
+  <span class="submenu">
+    {%- for child in item.children %}
+    <a href="{{ child.url | relative_url }}" title="{{ child.description | escape }}"{% if child.url == nav_url %} class="current" aria-current="page"{% endif %}>{{ child.title }}</a>
+    {%- endfor %}
+  </span></span>{% endif -%}
 {%- endfor %}
 </nav>

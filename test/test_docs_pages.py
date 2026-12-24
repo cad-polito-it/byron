@@ -14,7 +14,7 @@ import byron
 DOCS = Path(__file__).resolve().parents[1] / 'docs'
 NOTES = DOCS / 'src'
 # pages whose Liquid tags are intended
-LIQUID_PAGES = {NOTES / 'index.md', *NOTES.glob('*/index.md')}
+LIQUID_PAGES = {NOTES / 'index.md', *NOTES.glob('*/index.md'), *(DOCS / f'{n}.md' for n in ('classes', 'functions', 'files'))}
 
 
 def top_level_folders() -> list[Path]:
@@ -61,3 +61,11 @@ def test_builtin_operators_have_their_notes() -> None:
         and not (NOTES / 'operators' / op.__module__.rsplit('.', 1)[-1] / f'{op.__name__}.md').is_file()
     ]
     assert not missing, f"describe the operators in docs/src/operators/: {missing}"
+
+
+def test_navigation_targets_exist() -> None:
+    """Each internal link of the navigation bar has its page."""
+    config = (DOCS / '_config.yml').read_text(encoding='utf-8')
+    urls = re.findall(r'^\s+url: (/\S*)$', config, flags=re.M)
+    missing = [u for u in urls if u != '/' and not (DOCS / f'{u.strip("/")}.md').is_file()]
+    assert urls and not missing, f"add the pages of the navigation bar to docs/: {missing}"

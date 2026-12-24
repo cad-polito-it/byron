@@ -6,45 +6,55 @@ remote_theme: pages-themes/cayman@v0.2.0
 plugins:
 - jekyll-remote-theme
 
-# The navigation bar of every page (_includes/navigation.html): the pages at
-# the top of the site, in order; the description is shown as a tooltip
+# The navigation bar of every page (_includes/navigation.html): the entries at
+# the top of the site, in order; the description is shown as a tooltip. An entry
+# with 'children' is a drop-down menu; an entry with 'external' opens another site
 navigation:
   - title: Home
     url: /
     description: What Byron is, how to install it, contacts and license
-  - title: Profiles
-    url: /profiles
-    description: Presets of the log and of the hints for notebooks, debugging and production runs
-  - title: Terminology
-    url: /terminology
-    description: The terms used in the code, the documentation and the examples
-  - title: Data
+  - title: GitHub
+    url: https://github.com/cad-polito-it/byron
+    external: true
+    description: The source code of Byron
+  - title: Welcome
+    url: /welcome
+    description: Terminology, paranoia, evolution, history and credits
+    children:
+      - title: Terminology
+        url: /terminology
+        description: The terms used in the code, the documentation and the examples
+      - title: Paranoia
+        url: /paranoia
+        description: The consistency checks that run unless Python is started with -O
+      - title: Evolution
+        url: /evolution
+        description: A primer on evolutionary computation and its jargon
+      - title: History
+        url: /history
+        description: From MicroGP1 to Byron
+      - title: Credits
+        url: /contributors
+        description: The people who contributed to the project
+  - title: Data structures
     url: /data
     description: How an individual stores its genome as a typed directed multigraph
-  - title: References
-    url: /references
-    description: Local and global references, LINK edges, labels, and what the dump writes
-  - title: Operators
-    url: /operators
-    description: The built-in genetic operators, what they do and when they fail
-  - title: Checkpoints
-    url: /checkpointing
-    description: Saving, loading and resuming a run
-  - title: Paranoia
-    url: /paranoia
-    description: The consistency checks that run unless Python is started with -O
-  - title: Functions
-    url: /src/
-    description: One note for each function and method of the package
-  - title: Evolution
-    url: /evolution
-    description: A primer on evolutionary computation and its jargon
-  - title: History
-    url: /history
-    description: From MicroGP1 to Byron
-  - title: Credits
-    url: /contributors
-    description: The people who contributed to the project
+    children:
+      - title: References and Links
+        url: /references
+        description: Local and global references, LINK edges, labels, and what the dump writes
+  - title: Invocation
+    url: /invocation
+    description: How to install and run Byron from the command line or from a notebook
+  - title: "Src: classes"
+    url: /classes
+    description: All the classes of the package, in alphabetical order
+  - title: "Src: functions"
+    url: /functions
+    description: All the functions of the package, in alphabetical order
+  - title: "Src: files"
+    url: /files
+    description: All the source files of the package, in alphabetical order
 
 # Jekyll skips the names that start with '_': publish those of the notes in
 # src/ (each pattern matches the name of a file or folder, not its path)

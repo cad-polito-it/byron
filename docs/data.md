@@ -1,4 +1,4 @@
-# Data Structure
+# Data Structures
 
 This page describes how Byron represents candidate solutions: how a grammar becomes a set of classes, and how an individual stores its genome as a typed directed multigraph. It is meant for those who write genetic operators, evaluators or tools that read or change individuals.
 
