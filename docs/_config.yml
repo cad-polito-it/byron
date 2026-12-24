@@ -36,25 +36,31 @@ navigation:
       - title: Credits
         url: /contributors
         description: The people who contributed to the project
-  - title: Data structures
-    url: /data
-    description: How an individual stores its genome as a typed directed multigraph
-    children:
-      - title: References and Links
-        url: /references
-        description: Local and global references, LINK edges, labels, and what the dump writes
   - title: Invocation
     url: /invocation
     description: How to install and run Byron from the command line or from a notebook
-  - title: "Src: classes"
-    url: /classes
-    description: All the classes of the package, in alphabetical order
-  - title: "Src: functions"
-    url: /functions
-    description: All the functions of the package, in alphabetical order
-  - title: "Src: files"
-    url: /files
-    description: All the source files of the package, in alphabetical order
+  - title: Source code
+    url: /source
+    description: The notes of the code of the package
+    children:
+      - title: Data structures
+        url: /data
+        description: How an individual stores its genome as a typed directed multigraph
+      - title: References and Links
+        url: /references
+        description: Local and global references, LINK edges, labels, and what the dump writes
+      - title: Classes
+        url: /classes
+        description: All the classes of the package, in alphabetical order
+      - title: Functions
+        url: /functions
+        description: All the functions of the package, in alphabetical order
+      - title: Files
+        url: /files
+        description: All the source files of the package, in alphabetical order
+      - title: By module
+        url: /src/
+        description: The notes grouped by module and package, as in src/byron/
 
 # Jekyll skips the names that start with '_': publish those of the notes in
 # src/ (each pattern matches the name of a file or folder, not its path)

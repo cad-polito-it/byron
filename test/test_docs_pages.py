@@ -67,5 +67,5 @@ def test_navigation_targets_exist() -> None:
     """Each internal link of the navigation bar has its page."""
     config = (DOCS / '_config.yml').read_text(encoding='utf-8')
     urls = re.findall(r'^\s+url: (/\S*)$', config, flags=re.M)
-    missing = [u for u in urls if u != '/' and not (DOCS / f'{u.strip("/")}.md').is_file()]
+    missing = [u for u in urls if u != '/' and not ((DOCS / f'{u.strip("/")}.md').is_file() or (DOCS / u.strip('/') / 'index.md').is_file())]
     assert urls and not missing, f"add the pages of the navigation bar to docs/: {missing}"

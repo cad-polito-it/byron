@@ -13,6 +13,5 @@ New to Byron, or to evolutionary computation? Start here. Byron is an evolutiona
 ## Going on
 
 * [Invocation](invocation): installing Byron, and running it from a script, a notebook or the command line.
-* [Data structures](data): how an individual stores its genome; [References and Links](references) is a sub-page.
 * [Profiles](profiles), [Operators](operators), [Checkpoints](checkpointing) and [A notation for frames](notation).
-* [Src: classes](classes), [Src: functions](functions) and [Src: files](files): the notes of the code.
+* [Source code](source): [data structures](data), [references and links](references), and the notes of the classes, functions and files of the package.
