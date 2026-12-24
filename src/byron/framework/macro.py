@@ -55,7 +55,11 @@ def _macro(
     *,
     auto: bool = False,
 ) -> type[Macro]:
+    """Returns a macro class with the given text and parameters."""
+
     class M(Macro):
+        """The macro class built by `_macro`."""
+
         TEXT = text
         PARAMETERS = dict(macro_parameters)
         EXTRA_PARAMETERS = dict(extra_parameters) if extra_parameters else dict()
@@ -77,7 +81,7 @@ def _macro(
     return M
 
 
-def macro(text: str, *, safe_format: bool = False, **parameters) -> type[Macro]:
+def macro(text: str, *, safe_format: bool = False, **parameters: Any) -> type[Macro]:
     """Class factory: Returns the class for a specific macro.
 
     A macro is a fragment of text with variable elements, the `parameters`,
@@ -173,6 +177,7 @@ def as_macro(element: MaybeMacro) -> type[Macro]:
 
 
 def _check_parameters(node_view: NodeView) -> bool:
+    """Checks that all the parameters of the node hold a correct value."""
     # skip type and _selement because you don't need to check them
     return all(
         node_view.node_attributes[p].is_correct(node_view.node_attributes[p].value)

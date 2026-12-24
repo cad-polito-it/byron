@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-from byron import classes, ea, framework, logging, operators, profiles, sys, user_messages  # noqa: F401
+from byron import classes, ea, framework, logging, operators, profiles, status, user_messages  # noqa: F401
 from byron import classes as C  # noqa: F401
 from byron import evaluator_ as evaluator  # noqa: F401
 from byron import fitness_ as fit  # noqa: F401
@@ -106,6 +106,18 @@ def _machine_description() -> str:
 
 
 def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
+    """Prints the welcome banner and configures logging.
+
+    Parameters
+    ----------
+    level
+        Logging level, as an integer or a name (e.g., `'DEBUG'`).
+
+    Returns
+    -------
+    bool | None
+        The outcome of the logging configuration; nothing in notebook mode.
+    """
     v, d = __version__.rsplit(".", maxsplit=1)
     # the symbol © in the text shown; __copyright__ keeps (c)
     copyright_ = __copyright__.replace('(c)', '©')

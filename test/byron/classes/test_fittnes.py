@@ -6,67 +6,67 @@ from byron.classes.fitness import FitnessABC
 
 
 class MyFitness(FitnessABC):  # like previous ones it is a mock class
-    def __init__(self, value):
+    def __init__(self, value: int) -> None:
         self.value = value
 
-    def is_fitter(self, other):
+    def is_fitter(self, other: MyFitness) -> bool:
         return self.value > other.value
 
-    def is_distinguishable(self, other):
+    def is_distinguishable(self, other: MyFitness) -> bool:
         return self.value != other.value
 
 
-def test_fitness_equality():
+def test_fitness_equality() -> None:
     fitness1 = MyFitness(10)
     fitness2 = MyFitness(10)
     assert fitness1 == fitness2
 
 
-def test_fitness_inequality():
+def test_fitness_inequality() -> None:
     fitness1 = MyFitness(10)
     fitness2 = MyFitness(20)
     assert fitness1 != fitness2
 
 
-def test_fitness_greater_than():
+def test_fitness_greater_than() -> None:
     fitness1 = MyFitness(20)
     fitness2 = MyFitness(10)
     assert fitness1 > fitness2
 
 
-def test_fitness_less_than():
+def test_fitness_less_than() -> None:
     fitness1 = MyFitness(10)
     fitness2 = MyFitness(20)
     assert fitness1 < fitness2
 
 
-def test_fitness_dominance():
+def test_fitness_dominance() -> None:
     fitness1 = MyFitness(20)
     fitness2 = MyFitness(10)
     assert fitness1 >> fitness2
     assert not (fitness1 << fitness2)
 
 
-def test_fitness_not_dominant():
+def test_fitness_not_dominant() -> None:
     fitness1 = MyFitness(10)
     fitness2 = MyFitness(10)
     assert not (fitness1 >> fitness2)
     assert not (fitness1 << fitness2)
 
 
-def test_fitness_repr():
+def test_fitness_repr() -> None:
     fitness = MyFitness(10)
     expected_repr = f"<{fitness.__class__.__module__}.{fitness.__class__.__name__} @ {hex(id(fitness))}>"
     assert repr(fitness) == expected_repr
 
 
-def test_fitness_str():
+def test_fitness_str() -> None:
     fitness = MyFitness(10)
     expected_str = f"{fitness._decorate()}Ƒ"  # Assuming _decorate returns a string representation of fitness.value
     assert str(fitness) == expected_str
 
 
-def test_fitness_distinguishability():
+def test_fitness_distinguishability() -> None:
     fitness1 = MyFitness(10)
     fitness2 = MyFitness(20)
     fitness3 = MyFitness(10)

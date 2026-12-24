@@ -64,7 +64,7 @@ SIGNATURE_FORMAT = 1
 MAX_DIFF_LINES = 10
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class GrammarSignature:
     """The signature of a grammar.
 
@@ -183,6 +183,7 @@ def _resolve(element: Any) -> Any:
 
 
 def _is_element(element: Any) -> bool:
+    """Tells whether `element` is a structural element class."""
     return isinstance(element, type) and issubclass(element, SElement)
 
 

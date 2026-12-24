@@ -271,6 +271,10 @@ def alternative(
     assert check_valid_length(cooked_alternatives, 1)
 
     class T(FrameAlternative, FrameABC):
+        """The alternative frame built by `alternative`."""
+
+        __slots__ = []  # Preventing the automatic creation of __dict__
+
         ALTERNATIVES = tuple(cooked_alternatives)
         EXTRA_PARAMETERS = cooked_extra_parameters
         MAX_INSTANCES = max_instances
@@ -280,6 +284,7 @@ def alternative(
 
         @property
         def successors(self) -> list[type[SElement]]:
+            """Returns a randomly chosen alternative."""
             return [rrandom.choice(T.ALTERNATIVES)]
 
     if max_instances:
@@ -302,6 +307,7 @@ def sequence(
     extra_parameters: dict | None = None,
     **kwargs: Any,
 ) -> type[FrameABC]:
+    """Returns a frame that expands to a sequence of elements, in order."""
     # NOTE[CC]: a nested list or tuple is a sequence, a nested set an
     # alternative (20-dec-2026)
     cooked_seq = cook_selement_list([_cast_nested(e) for e in seq])
@@ -310,6 +316,10 @@ def sequence(
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
 
     class T(FrameSequence, FrameABC):
+        """The sequence frame built by `sequence`."""
+
+        __slots__ = []  # Preventing the automatic creation of __dict__
+
         SEQUENCE = tuple(cooked_seq)
         EXTRA_PARAMETERS = cooked_extra_parameters
         MAX_INSTANCES = max_instances
@@ -319,6 +329,7 @@ def sequence(
 
         @property
         def successors(self) -> list[type[SElement]]:
+            """Returns the elements of the sequence."""
             return list(T.SEQUENCE)
 
     if max_instances:
@@ -346,7 +357,10 @@ def bunch(
     extra_parameters: dict | None = None,
     **kwargs: Any,
 ) -> type[FrameABC]:
+    """Returns a frame that expands to a bunch of macros drawn from a pool."""
+
     def _debug_hints() -> bool:
+        """Warns about the likely mistakes in the size of the bunch."""
         if not isinstance(original_size, int) and size[0] + 1 == size[1]:
             syntax_warning_hint(
                 f"Ranges are half open: the size of this macro bunch is always {size[0]}"
@@ -405,6 +419,8 @@ def bunch(
         assert False, f"{PARANOIA_VALUE_ERROR}: invalid element in pool: expected frames, macros or strings"
 
     class T(class_type, FrameABC):
+        """The bunch frame built by `bunch`."""
+
         SIZE = size
         POOL = tuple(sum(([m] * w for m, w in zip(pool, weights)), start=list()))
         EXTRA_PARAMETERS = cooked_extra_parameters
@@ -418,6 +434,7 @@ def bunch(
 
         @property
         def successors(self) -> list[type[SElement]]:
+            """Returns as many macros as the size says, drawn from the pool."""
             if len(size) == 3:
                 n_macros = size[2]
             else:
@@ -472,6 +489,7 @@ def _add_to_directory(frame: type[FrameABC]) -> None:
 
 
 def _check_instances_number(node_ref: NodeReference, max_instances: int) -> bool:
+    """Checks that the frame appears at most `max_instances` times."""
     element = type(node_ref.selement)
     return (
         sum(1 for _ in select_nodes(node_ref.graph, element=element, include_zero=True, order='genome'))
@@ -480,4 +498,5 @@ def _check_instances_number(node_ref: NodeReference, max_instances: int) -> bool
 
 
 def _check_out_degree(node_ref: NodeReference, min_: int, max_: int) -> bool:
+    """Checks that the out degree of the node is in [`min_`, `max_`)."""
     return min_ <= node_ref.out_degree < max_

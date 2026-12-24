@@ -10,7 +10,7 @@ import byron
 from byron.user_messages.messaging import syntax_warning_hint
 
 
-def test_messaging():
+def test_messaging() -> None:
     with pytest.deprecated_call():
         byron.user_messages.deprecation_warning("This feature is deprecated.")
 

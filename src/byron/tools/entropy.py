@@ -32,6 +32,7 @@ from collections.abc import Sequence
 
 
 def calculate_entropy(messages: Sequence[Sequence[int]]) -> float:
+    """Calculates the Shannon entropy of the symbols in the messages."""
     cnt = Counter()
     for m in messages:
         cnt.update({k: 1 for k in m})
@@ -40,6 +41,7 @@ def calculate_entropy(messages: Sequence[Sequence[int]]) -> float:
 
 
 def calculate_delta_entropy(messages: Sequence[Sequence[int]]) -> float:
+    """Calculates the entropy variation due to the repeated symbols."""
     messages = [Counter(m) for m in messages]
     big_message = Counter()
     for m in messages:

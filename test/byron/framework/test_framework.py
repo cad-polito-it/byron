@@ -4,20 +4,19 @@
 
 # v1.1 / December 2026 / Claude Code (CC)
 
+from collections.abc import Iterator
+from functools import partial
+from unittest.mock import MagicMock, patch
+
 import networkx as nx
 import pytest
 
-from unittest.mock import patch, MagicMock
-from functools import partial
-
-
 import byron as byron
-
 import byron.framework.framework as framework
 
 
 @pytest.fixture(autouse=True)
-def mock_validators():
+def mock_validators() -> Iterator[None]:
     with (
         patch('byron.framework.framework.check_valid_type', return_value=True),
         patch('byron.framework.framework.check_valid_types', return_value=True),
@@ -35,7 +34,7 @@ DummyFrame = type('DummyFrame', (framework.FrameABC,), {})
 @patch('byron.framework.framework.SE_DIRECTORY', new_callable=set)
 class TestAlternative:
     @patch('byron.framework.framework.rrandom')
-    def test_successors_returns_random_choice(self, mock_rrandom, mock_se_dir):
+    def test_successors_returns_random_choice(self, mock_rrandom: MagicMock, mock_se_dir: MagicMock) -> None:
         Dummy1, Dummy2 = MagicMock(), MagicMock()
         mock_rrandom.choice.return_value = Dummy2
 
@@ -46,7 +45,7 @@ class TestAlternative:
         mock_rrandom.choice.assert_called_once_with((Dummy1, Dummy2))
 
     @patch('byron.classes.frame.FrameABC._patch_info')
-    def test_naming_logic(self, mock_patch_info, mock_se_dir):
+    def test_naming_logic(self, mock_patch_info: MagicMock, mock_se_dir: MagicMock) -> None:
         Dummy1 = MagicMock()
 
         framework.alternative(alternatives=[Dummy1], name="MyCustomAlt")
@@ -56,7 +55,7 @@ class TestAlternative:
         mock_patch_info.assert_called_with(name="FrameAlternative#")
 
     @patch('byron.classes.frame.FrameABC.add_node_check')
-    def test_max_instances(self, mock_add_check, mock_se_dir):
+    def test_max_instances(self, mock_add_check: MagicMock, mock_se_dir: MagicMock) -> None:
         Dummy1 = MagicMock()
 
         framework.alternative(alternatives=[Dummy1], max_instances=5)
@@ -72,7 +71,7 @@ class TestAlternative:
 
 @patch('byron.framework.framework.SE_DIRECTORY', new_callable=set)
 class TestSequence:
-    def test_successors_returns_all_elements(self, mock_se_dir):
+    def test_successors_returns_all_elements(self, mock_se_dir: MagicMock) -> None:
         Dummy1, Dummy2 = MagicMock(), MagicMock()
 
         FrameClass = framework.sequence(seq=[Dummy1, Dummy2])
@@ -81,7 +80,7 @@ class TestSequence:
         assert instance.successors == [Dummy1, Dummy2]
 
     @patch('byron.classes.frame.FrameABC._patch_info')
-    def test_naming_logic(self, mock_patch_info, mock_se_dir):
+    def test_naming_logic(self, mock_patch_info: MagicMock, mock_se_dir: MagicMock) -> None:
         Dummy1, Dummy2 = MagicMock(), MagicMock()
 
         framework.sequence(seq=[Dummy1, Dummy2], name="MySequence")
@@ -94,7 +93,7 @@ class TestSequence:
         mock_patch_info.assert_called_with(name="FrameSequence#")
 
     @patch('byron.classes.frame.FrameABC.add_node_check')
-    def test_max_instances(self, mock_add_check, mock_se_dir):
+    def test_max_instances(self, mock_add_check: MagicMock, mock_se_dir: MagicMock) -> None:
         Dummy1 = MagicMock()
 
         framework.sequence(seq=[Dummy1, Dummy1], max_instances=10)
@@ -105,7 +104,7 @@ class TestSequence:
 
 
 class TestNodeChecks:
-    def test_check_out_degree(self):
+    def test_check_out_degree(self) -> None:
         mock_node = MagicMock()
         mock_node.out_degree = 5
 
@@ -114,7 +113,7 @@ class TestNodeChecks:
         assert framework._check_out_degree(mock_node, min_=0, max_=5) is False
         assert framework._check_out_degree(mock_node, min_=6, max_=10) is False
 
-    def test_check_instances_number(self):
+    def test_check_instances_number(self) -> None:
         mock_node = MagicMock()
 
         class MySElement:
@@ -139,7 +138,7 @@ class TestNodeChecks:
 @patch('byron.framework.framework.SE_DIRECTORY', new_callable=set)
 class TestBunchFactory:
     @pytest.fixture(autouse=True)
-    def mock_dependencies(self):
+    def mock_dependencies(self) -> Iterator[None]:
         with (
             patch('byron.framework.framework.check_valid_type', return_value=True),
             patch('byron.framework.framework.check_valid_types', return_value=True),
@@ -149,7 +148,7 @@ class TestBunchFactory:
 
     @patch('byron.framework.framework.syntax_warning_hint')
     @pytest.mark.paranoia
-    def test_debug_hints_warnings(self, mock_warning, mock_se_dir):
+    def test_debug_hints_warnings(self, mock_warning: MagicMock, mock_se_dir: MagicMock) -> None:
         # each hint is one call with a string message, not its exact wording
         framework.bunch(pool=[DummyMacro], size=(2, 3))
         assert mock_warning.call_count == 1
@@ -159,20 +158,22 @@ class TestBunchFactory:
         assert mock_warning.call_count == 2
         assert isinstance(mock_warning.call_args.args[0], str)
 
-    def test_mixed_pool_is_a_frame_bunch(self, mock_se_dir):
+    def test_mixed_pool_is_a_frame_bunch(self, mock_se_dir: MagicMock) -> None:
         # each macro of a mixed pool becomes a sequence of one macro
         Bunch = framework.bunch(pool=[DummyMacro, DummyFrame], size=1)
         assert issubclass(Bunch, framework.FrameBunch)
         assert all(issubclass(e, framework.FrameABC) for e in Bunch.POOL)
 
     @patch('byron.classes.frame.FrameABC._patch_info')
-    def test_weights_logic(self, mock_patch, mock_se_dir):
+    def test_weights_logic(self, mock_patch: MagicMock, mock_se_dir: MagicMock) -> None:
         BunchClass = framework.bunch(pool=[DummyMacro, DummyMacro2], size=1, weights=[3, 1])
         assert BunchClass.POOL == (DummyMacro, DummyMacro, DummyMacro, DummyMacro2)
 
     @patch('byron.framework.framework.rrandom')
     @patch('byron.classes.frame.FrameABC._patch_info')
-    def test_successors_random_size(self, mock_patch, mock_rrandom, mock_se_dir):
+    def test_successors_random_size(
+        self, mock_patch: MagicMock, mock_rrandom: MagicMock, mock_se_dir: MagicMock
+    ) -> None:
         BunchClass = framework.bunch(pool=[DummyMacro], size=(2, 5))
         instance = BunchClass()
 
@@ -187,7 +188,9 @@ class TestBunchFactory:
 
     @patch('byron.framework.framework.rrandom')
     @patch('byron.classes.frame.FrameABC._patch_info')
-    def test_successors_fixed_initial_size(self, mock_patch, mock_rrandom, mock_se_dir):
+    def test_successors_fixed_initial_size(
+        self, mock_patch: MagicMock, mock_rrandom: MagicMock, mock_se_dir: MagicMock
+    ) -> None:
         BunchClass = framework.bunch(pool=[DummyMacro], size=(1, 10, 4))
         instance = BunchClass()
 
@@ -199,7 +202,7 @@ class TestBunchFactory:
         mock_rrandom.random_int.assert_not_called()
 
     @patch('byron.classes.frame.FrameABC._patch_info')
-    def test_naming_logic(self, mock_patch_info, mock_se_dir):
+    def test_naming_logic(self, mock_patch_info: MagicMock, mock_se_dir: MagicMock) -> None:
         framework.bunch(pool=[DummyMacro], size=1, name="MyBunch")
         mock_patch_info.assert_called_with(custom_class_id="MyBunch")
 

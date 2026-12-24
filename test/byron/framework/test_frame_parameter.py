@@ -6,6 +6,7 @@
 
 import json
 import re
+from collections.abc import Callable
 
 import networkx as nx
 import pytest
@@ -497,7 +498,7 @@ def make_nested_statements() -> type:
 @pytest.mark.parametrize(
     'crossover', [macro_bunch_one_cut_different_any, macro_bunch_swap_any, swap_frame_exact, swap_frame_approx_1]
 )
-def test_crossovers_keep_the_packed_trees(crossover) -> None:
+def test_crossovers_keep_the_packed_trees(crossover: Callable[..., object]) -> None:
     """Every line of an offspring comes from one of its parents (M19).
 
     The packed trees of the copied macros, nested ones included, are copied

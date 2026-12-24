@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import math
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -14,27 +14,27 @@ from byron.user_messages import ByronError
 
 
 class TestIntegerFactory:
-    def test_initialization(self):
+    def test_initialization(self) -> None:
         IntParam = parameter._integer(0, 10)
         assert IntParam.MAX == 10
         assert IntParam.MIN == 0
         assert issubclass(IntParam, ParameterIntegerABC)
 
-    def test_is_correct(self):
+    def test_is_correct(self) -> None:
         p = parameter._integer(0, 10)()
         assert p.is_correct(5) is True  # correct
         assert p.is_correct(10) is False  # wrong range
         assert p.is_correct(5.5) is False  # wrong type
 
     @pytest.mark.paranoia
-    def test_run_paranoia_checks_fail(self):
+    def test_run_paranoia_checks_fail(self) -> None:
         p = parameter._integer(0, 10)()
         p._value = 15
         with pytest.raises(AssertionError, match=r"TypeError \(paranoia check\): not an int in range 0-10"):
             p.run_paranoia_checks()
 
     @patch('byron.framework.parameter.rrandom')
-    def test_full_strength_draws_uniformly(self, mock_rrandom):
+    def test_full_strength_draws_uniformly(self, mock_rrandom: MagicMock) -> None:
         mock_rrandom.random_int.return_value = 7
         p = parameter._integer(0, 10)()
         p._value = 5
@@ -44,7 +44,7 @@ class TestIntegerFactory:
 
 
 class TestIntegerCreep:
-    def test_strength_zero_moves_by_one(self):
+    def test_strength_zero_moves_by_one(self) -> None:
         byron.rrandom.seed(42)
         p = parameter.integer_parameter(0, 100)()
         for _ in range(50):
@@ -53,7 +53,7 @@ class TestIntegerCreep:
             assert abs(p.value - 50) == 1
 
     @patch('byron.framework.parameter.rrandom')
-    def test_pushes_while_draws_are_below_strength(self, mock_rrandom):
+    def test_pushes_while_draws_are_below_strength(self, mock_rrandom: MagicMock) -> None:
         mock_rrandom.boolean.return_value = True  # push +1
         mock_rrandom.random_float.side_effect = [0.1, 0.2, 0.9]  # two more pushes
         p = parameter.integer_parameter(0, 100)()
@@ -62,7 +62,7 @@ class TestIntegerCreep:
         assert p.value == 53
 
     @pytest.mark.parametrize(('start', 'step'), [(0, 1), (9, -1)])
-    def test_points_inward_at_the_bounds(self, start: int, step: int):
+    def test_points_inward_at_the_bounds(self, start: int, step: int) -> None:
         byron.rrandom.seed(42)
         p = parameter.integer_parameter(0, 10)()
         for _ in range(50):
@@ -70,7 +70,7 @@ class TestIntegerCreep:
             p.mutate(strength=0.3)
             assert (p.value - start) * step > 0
 
-    def test_stays_in_range(self):
+    def test_stays_in_range(self) -> None:
         byron.rrandom.seed(42)
         p = parameter.integer_parameter(0, 5)()
         p.mutate(1.0)
@@ -78,7 +78,7 @@ class TestIntegerCreep:
             p.mutate(strength=0.99)
             assert 0 <= p.value < 5
 
-    def test_single_value_range_does_not_change(self):
+    def test_single_value_range_does_not_change(self) -> None:
         p = parameter._integer(3, 4)()
         p._value = 3
         p.mutate(strength=0.5)
@@ -86,14 +86,14 @@ class TestIntegerCreep:
 
 
 class TestFloatParameterES:
-    def test_sigma_is_a_class_constant(self):
+    def test_sigma_is_a_class_constant(self) -> None:
         FloatParam = parameter.float_parameter(-1, 1, sigma=0.25)
         assert issubclass(FloatParam, ParameterFloatABC)
         assert FloatParam.SIGMA == 0.25
         assert parameter.float_parameter(-1, 1).SIGMA == 0.8
         assert FloatParam()._sigma == 0.25
 
-    def test_full_strength_resets_sigma(self):
+    def test_full_strength_resets_sigma(self) -> None:
         byron.rrandom.seed(42)
         p = parameter.float_parameter(-1, 1)()
         p.mutate(1.0)
@@ -102,7 +102,7 @@ class TestFloatParameterES:
         p.mutate(1.0)
         assert p._sigma == 0.8
 
-    def test_sigma_adapts_and_value_stays_in_range(self):
+    def test_sigma_adapts_and_value_stays_in_range(self) -> None:
         byron.rrandom.seed(42)
         p = parameter.float_parameter(-1, 1)()
         p.mutate(1.0)
@@ -117,7 +117,7 @@ class TestFloatParameterES:
         assert len(sigmas) > 400
 
     @patch('byron.framework.parameter.rrandom')
-    def test_lognormal_update_then_normal_step(self, mock_rrandom):
+    def test_lognormal_update_then_normal_step(self, mock_rrandom: MagicMock) -> None:
         mock_rrandom.normal.side_effect = [1.0, 0.3]  # N(0, 1), then the value
         p = parameter.float_parameter(-10, 10, sigma=0.5)()
         p._value = 0.0
@@ -127,13 +127,13 @@ class TestFloatParameterES:
         assert p.value == 0.3
 
     @patch('byron.framework.parameter.rrandom')
-    def test_out_of_range_steps_are_redrawn_then_clipped(self, mock_rrandom):
+    def test_out_of_range_steps_are_redrawn_then_clipped(self, mock_rrandom: MagicMock) -> None:
         mock_rrandom.normal.side_effect = [5.0, 0.5]
         assert parameter._normal_step(0.0, 1.0, -1.0, 1.0) == 0.5
         mock_rrandom.normal.side_effect = [5.0] * parameter._NORMAL_STEP_TRIES
         assert parameter._normal_step(0.0, 1.0, -1.0, 1.0) == math.nextafter(1.0, -1.0)
 
-    def test_json_round_trip_keeps_sigma(self):
+    def test_json_round_trip_keeps_sigma(self) -> None:
         byron.rrandom.seed(42)
         FloatParam = parameter.float_parameter(-1, 1)
         p = FloatParam()
@@ -143,7 +143,7 @@ class TestFloatParameterES:
         q.from_json(p.to_json())
         assert (q.value, q._sigma) == (p.value, p._sigma)
 
-    def test_shared_json_round_trip_keeps_sigma(self):
+    def test_shared_json_round_trip_keeps_sigma(self) -> None:
         byron.rrandom.seed(42)
         Shared = byron.f.make_shared_parameter(parameter.float_parameter(-1, 1))
         p = Shared()
@@ -156,13 +156,13 @@ class TestFloatParameterES:
         assert p.to_json() == data
 
     @pytest.mark.paranoia
-    def test_sigma_must_be_positive(self):
+    def test_sigma_must_be_positive(self) -> None:
         with pytest.raises(ByronError):
             parameter.float_parameter(0, 1, sigma=0)
 
 
 class TestFloatArrayParameter:
-    def test_initialization_constants(self):
+    def test_initialization_constants(self) -> None:
         ArrayParam = parameter.float_array_parameter(-5, 5, 4)
         assert issubclass(ArrayParam, ParameterFloatArrayABC)
         assert not issubclass(ArrayParam, ParameterArrayABC)
@@ -172,7 +172,7 @@ class TestFloatArrayParameter:
         assert ArrayParam.SIGMA == 0.8
         assert ArrayParam is parameter.float_array_parameter(-5.0, 5.0, 4)
 
-    def test_is_correct(self):
+    def test_is_correct(self) -> None:
         p = parameter.float_array_parameter(0, 1, 3, sep=',')()
         assert p.is_correct('0.5,0.0,0.999') is True
         assert p.is_correct('0.5,0.0') is False  # wrong length
@@ -180,7 +180,7 @@ class TestFloatArrayParameter:
         assert p.is_correct('0.5,x,0.1') is False  # not a float
         assert p.is_correct([0.5, 0.0, 0.1]) is False  # not a string
 
-    def test_mutation_moves_all_elements_with_one_sigma(self):
+    def test_mutation_moves_all_elements_with_one_sigma(self) -> None:
         byron.rrandom.seed(42)
         p = parameter.float_array_parameter(-5, 5, 6)()
         p.mutate(1.0)
@@ -195,7 +195,7 @@ class TestFloatArrayParameter:
         p.mutate(1.0)
         assert p._sigma == 0.8
 
-    def test_json_round_trip(self):
+    def test_json_round_trip(self) -> None:
         byron.rrandom.seed(42)
         ArrayParam = parameter.float_array_parameter(-5, 5, 4)
         p = ArrayParam()
@@ -206,39 +206,39 @@ class TestFloatArrayParameter:
         assert (q.value, q._raw_value, q._sigma) == (p.value, p._raw_value, p._sigma)
 
     @pytest.mark.paranoia
-    def test_empty_separator_is_rejected(self):
+    def test_empty_separator_is_rejected(self) -> None:
         with pytest.raises(ByronError):
             parameter.float_array_parameter(0, 1, 3, sep='')
 
 
 class TestIntegerParameter:
-    def test_integer_parameter_valid(self):
+    def test_integer_parameter_valid(self) -> None:
         IntParam = parameter.integer_parameter(min_=0, max_=10)
         assert IntParam.MIN == 0
         assert IntParam.MAX == 10
 
     @patch('byron.framework.parameter.syntax_warning_hint')  #
     @pytest.mark.paranoia
-    def test_integer_parameter_warning_small_range(self, mock_warning):
+    def test_integer_parameter_warning_small_range(self, mock_warning: MagicMock) -> None:
         parameter.integer_parameter(min_=5, max_=6)
         mock_warning.assert_called_once()
 
 
 class TestFloatParameter:
-    def test_float_parameter_valid(self):
+    def test_float_parameter_valid(self) -> None:
         FloatParam = parameter.float_parameter(min_=0.0, max_=5.5)
         assert FloatParam.MIN == 0.0
         assert FloatParam.MAX == 5.5
 
 
 class TestChoiceParameter:
-    def test_choice_parameter_valid_and_sorted(self):
+    def test_choice_parameter_valid_and_sorted(self) -> None:
         ChoiceParam = parameter.choice_parameter(alternatives=[3, 1, 2])
         assert ChoiceParam.ALTERNATIVES == (1, 2, 3)
 
     @patch('byron.framework.parameter.syntax_warning_hint')
     @pytest.mark.paranoia
-    def test_choice_parameter_size_warning(self, mock_warning):
+    def test_choice_parameter_size_warning(self, mock_warning: MagicMock) -> None:
         large_list = list(range(1000))
         parameter.choice_parameter(alternatives=large_list)
         mock_warning.assert_called_once()
@@ -246,14 +246,14 @@ class TestChoiceParameter:
 
 
 class TestChoiceParameterInstance:
-    def test_is_correct(self):
+    def test_is_correct(self) -> None:
         ChoiceParam = parameter.choice_parameter(alternatives=["apple", "banana", "cherry"])
         p = ChoiceParam()
         assert p.is_correct("apple") is True
         assert p.is_correct("orange") is False
 
     @patch('byron.framework.parameter.rrandom')
-    def test_mutate(self, mock_rrandom):
+    def test_mutate(self, mock_rrandom: MagicMock) -> None:
         ChoiceParam = parameter.choice_parameter(alternatives=[10, 20, 30])
         p = ChoiceParam()
         p._value = 10
@@ -265,13 +265,13 @@ class TestChoiceParameterInstance:
 
 
 class TestArrayParameterRange:
-    def test_initialization_constants(self):
+    def test_initialization_constants(self) -> None:
         ArrayParam = parameter._array_parameter_range(min_=0, max_=10, length=3, sep=',')
         assert ArrayParam.RANGE == (0, 10)
         assert ArrayParam.LENGTH == 3
         assert ArrayParam.SEP == ','
 
-    def test_is_correct(self):
+    def test_is_correct(self) -> None:
         ArrayParam = parameter._array_parameter_range(min_=0, max_=10, length=3, sep=',')
         p = ArrayParam()
 
@@ -285,7 +285,7 @@ class TestArrayParameterRange:
             p.is_correct("A,2,3")
 
     @patch('byron.framework.parameter.rrandom')
-    def test_mutate_full_strength(self, mock_rrandom):
+    def test_mutate_full_strength(self, mock_rrandom: MagicMock) -> None:
 
         ArrayParam = parameter._array_parameter_range(min_=0, max_=10, length=3, sep=',')
         p = ArrayParam()
@@ -297,7 +297,7 @@ class TestArrayParameterRange:
         assert mock_rrandom.random_int.call_count == 3
 
     @patch('byron.framework.parameter.rrandom')
-    def test_mutate_partial_strength(self, mock_rrandom):
+    def test_mutate_partial_strength(self, mock_rrandom: MagicMock) -> None:
 
         ArrayParam = parameter._array_parameter_range(min_=0, max_=10, length=3, sep=',')
         p = ArrayParam()
@@ -313,12 +313,12 @@ class TestArrayParameterRange:
 
 
 class TestArrayParameterStr:
-    def test_initialization_constants(self):
+    def test_initialization_constants(self) -> None:
         ArrayParam = parameter._array_parameter_str(symbols=('A', 'B', 'C'), length=3, sep='-')
         assert ArrayParam.DIGITS == ('A', 'B', 'C')
         assert ArrayParam.LENGTH == 3
 
-    def test_is_correct(self):
+    def test_is_correct(self) -> None:
         ArrayParam = parameter._array_parameter_str(symbols=('A', 'B', 'C'), length=3, sep='')
         p = ArrayParam()
 
@@ -328,7 +328,7 @@ class TestArrayParameterStr:
         assert p.is_correct(['A', 'X', 'C']) is False
 
     @patch('byron.framework.parameter.rrandom')
-    def test_mutate_full_strength(self, mock_rrandom):
+    def test_mutate_full_strength(self, mock_rrandom: MagicMock) -> None:
         ArrayParam = parameter._array_parameter_str(symbols=('A', 'B'), length=3, sep='-')
         p = ArrayParam()
         mock_rrandom.choice.side_effect = ['A', 'B', 'A']
@@ -340,7 +340,7 @@ class TestArrayParameterStr:
         assert mock_rrandom.choice.call_count == 3
 
     @patch('byron.framework.parameter.rrandom')
-    def test_mutate_partial_strength(self, mock_rrandom):
+    def test_mutate_partial_strength(self, mock_rrandom: MagicMock) -> None:
         ArrayParam = parameter._array_parameter_str(symbols=('A', 'B'), length=3, sep='-')
         p = ArrayParam()
         p._raw_value = ['A', 'A', 'A']
@@ -356,7 +356,7 @@ class TestArrayParameterStr:
 
 
 class TestArrayParameterRouter:
-    def test_array_parameter_with_range(self):
+    def test_array_parameter_with_range(self) -> None:
         ArrayParam = parameter.array_parameter(symbols=range(0, 5), length=4)
 
         assert hasattr(ArrayParam, 'RANGE')
@@ -364,27 +364,27 @@ class TestArrayParameterRouter:
         assert ArrayParam.LENGTH == 4
         assert ArrayParam.SEP == ' '
 
-    def test_array_parameter_with_strings(self):
+    def test_array_parameter_with_strings(self) -> None:
         ArrayParam = parameter.array_parameter(symbols=['B', 'A'], length=2)
 
         assert hasattr(ArrayParam, 'DIGITS')
         assert ArrayParam.DIGITS == ('A', 'B')
         assert ArrayParam.LENGTH == 2
 
-    def test_array_parameter_custom_sep(self):
+    def test_array_parameter_custom_sep(self) -> None:
         ArrayParam = parameter.array_parameter(symbols=range(0, 5), length=4, sep='-')
         assert ArrayParam.SEP == '-'
 
 
 class TestCounterParameter:
-    def test_is_correct(self):
+    def test_is_correct(self) -> None:
         CounterParam = parameter.counter_parameter()
         p = CounterParam()
 
         assert p.is_correct(100) is True
         assert p.is_correct("anything") is True
 
-    def test_mutate_increments(self):
+    def test_mutate_increments(self) -> None:
         CounterParam = parameter.counter_parameter()
 
         CounterParam.COUNTER = 0

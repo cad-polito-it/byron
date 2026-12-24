@@ -10,6 +10,6 @@ class MyParanoid(byron.classes.Paranoid):
 
 
 class TestParanoid:
-    def test_run_paranoia_checks(self):
+    def test_run_paranoia_checks(self) -> None:
         paranoid = MyParanoid()
         assert paranoid.run_paranoia_checks() == True

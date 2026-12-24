@@ -67,7 +67,11 @@ def _global_reference(
     creative_zeal: float = 1,
     scope: int | str | type[FrameABC] | None = None,
 ) -> type[ParameterGlobalReferenceABC]:
+    """Returns a global reference parameter class."""
+
     class T(ParameterGlobalReferenceABC):  # NOTE[CC]: was ParameterStructuralABC (22-dec-2026)
+        """The global reference class built by `_global_reference`."""
+
         __slots__ = ["_target_frame"]  # Preventing the automatic creation of __dict__
 
         TARGET_FRAME = target_frame
@@ -172,6 +176,7 @@ def _global_reference(
             return [t[0] for t in targets]
 
         def mutate(self, strength: float = 1.0) -> None:
+            """Mutates the target, possibly creating a new one."""
             assert self.is_fastened, f"{PARANOIA_VALUE_ERROR}: Node is unfastened"
 
             G = self._node_reference.graph
@@ -330,6 +335,7 @@ def global_reference(
     """
 
     def _debug_hints() -> bool:
+        """Warns when no macro bunch can host new targets."""
         # a bunch defined later is fine: new targets are created only when
         # the individuals are, so this is just a suggestion
         if macro is not None and not any(issubclass(b, MacroBunch) and macro in b.POOL for b in SE_DIRECTORY):
@@ -391,6 +397,7 @@ def _host_nodes(G: nx.MultiDiGraph, macro: type[Macro], enclosing: SElement | No
     """
 
     def is_host(view: NodeView) -> bool:
+        """Tells whether a macro bunch can contain the macro."""
         # the selector keeps only macro bunches, which all have a pool
         return macro in getattr(view.selement, 'POOL', ())
 
@@ -424,6 +431,8 @@ def _frame_parameter(
     """Creates the class of a frame parameter, see `frame_parameter`."""
 
     class T(ParameterFrameABC):
+        """The frame reference class built by `frame_reference`."""
+
         __slots__ = []  # Preventing the automatic creation of __dict__
 
         TARGET_FRAME = target_frame

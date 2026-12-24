@@ -8,7 +8,6 @@ import copy
 import random
 
 import numpy as np
-
 import pytest
 
 import byron as byron
@@ -17,7 +16,7 @@ from byron.randy.main import Randy
 BATCH_SIZE = 4096
 
 
-def test_reproducibility():
+def test_reproducibility() -> None:
     seed = random.randint(0, 1_000_000)
     byron.rrandom.seed(seed)
     v1 = [byron.rrandom.random_float() for _ in range(BATCH_SIZE)]
@@ -43,7 +42,7 @@ def test_reproducibility():
     assert v1 != v4
 
 
-def test_independence():
+def test_independence() -> None:
     seed = random.randint(0, 1_000_000)
     byron.rrandom.seed(seed)
     v1 = [byron.rrandom.random_float() for _ in range(BATCH_SIZE)]
@@ -55,7 +54,7 @@ def test_independence():
     assert v1 == v2_1 + v2_2
 
 
-def test_randy_choice():
+def test_randy_choice() -> None:
     seq = ['apple', 'banana', 'cherry']
     values = set()
     for _ in range(BATCH_SIZE):
@@ -71,7 +70,7 @@ def test_randy_choice():
             assert val == c
 
 
-def test_randy_shuffle():
+def test_randy_shuffle() -> None:
     base = list(range(1000))
     byron.rrandom.shuffle(base)
     assert base != list(range(1000))
@@ -101,7 +100,7 @@ def test_deepcopy() -> None:
     assert [clone.random_float(-1, 1, loc=0.1, strength=0.3) for _ in range(100)] == expected
 
 
-def test_empty_range_keeps_the_generator_usable():
+def test_empty_range_keeps_the_generator_usable() -> None:
     """An empty range raises, and the next draw still works (M14)."""
     randy = Randy(42)
     with pytest.raises(ValueError, match='empty range'):
@@ -111,7 +110,7 @@ def test_empty_range_keeps_the_generator_usable():
     assert 0 <= randy.random_int(0, 10) < 10
 
 
-def test_choice_with_loc_and_no_strength():
+def test_choice_with_loc_and_no_strength() -> None:
     """A strength of None is 1.0, also with a `loc` (M14)."""
     randy = Randy(42)
     assert randy.choice([1, 2, 3], loc=1, strength=None) in (1, 2, 3)
@@ -119,11 +118,11 @@ def test_choice_with_loc_and_no_strength():
     assert 0 <= randy.random_int(0, 10) < 10
 
 
-def test_failed_draw_keeps_the_generator_usable(monkeypatch: pytest.MonkeyPatch):
+def test_failed_draw_keeps_the_generator_usable(monkeypatch: pytest.MonkeyPatch) -> None:
     """A draw that raises still records the state (M14)."""
     randy = Randy(42)
 
-    def broken(*args):
+    def broken(*args: object) -> None:
         raise RuntimeError("broken")
 
     monkeypatch.setattr(randy._generator, 'randint', broken)

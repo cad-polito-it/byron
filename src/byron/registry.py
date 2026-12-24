@@ -77,7 +77,7 @@ def get_byron_type(object: Any) -> str | None:  # (Any: any object, its attribut
     return object.type
 
 
-@dataclass
+@dataclass(slots=True)
 class Statistics(Jsonable):
     """Class for keeping stats of a genetic operator."""
 
@@ -92,11 +92,13 @@ class Statistics(Jsonable):
         return {k: getattr(self, k) for k in ('calls', 'aborts', 'offspring', 'failures', 'successes')}
 
     def from_json(self, data: dict) -> None:
+        """Restores the statistics from JSON-able data."""
         for key, value in data.items():
             setattr(self, key, value)
 
     @staticmethod
     def nice(number: int, tag: str, plural: str | None = None) -> str:
+        """Returns `number` and `tag`, pluralized when needed."""
         # NOTE[CC]: `plural` for the nouns that do not take an 's', as
         # 'offspring' (22-dec-2026)
         plural = plural or f"{tag}s"
@@ -127,6 +129,21 @@ def fitness_function(
     backend: str | None = 'list',
     max_log_size: int | None = FitnessLog.DEFAULT_MAX_SIZE,
 ) -> Callable[..., Any]:
+    """Decorates a fitness function so that its results are fitness objects.
+
+    The function can be used both bare and with arguments.
+
+    Parameters
+    ----------
+    func
+        The fitness function.
+    type_
+        The callable that turns a result into a fitness.
+    backend
+        The backend of the log of the fitness values.
+    max_log_size
+        The maximum number of values kept in the log.
+    """
     # (Any: the wrapper keeps the signature of func, which is not known here)
     if type_ is None:
         type_ = lambda f: fitness.make_fitness(f)
@@ -134,6 +151,7 @@ def fitness_function(
 
     @wraps(func)
     def wrapper(*args: Any, log: FitnessLog = log_, **kwargs: Any) -> FitnessABC:
+        """Calls the function, converts and logs the result."""
         result = type_(func(*args, **kwargs))
         log += result
         return result
@@ -181,9 +199,14 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
 
     # (Any: func is any function, and its __qualname__ is used as key)
     def decorator(func: Any) -> Callable[..., Any]:
+        """Decorates a function as a genetic operator."""
+
         @monitor.failure_rate
         @wraps(func)
         def wrapper(*args: Individual | FrameABC, **kwargs: Any) -> list[Individual]:
+            """Checks the parents, calls the operator and validates the
+            offspring.
+            """
             assert all(i.__class__ == args[0].__class__ for i in args), (
                 f"{PARANOIA_VALUE_ERROR}: Can't mate different objects: {args}"
             )

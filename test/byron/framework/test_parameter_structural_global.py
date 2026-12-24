@@ -2,40 +2,40 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
+from unittest.mock import MagicMock, patch
+
+import networkx as nx
 import pytest
 
 import byron
-import networkx as nx
-from unittest.mock import patch, MagicMock
+from byron.classes.node_reference import NodeReference
+from byron.classes.node_view import NodeView
+from byron.classes.parameter import ParameterStructuralABC
 
 # ==============================================================================
 # ایمپورت‌های کاملاً استاندارد از فایل parameter_structural_global
 # ==============================================================================
 from byron.framework.parameter_structural_global import (
-    _global_reference,
-    global_reference,
-    ByronOperatorFailure,
     MACRO,
     NODE_ZERO,
+    ByronOperatorFailure,
+    _global_reference,
+    global_reference,
 )
-
-from byron.classes.node_reference import NodeReference
-from byron.classes.node_view import NodeView
-from byron.classes.parameter import ParameterStructuralABC
 from byron.tools.graph import get_node_parameters, get_structure, set_successors_order
 
 TARGET_MODULE = 'byron.framework.parameter_structural_global'
 
 
 class TestGlobalReferenceFactory:
-    def setup_method(self):
+    def setup_method(self) -> None:
         _global_reference.cache_clear()
 
     # ==========================================
     # part1
     # ==========================================
     @patch(f'{TARGET_MODULE}.ParameterStructuralABC._patch_info')
-    def test_class_naming_and_caching(self, mock_patch_info):
+    def test_class_naming_and_caching(self, mock_patch_info: MagicMock) -> None:
         cls1 = _global_reference(target_frame="MyMacro", first_macro=True, creative_zeal=0)
         mock_patch_info.assert_called_with(name="GlobalReference['MyMacro']")
 
@@ -49,7 +49,7 @@ class TestGlobalReferenceFactory:
         assert cls1 is cls3
 
     @pytest.mark.paranoia
-    def test_wrapper_function_validation(self):
+    def test_wrapper_function_validation(self) -> None:
         global_reference("Target", creative_zeal=1)
         global_reference("Target", creative_zeal=0.5)
 
@@ -59,7 +59,7 @@ class TestGlobalReferenceFactory:
     # ==========================================
     # part2
     # ==========================================
-    def test_get_potential_targets_filtering(self):
+    def test_get_potential_targets_filtering(self) -> None:
         # a real genome: the targets are the macros inside the target frame,
         # in the order of the node ids; the frame itself is left out
         inner = byron.f.sequence([byron.f.macro('a'), byron.f.macro('b')], name='TargetFrame')
@@ -78,7 +78,7 @@ class TestGlobalReferenceFactory:
         assert len(expected) == 4
         assert reference.get_potential_targets(get_structure(G)) == expected
 
-    def test_first_macro_is_the_first_of_the_phenotype(self):
+    def test_first_macro_is_the_first_of_the_phenotype(self) -> None:
         # once the macros of an instance are reordered, as when an operator
         # puts a new macro at its head, the first macro is the first in the
         # phenotype, no longer the one with the smallest id
@@ -100,7 +100,9 @@ class TestGlobalReferenceFactory:
     @patch(f'{TARGET_MODULE}.get_structure')
     @patch(f'{TARGET_MODULE}.provide_tags')
     @patch(f'{TARGET_MODULE}.rrandom')
-    def test_mutate_standard_choice(self, mock_rrandom, mock_provide, mock_get_structure):
+    def test_mutate_standard_choice(
+        self, mock_rrandom: MagicMock, mock_provide: MagicMock, mock_get_structure: MagicMock
+    ) -> None:
         cls = _global_reference(creative_zeal=0)
         mock_self = MagicMock()
         mock_self.is_fastened = True
@@ -121,7 +123,9 @@ class TestGlobalReferenceFactory:
     @patch(f'{TARGET_MODULE}.provide_tags')
     @patch(f'{TARGET_MODULE}.unroll_selement')
     @patch(f'{TARGET_MODULE}.initialize_subtree')
-    def test_mutate_create_new_target(self, mock_init, mock_unroll, mock_provide, mock_get_structure):
+    def test_mutate_create_new_target(
+        self, mock_init: MagicMock, mock_unroll: MagicMock, mock_provide: MagicMock, mock_get_structure: MagicMock
+    ) -> None:
         cls = _global_reference(creative_zeal=1)
         mock_self = MagicMock()
         mock_self.is_fastened = True
@@ -150,7 +154,9 @@ class TestGlobalReferenceFactory:
     @patch(f'{TARGET_MODULE}.provide_tags')
     @patch(f'{TARGET_MODULE}.unroll_selement')
     @patch(f'{TARGET_MODULE}.initialize_subtree')
-    def test_mutate_fails_when_no_target_and_no_zeal(self, mock_init, mock_unroll, mock_provide, mock_get_structure):
+    def test_mutate_fails_when_no_target_and_no_zeal(
+        self, mock_init: MagicMock, mock_unroll: MagicMock, mock_provide: MagicMock, mock_get_structure: MagicMock
+    ) -> None:
         cls = _global_reference(creative_zeal=0)
         mock_self = MagicMock()
         mock_self.is_fastened = True

@@ -40,8 +40,9 @@ shows them as usual.
 
 `start_progress` shows a progress bar, `progress` updates it, `stop_progress`
 removes it, and the bar disappears. While a bar is shown, the messages, and
-anything printed, scroll above it. In a notebook, the bars are not drawn: their state is logged when
-they start and stop, and when they move by 10% or after 60 seconds.
+anything printed, scroll above it. In a notebook, the bars are not drawn: their
+state is logged when they start and stop, and when they move by 10% or after 60
+seconds.
 
 The messages and the progress bars share one Rich console, in a terminal and
 in a notebook alike; the Python warnings, written by Python on stderr, still
@@ -120,7 +121,13 @@ from rich.progress import (
 )
 from rich.text import Text
 
-from byron.global_symbols import LOG_LAPSES, PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR, notebook_mode, test_mode
+from byron.global_symbols import (
+    LOG_LAPSES,
+    PARANOIA_SYSTEM_ERROR,
+    PARANOIA_VALUE_ERROR,
+    notebook_mode,
+    test_mode,
+)
 
 DEBUG = logging.DEBUG
 INFO = logging.INFO
@@ -172,6 +179,7 @@ class _NotebookConsole(Console):
 
     @property
     def size(self) -> ConsoleDimensions:
+        """The size of the console, as wide as the notebook."""
         return ConsoleDimensions(_notebook_width(), super().size.height)
 
     @size.setter
@@ -461,6 +469,7 @@ class _CountColumn(ProgressColumn):
     """Shows 'completed/total', or only 'completed' without a usable total."""
 
     def render(self, task: Task) -> Text:
+        """Renders the number of completed (and total) steps."""
         count = _format_number(task.completed)
         if task.total is not None:
             count += f"/{_format_number(task.total)}"
@@ -550,20 +559,10 @@ def start_progress(
         return bar
     bar._shown = True
     if notebook_mode:
-        # NOTE[CC]: in a notebook, the state of a bar is logged instead of
-        # drawn (17-dec-2026)
         _log_progress(bar, "started")
         return bar
     if _progress is None:
         # a new display for each run: a stopped one cannot be reused
-        # NOTE[CC]: only in a terminal, since the bars are not drawn in a
-        # notebook: the bar fills the width of the terminal, and a refresh
-        # thread follows its resizing and animates the spinner and the time;
-        # _update_display still redraws the bars when they change
-        # (17-dec-2026)
-        # NOTE[CC]: transient, the bars disappear when the display stops, so
-        # that the messages logged after a run are not printed below a stale
-        # bar (21-dec-2026)
         _progress = Progress(
             SpinnerColumn(),
             TextColumn('{task.description}'),
@@ -578,8 +577,6 @@ def start_progress(
         )
         _progress.start()
     indent = '  ' * sum(b.is_shown for b in _bars[:-1])  # without the new one
-    # NOTE[CC]: fix, Rich's default total (100) showed for a frame; the task
-    # stays hidden until its values are set (16-dec-2026)
     bar.task_id = _progress.add_task(indent + description, visible=False)
     _update_display(bar)
     _progress.update(bar.task_id, visible=True)

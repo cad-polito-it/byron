@@ -41,6 +41,7 @@ from byron.user_messages import *
 
 
 def cook_selement_list(raw_se_list: Sequence[type[SElement | ParameterABC] | MaybeMacro]) -> list[type[SElement]]:
+    """Cooks a list of elements, turning strings into macros."""
     assert check_valid_type(raw_se_list, abc.Sequence)
 
     cooked_se_list = list()

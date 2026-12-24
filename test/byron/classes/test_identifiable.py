@@ -6,21 +6,21 @@ from byron.classes.identifiable import IdentifiableABC
 
 
 class MockIdentifiable(IdentifiableABC):
-    def __init__(self, identity):
+    def __init__(self, identity: int) -> None:
         self._id = identity
 
     @property
-    def _identity(self):
+    def _identity(self) -> int:
         return self._id
 
 
 # Test cases
-def test_identifiable_hash():
+def test_identifiable_hash() -> None:
     obj = MockIdentifiable('id123')
     assert hash(obj) == hash('id123')
 
 
-def test_identifiable_equality():
+def test_identifiable_equality() -> None:
     obj1 = MockIdentifiable('id123')
     obj2 = MockIdentifiable('id123')
     obj3 = MockIdentifiable('id456')
@@ -28,13 +28,13 @@ def test_identifiable_equality():
     assert obj1 != obj3
 
 
-def test_identifiable_equality_with_different_class():
+def test_identifiable_equality_with_different_class() -> None:
     obj1 = MockIdentifiable('id123')
     obj2 = 'id123'  # Different type
     assert obj1 != obj2
 
 
-def test_identifiable_equality_with_none():
+def test_identifiable_equality_with_none() -> None:
     obj1 = MockIdentifiable('id123')
     assert obj1 != None
 

@@ -39,7 +39,12 @@ def reverse_fitness(fitness_class: type[FitnessABC]) -> type[FitnessABC]:
     assert check_valid_type(fitness_class, FitnessABC, subclass=True)
 
     class T(fitness_class):
+        """The fitness class with the order reversed (minimization)."""
+
+        __slots__ = []  # Preventing the automatic creation of __dict__
+
         def is_fitter(self, other: FitnessABC) -> bool:
+            """Tells whether `self` is fitter than `other` (order reversed)."""
             assert self.__class__ == other.__class__, (
                 f"{PARANOIA_TYPE_ERROR}: different types of fitness: '{self.__class__}' and '{other.__class__}'"
             )
@@ -50,6 +55,7 @@ def reverse_fitness(fitness_class: type[FitnessABC]) -> type[FitnessABC]:
             return fitness_class.to_json(self) | {'reversed': True}
 
         def _decorate(self) -> str:
+            """The fitness, as a decorated string."""
             # return 'ᴙ⟦' + fitness_class._decorate(self) + '⟧'
             return "ᴙ" + fitness_class._decorate(self)
 

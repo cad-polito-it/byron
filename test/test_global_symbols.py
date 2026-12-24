@@ -5,13 +5,13 @@
 import byron
 
 
-def test_framework():
+def test_framework() -> None:
     assert 'framework' == byron.FRAMEWORK
 
 
-def test_link():
+def test_link() -> None:
     assert 'link' == byron.LINK
 
 
-def test_node_zero():
+def test_node_zero() -> None:
     assert 0 == byron.NODE_ZERO

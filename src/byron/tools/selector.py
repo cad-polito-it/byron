@@ -151,6 +151,7 @@ def select_nodes(
     # the tests on the node alone, cheapest first; the element is read only
     # when a test needs it
     def is_selected(node: int) -> bool:
+        """Tells whether the node matches the kind and the element."""
         if node == NODE_ZERO and not include_zero:
             return False
         attributes = G.nodes[node]
@@ -181,6 +182,7 @@ def select_nodes(
 
     # the tests on the path, which only a visit of the structure tree gives
     def is_on_path(path: tuple[SElement, ...]) -> bool:
+        """Tells whether the path matches the depth, pattern and scope."""
         if depth is not None and len(path) - 1 != depth:
             return False
         if pattern is not None and not _matches_typepath(path, pattern):
@@ -190,6 +192,7 @@ def select_nodes(
         return True
 
     def passes_where(node: int) -> bool:
+        """Tells whether the node satisfies the `where` predicate."""
         if where is None:
             return True
         # imported here, as `node_view` imports `tools.graph`, which imports

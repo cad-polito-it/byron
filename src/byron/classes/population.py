@@ -25,7 +25,7 @@
 # v1 / August 2023 / Squillero (GX)
 # v1.1 / December 2026 / Claude Code (CC)
 
-__all__ = ["Population"]
+__all__ = ['Population']
 
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from copy import copy
@@ -39,16 +39,43 @@ from byron.classes.individual import Individual, Lineage
 from byron.classes.jsonable import Jsonable, SerializationError
 from byron.classes.node import NODE_ZERO
 from byron.classes.selement import SElement
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_VALUE_ERROR
-from byron.tools.entropy import *
-from byron.user_messages import *
+from byron.global_symbols import (
+    DEFAULT_EXTRA_PARAMETERS,
+    DEFAULT_OPTIONS,
+    PARANOIA_VALUE_ERROR,
+    __version__,
+)
+from byron.tools.entropy import calculate_entropy
+from byron.user_messages.checks import check_valid_type, check_valid_types
+from byron.user_messages.messaging import user_warning
 
 POPULATION_FORMAT = 'byron-population/1'
 MAX_REASONS = 5  # in the warning about dropped individuals
 
 
 class Population(Iterable, Jsonable):
+    """A collection of individuals evolving together.
+
+    The population holds the individuals, the operators used to initialize and
+    to evolve them, and the generation counter. It can be iterated, indexed, and
+    extended or reduced with `+=` and `-=`.
+
+    Attributes
+    ----------
+    operators_gen0
+        The operators that generate the initial individuals.
+    operators
+        The genetic operators that generate the offspring.
+    top_frame
+        The top frame of the genomes.
+    individuals
+        The individuals in the population.
+    generation
+        The current generation.
+    entropy
+        The Shannon entropy of the population.
+    """
+
     _top_frame: type[SElement]
     _fitness_function: Callable[[Any], FitnessABC]
     _individuals: list[Individual]
@@ -58,7 +85,11 @@ class Population(Iterable, Jsonable):
     _operators: list[Callable[[], list[Individual]]]
 
     def __init__(
-        self, top_frame: type[SElement], extra_parameters: dict | None = None, *, memory: bool = False
+        self,
+        top_frame: type[SElement],
+        extra_parameters: dict | None = None,
+        *,
+        memory: bool = False,
     ) -> None:
         assert check_valid_types(top_frame, SElement, subclass=True)
         assert extra_parameters is None or check_valid_type(extra_parameters, dict)
@@ -78,6 +109,7 @@ class Population(Iterable, Jsonable):
 
     @property
     def operators_gen0(self) -> list[Callable[[], list[Individual]]]:
+        """The operators that generate the initial individuals."""
         return self._operators_gen0
 
     @operators_gen0.setter
@@ -87,6 +119,7 @@ class Population(Iterable, Jsonable):
 
     @property
     def operators(self) -> list[Callable[[], list[Individual]]]:
+        """The genetic operators that generate the offspring."""
         return self._operators
 
     @operators.setter
@@ -96,14 +129,17 @@ class Population(Iterable, Jsonable):
 
     @property
     def top_frame(self) -> type[SElement]:
+        """The top frame of the genomes."""
         return self._top_frame
 
     @property
     def individuals(self) -> list[Individual]:
+        """The individuals in the population."""
         return self._individuals
 
     @property
     def population_extra_parameters(self) -> dict:
+        """A copy of the extra parameters used to dump the individuals."""
         return copy(self._population_extra_parameters)
 
     def update_extra_parameters(self, extra_parameters: dict) -> None:
@@ -121,6 +157,7 @@ class Population(Iterable, Jsonable):
 
     @property
     def generation(self) -> int:
+        """The current generation."""
         return self._generation
 
     @generation.setter
@@ -132,14 +169,17 @@ class Population(Iterable, Jsonable):
 
     @property
     def not_finalized_individuals(self) -> tuple[tuple[int, Individual], ...]:
+        """The pairs (index, individual) of the individuals to evaluate."""
         return tuple(filter(lambda x: not x[1].finalized, enumerate(self._individuals)))
 
     @property
     def finalized_individuals(self) -> tuple[tuple[int, Individual], ...]:
+        """The pairs (index, individual) of the evaluated individuals."""
         return tuple(filter(lambda x: x[1].finalized, enumerate(self._individuals)))
 
     @property
     def entropy(self) -> float:
+        """The Shannon entropy of the population."""
         # calculate_delta_entropy(i.as_message for i in self._individuals)
         return calculate_entropy(i.as_message for i in self._individuals)
 
@@ -157,21 +197,22 @@ class Population(Iterable, Jsonable):
 
     @staticmethod
     def _count_components(i: Individual) -> int:
+        """Counts the weakly connected components of a genome, root excluded."""
         import networkx as nx
 
-        G = nx.MultiDiGraph()
-        G.add_edges_from(i.G.edges)
-        G.remove_node(NODE_ZERO)
-        return sum(1 for _ in nx.weakly_connected_components(G))
+        graph = nx.MultiDiGraph()
+        graph.add_edges_from(i.G.edges)
+        graph.remove_node(NODE_ZERO)
+        return sum(1 for _ in nx.weakly_connected_components(graph))
 
     def picker_stats(self, console: Console | None = None, inactive: bool = False) -> None:
         """Prints the internal status of the operator picker, as a Rich table.
 
         One row per active operator: the probability of being picked next, and
         the index of the bandit; the operators that cannot be picked are shown,
-        dimmed, only if `inactive` is true. It reads what `simple_ea` saves in `ea_state`,
-        the state and the arguments of the picker, so it also works on a
-        population loaded from a checkpoint. It returns nothing, so that a
+        dimmed, only if `inactive` is true. It reads what `simple_ea` saves in
+        `ea_state`, the state and the arguments of the picker, so it also works
+        on a population loaded from a checkpoint. It returns nothing, so that a
         notebook does not show the table twice.
 
         Parameters
@@ -182,8 +223,7 @@ class Population(Iterable, Jsonable):
         inactive : bool, default False
             Show also the operators that cannot be picked (probability 0).
         """
-        # NOTE[CC]: show the internal status of the operator picker, which
-        # lives in `simple_ea` (22-dec-2026)
+
         from byron.ea.operator_picker import OperatorPicker
         from byron.status import get_operators
 
@@ -347,6 +387,7 @@ class Population(Iterable, Jsonable):
         )
 
     def dump_individual(self, ind: int | Individual, extra_parameters: dict | None = None) -> str:
+        """Dumps an individual (or the one at an index) as the program text."""
         if isinstance(ind, int):
             ind = self.individuals[ind]
         if extra_parameters is None:
@@ -356,6 +397,7 @@ class Population(Iterable, Jsonable):
         # return ind.dump(self.population_extra_parameters | extra_parameters)
 
     def evaluate(self) -> None:
+        """Not implemented."""
         raise NotImplementedError
         whole_pop = [self.dump_individual(i) for i in self.individuals]
         result = self._evaluator._evaluate(whole_pop)
@@ -385,13 +427,16 @@ class Population(Iterable, Jsonable):
         self._individuals = sorted_
 
     def aging(self, step: int = 1, num_heroes: int | None = None) -> None:
+        """Makes the individuals older, but the first `num_heroes`."""
         for i in self._individuals[num_heroes:]:
             i.aging(step)
 
     def get_elders(self, lifespan: int, num_heroes: int | None = None) -> list[Individual]:
+        """Returns the individuals older than `lifespan`, but the heroes."""
         return [i for i in self._individuals[num_heroes:] if i.age.apparent_age > lifespan]
 
     def life_cycle(self, lifespan: int, step: int = 1, num_heroes: int | None = None) -> None:
+        """Ages the individuals and drops the ones older than `lifespan`."""
         self.aging(step, num_heroes)
         self -= self.get_elders(lifespan, num_heroes)
 

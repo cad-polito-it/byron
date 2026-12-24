@@ -32,6 +32,16 @@ from networkx.classes import MultiDiGraph
 
 
 class NodeReference(NamedTuple):
+    """A reference to a node of a genome.
+
+    Attributes
+    ----------
+    graph
+        The genome the node belongs to.
+    node
+        The node.
+    """
+
     graph: MultiDiGraph
     node: int
 

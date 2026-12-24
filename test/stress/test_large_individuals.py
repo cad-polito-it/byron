@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import itertools
+from collections import defaultdict
+from collections.abc import Callable
 
 import pytest
 
@@ -15,7 +17,7 @@ mutations = [op for op in byron.status.get_operators() if op.num_parents == 1]
 xovers = [op for op in byron.status.get_operators() if op.num_parents == 2]
 
 
-def get_base_macros():
+def get_base_macros() -> list[object]:
     macros = list()
     macros.append(byron.f.macro('int 0x{num:X}', num=byron.f.integer_parameter(0, 2**32)))
     macros.append(byron.f.macro('float 0x{num:X}', num=byron.f.float_parameter(-1, 1)))
@@ -26,7 +28,7 @@ def get_base_macros():
 
 @pytest.mark.avoidable
 @pytest.mark.parametrize('generator,size', itertools.product(generators, test_sizes))
-def test_individual_creation(individuals, generator, size):
+def test_individual_creation(individuals: defaultdict, generator: str, size: int) -> None:
     bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{generator}_{size}', first_macro=False))
     bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{generator}_{size}', first_macro=True))
     bunch1 = byron.f.bunch(get_base_macros() + [bar2], size=size // 2, name=f'bunch1_{generator}_{size}')
@@ -38,7 +40,7 @@ def test_individual_creation(individuals, generator, size):
 
 @pytest.mark.avoidable
 @pytest.mark.parametrize('mutation,size', itertools.product(mutations, test_sizes))
-def test_mutation(individuals, mutation, size):
+def test_mutation(individuals: defaultdict, mutation: Callable[..., object], size: int) -> None:
     bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{mutation}_{size}', first_macro=False))
     bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{mutation}_{size}', first_macro=False))
     bunch1 = byron.f.bunch(
@@ -53,7 +55,7 @@ def test_mutation(individuals, mutation, size):
 
 @pytest.mark.avoidable
 @pytest.mark.parametrize('xover,size', itertools.product(xovers, test_sizes))
-def test_crossover(individuals, xover, size):
+def test_crossover(individuals: defaultdict, xover: Callable[..., object], size: int) -> None:
     bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{xover}_{size}', first_macro=False))
     bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{xover}_{size}', first_macro=False))
     bunch1 = byron.f.bunch(

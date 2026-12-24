@@ -2,15 +2,13 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
+from unittest.mock import MagicMock, patch
+
 import pytest
 
-from unittest.mock import patch, MagicMock
-
 import byron as byron
-
-from byron.framework.macro import macro, _macro, _check_parameters
-
 from byron.classes.parameter import ParameterABC
+from byron.framework.macro import _check_parameters, _macro, macro
 
 DummyParamClass = type('DummyParamClass', (ParameterABC,), {})
 
@@ -19,7 +17,7 @@ class TestMacro:
     # ==========================================
     # 1. Tests for _check_parameters
     # ==========================================
-    def test_check_parameters(self):
+    def test_check_parameters(self) -> None:
         mock_node_view = MagicMock()
 
         valid_param = MagicMock()
@@ -43,7 +41,7 @@ class TestMacro:
     # ==========================================
     @patch('byron.classes.macro.Macro._patch_info')
     @patch('byron.classes.macro.Macro.add_node_check')
-    def test_macro_builder(self, mock_add_check, mock_patch_info):
+    def test_macro_builder(self, mock_add_check: MagicMock, mock_patch_info: MagicMock) -> None:
 
         M_text = _macro(text="Hello", macro_parameters=(), extra_parameters=(), types=())
         assert M_text.TEXT == "Hello"
@@ -66,7 +64,7 @@ class TestMacro:
     # 3. Tests for macro (Router)
     # ==========================================
     @patch('byron.classes.macro.Macro.is_name_valid', return_value=True)
-    def test_macro_router(self, mock_is_name_valid):
+    def test_macro_router(self, mock_is_name_valid: MagicMock) -> None:
 
         M = macro("Test {b} {a}", b=DummyParamClass, _extra2="foo", a=DummyParamClass, _extra1="bar")
 
@@ -78,7 +76,7 @@ class TestMacro:
 
     @patch('byron.classes.macro.Macro.is_name_valid', return_value=False)
     @pytest.mark.paranoia
-    def test_macro_invalid_name(self, mock_is_name_valid):
+    def test_macro_invalid_name(self, mock_is_name_valid: MagicMock) -> None:
         with pytest.raises(AssertionError, match="invalid parameter name"):
             macro("Test {1invalid}", **{'1invalid': DummyParamClass})
 

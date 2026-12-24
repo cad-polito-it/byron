@@ -60,6 +60,7 @@ class Randy(Jsonable):
 
     @property
     def state(self) -> tuple[Any, int]:
+        """The state of the generator and the number of calls."""
         return self._generator.getstate(), self._calls
 
     @state.setter
@@ -74,6 +75,7 @@ class Randy(Jsonable):
         return {'generator': generator, 'calls': calls}
 
     def from_json(self, data: dict) -> None:
+        """Restores the state of the generator from JSON-able data."""
         try:
             version, internal, gauss = data['generator']
             self.state = ((version, tuple(internal), gauss), data['calls'])
@@ -81,13 +83,16 @@ class Randy(Jsonable):
             raise SerializationError(f"Randy: invalid state: {problem}") from problem
 
     def _save_state(self) -> bool:
+        """Saves the current state, for the consistency check."""
         self._saved_state = self.state
         return True
 
     def _check_saved_state(self) -> bool:
+        """Checks that the state is the one last saved."""
         return self._saved_state == self.state
 
     def seed(self, seed: Any = None) -> None:
+        """Seeds the generator; `None` seeds from the system."""
         assert (
             seed is not None
             or notebook_mode
@@ -105,6 +110,7 @@ class Randy(Jsonable):
     @staticmethod
     # (Any: a and b may be None in the callers' annotations, see random_float)
     def _check_parameters(a: Any, b: Any, *, loc: float | None = None, strength: float | None = None) -> bool:
+        """Checks the range, the location and the strength of a draw."""
         assert a <= b, f"{PARANOIA_VALUE_ERROR}: 'a' must precede 'b': found ({a}, {b})"
         assert strength is None or 0 <= strength <= 1, (
             f"{PARANOIA_VALUE_ERROR}: invalid strength (σ) {strength}: expected a value in [0, 1]"
@@ -119,6 +125,7 @@ class Randy(Jsonable):
 
     @staticmethod
     def _strength_to_scale(strength: float) -> float:
+        """Maps a strength in [0, 1] to the scale of the distribution."""
         if strength > 0.999:
             return 50
         else:

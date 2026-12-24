@@ -34,6 +34,7 @@ from byron.tools.graph import get_structure
 
 
 def calculate_paths(G: nx.MultiDiGraph) -> None:
+    """Calculates the paths of all nodes and stores them as attributes."""
     T = get_structure(G)
     for node, path in nx.single_source_dijkstra_path(T, NODE_ZERO).items():
         G.nodes[node]['_path'] = tuple(G.nodes[n]['_selement'] for n in path)
@@ -47,6 +48,7 @@ KNOWN_PROVIDERS = {
 
 
 def provide_tags(G: nx.MultiDiGraph, *desired_tags: str, force: bool = False) -> bool:
+    """Makes sure that the genome holds the desired tags."""
     result = True
 
     for tag in desired_tags:

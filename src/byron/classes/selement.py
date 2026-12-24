@@ -57,6 +57,7 @@ class SElementMeta(type):
     # completely removed in Python 3.13.
     @property
     def name(cls) -> str:
+        """The name of the element, i.e., the name of its class."""
         return cls.__name__
 
     def __new__(cls, name: str, *args: Any, **kwargs: Any) -> type:
@@ -167,6 +168,7 @@ class SElementMeta(type):
         tag: str | Sequence[str] = (),
         custom_class_id: str | None = None,
     ) -> None:
+        """Patches the metadata of the class (name, kind, tags, class id)."""
         from byron.classes.frame import FrameABC
         from byron.classes.macro import Macro
         from byron.classes.parameter import ParameterABC
@@ -215,6 +217,7 @@ class SElementMeta(type):
         cls.BYRON_CLASS_TAGS = tuple(tag)
 
     def force_parent(cls, parent: type | None) -> None:
+        """Forces the parent of the element in the genome."""
         cls.FORCED_PARENT = parent
 
 
@@ -231,6 +234,8 @@ class SElement(metaclass=SElementMeta):
     checks, the parameter `node_reference` can be omitted or be explicitly
     ``None``.
     """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
 
     # these are immutable to avoid any problem with aliasing
     NODE_CHECKS: tuple[Callable] = tuple()
@@ -250,6 +255,7 @@ class SElement(metaclass=SElementMeta):
 
     @classmethod
     def add_node_check(cls, function: Callable) -> None:
+        """Registers a check to be run on the nodes of the element."""
         cls.NODE_CHECKS = tuple([*cls.NODE_CHECKS, function])
 
     def is_valid(self, node: NodeReference | None = None) -> bool:
@@ -261,6 +267,7 @@ class SElement(metaclass=SElementMeta):
         return all(f(node) for f in self.__class__.NODE_CHECKS)
 
     def _is_valid_debug(self, node_ref: NodeReference) -> bool:
+        """Runs the node checks, logging the ones that fail."""
         check_result = True
         for f in self.__class__.NODE_CHECKS:
             if not f(node_ref):
@@ -270,4 +277,5 @@ class SElement(metaclass=SElementMeta):
 
     @property
     def shannon(self) -> list[int]:
+        """The Shannon message of the element."""
         raise NotImplementedError

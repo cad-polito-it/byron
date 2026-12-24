@@ -84,7 +84,7 @@ def test_new_bar_is_hidden_until_set() -> None:
     progress_class = byron_logging.Progress
 
     class Spy(progress_class):
-        def update(self, task_id, **kwargs):
+        def update(self, task_id: int, **kwargs: object) -> None:
             if kwargs.get('visible'):
                 task = next(t for t in self.tasks if t.id == task_id)
                 seen.append((task.visible, task.total, task.completed))

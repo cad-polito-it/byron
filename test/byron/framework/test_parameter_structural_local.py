@@ -2,20 +2,20 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
+from unittest.mock import MagicMock, PropertyMock, patch
+
 import pytest
 
 import byron as byron
-
-from unittest.mock import patch, MagicMock, PropertyMock
 
 # ==============================================================================
 # parameter_structural_local
 # ==============================================================================
 from byron.framework.parameter_structural_local import (
-    _local_reference,
-    local_reference,
     SE_DIRECTORY,
     ByronOperatorFailure,
+    _local_reference,
+    local_reference,
 )
 
 # ==============================================================================
@@ -25,13 +25,13 @@ TARGET_MODULE = 'byron.framework.parameter_structural_local'
 
 
 class TestLocalReferenceFactory:
-    def setup_method(self):
+    def setup_method(self) -> None:
         _local_reference.cache_clear()
 
     # ==========================================
     # part1(Cache)
     # ==========================================
-    def test_caching_and_directory_registration(self):
+    def test_caching_and_directory_registration(self) -> None:
         cls1 = _local_reference(backward=True, self_loop=True, forward=True)
         cls2 = _local_reference(backward=True, self_loop=True, forward=True)
 
@@ -39,7 +39,7 @@ class TestLocalReferenceFactory:
         assert cls1 in SE_DIRECTORY
 
     @patch(f'{TARGET_MODULE}.ParameterLocalReferenceABC._patch_info')
-    def test_class_naming_logic(self, mock_patch_info):
+    def test_class_naming_logic(self, mock_patch_info: MagicMock) -> None:
 
         _local_reference(backward=True, self_loop=False, forward=False)
         mock_patch_info.assert_called_with(name="LocalReference[<≠≯]")
@@ -49,7 +49,7 @@ class TestLocalReferenceFactory:
         _local_reference(backward=True, self_loop=True, forward=True)
         mock_patch_info.assert_called_with(name="LocalReference[<=>]")
 
-    def test_wrapper_function(self):
+    def test_wrapper_function(self) -> None:
         cls = local_reference(backward=1, loop=0, forward=1)
 
         assert cls.BACKWARD is True
@@ -60,7 +60,7 @@ class TestLocalReferenceFactory:
     # part2
     # ==========================================
     @patch(f'{TARGET_MODULE}.get_siblings')
-    def test_potential_targets_forward_only(self, mock_get_siblings):
+    def test_potential_targets_forward_only(self, mock_get_siblings: MagicMock) -> None:
         cls = _local_reference(backward=False, self_loop=False, forward=True)
 
         mock_self = MagicMock()
@@ -73,7 +73,7 @@ class TestLocalReferenceFactory:
         mock_get_siblings.assert_called_once_with(mock_self._node_reference)
 
     @patch(f'{TARGET_MODULE}.get_siblings')
-    def test_potential_targets_backward_and_self(self, mock_get_siblings):
+    def test_potential_targets_backward_and_self(self, mock_get_siblings: MagicMock) -> None:
 
         cls = _local_reference(backward=True, self_loop=True, forward=False)
 
@@ -89,7 +89,7 @@ class TestLocalReferenceFactory:
     # part3(Mutate)
     # ==========================================
     @pytest.mark.paranoia
-    def test_mutate_unfastened_node(self):
+    def test_mutate_unfastened_node(self) -> None:
         cls = _local_reference()
 
         mock_self = MagicMock()
@@ -98,7 +98,7 @@ class TestLocalReferenceFactory:
         with pytest.raises(AssertionError, match="node is unfastened"):
             cls.mutate(mock_self)
 
-    def test_mutate_empty_targets(self):
+    def test_mutate_empty_targets(self) -> None:
         cls = _local_reference()
 
         mock_self = MagicMock()
@@ -109,7 +109,7 @@ class TestLocalReferenceFactory:
             cls.mutate(mock_self)
 
     @patch(f'{TARGET_MODULE}.rrandom')
-    def test_mutate_strength_one(self, mock_rrandom):
+    def test_mutate_strength_one(self, mock_rrandom: MagicMock) -> None:
 
         cls = _local_reference()
 
@@ -128,7 +128,7 @@ class TestLocalReferenceFactory:
         assert mock_self.value == "NODE_B"
 
     @patch(f'{TARGET_MODULE}.rrandom')
-    def test_mutate_custom_strength(self, mock_rrandom):
+    def test_mutate_custom_strength(self, mock_rrandom: MagicMock) -> None:
         cls = _local_reference()
 
         mock_self = MagicMock()

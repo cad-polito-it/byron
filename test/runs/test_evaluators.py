@@ -9,19 +9,20 @@ import pytest
 from conftest import reset_operator_statistics
 
 import byron as byron
+from byron import logging as byron_logging
 
 NUM_BITS = 100
 
 
 @byron.fitness_function
-def fitness(genotype):
+def fitness(genotype: str) -> int:
     """Vanilla 1-max"""
     return sum(b == '1' for b in genotype)
 
 
 @pytest.mark.avoidable
 @pytest.mark.filterwarnings("ignore:::byron")
-def test_evaluators():
+def test_evaluators() -> None:
     assert os.path.exists('runs') or os.path.exists('test/runs')
     if os.path.exists('test/runs'):
         os.chdir('test/runs')
@@ -42,8 +43,10 @@ def test_evaluators():
     for e in evaluators:
         reset_operator_statistics()  # the OperatorPicker reads them (known bug M12)
         byron.rrandom.seed(42)
-        byron.logger.info("main: Using %s", e)
-        populations.append(byron.ea.simple_ea(top_frame, e, parameters={'lambda_': 20, 'mu': 30, 'max_generation': 100}))
+        byron_logging.info("main: Using %s", e)
+        populations.append(
+            byron.ea.simple_ea(top_frame, e, parameters={'lambda_': 20, 'mu': 30, 'max_generation': 100})
+        )
 
     for p1, p2 in itertools.combinations(populations, 2):
         for i1, i2 in zip(populations[0], populations[1]):

@@ -2,6 +2,10 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
+"""Tests for `byron.classes.population`."""
+
+from typing import Any
+
 import pytest
 
 from byron.classes.fitness import FitnessABC
@@ -11,65 +15,71 @@ from byron.classes.selement import SElement
 
 
 class MockFitness(FitnessABC):
-    def __init__(self, value=0):
+    """A fitness that is a plain integer."""
+
+    def __init__(self, value: int = 0) -> None:
         self.value = value
 
-    def is_fitter(self, other):
+    def is_fitter(self, other: MockFitness) -> bool:
         return self.value > other.value
 
-    def is_distinguishable(self, other):
+    def is_distinguishable(self, other: MockFitness) -> bool:
         return self.value != other.value
 
 
 class MockSElement(SElement):
-    pass
+    """A frame with no grammar, the top frame of the mock populations."""
 
 
 class MockLineage:
-    def __init__(self):
+    """A lineage without operator and parents."""
+
+    def __init__(self) -> None:
         self.operator = None
         self.parents = []
 
 
 # Update the MockIndividual to use MockLineage
 class MockIndividual(Individual):
-    def __init__(self, fitness=None):
+    """An individual with a mock lineage and a given fitness."""
+
+    def __init__(self, fitness: Any = None) -> None:  # MockFitness, ParetoFitness or None: the mocks mix them
         super().__init__(MockSElement)
         self._lineage = MockLineage()
         self.fitness = fitness if fitness is not None else MockFitness()
 
 
-def test_not_finalized_individuals(mock_population):
+def test_not_finalized_individuals(mock_population: Population) -> None:
     mock_population._individuals = [MockIndividual(MockFitness()), MockIndividual(MockFitness(1))]
 
 
 @pytest.fixture
-def mock_population():
+def mock_population() -> Population:
     return Population(MockSElement)
 
 
-def test_population_initialization(mock_population):
+def test_population_initialization(mock_population: Population) -> None:
     assert isinstance(mock_population, Population)
     assert mock_population.top_frame == MockSElement
 
 
-def test_individuals_access(mock_population):
+def test_individuals_access(mock_population: Population) -> None:
     mock_population._individuals = [MockIndividual(), MockIndividual()]
     assert len(mock_population.individuals) == 2
     assert all(isinstance(ind, MockIndividual) for ind in mock_population.individuals)
 
 
-def test_extra_parameters(mock_population):
+def test_extra_parameters(mock_population: Population) -> None:
     mock_population._population_extra_parameters = {'param': 'value'}
     assert mock_population.population_extra_parameters == {'param': 'value'}
 
 
-def test_generation_property(mock_population):
+def test_generation_property(mock_population: Population) -> None:
     mock_population.generation = 5
     assert mock_population.generation == 5
 
 
-def test_iteration(mock_population):
+def test_iteration(mock_population: Population) -> None:
     mock_population._individuals = [MockIndividual(), MockIndividual()]
     for idx, (index, individual) in enumerate(mock_population):
         assert isinstance(individual, MockIndividual)
@@ -97,12 +107,12 @@ def test_iteration(mock_population):
 #     assert len(finalized) == 1
 
 
-def test_entropy(mock_population):
+def test_entropy(mock_population: Population) -> None:
     mock_population._individuals = [MockIndividual(), MockIndividual()]
     assert isinstance(mock_population.entropy, float)
 
 
-def test_getitem_and_len(mock_population):
+def test_getitem_and_len(mock_population: Population) -> None:
     mock_population._individuals = [MockIndividual(), MockIndividual()]
     assert len(mock_population) == 2
     assert isinstance(mock_population[0], MockIndividual)
@@ -116,11 +126,11 @@ def test_getitem_and_len(mock_population):
 #     assert individual not in mock_population._individuals
 
 
-def test_string_representation(mock_population):
+def test_string_representation(mock_population: Population) -> None:
     mock_population._individuals = [MockIndividual(), MockIndividual()]
     result_str = str(mock_population)
-    assert "Population" in result_str
-    assert "MockSElement" in result_str
+    assert 'Population' in result_str
+    assert 'MockSElement' in result_str
 
 
 # def test_individual_dump(mock_population):
@@ -158,5 +168,45 @@ def test_string_representation(mock_population):
 # #     raise ByronError(PARANOIA_TYPE_ERROR)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     pytest.main()
+
+
+class ParetoFitness(FitnessABC):
+    """A pair of values, ordered by Pareto dominance: a partial order."""
+
+    def __init__(self, a: int, b: int) -> None:
+        self.a, self.b = a, b
+
+    def is_fitter(self, other: FitnessABC) -> bool:
+        return self.is_dominant(other)
+
+    def is_dominant(self, other: FitnessABC) -> bool:
+        assert isinstance(other, ParetoFitness)
+        return self.a >= other.a and self.b >= other.b and (self.a, self.b) != (other.a, other.b)
+
+    def is_distinguishable(self, other: FitnessABC) -> bool:
+        assert isinstance(other, ParetoFitness)
+        return (self.a, self.b) != (other.a, other.b)
+
+    def __eq__(self, other: object) -> bool:
+        assert isinstance(other, ParetoFitness)
+        return (self.a, self.b) == (other.a, other.b)
+
+    def __hash__(self) -> int:
+        return hash((self.a, self.b))
+
+    def __lt__(self, other: ParetoFitness) -> bool:
+        return (self.a, self.b) < (other.a, other.b)
+
+
+def test_sort_ends_with_mutually_non_dominated_fitnesses(mock_population: Population) -> None:
+    """Known bug M12: incomparable fitnesses made `sort` loop forever."""
+    pairs = [(1, 0), (0, 1), (0, 0), (2, 2), (3, 0)]
+    mock_population._individuals = [MockIndividual(ParetoFitness(a, b)) for a, b in pairs]
+    mock_population.sort()
+    fitnesses = [i.fitness for i in mock_population.individuals]
+    values = [(f.a, f.b) for f in fitnesses if isinstance(f, ParetoFitness)]
+    assert sorted(values) == sorted(pairs)
+    assert values[0] == (2, 2) or values[0] == (3, 0)  # the first front comes first
+    assert values[-1] == (0, 0)  # dominated by everybody

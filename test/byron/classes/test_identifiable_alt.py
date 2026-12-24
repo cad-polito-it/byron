@@ -6,13 +6,13 @@ import byron as byron
 
 
 class TestIdentifiable:
-    def test_identity(self):
+    def test_identity(self) -> None:
         class MyIdentifiable(byron.classes.IdentifiableABC):
-            def __init__(self, id):
+            def __init__(self, id: int) -> None:
                 self.id = id
 
             @property
-            def _identity(self):
+            def _identity(self) -> int:
                 return self.id
 
         obj1 = MyIdentifiable(1)
@@ -23,13 +23,13 @@ class TestIdentifiable:
         assert obj2._identity == 2
         assert obj3._identity == 1
 
-    def test_hash(self):
+    def test_hash(self) -> None:
         class MyIdentifiable(byron.classes.IdentifiableABC):
-            def __init__(self, id):
+            def __init__(self, id: int) -> None:
                 self.id = id
 
             @property
-            def _identity(self):
+            def _identity(self) -> int:
                 return self.id
 
         obj1 = MyIdentifiable(1)
@@ -39,13 +39,13 @@ class TestIdentifiable:
         assert hash(obj1) != hash(obj2)
         assert hash(obj1) == hash(obj3)
 
-    def test_eq(self):
+    def test_eq(self) -> None:
         class MyIdentifiable(byron.classes.IdentifiableABC):
-            def __init__(self, id):
+            def __init__(self, id: int) -> None:
                 self.id = id
 
             @property
-            def _identity(self):
+            def _identity(self) -> int:
                 return self.id
 
         obj1 = MyIdentifiable(1)

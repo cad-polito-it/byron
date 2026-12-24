@@ -36,6 +36,8 @@ from byron.user_messages import *
 class MacroZero(Macro):
     """The macro of node zero, the header of the phenotype."""
 
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     # `text` adds the date and the time of the dump
     TEXT = "{_comment}" + f" Automagically written by Byron v{__version__}"
     EXTRA_PARAMETERS = dict()
@@ -43,19 +45,26 @@ class MacroZero(Macro):
 
     @property
     def text(self) -> str:
+        """The text of the macro, stamped with the current date and time."""
         now = datetime.today()
         return self.TEXT + f" on {now:%d-%b-%Y} at {now:%H:%M:%S}"
 
     @property
     def valid(self) -> bool:
+        """Tells whether the macro is valid (always)."""
         return True
 
     @property
     def shannon(self) -> list[int]:
+        """The Shannon message of the macro."""
         return [hash(self.__class__)]
 
 
 class Info(Macro):
+    """A macro that dumps the information about Byron and the system."""
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     TEXT = '''{_comment} * Byron {_byron.byron}
 {_comment} * Python {_byron.python}
 {_comment} * NetworkX {_byron.nx}
@@ -68,10 +77,12 @@ class Info(Macro):
 
     @property
     def valid(self) -> bool:
+        """Tells whether the macro is valid (always)."""
         return True
 
     @property
     def shannon(self) -> list[int]:
+        """The Shannon message of the macro."""
         return [hash(self.__class__)]
 
 

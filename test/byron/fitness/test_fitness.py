@@ -9,7 +9,7 @@ import pytest
 import byron as byron
 
 
-def test_simple():
+def test_simple() -> None:
     if byron.paranoia_mode:
         with pytest.raises(AssertionError):
             # TypeError: different types of fitness

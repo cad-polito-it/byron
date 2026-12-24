@@ -215,6 +215,7 @@ def _choose_pair(G1: nx.MultiDiGraph, G2: nx.MultiDiGraph, limit_context: int | 
     """
 
     def group(G: nx.MultiDiGraph) -> dict[tuple[type, ...], list[int]]:
+        """Groups the candidate nodes by their context."""
         groups: dict[tuple[type, ...], list[int]] = dict()
         for node in select_nodes(G):
             if _is_candidate(G, node):

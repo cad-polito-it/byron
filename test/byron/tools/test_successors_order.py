@@ -21,7 +21,7 @@ from byron.tools.graph import get_structure, get_successors, set_successors_orde
 
 
 @pytest.fixture
-def program():
+def program() -> tuple[Individual, object]:
     """A sequence of three distinct macros, and its individual."""
     macros = [byron.f.macro(text) for text in ('first', 'second', 'third')]
     prog = byron.f.sequence(macros)
@@ -40,12 +40,12 @@ def body(text: str) -> list[str]:
     return [line for line in text.splitlines() if line and not line.startswith(';')]
 
 
-def test_default_order_is_the_insertion_order(program):
+def test_default_order_is_the_insertion_order(program: tuple[Individual, object]) -> None:
     individual, sequence = program
     assert body(individual.dump()) == ['first', 'second', 'third']
 
 
-def test_set_successors_order_changes_the_successors(program):
+def test_set_successors_order_changes_the_successors(program: tuple[Individual, object]) -> None:
     individual, sequence = program
     children = get_successors(NodeReference(individual.genome, sequence))
     reverse = tuple(reversed(children))
@@ -53,7 +53,7 @@ def test_set_successors_order_changes_the_successors(program):
     assert get_successors(NodeReference(individual.genome, sequence)) == reverse
 
 
-def test_structure_follows_the_successors_order(program):
+def test_structure_follows_the_successors_order(program: tuple[Individual, object]) -> None:
     individual, sequence = program
     children = get_successors(NodeReference(individual.genome, sequence))
     reverse = tuple(reversed(children))
@@ -62,14 +62,14 @@ def test_structure_follows_the_successors_order(program):
     assert tuple(tree.successors(sequence)) == reverse
 
 
-def test_dump_follows_the_successors_order(program):
+def test_dump_follows_the_successors_order(program: tuple[Individual, object]) -> None:
     individual, sequence = program
     children = get_successors(NodeReference(individual.genome, sequence))
     set_successors_order(NodeReference(individual.genome, sequence), tuple(reversed(children)))
     assert body(individual.dump()) == ['third', 'second', 'first']
 
 
-def test_clone_keeps_the_successors_order(program):
+def test_clone_keeps_the_successors_order(program: tuple[Individual, object]) -> None:
     individual, sequence = program
     children = get_successors(NodeReference(individual.genome, sequence))
     set_successors_order(NodeReference(individual.genome, sequence), tuple(reversed(children)))
@@ -77,7 +77,7 @@ def test_clone_keeps_the_successors_order(program):
     assert body(clone.dump()) == ['third', 'second', 'first']
 
 
-def test_canonic_representation_keeps_the_successors_order(program):
+def test_canonic_representation_keeps_the_successors_order(program: tuple[Individual, object]) -> None:
     individual, sequence = program
     children = get_successors(NodeReference(individual.genome, sequence))
     set_successors_order(NodeReference(individual.genome, sequence), tuple(reversed(children)))
@@ -87,7 +87,7 @@ def test_canonic_representation_keeps_the_successors_order(program):
     assert list(nx.dfs_preorder_nodes(canonic.structure_tree, NODE_ZERO)) == list(range(len(canonic.genome)))
 
 
-def test_json_round_trip_keeps_the_successors_order(program):
+def test_json_round_trip_keeps_the_successors_order(program: tuple[Individual, object]) -> None:
     individual, sequence = program
     children = get_successors(NodeReference(individual.genome, sequence))
     set_successors_order(NodeReference(individual.genome, sequence), tuple(reversed(children)))
@@ -96,7 +96,7 @@ def test_json_round_trip_keeps_the_successors_order(program):
     assert body(copy.dump()) == ['third', 'second', 'first']
 
 
-def test_set_successors_order_with_a_reference_to_a_child():
+def test_set_successors_order_with_a_reference_to_a_child() -> None:
     # a LINK edge to a child keeps the child in the adjacency of the parent
     # while its FRAMEWORK edge is removed and added back
     G = nx.MultiDiGraph()
@@ -110,7 +110,7 @@ def test_set_successors_order_with_a_reference_to_a_child():
     assert G.edges[Node(1), Node(2), 'ref'] == {'_type': LINK}
 
 
-def test_reset_labels_keeps_the_successors_order():
+def test_reset_labels_keeps_the_successors_order() -> None:
     G = nx.MultiDiGraph()
     G.add_nodes_from([NODE_ZERO, Node(1), Node(2), Node(3), Node(4)])
     G.add_edge(NODE_ZERO, Node(1), _type=FRAMEWORK)
@@ -122,21 +122,21 @@ def test_reset_labels_keeps_the_successors_order():
 
 
 @pytest.fixture
-def numbers():
+def numbers() -> list[Individual]:
     """A bunch of numbered macros, and some individuals."""
     top_frame = byron.f.bunch([byron.f.macro('n{v}', v=byron.f.integer_parameter(0, 10**6))], size=(4, 9))
     byron.rrandom.seed(42)
     return [generate_individual(top_frame=top_frame) for _ in range(10)]
 
 
-def test_shuffle_macrobunch_changes_the_phenotype(numbers):
+def test_shuffle_macrobunch_changes_the_phenotype(numbers: list[Individual]) -> None:
     for parent in numbers:
         (offspring,) = shuffle_macrobunch(parent)
         assert body(offspring.dump()) != body(parent.dump())
         assert sorted(body(offspring.dump())) == sorted(body(parent.dump()))
 
 
-def test_add_macro_to_bunch_inserts_anywhere(numbers):
+def test_add_macro_to_bunch_inserts_anywhere(numbers: list[Individual]) -> None:
     positions = set()
     for _ in range(5):
         for parent in numbers:
@@ -149,7 +149,7 @@ def test_add_macro_to_bunch_inserts_anywhere(numbers):
     assert positions == {False, True}
 
 
-def test_add_macro_to_bunch_with_forward_references():
+def test_add_macro_to_bunch_with_forward_references() -> None:
     # the new macro is initialized in its place, so a forward-only jump has a
     # target unless it is the last macro of the bunch
     nop = byron.f.macro('nop')
@@ -162,7 +162,7 @@ def test_add_macro_to_bunch_with_forward_references():
     assert sum(1 for o in offspring if not o) < len(offspring) // 4
 
 
-def test_swap_frame_keeps_the_position():
+def test_swap_frame_keeps_the_position() -> None:
     def inner(text: str) -> type:
         return byron.f.sequence([byron.f.macro(text + '{v}', v=byron.f.integer_parameter(0, 10**6))])
 

@@ -42,7 +42,7 @@ def is_first(G: nx.MultiDiGraph, node: int) -> bool:
     return get_successors(NodeReference(G, get_predecessor(NodeReference(G, node))))[0] == node
 
 
-def test_strings_can_be_targets():
+def test_strings_can_be_targets() -> None:
     """The grammar of `examples/tutorials/basic.ipynb` used to fail: all the
     macros of `sub` come from strings, which were never targets."""
     sub = byron.f.sequence(['proc_fm1 {_node}:', byron.f.bunch(['A', 'B', 'C'], size=(1, 5)), 'end'])
@@ -57,7 +57,7 @@ def test_strings_can_be_targets():
         assert isinstance(G.nodes[get_predecessor(NodeReference(G, v))]['_selement'], sub)
 
 
-def test_a_frame_defaults_to_the_first_macro():
+def test_a_frame_defaults_to_the_first_macro() -> None:
     line = byron.f.macro('nop_fm2')
     function = byron.f.sequence(['func_fm2 {_node}:', byron.f.bunch([line], size=(1, 10)), 'ret_fm2'])
     call = byron.f.macro('call {f}', f=byron.f.global_reference(function, creative_zeal=1))
@@ -68,7 +68,7 @@ def test_a_frame_defaults_to_the_first_macro():
     assert all(G.nodes[v]['_selement'].TEXT == 'func_fm2 {_node}:' for G, v in targets)
 
 
-def test_first_macro_false_targets_any_macro():
+def test_first_macro_false_targets_any_macro() -> None:
     line = byron.f.macro('nop_fm3')
     function = byron.f.sequence(['func_fm3 {_node}:', byron.f.bunch([line], size=(1, 10)), 'ret_fm3'])
     call = byron.f.macro('call {f}', f=byron.f.global_reference(function, creative_zeal=1, first_macro=False))
@@ -80,7 +80,7 @@ def test_first_macro_false_targets_any_macro():
     assert texts - {'func_fm3 {_node}:'}, "only first macros were targeted"
 
 
-def test_a_macro_targets_every_instance():
+def test_a_macro_targets_every_instance() -> None:
     variable = byron.f.macro('decl_fm4 {_node}', _label='')
     use = byron.f.macro('use_fm4 {v}', v=byron.f.global_reference(variable, creative_zeal=0))
     assert use.PARAMETERS['v'].FIRST_MACRO is None
@@ -95,7 +95,7 @@ def test_a_macro_targets_every_instance():
     assert not all(is_first(G, v) for G, v in targets)
 
 
-def test_a_forced_creation_targets_the_new_frame():
+def test_a_forced_creation_targets_the_new_frame() -> None:
     """With a zeal of 1.0, every reference gets a new instance of the frame.
 
     The targets that existed before the creation were taken from the list of

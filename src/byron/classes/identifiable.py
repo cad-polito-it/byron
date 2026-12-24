@@ -31,9 +31,17 @@ from collections.abc import Hashable
 
 
 class IdentifiableABC(ABC):
+    """Abstract base class of the objects that hash and compare by identity.
+
+    Subclasses define `_identity`, the hashable value that identifies them.
+    """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     @property
     @abstractmethod
     def _identity(self) -> Hashable:
+        """The hashable value that identifies the object."""
         pass
 
     def __hash__(self) -> int:

@@ -62,6 +62,7 @@ MAX_ATTEMPTS = 10_000
 
 
 def _elapsed(start: Sequence[int], *, process: bool = False, steps: int = 0) -> str:
+    """Formats the time elapsed since `start` (and the steps per second)."""
     data = list()
     end = [process_time_ns(), perf_counter_ns()][::-1]
     e = str(timedelta(microseconds=(end[0] - start[0]) // 1e3)) + '.0000000000'
@@ -79,6 +80,7 @@ def _elapsed(start: Sequence[int], *, process: bool = False, steps: int = 0) -> 
 
 
 def _new_best(population: Population, evaluator: EvaluatorABC) -> None:
+    """Logs the best individual found."""
     if not byron_logging.is_enabled_for(byron_logging.INFO):
         return
     byron_logging.info(
@@ -189,7 +191,8 @@ def simple_ea(
 
     >>> # Resume from the latest checkpoint, up to generation 100
     >>> population = simple_ea(
-    ...     top_frame, evaluator, parameters={'max_generation': 100}, resume=True
+    ...     top_frame, evaluator, parameters={'max_generation': 100},
+    ...     resume=True
     ... )
     """
 
@@ -334,7 +337,8 @@ def simple_ea(
                         f"SimpleEA: the initializers gave no valid individual in {MAX_ATTEMPTS:,} calls in a row:"
                         + " expected a grammar that can produce one"
                         + f" — the most frequent reason, in {count:,} calls, was: {reason}"
-                        + " (check the recursion and the `depth_limit` of the frames, and checks such as `max_instances`)"
+                        + " (check the recursion and the `depth_limit` of the frames,"
+                        + " and checks such as `max_instances`)"
                     )
                 gen0 += new
             population += gen0

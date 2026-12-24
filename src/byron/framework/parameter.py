@@ -52,10 +52,12 @@ _SIGMA_MIN_FRACTION = 1e-12
 _NORMAL_STEP_TRIES = 10
 
 
-# NOTE[CC]: `_numeric` was split in `_integer` and `_float`: integers creep,
+# NOTE[GX]: `_numeric` was split in `_integer` and `_float`: integers creep,
 # floats mutate as in an evolution strategy (22-dec-2026)
 @cache
 def _integer(min_: int, max_: int) -> type[ParameterIntegerABC]:
+    """Returns an integer parameter class in the range [`min_`, `max_`)."""
+
     class T(ParameterIntegerABC):
         """An integer parameter in a half-open range [MIN, MAX)."""
 
@@ -69,19 +71,19 @@ def _integer(min_: int, max_: int) -> type[ParameterIntegerABC]:
             super().__init__()
 
         def run_paranoia_checks(self) -> bool:
+            """Checks that the value is an integer in the range."""
             assert self.is_correct(self.value), f"{PARANOIA_TYPE_ERROR}: not an int in range {min_}-{max_}"
             return super().run_paranoia_checks()
 
         def is_correct(self, obj: Any) -> bool:
+            """Tells whether `obj` is an integer in the range."""
             return isinstance(obj, int) and min_ <= obj < max_
 
         def mutate(self, strength: float = 1.0) -> None:
+            """Mutates the value: random if `strength` is 1, else a creep."""
             if strength == 1.0 or self._value is None:
                 self.value = rrandom.random_int(min_, max_)
                 return
-            # NOTE[CC]: creep mutation, a push of ±1, repeated while a draw
-            # is below the strength; at a bound, the push points inward, and
-            # the creep stops at the bound (22-dec-2026)
             can_go_up, can_go_down = self._value + 1 < max_, self._value - 1 >= min_
             if not (can_go_up or can_go_down):
                 return  # a range of a single value: nothing to change
@@ -104,6 +106,8 @@ def _integer(min_: int, max_: int) -> type[ParameterIntegerABC]:
 
 @cache
 def _float(min_: float, max_: float, sigma: float) -> type[ParameterFloatABC]:
+    """Returns a float parameter class in the range [`min_`, `max_`)."""
+
     class T(ParameterFloatABC):
         """A float parameter in a half-open range [MIN, MAX)."""
 
@@ -119,14 +123,19 @@ def _float(min_: float, max_: float, sigma: float) -> type[ParameterFloatABC]:
             self._sigma = sigma
 
         def run_paranoia_checks(self) -> bool:
+            """Checks that the value is a float in the range and sigma is
+            positive.
+            """
             assert self.is_correct(self.value), f"{PARANOIA_TYPE_ERROR}: not a float in range {min_}-{max_}"
             assert self._sigma > 0, f"{PARANOIA_VALUE_ERROR}: invalid sigma {self._sigma}: expected a value > 0"
             return super().run_paranoia_checks()
 
         def is_correct(self, obj: Any) -> bool:
+            """Tells whether `obj` is a float in the range."""
             return isinstance(obj, float) and min_ <= obj < max_
 
         def mutate(self, strength: float = 1.0) -> None:
+            """Mutates the value: random if `strength` is 1, else a step."""
             if strength == 1.0 or self._value is None:
                 self._sigma = sigma
                 self.value = rrandom.random_float(min_, max_)
@@ -200,6 +209,7 @@ def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
     r"""An Int parameter: an integer in the half-open range [min_, max_)."""
 
     def check_range() -> bool:
+        """Warns when the range holds a single value."""
         if max_ - min_ == 1:
             syntax_warning_hint(
                 f"Parameter ranges are half-open: the value can only be {min_:,}"
@@ -249,11 +259,13 @@ def float_parameter(min_: float, max_: float, *, sigma: float = 0.8) -> type[Par
     return _float(float(min_), float(max_), float(sigma))
 
 
-# NOTE[CC]: fix, @cache gave the class of [1, 2] for [1.0, 2.0]: `types` is in
-# the key, as `typed` does not look inside the tuple (17-dec-2026)
 @lru_cache(maxsize=None, typed=True)
 def _choice_parameter(alternatives: tuple[Hashable], types: tuple[type, ...]) -> type[ParameterChoiceABC]:
+    """Returns a parameter class that holds one of the alternatives."""
+
     class T(ParameterChoiceABC):  # NOTE[CC]: was ParameterABC (22-dec-2026)
+        """The choice parameter class built by `_choice_parameter`."""
+
         __slots__ = []  # Preventing the automatic creation of __dict__
 
         ALTERNATIVES: tuple[Hashable] = alternatives
@@ -267,21 +279,27 @@ def _choice_parameter(alternatives: tuple[Hashable], types: tuple[type, ...]) ->
             return {'index': None if self.value is None else alternatives.index(self.value)}
 
         def from_json(self, data: dict) -> None:
+            """Restores the value from the index of the alternative."""
             try:
                 self.value = None if data['index'] is None else alternatives[data['index']]
             except (KeyError, IndexError, TypeError) as problem:
                 raise SerializationError(f"{T!r}: invalid index: {problem}") from problem
 
         def is_correct(self, obj: Any) -> bool:
+            """Tells whether `obj` is one of the alternatives."""
             return obj in alternatives
 
         def run_paranoia_checks(self) -> bool:
+            """Checks that the value is one of the alternatives."""
             assert self.is_correct(self.value), (
                 f"{PARANOIA_VALUE_ERROR}: {self.value} not in alternative list: {alternatives}"
             )
             return super().run_paranoia_checks()
 
         def mutate(self, strength: float = 1.0) -> None:
+            """Mutates the value: random if `strength` is 1, a nearby one
+            otherwise.
+            """
             if strength == 1.0:
                 self.value = rrandom.choice(alternatives)
             else:
@@ -296,6 +314,7 @@ def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterChoice
     r"""A Choice parameter: an element from a fixed list of alternatives."""
 
     def check_size() -> bool:
+        """Warns when the alternatives are too many."""
         if len(alternatives) > 999:
             syntax_warning_hint(
                 "Choice parameters with many alternatives impair performances"
@@ -323,7 +342,11 @@ def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterChoice
 
 @cache
 def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[ParameterABC]:
+    """Returns an array-of-symbols parameter class."""
+
     class T(ParameterArrayABC):
+        """The array parameter class built by `_array_parameter_str`."""
+
         __slots__ = []  # Preventing the automatic creation of __dict__
 
         DIGITS = tuple(symbols)
@@ -335,17 +358,20 @@ def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[Par
             self._raw_value = None
 
         def is_correct(self, obj: Any) -> bool:
+            """Tells whether `obj` has the right length and symbols."""
             items = obj.split(sep) if sep else obj
             if len(items) != length:
                 return False
             return all(e in set(symbols) for e in items)
 
         def run_paranoia_checks(self) -> bool:
+            """Checks that the value is a valid array."""
             # TODO: improve message
             assert self.is_correct(self.value), f"{PARANOIA_VALUE_ERROR}: {self.value} not a valid array"
             return super().run_paranoia_checks()
 
         def mutate(self, strength: float = 1.0) -> None:
+            """Mutates the symbols, each with probability `strength`."""
             if strength == 1:
                 self._raw_value = [rrandom.choice(symbols) for _ in range(length)]
             else:
@@ -360,7 +386,11 @@ def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[Par
 
 @cache
 def _array_parameter_range(min_: int, max_: int, length: int, sep: str) -> type[ParameterABC]:
+    """Returns an array-of-integers parameter class."""
+
     class T(ParameterArrayABC):
+        """The array parameter class built by `_array_parameter_range`."""
+
         __slots__ = []  # Preventing the automatic creation of __dict__
 
         RANGE = (min_, max_)
@@ -372,14 +402,17 @@ def _array_parameter_range(min_: int, max_: int, length: int, sep: str) -> type[
             self._raw_value = None
 
         def is_correct(self, obj: Any) -> bool:
+            """Tells whether all the integers of `obj` are in the range."""
             return all(min_ <= int(e) < max_ for e in obj.split(sep))
 
         def run_paranoia_checks(self) -> bool:
+            """Checks that the value is a valid array."""
             # TODO: improve message
             assert self.is_correct(self.value), f"{PARANOIA_VALUE_ERROR}: {self.value} not a valid array"
             return super().run_paranoia_checks()
 
         def mutate(self, strength: float = 1.0) -> None:
+            """Mutates the integers, each with probability `strength`."""
             if strength == 1:
                 self._raw_value = [rrandom.random_int(min_, max_) for _ in range(length)]
             else:
@@ -420,7 +453,11 @@ def array_parameter(
 def _float_array_parameter(
     min_: float, max_: float, length: int, sep: str, sigma: float
 ) -> type[ParameterFloatArrayABC]:
+    """Returns an array-of-floats parameter class."""
+
     class T(ParameterFloatArrayABC):
+        """The array parameter class built by `_float_array_parameter`."""
+
         __slots__ = []  # Preventing the automatic creation of __dict__
 
         RANGE = (min_, max_)
@@ -434,6 +471,7 @@ def _float_array_parameter(
             self._sigma = sigma
 
         def is_correct(self, obj: Any) -> bool:
+            """Tells whether `obj` is the right number of floats in range."""
             if not isinstance(obj, str):
                 return False
             items = obj.split(sep)
@@ -445,6 +483,7 @@ def _float_array_parameter(
                 return False
 
         def run_paranoia_checks(self) -> bool:
+            """Checks that the value is a valid array and sigma is positive."""
             assert self.is_correct(self.value), (
                 f"{PARANOIA_VALUE_ERROR}: {self.value!r} not {length} floats in range {min_}-{max_}"
             )
@@ -452,6 +491,7 @@ def _float_array_parameter(
             return super().run_paranoia_checks()
 
         def mutate(self, strength: float = 1.0) -> None:
+            """Mutates the floats: random if `strength` is 1, else a step."""
             if strength == 1.0 or self._raw_value is None:
                 self._sigma = sigma
                 self._raw_value = [rrandom.random_float(min_, max_) for _ in range(length)]
@@ -492,6 +532,8 @@ def counter_parameter() -> type[ParameterABC]:
     r"""A simple counter, increments at each mutation"""
 
     class T(ParameterABC):
+        """A parameter that takes a new increasing integer at each mutation."""
+
         __slots__ = []  # Preventing the automatic creation of __dict__
         COUNTER = 0
 
@@ -499,9 +541,11 @@ def counter_parameter() -> type[ParameterABC]:
             super().__init__()
 
         def is_correct(self, obj: Any) -> bool:
+            """Tells whether `obj` is correct (always)."""
             return True
 
         def mutate(self, strength: float = 1.0) -> None:
+            """Takes the next integer of the counter."""
             T.COUNTER += 1
             self.value = T.COUNTER
 

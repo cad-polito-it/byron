@@ -54,6 +54,7 @@ def failure_rate(func: Any) -> Any:  # (Any: func is any function)
 
     @wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
+        """Calls the operator and records its outcome."""
         exception = None
         try:
             result = func(*args, **kwargs)
@@ -69,10 +70,6 @@ def failure_rate(func: Any) -> Any:  # (Any: func is any function)
             successes = _STAT[(func, True)]
             total = failures + successes
             if failures / total > 0.9 and any(total == 10**n for n in range(3, 10)):
-                # NOTE[CC]: for a genetic operator, a call without a result
-                # is an abort, not a failure, which is about the fitness of
-                # the offspring; the first warning is at 1,000 calls
-                # (22-dec-2026)
                 performance_warning(
                     f"The abort rate of '{func.__qualname__}' is {100 * failures / total:g}% out of {total:,} calls"
                 )

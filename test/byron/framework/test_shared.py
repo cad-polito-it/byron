@@ -4,40 +4,40 @@
 
 # v1.1 / December 2026 / Claude Code (CC)
 
-import pytest
 import uuid
+from unittest.mock import MagicMock, patch
 
-from unittest.mock import patch
+import pytest
 
 import byron as byron
-
 import byron.framework.shared as shared
+from byron.classes.individual import Individual
 from byron.classes.parameter import ParameterSharedABC
 from byron.operators.initializers import generate_individual
 from byron.operators.mutations import remove_macro_from_bunch
 from byron.tools.graph import remove_nodes
 
 
-def create_dummy_parameter_class():
+def create_dummy_parameter_class() -> type:
 
     class DummyParameter:
-        def __init__(self):
+        def __init__(self) -> None:
             self.key = str(uuid.uuid4())
             self._value = 10
             self.mutate_call_count = 0
 
         @property
-        def value(self):
+        def value(self) -> object:
             return self._value
 
         @value.setter
-        def value(self, new_val):
+        def value(self, new_val: object) -> None:
             self._value = new_val
 
         def mutate(self, strength: float = 1.0) -> None:
             self.mutate_call_count += 1
 
-        def is_correct(self, obj) -> bool:
+        def is_correct(self, obj: object) -> bool:
             return obj == "correct_value"
 
     return DummyParameter
@@ -47,7 +47,7 @@ def create_dummy_parameter_class():
 # tests
 # ==========================================
 class TestSharedParameter:
-    def test_ownership_initialization(self):
+    def test_ownership_initialization(self) -> None:
         DummyClass = create_dummy_parameter_class()
         SharedParamClass = shared.make_shared_parameter(DummyClass)
 
@@ -57,7 +57,7 @@ class TestSharedParameter:
         instance2 = SharedParamClass()
         assert instance2.is_owner is False
 
-    def test_value_getter_and_shared_state(self):
+    def test_value_getter_and_shared_state(self) -> None:
         DummyClass = create_dummy_parameter_class()
         SharedParamClass = shared.make_shared_parameter(DummyClass)
 
@@ -67,7 +67,7 @@ class TestSharedParameter:
         assert owner.value == 10
         assert viewer.value == 10
 
-    def test_value_setter_permissions(self):
+    def test_value_setter_permissions(self) -> None:
         DummyClass = create_dummy_parameter_class()
         SharedParamClass = shared.make_shared_parameter(DummyClass)
 
@@ -83,7 +83,7 @@ class TestSharedParameter:
         assert viewer.value == 50
         assert owner.value == 50
 
-    def test_mutate_permissions(self):
+    def test_mutate_permissions(self) -> None:
         DummyClass = create_dummy_parameter_class()
         SharedParamClass = shared.make_shared_parameter(DummyClass)
 
@@ -97,7 +97,7 @@ class TestSharedParameter:
         # 2.
         viewer.mutate(strength=1.0)
 
-    def test_is_correct(self):
+    def test_is_correct(self) -> None:
         DummyClass = create_dummy_parameter_class()
         SharedParamClass = shared.make_shared_parameter(DummyClass)
 
@@ -107,7 +107,7 @@ class TestSharedParameter:
         assert p.is_correct("wrong_value") is False
 
     @patch('byron.classes.parameter.ParameterSharedABC._patch_info')
-    def test_class_naming(self, mock_patch_info):
+    def test_class_naming(self, mock_patch_info: MagicMock) -> None:
         DummyClass = create_dummy_parameter_class()
 
         SharedParamClass = shared.make_shared_parameter(DummyClass)
@@ -126,7 +126,7 @@ def shared_bunch() -> type:
     return byron.f.sequence([byron.f.bunch(macros, size=(3, 6))])
 
 
-def _shared(individual) -> list:
+def _shared(individual: Individual) -> list:
     G = individual.genome
     return [(n, p) for n in G for p in G.nodes[n].values() if isinstance(p, ParameterSharedABC)]
 

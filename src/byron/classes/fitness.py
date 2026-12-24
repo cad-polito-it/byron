@@ -63,6 +63,8 @@ class FitnessABC(ABC):
     may redefine the `decorate` method to change the value appearance.
     """
 
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     @abstractmethod
     def is_fitter(self, other: FitnessABC) -> bool:
         """Checks whether fitter than the other (result may be accidental)."""
@@ -79,6 +81,7 @@ class FitnessABC(ABC):
         return super().__ne__(other)
 
     def check_comparable(self, other: FitnessABC) -> bool:
+        """Checks that `other` is a fitness of the same type as `self`."""
         assert self.__class__ == other.__class__, (
             f"{PARANOIA_TYPE_ERROR}: Different Fitness types: {self.__class__} and {other.__class__}."
         )

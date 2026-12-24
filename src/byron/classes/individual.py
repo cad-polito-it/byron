@@ -52,7 +52,12 @@ from byron.classes.node import *
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
-from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterSharedABC, ParameterStructuralABC
+from byron.classes.parameter import (
+    ParameterABC,
+    ParameterFrameABC,
+    ParameterSharedABC,
+    ParameterStructuralABC,
+)
 from byron.classes.paranoid import Paranoid
 from byron.classes.readymade_macros import MacroZero
 from byron.classes.value_bag import ValueBag
@@ -81,6 +86,18 @@ class Brood:
 
 @dataclass(frozen=True, slots=True)
 class Lineage:
+    """The ancestry of an individual.
+
+    Attributes
+    ----------
+    operator
+        The genetic operator that generated the individual.
+    parents
+        The parents of the individual.
+    brood
+        The brood the individual was drawn from, if any.
+    """
+
     operator: Callable | None
     parents: tuple
     brood: Brood | None = None
@@ -100,6 +117,16 @@ class Lineage:
 
 @dataclass(slots=True)
 class Age(Jsonable):
+    """The age of an individual.
+
+    Attributes
+    ----------
+    birth
+        The generation of birth, `None` if not yet set.
+    apparent_age
+        The age, as perceived by the evolution.
+    """
+
     birth: int | None = None
     apparent_age: int = 0
 
@@ -108,6 +135,7 @@ class Age(Jsonable):
         return {'birth': self.birth, 'apparent_age': self.apparent_age}
 
     def from_json(self, data: dict) -> None:
+        """Restores the age from JSON-able data."""
         self.birth, self.apparent_age = data['birth'], data['apparent_age']
 
     def __iadd__(self, generations: int) -> Self:
@@ -141,6 +169,16 @@ class Individual(Paranoid, Jsonable):
     Individuals are managed by a `Population` class.
     """
 
+    __slots__ = [
+        '_genome',
+        '_fitness',
+        '_lineage',
+        '_age',
+        '_str',
+        '_id',
+        '__weakref__',
+    ]  # weakref: the lineage keeps proxies
+
     _genome: nx.classes.MultiDiGraph
     _fitness: FitnessABC | None
     _lineage: Lineage | None
@@ -166,8 +204,6 @@ class Individual(Paranoid, Jsonable):
             self._genome.add_node(NODE_ZERO, _selement=MacroZero(), _type=MACRO)
             self._genome.graph[ATTRIBUTE_PROVIDERS] = set()
         if ATTRIBUTE_SIGNATURE not in self._genome.graph:
-            # NOTE[CC]: record the grammar, to detect individuals of a different
-            # one (imported here to avoid a circular import) (13-dec-2026)
             from byron.framework.signature import signature
 
             self._genome.graph[ATTRIBUTE_SIGNATURE] = signature(top_frame).digest
@@ -180,14 +216,6 @@ class Individual(Paranoid, Jsonable):
         self._genome.clear()  # NOTE[GX]: I guess it's useless...
 
     def __str__(self) -> str:
-        # return (
-        #     f"𝕚{self._id}"
-        #     + " | "
-        #     + str(hash(self.as_message))
-        #     + ' | '
-        #     + str(self.structure_tree)
-        # )
-        # NOTE[CC]: read _fitness, as the getter asserts it is set (16-dec-2026)
         return f"{'𝐢' if self.finalized else '𝕚'}{self._id} ({self._fitness} / {self.age})"
 
     # (Any: as in object.__eq__, any value is compared)
@@ -222,14 +250,17 @@ class Individual(Paranoid, Jsonable):
 
     @property
     def id(self) -> int:
+        """The unique id of the individual."""
         return self._id
 
     @property
     def finalized(self) -> bool:
+        """Tells whether the individual has been evaluated."""
         return self._fitness is not None
 
     @property
     def valid(self) -> bool:
+        """Tells whether all nodes of the genome are valid."""
         return all(
             self.genome.nodes[n]['_selement'].is_valid(NodeView(NodeReference(self._genome, n))) for n in self._genome
         )
@@ -237,6 +268,7 @@ class Individual(Paranoid, Jsonable):
 
     @property
     def clone(self) -> Individual:
+        """A copy of the individual, with a new id and no fitness."""
         scratch = self._fitness, self._lineage
         self._fitness, self._lineage = None, None
         new = deepcopy(self)
@@ -249,6 +281,7 @@ class Individual(Paranoid, Jsonable):
 
     @property
     def canonic_representation(self) -> Individual:
+        """A clone of the individual, with the genome in canonic form."""
         new = self.clone
         new._genome = Node.relabel_to_canonic_form(new._genome)
         return new
@@ -266,6 +299,7 @@ class Individual(Paranoid, Jsonable):
 
     @property
     def top_frame(self) -> type[FrameABC]:
+        """The top frame of the genome."""
         return self._genome.graph['top_frame']
 
     @property
@@ -293,6 +327,7 @@ class Individual(Paranoid, Jsonable):
 
     @property
     def lineage(self) -> Lineage | None:
+        """The lineage of the individual, `None` if it has none."""
         return self._lineage
 
     @property
@@ -327,6 +362,7 @@ class Individual(Paranoid, Jsonable):
 
     @age.setter
     def age(self, value: Age) -> None:
+        """Sets the age of the individual."""
         assert value is not None, f"{PARANOIA_VALUE_ERROR}: invalid age: expected an Age, found None"
         self._age = value
 
@@ -337,6 +373,7 @@ class Individual(Paranoid, Jsonable):
         return self._fitness
 
     def _check_fitness(self, value: FitnessABC) -> bool:
+        """Checks that `value` is a fitness and none is set yet."""
         check_valid_types(value, FitnessABC)
         assert not self.finalized, (
             f"{PARANOIA_VALUE_ERROR}: Individual marked as final, fitness value already set to {self._fitness}"
@@ -376,6 +413,7 @@ class Individual(Paranoid, Jsonable):
 
     @property
     def as_message(self) -> list[int]:
+        """The individual, as a message for the Shannon entropy."""
         message = list()
         for node, data in [(n, e) for n, e in self._genome.nodes(data=True)]:
             message.extend(data['_selement'].shannon)
@@ -461,7 +499,11 @@ class Individual(Paranoid, Jsonable):
                     f"Can't serialize node {n!r} of individual {self.id}: its element {element!r}"
                     + " is not reachable from the top frame"
                 )
-            node = {'id': int(n), 'element': number, 'children': [int(c) for c in get_successors(NodeReference(G, n))]}
+            node = {
+                'id': int(n),
+                'element': number,
+                'children': [int(c) for c in get_successors(NodeReference(G, n))],
+            }
             parameters = {k: p.to_json() for k, p in G.nodes[n].items() if isinstance(p, ParameterABC)}
             if parameters:
                 node['parameters'] = parameters
@@ -541,9 +583,11 @@ class Individual(Paranoid, Jsonable):
         self._lineage = Lineage(operator, ())
 
     def aging(self, step: int = 1) -> None:
+        """Makes the individual `step` generations older."""
         self.age += step
 
     def run_paranoia_checks(self) -> bool:
+        """Runs the paranoia checks of the individual and its genome."""
         # ==[check genome (structural)]======================================
         assert self.genome == self._genome, f"{PARANOIA_VALUE_ERROR}: Panic!"
         assert self.genome == self.G, f"{PARANOIA_VALUE_ERROR}: Panic!"
@@ -665,6 +709,15 @@ class Individual(Paranoid, Jsonable):
         max_recursion: int | None = 0,
         _indent_level: str = '',
     ) -> str:
+        """Describes the individual in a human-readable form.
+
+        Parameters
+        ----------
+        include_fitness, include_structure, include_age, include_lineage
+            Which pieces of information to include.
+        max_recursion
+            How deep to describe the parents; `None` for no limit.
+        """
         # NOTE[CC]: fix, str(self) already holds fitness and age, which were
         # then repeated after the arrow; only the id is used here (23-dec-2026)
         desc = f"{'𝐢' if self.finalized else '𝕚'}{self._id}"
@@ -736,6 +789,13 @@ class Individual(Paranoid, Jsonable):
         remove_nodes(G, [n for n in G if n not in reached])
 
     def dump(self, extra_parameters: dict | None = None) -> str:
+        """Dumps the individual as the text of the program.
+
+        Parameters
+        ----------
+        extra_parameters
+            Parameters that override the default ones used by the dump.
+        """
         # NOTE[CC]: fix, a partial dict replaced the defaults and the dump
         # raised KeyError; now it overrides them (16-dec-2026)
         extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | (extra_parameters or dict())
@@ -804,7 +864,11 @@ class Individual(Paranoid, Jsonable):
             # the extra parameters of the frames around the macro (17-dec-2026)
             local_parameters |= {
                 k: Individual._dump_packed(
-                    nr.graph, tree, p, Individual._path_parameters(extra_parameters, path[:-1]), packed
+                    nr.graph,
+                    tree,
+                    p,
+                    Individual._path_parameters(extra_parameters, path[:-1]),
+                    packed,
                 )
                 for k, p in nr.graph.nodes[nr.node].items()
                 if isinstance(p, ParameterFrameABC)
@@ -855,7 +919,11 @@ class Individual(Paranoid, Jsonable):
 
     @staticmethod
     def _dump_packed(
-        G: nx.MultiDiGraph, tree: nx.DiGraph, parameter: ParameterFrameABC, context: dict, packed: set
+        G: nx.MultiDiGraph,
+        tree: nx.DiGraph,
+        parameter: ParameterFrameABC,
+        context: dict,
+        packed: set,
     ) -> str:
         """Writes the text of the tree of a frame parameter.
 
@@ -920,7 +988,11 @@ class Individual(Paranoid, Jsonable):
             tokens = tokenize.generate_tokens(io.StringIO(text).readline)
             names = {t.string for t in tokens if t.type == tokenize.NAME and not keyword.iskeyword(t.string)}
             local_dict = {name: Symbol(name) for name in names}
-            parsed = parse_expr(text, local_dict=local_dict, transformations=standard_transformations + (convert_xor,))
+            parsed = parse_expr(
+                text,
+                local_dict=local_dict,
+                transformations=standard_transformations + (convert_xor,),
+            )
             return str(parsed)
         except Exception as error:  # SymPy and tokenize raise many kinds of errors
             user_warning(
@@ -942,7 +1014,6 @@ class Individual(Paranoid, Jsonable):
         values of `STRIPPED_PARAMETERS` before its own extra parameters, so
         the values that it, or a later element, sets explicitly still win.
         """
-        # NOTE[CC]: $stripped declared by a frame or a macro (16-dec-2026)
         parameters = copy(extra_parameters)
         for element in path:
             if element.EXTRA_PARAMETERS.get('$stripped'):
@@ -954,6 +1025,7 @@ class Individual(Paranoid, Jsonable):
     def _recursive_flatten_frames(
         nr: NodeReference, T: nx.DiGraph, extra_parameters: dict, path: tuple, dump: list
     ) -> list:
+        """Flattens the frames below a node into (node, path) pairs."""
         local_parameters = copy(extra_parameters)
         local_parameters |= nr.graph.nodes[nr.node]['_selement'].EXTRA_PARAMETERS
 
@@ -966,6 +1038,7 @@ class Individual(Paranoid, Jsonable):
 
     @staticmethod
     def _dump_node_recursive(nr: NodeReference, T: nx.DiGraph, extra_parameters: dict, dump: str) -> str:
+        """Recursively dumps a node and its successors as text."""
         local_parameters = extra_parameters | nr.graph.nodes[nr.node]
         local_parameters |= {'_node': NodeView(nr)}
         local_parameters |= {'_byron': Individual.BYRON}

@@ -77,7 +77,7 @@ PROFILES_URL = 'https://cad-polito-it.github.io/byron/profiles'
 _SKIPPED_FRAMES = (os.path.dirname(__file__), '<frozen importlib')
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Profile:
     """The settings of a profile.
 
@@ -154,7 +154,7 @@ PROFILES = {
 }
 
 
-@dataclass
+@dataclass(slots=True)
 class _State:
     """The profile applied last, whether 'auto' picked it, and whether the
     warnings on the paranoia checks and on the missing packages have been

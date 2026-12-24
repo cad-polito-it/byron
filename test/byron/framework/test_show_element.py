@@ -31,7 +31,7 @@ class TestShowElement:
     # 1. Tests for estimate_size
     # ==========================================
     @patch('byron.framework.show_element._generate_random_individual')
-    def test_estimate_size_bytes(self, mock_gen, capsys):
+    def test_estimate_size_bytes(self, mock_gen: MagicMock, capsys: pytest.CaptureFixture[str]) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_ind.size = 500
 
@@ -43,7 +43,7 @@ class TestShowElement:
         assert "≈500B" in captured.out
 
     @patch('byron.framework.show_element._generate_random_individual')
-    def test_estimate_size_kib(self, mock_gen, capsys):
+    def test_estimate_size_kib(self, mock_gen: MagicMock, capsys: pytest.CaptureFixture[str]) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_gen.return_value = mock_ind
 
@@ -59,7 +59,7 @@ class TestShowElement:
     # 2. Tests for Visualizers (as_lgp, as_forest)
     # ==========================================
     @patch('byron.framework.show_element.notebook_mode', False)
-    def test_as_lgp_file_mode(self):
+    def test_as_lgp_file_mode(self) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_ind.as_lgp.return_value = "saved_to_file"
 
@@ -69,7 +69,7 @@ class TestShowElement:
         assert result == "saved_to_file"
 
     @patch('byron.framework.show_element.notebook_mode', True)
-    def test_as_forest_notebook_mode(self):
+    def test_as_forest_notebook_mode(self) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_ind.as_forest.return_value = "notebook_display"
 
@@ -84,7 +84,7 @@ class TestShowElement:
     @patch('byron.framework.show_element.notebook_mode', False)
     @patch('byron.framework.show_element.DEFAULT_EXTRA_PARAMETERS', {})
     @patch('byron.framework.show_element.DEFAULT_OPTIONS', {})
-    def test_as_text_with_individual(self):
+    def test_as_text_with_individual(self) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_ind.dump.return_value = "DUMP_TEXT"
         mock_ind.canonic_representation = mock_ind
@@ -100,7 +100,7 @@ class TestShowElement:
 
     @patch('byron.framework.show_element._generate_random_individual')
     @patch('byron.framework.show_element.macro')
-    def test_as_text_with_parameter(self, mock_macro, mock_gen):
+    def test_as_text_with_parameter(self, mock_macro: MagicMock, mock_gen: MagicMock) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_ind.dump.return_value = "PARAM_DUMP"
         mock_ind.canonic_representation = mock_ind
@@ -115,7 +115,7 @@ class TestShowElement:
         mock_macro.assert_called_once()
         mock_gen.assert_called_once()
 
-    def test_as_text_invalid_type(self):
+    def test_as_text_invalid_type(self) -> None:
         with pytest.raises(NotImplementedError):
             as_text("InvalidString")
 
@@ -124,7 +124,7 @@ class TestShowElement:
     # ==========================================
     @patch('byron.framework.show_element.rrandom')
     @patch('byron.framework.show_element.random_individual')
-    def test_generate_random_individual(self, mock_random_ind, mock_rrandom):
+    def test_generate_random_individual(self, mock_random_ind: MagicMock, mock_rrandom: MagicMock) -> None:
         mock_rrandom.state = "OLD_STATE"
 
         mock_instance = MagicMock(spec=Individual)

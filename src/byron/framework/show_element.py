@@ -47,6 +47,19 @@ def as_text(
     node_info: bool | None = None,
     extra_parameters: dict | None = None,
 ) -> str | None:
+    """Dumps a random instance of an element as text.
+
+    Parameters
+    ----------
+    element
+        An individual, or the element to instantiate.
+    seed
+        Seed of the random draws, `None` for no seeding.
+    node_info
+        Whether to prefix the lines with the node information.
+    extra_parameters
+        Parameters that override the default ones used by the dump.
+    """
     if isinstance(element, type) and issubclass(element, ParameterABC):
         # the name comes from the class: a frame parameter is a string in the
         # bag of a dump
@@ -79,16 +92,11 @@ def as_text(
     else:
         raise NotImplementedError(f"{__name__}.as_text({element!r})")
 
-    # NOTE[CC]: dump the canonical form, as `as_forest` and the evaluators do:
-    # the raw ids come from a global counter, and grew at every call
-    # (20-dec-2026)
     individual = individual.canonic_representation
 
     if extra_parameters is None:
         extra_parameters = dict()
     parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | extra_parameters
-    # NOTE[CC]: follow $dump_node_info unless node_info is given; the default
-    # node_info=True always overrode the option (20-dec-2026)
     if node_info is not None:
         parameters['$dump_node_info'] = node_info
     individual.genome.nodes[NODE_ZERO]['$omit_from_dump'] = True
@@ -107,6 +115,7 @@ def as_lgp(
     *,
     seed: int | None = 42,
 ) -> None:
+    """Shows a random instance of an element as a linear genetic program."""
     if isinstance(element, Individual):
         individual = element
     else:
@@ -122,6 +131,7 @@ def as_forest(
     *,
     seed: int | None = 42,
 ) -> None:
+    """Shows a random instance of an element as a forest."""
     if isinstance(element, Individual):
         individual = element
     else:
@@ -137,6 +147,7 @@ def estimate_size(
     *,
     seed: int | None = 42,
 ) -> None:
+    """Estimates the size of a random instance of an element."""
     if isinstance(element, Individual):
         individual = element
     else:
@@ -155,6 +166,7 @@ def _generate_random_individual(
     *,
     seed: int | None = 42,
 ) -> Individual:
+    """Returns a random individual, restoring the state of the generator."""
     rrandom_state = rrandom.state
     rrandom.seed(seed)
 

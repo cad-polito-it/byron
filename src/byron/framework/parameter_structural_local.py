@@ -59,6 +59,8 @@ def _local_reference(
     """
 
     class T(ParameterLocalReferenceABC):  # NOTE[CC]: was ParameterStructuralABC (22-dec-2026)
+        """The local reference class built by `_local_reference`."""
+
         __slots__ = []  # Preventing the automatic creation of __dict__
 
         BACKWARD = backward
@@ -67,6 +69,7 @@ def _local_reference(
 
         @property
         def potential_targets(self) -> list[int]:
+            """The siblings that can be the target of the parameter."""
             siblings = get_siblings(self._node_reference)
             i = siblings.index(self._node_reference.node)
             r = list()
@@ -79,6 +82,7 @@ def _local_reference(
             return r
 
         def mutate(self, strength: float = 1.0) -> None:
+            """Mutates the target among the potential ones."""
             assert self.is_fastened, f"{PARANOIA_VALUE_ERROR}: node is unfastened"
 
             pt = self.potential_targets
@@ -100,5 +104,13 @@ def _local_reference(
 
 
 def local_reference(backward: bool = True, loop: bool = True, forward: bool = True) -> type[ParameterLocalReferenceABC]:
+    """Returns a local reference parameter class.
+
+    Parameters
+    ----------
+    backward, loop, forward
+        Whether the target may be a previous sibling, the node itself,
+        or a following sibling.
+    """
     # TODO: Add checks
     return _local_reference(bool(backward), bool(loop), bool(forward))

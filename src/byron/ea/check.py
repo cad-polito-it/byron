@@ -35,6 +35,7 @@ from byron.status import *
 
 
 def check() -> None:
+    """Prints the registered genetic operators, grouped by kind."""
     print("## GENETIC OPERATORS")
     print("\n### INIT\n")
     for op in [o for o in get_operators() if o.num_parents is None]:

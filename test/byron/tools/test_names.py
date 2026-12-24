@@ -7,7 +7,7 @@ import pytest
 import byron as byron
 
 
-def test_uncanonize_name():
+def test_uncanonize_name() -> None:
     assert byron.tools.names.base_name('Jake❰Elwood❱') == 'Elwood'
     assert byron.tools.names.base_name('Jake❬Elwood❭') == 'Elwood'
     assert byron.tools.names.base_name('Jake<Elwood>') == 'Elwood'

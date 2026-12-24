@@ -6,15 +6,16 @@
 # v1.2 / December 2026 / Claude Code (CC)
 
 from collections import defaultdict
+from collections.abc import Iterator
 
 import pytest
 
 
-def pytest_addoption(parser):
+def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption("--all", action="store_true", default=False, help="run all tests (including 'avoidable' ones)")
 
 
-def pytest_configure(config):
+def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "avoidable: mark test as avoidable (require --all)")
     config.addinivalue_line("markers", "paranoia: test of the paranoia checks, expected to fail under -O and -OO")
     # the EAs save checkpoints only when asked, and refuse to start if one
@@ -31,7 +32,7 @@ def pytest_configure(config):
     byron.setup_logger()
 
 
-def pytest_collection_modifyitems(config, items):
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     from byron.global_symbols import paranoia_mode
 
     if not config.getoption("--all"):
@@ -50,7 +51,7 @@ def pytest_collection_modifyitems(config, items):
 
 
 @pytest.fixture(autouse=True)
-def restore_registry():
+def restore_registry() -> Iterator[None]:
     """Forgets the operators and fitness functions a test registers.
 
     The EAs use every registered operator (see known bug H4, fixed), so an
@@ -68,7 +69,7 @@ def restore_registry():
 
 
 @pytest.fixture(scope='module')
-def individuals():
+def individuals() -> Iterator[defaultdict]:
     _individuals = defaultdict(list)
     yield _individuals
 

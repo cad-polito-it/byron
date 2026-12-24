@@ -7,5 +7,5 @@ import logging
 import byron as byron
 
 
-def test_0():
+def test_0() -> None:
     logging.critical(byron.__version__)

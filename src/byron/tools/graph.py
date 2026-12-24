@@ -64,11 +64,13 @@ from byron.user_messages import *
 
 
 def get_successors(ref: NodeReference) -> tuple[int]:
+    """Returns the successors of a node along the framework edges."""
     G = ref.graph
     return tuple(v for u, v, d in G.out_edges(ref.node, data='_type') if d == FRAMEWORK)
 
 
 def get_predecessor(ref: NodeReference) -> int:
+    """Returns the predecessor of a node along the framework edges."""
     return next((u for u, v, k in ref.graph.in_edges(ref.node, data='_type') if k == FRAMEWORK), 0)
 
 
@@ -304,6 +306,7 @@ def _get_first_macro(root: int, G: nx.MultiDiGraph) -> int | None:
 
 
 def fasten_subtree_parameters(node_reference: NodeReference) -> None:
+    """Fastens the structural parameters of the subtree to their nodes."""
     for n, p in get_node_parameters(node_reference.graph, node_reference.node):
         if isinstance(p, ParameterStructuralABC):
             p.fasten(NodeReference(node_reference.graph, n))
@@ -315,6 +318,7 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
     # generate a MultiDiGraph with the provided edges and unconnect all the tree
     # except the first
     def multi_di_graph_with_unconnected_zero(edges: Iterable[tuple]) -> nx.MultiDiGraph:
+        """Builds a copy of the genome with the root linked to one tree."""
         h = nx.MultiDiGraph()
         h.add_edges_from(edges)
         h.remove_node(NODE_ZERO)
@@ -359,8 +363,11 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
 
 
 def get_parent_frame_dictionary(genome: nx.MultiDiGraph) -> dict:
+    """Returns, for each node, the frames from the top down to the node."""
+
     @lru_cache(1024)
     def get_parent_frame_dictionary_cached(G: nx.MultiDiGraph, nodes_list: tuple[int, ...]) -> dict:
+        """Returns the (cached) parent frames of the nodes."""
         tree = make_digraph_cached(tuple(G.nodes), tuple((u, v) for u, v, k in G.edges(data='_type') if k == FRAMEWORK))
         assert nx.is_branching(tree) and nx.is_weakly_connected(tree), f"{PARANOIA_SYSTEM_ERROR}: Not a valid genome"
         parent_frames = dict()
@@ -397,6 +404,7 @@ def get_structure(G: nx.MultiDiGraph) -> nx.DiGraph:
 
 @lru_cache(1024)
 def _mk_digraph_cached(nodes: Iterable[int], edges: Iterable[tuple[int, int]]) -> nx.DiGraph:
+    """Builds a digraph from nodes and edges."""
     tree = nx.DiGraph()
     tree.add_nodes_from(nodes)
     tree.add_edges_from(edges)

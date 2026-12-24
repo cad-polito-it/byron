@@ -37,8 +37,13 @@ top = byron.f.sequence([byron.f.bunch([bits, num, call, tree], size=(3, 10))])
 def ones(text): return float(text.count('1'))
 evaluator = byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True)
 byron.rrandom.seed(seed)
-population = byron.ea.simple_ea(top, evaluator, parameters={'max_generation': 8, 'mu': 6, 'lambda_': 4}, checkpoint_file=None,
-                                max_fitness=999.0)
+population = byron.ea.simple_ea(
+    top,
+    evaluator,
+    parameters={'max_generation': 8, 'mu': 6, 'lambda_': 4},
+    checkpoint_file=None,
+    max_fitness=999.0,
+)
 # the header holds the time of the dump, so it is left out
 texts = ''.join(i.dump({'$dump_header': False}) + '\n' + str(i.fitness) + '\n' for i in population.individuals)
 print(population.generation, hashlib.sha256(texts.encode()).hexdigest())

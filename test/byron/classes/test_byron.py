@@ -23,14 +23,14 @@ from byron.classes.byron import Byron
 #     )
 
 
-def test_networkx_version():
+def test_networkx_version() -> None:
     byron = Byron()
 
     expected_nx_version = f'{nx.__version__}'
     assert byron.nx == expected_nx_version, "NetworkX version attribute does not match."
 
 
-def test_python_version():
+def test_python_version() -> None:
     byron = Byron()
     import sys
 
@@ -46,7 +46,7 @@ def test_system_version() -> None:
     assert byron.system == expected_system_version, "System version attribute does not match."
 
 
-def test_machine_info():
+def test_machine_info() -> None:
     byron = Byron()
     import platform
 

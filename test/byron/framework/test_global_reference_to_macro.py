@@ -5,7 +5,7 @@
 """Tests of the global references whose target is a macro: new targets are
 created only in a bunch that can hold them."""
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -17,7 +17,7 @@ from byron.tools.graph import get_successors
 from byron.user_messages import ByronError
 
 
-def test_new_variables_are_created_in_the_bunch():
+def test_new_variables_are_created_in_the_bunch() -> None:
     variable = byron.f.macro('decl_a {_node}', _label='')
     use = byron.f.macro('use_a {v}', v=byron.f.global_reference(variable, creative_zeal=1))
     declarations = byron.f.bunch([variable], size=(1, 10))
@@ -40,7 +40,7 @@ def test_new_variables_are_created_in_the_bunch():
 # every attempt fails by design, so the abort rate of the unrolling is
 # expected to be high
 @pytest.mark.filterwarnings('ignore::byron.user_messages.messaging.ByronPerformanceWarning')
-def test_full_bunch_is_a_failure():
+def test_full_bunch_is_a_failure() -> None:
     variable = byron.f.macro('decl_b {_node}', _label='')
     use = byron.f.macro('use_b {v}', v=byron.f.global_reference(variable, creative_zeal=1.0))
     top_frame = byron.f.sequence([byron.f.bunch([variable], size=1), byron.f.bunch([use], size=3)])
@@ -50,7 +50,7 @@ def test_full_bunch_is_a_failure():
 
 
 @pytest.mark.filterwarnings('ignore::byron.user_messages.messaging.ByronPerformanceWarning')
-def test_no_bunch_is_a_failure():
+def test_no_bunch_is_a_failure() -> None:
     variable = byron.f.macro('decl_c {_node}', _label='')
     use = byron.f.macro('use_c {v}', v=byron.f.global_reference(variable, creative_zeal=1))
     top_frame = byron.f.sequence([byron.f.bunch([use], size=3)])
@@ -60,7 +60,7 @@ def test_no_bunch_is_a_failure():
 
 
 @pytest.mark.paranoia
-def test_first_macro_on_a_macro_is_rejected():
+def test_first_macro_on_a_macro_is_rejected() -> None:
     variable = byron.f.macro('decl_d {_node}', _label='')
     with pytest.raises(AssertionError):
         byron.f.global_reference(variable, first_macro=True)
@@ -68,7 +68,7 @@ def test_first_macro_on_a_macro_is_rejected():
 
 @patch('byron.framework.parameter_structural_global.syntax_warning_hint')
 @pytest.mark.paranoia
-def test_hint_until_a_bunch_can_hold_the_macro(mock_hint):
+def test_hint_until_a_bunch_can_hold_the_macro(mock_hint: MagicMock) -> None:
     variable = byron.f.macro('decl_e {_node}', _label='')
     use = byron.f.macro('use_e {v}', v=byron.f.global_reference(variable, creative_zeal=1))
     assert mock_hint.call_count == 1

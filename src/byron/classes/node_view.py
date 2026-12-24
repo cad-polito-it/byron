@@ -56,6 +56,7 @@ class NodeView:
 
     @property
     def safe_dump(self) -> str:
+        """Dumps the node, retrying with the offending parameters made safe."""
         if self.ref.graph.nodes[self.ref.node]['_type'] == MACRO:
             extra_parameters = DEFAULT_EXTRA_PARAMETERS | self.ref.graph.nodes[self.ref.node]
             extra_parameters |= {'_node': NodeView(self.ref)}
@@ -75,40 +76,49 @@ class NodeView:
 
     @property
     def graph(self) -> nx.classes.MultiDiGraph:
+        """The genome the node belongs to."""
         return self.ref.graph
 
     @property
     def node(self) -> int:
+        """The node."""
         return self.ref.node
 
     @property
     def selement(self) -> SElement:
+        """The structural element (frame or macro) of the node."""
         return self.ref.graph.nodes[self.ref.node]['_selement']
 
     @property
     def type_(self) -> type:
+        """The class of the structural element of the node."""
         return self.ref.graph.nodes[self.ref.node]['_selement'].__class__
 
     @property
     def node_type(self) -> type:
+        """The type of the node (i.e., frame or macro)."""
         return self.ref.graph.nodes[self.ref.node]['_type']
 
     @property
     def path_string(self) -> str:
+        """The names of the frames from the top to the node, dot-separated."""
         return ".".join(f"{nv}" for nv in self.path[1:])
 
     @cached_property
     def node_attributes(self) -> ValueBag:
+        """The attributes of the node, as stored in the genome."""
         return dict(self.ref.graph.nodes[self.ref.node])
 
     @cached_property
     def p(self) -> ValueBag:
+        """The values of the parameters of the node, by name."""
         return ValueBag(
             {k: v.value for k, v in self.ref.graph.nodes[self.ref.node].items() if isinstance(v, ParameterABC)}
         )
 
     @cached_property
     def tree(self) -> nx.DiGraph:
+        """The structural tree of the genome."""
         return get_structure(self.ref.graph)
 
     @cached_property
@@ -149,8 +159,10 @@ class NodeView:
 
     @property
     def fields(self) -> list[str]:
+        """The sorted names of the public fields of the view."""
         return sorted(k for k in self.__dir__() if k[0] != '_')
 
     @staticmethod
     def make(G: nx.MultiDiGraph, n: int | Node) -> NodeView:
+        """Builds a view of node `n` of the genome `G`."""
         return NodeView(NodeReference(G, Node(n)))

@@ -79,7 +79,7 @@ __codename__ = "Don Juan"
 __author__ = "Giovanni Squillero and Alberto Tonda"
 __copyright__ = "Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda"
 
-#####################################################################################################################
+################################################################################
 # Auto-detected "modes"
 
 test_mode = 'pytest' in sys.modules
@@ -140,6 +140,7 @@ debug_mode = __debug__
 
 
 def _check_assert() -> bool:
+    """Enables the paranoia mode when asserts are executed."""
     global paranoia_mode
     paranoia_mode = True
     return True
@@ -148,7 +149,7 @@ def _check_assert() -> bool:
 paranoia_mode = False
 assert _check_assert()
 
-#####################################################################################################################
+################################################################################
 # "Global" constants
 
 LOGGING_DEBUG = logging.DEBUG
@@ -204,7 +205,7 @@ STRIPPED_PARAMETERS = {
 
 LOG_LAPSES = defaultdict(float)
 
-#####################################################################################################################
+################################################################################
 
 assert "SE_DIRECTORY" not in globals(), f"{PARANOIA_SYSTEM_ERROR}: SElement Directory already initialized"
 SE_DIRECTORY = set()

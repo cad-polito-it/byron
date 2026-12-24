@@ -7,7 +7,7 @@ from networkx.classes import MultiDiGraph
 from byron.classes.node_reference import NodeReference
 
 
-def test_node_reference():
+def test_node_reference() -> None:
     G = MultiDiGraph()
     p1 = NodeReference(G, 1)
     p2 = NodeReference(G, 2)

@@ -9,7 +9,7 @@ from byron.classes.selement import SElement
 class TestFrame(FrameABC):
     __test__ = False
 
-    def __init__(self, parameters=None):
+    def __init__(self, parameters: dict[str, str] | None = None) -> None:
         super().__init__()
         self._parameters = parameters if parameters is not None else {}
 
@@ -19,77 +19,77 @@ class TestFrame(FrameABC):
 
 
 # Test cases for FrameABC
-def test_frame_initialization():
+def test_frame_initialization() -> None:
     frame = TestFrame()
     assert frame._checks == []
 
 
-def test_frame_str_representation():
+def test_frame_str_representation() -> None:
     frame = TestFrame()
     assert str(frame) == frame.__class__.__name__
 
 
-def test_frame_valid_property():
+def test_frame_valid_property() -> None:
     frame = TestFrame()
     assert frame.valid == True  # Assuming the default behavior
 
 
-def test_frame_successors_property():
+def test_frame_successors_property() -> None:
     frame = TestFrame()
     assert frame.successors == []
 
 
-def test_frame_run_paranoia_checks():
+def test_frame_run_paranoia_checks() -> None:
     frame = TestFrame()
     assert frame.run_paranoia_checks() is True  # Assuming it returns True
 
 
-def test_frame_name_class_method():
+def test_frame_name_class_method() -> None:
     print(TestFrame.name)
     assert TestFrame.name == "TestFrame"
 
 
-def test_frame_shannon_property():
+def test_frame_shannon_property() -> None:
     frame = TestFrame()
     assert frame.shannon == [hash(frame.__class__)]
 
 
-def test_frame_sequence_instantiation():
+def test_frame_sequence_instantiation() -> None:
     assert FrameSequence() is not None
 
 
-def test_frame_alternative_instantiation():
+def test_frame_alternative_instantiation() -> None:
     assert FrameAlternative() is not None
 
 
-def test_frame_macro_bunch_instantiation():
+def test_frame_macro_bunch_instantiation() -> None:
     assert MacroBunch() is not None
 
 
-def test_frame_initialization_with_parameters():
+def test_frame_initialization_with_parameters() -> None:
     params = {'param1': 'value1', 'param2': 'value2'}
     frame = TestFrame(parameters=params)
     assert frame._parameters == params
 
 
-def test_frame_equality():
+def test_frame_equality() -> None:
     frame1 = TestFrame()
     frame2 = TestFrame()
     # Assuming the equality is not defined, they should not be equal
     assert frame1 != frame2
 
 
-def test_frame_method_output():
+def test_frame_method_output() -> None:
     frame = TestFrame()
     assert frame.run_paranoia_checks() == True  # Default behavior
 
 
-def test_frame_complex_return_type():
+def test_frame_complex_return_type() -> None:
     frame = TestFrame()
     # Testing the type of the return value from successors
     assert isinstance(frame.successors, list)
 
 
-def test_frame_class_attributes():
+def test_frame_class_attributes() -> None:
     # This tests the class method 'name'
     assert TestFrame.name == "TestFrame"

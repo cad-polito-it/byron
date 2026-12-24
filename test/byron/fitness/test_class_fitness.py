@@ -6,7 +6,7 @@ import byron as byron
 
 
 class ExampleFitness(byron.classes.fitness.FitnessABC):
-    def __init__(self, value: float):
+    def __init__(self, value: float) -> None:
         self.value = value
 
     def is_fitter(self, other: ExampleFitness) -> bool:
@@ -22,21 +22,21 @@ class ExampleFitness(byron.classes.fitness.FitnessABC):
         return str(self.value)
 
 
-def test_is_fitter():
+def test_is_fitter() -> None:
     fitness1 = ExampleFitness(5.0)
     fitness2 = ExampleFitness(3.0)
     assert fitness1.is_fitter(fitness2)
     assert not fitness2.is_fitter(fitness1)
 
 
-def test_is_dominant():
+def test_is_dominant() -> None:
     fitness1 = ExampleFitness(5.0)
     fitness2 = ExampleFitness(3.0)
     assert fitness1.is_dominant(fitness2)
     assert not fitness2.is_dominant(fitness1)
 
 
-def test_is_distinguishable():
+def test_is_distinguishable() -> None:
     fitness1 = ExampleFitness(5.0)
     fitness2 = ExampleFitness(3.0)
     fitness3 = ExampleFitness(5.0)
@@ -44,12 +44,12 @@ def test_is_distinguishable():
     assert not fitness1.is_distinguishable(fitness3)
 
 
-def test_decorate():
+def test_decorate() -> None:
     fitness = ExampleFitness(5.0)
     assert fitness._decorate() == "5.0"
 
 
-def test_reverse_fitness():
+def test_reverse_fitness() -> None:
     reversed_fitness = byron.fitness.reverse_fitness(ExampleFitness)
     reversed_fitness1 = reversed_fitness(5.0)
     reversed_fitness2 = reversed_fitness(3.0)

@@ -341,6 +341,7 @@ def _swap(
     """
 
     def draw(n1: int, n2: int, size: tuple[int, int]) -> tuple[_Plan, _Plan]:
+        """Draws the plans of a swap of items of two bunches."""
         plan1, plan2 = [(0, i) for i in range(n1)], [(1, i) for i in range(n2)]
         positions = list(range(min(n1, n2)))
         while True:
@@ -380,6 +381,7 @@ def _one_cut_equal(parent1: Individual, parent2: Individual, *, limit_context: i
     """
 
     def draw(n1: int, n2: int, size: tuple[int, int]) -> tuple[_Plan, _Plan]:
+        """Draws the plans of a one-point crossover of two bunches."""
         cut = rrandom.random_int(1, n1)
         return _join((0, 0, cut), (1, cut, n2)), _join((1, 0, cut), (0, cut, n1))
 
@@ -417,6 +419,7 @@ def _one_cut_different(parent1: Individual, parent2: Individual, *, limit_contex
     """
 
     def draw(n1: int, n2: int, size: tuple[int, int]) -> tuple[_Plan, _Plan]:
+        """Draws the plans of a one-point crossover with distinct cuts."""
         cut1, cut2 = rrandom.choice(_one_cuts(n1, n2, size))
         return _join((0, 0, cut1), (1, cut2, n2)), _join((1, 0, cut2), (0, cut1, n1))
 
@@ -456,6 +459,7 @@ def _two_cut(parent1: Individual, parent2: Individual, *, limit_context: int | N
     """
 
     def draw(n1: int, n2: int, size: tuple[int, int]) -> tuple[_Plan, _Plan]:
+        """Draws the plans of a two-point crossover of two bunches."""
         lengths = _two_cut_lengths(n1, n2, size)
         total = sum(w for _, _, w in lengths)
         k = rrandom.random_int(0, total)
@@ -506,6 +510,7 @@ def _uniform(
     """
 
     def draw(n1: int, n2: int, size: tuple[int, int]) -> tuple[_Plan, _Plan]:
+        """Draws the plans of a uniform crossover of two bunches."""
         swapped = [rrandom.random_float(0, 1) < strength / 2 for _ in range(n1)]
         plan1 = [(1, i) if s else (0, i) for i, s in enumerate(swapped)]
         plan2 = [(0, i) if s else (1, i) for i, s in enumerate(swapped)]
@@ -582,6 +587,7 @@ def _choose_pair(
     """
 
     def describe(G: nx.MultiDiGraph) -> list[tuple[int, tuple[type, ...], int]]:
+        """Describes the macro bunches as (node, context, children) triples."""
         return [(b, _context(G, b, limit_context), len(_children(G, b))) for b in select_nodes(G, element=MacroBunch)]
 
     pairs = [

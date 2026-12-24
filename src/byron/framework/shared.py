@@ -69,6 +69,8 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
     unbound = _SharedValue(parameter())
 
     class T(ParameterSharedABC):
+        """The shared parameter class built by `shared_parameter`."""
+
         __slots__ = ['_shared']
 
         WRAPPED = parameter
@@ -118,6 +120,7 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
 
         @property
         def _value_holder(self) -> _SharedValue:
+            """The holder of the shared value, unbound instances share one."""
             if self._shared is None:
                 # not in a genome: share the value of the unbound instances
                 self._shared = unbound
@@ -127,6 +130,9 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
 
         @property
         def value(self) -> Any:  # (Any: the value depends on the parameter)
+            """The value of the wrapped parameter, shared by the owner and the
+            others.
+            """
             return self._value_holder.parameter.value
 
         @value.setter
@@ -136,13 +142,16 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
 
         @property
         def is_owner(self) -> bool:
+            """Tells whether this instance is the owner of the shared value."""
             return self._value_holder.owner is self
 
         def mutate(self, strength: float = 1.0) -> None:
+            """Mutates the shared value, only if this instance is the owner."""
             if self.is_owner:
                 self._value_holder.parameter.mutate(strength)
 
         def is_correct(self, obj: Any) -> bool:
+            """Tells whether `obj` is correct for the wrapped parameter."""
             return self._value_holder.parameter.is_correct(obj)
 
         # NOTE[CC]: fix, only the value was saved, so a checkpoint lost the
@@ -153,6 +162,9 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
             return self._value_holder.parameter.to_json()
 
         def from_json(self, data: dict) -> None:
+            """Restores the shared value from JSON-able data, only for the
+            owner.
+            """
             if self.is_owner:
                 self._value_holder.parameter.from_json(data)
 

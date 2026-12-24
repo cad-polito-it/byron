@@ -127,8 +127,6 @@ def bnf(
         frame._patch_info(name='BNF:' + base_name(frame.BYRON_CLASS_NAME) + '#')
         derivations.append(frame)
 
-    # NOTE[CC]: the keywords go to `alternative`, which takes those starting
-    # with `_` as extra parameters and rejects the others (20-dec-2026)
     root = alternative(derivations, name=name, extra_parameters=extra_parameters, **kwargs)
     root.DEPTH_LIMIT = depth_limit
     if not name:

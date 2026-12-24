@@ -44,6 +44,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from typing import Any
 
 from byron.global_symbols import *
 
@@ -130,6 +131,24 @@ def _without_header(raw_dump: str) -> str:
 
 @dataclass(kw_only=True, slots=True)
 class DebugInfo:
+    """Outcome of a single run of an external command.
+
+    Attributes
+    ----------
+    cmdline
+        The command line, as executed.
+    stdout
+        Captured standard output.
+    stderr
+        Captured standard error.
+    returncode
+        Exit code, `None` if the command timed out.
+    cwd
+        Working directory of the command.
+    elapsed
+        Wall-clock seconds taken by the command.
+    """
+
     cmdline: str
     stdout: str
     stderr: str
@@ -147,7 +166,13 @@ def _run(command: Sequence[str], *, cwd: str | None, timeout: int | None) -> Deb
     start = time.perf_counter()
     try:
         result = subprocess.run(
-            list(command), cwd=cwd, shell=False, check=False, text=True, timeout=timeout, capture_output=True
+            list(command),
+            cwd=cwd,
+            shell=False,
+            check=False,
+            text=True,
+            timeout=timeout,
+            capture_output=True,
         )
         returncode, stdout, stderr = result.returncode, result.stdout or '', result.stderr or ''
     except subprocess.TimeoutExpired:
@@ -210,9 +235,10 @@ class EvaluatorABC(ABC):
 
     *   **stats**: Evaluators that record their evaluations (for now,
         `PythonEvaluator` and `ParallelScriptEvaluator`) count them, with
-        their failures, fitness values and times; ``evaluator.fitness_stats()`` and
-        ``evaluator.time_stats()`` print them as tables, the latter with a
-        bootstrap confidence interval of the mean time.
+        their failures, fitness values and times;
+        ``evaluator.fitness_stats()`` and ``evaluator.time_stats()`` print them
+        as tables, the latter with a bootstrap confidence interval of the mean
+        time.
 
     Attributes
     ----------
@@ -348,8 +374,9 @@ class EvaluatorABC(ABC):
 
         One row, never wrapped, with the evaluations (total), the failures
         (red above 99% of the evaluations, dark yellow above 10%), and the
-        minimum, the maximum, the mean and the median of the fitness values of the
-        evaluations that did not fail (of the first component, for vectors).
+        minimum, the maximum, the mean and the median of the fitness values of
+        the evaluations that did not fail (of the first component, for
+        vectors).
         A missing value is a dash.
 
         Returns
@@ -582,7 +609,12 @@ class PythonEvaluator(EvaluatorABC):
     _function: Callable
     _function_name: str
 
-    def __init__(self, fitness_function: Callable[[str], FitnessABC], backend: str | None = None, **kwargs) -> None:
+    def __init__(
+        self,
+        fitness_function: Callable[[str], FitnessABC],
+        backend: str | None = None,
+        **kwargs: Any,
+    ) -> None:
         r"""
         Notes
         -----
@@ -626,6 +658,7 @@ class PythonEvaluator(EvaluatorABC):
             raise NotImplementedError
 
     def evaluate_population(self, population: Population) -> None:
+        """Evaluates the individuals of the population not yet finalized."""
         individuals = [
             (i, ind, self.cook(population.dump_individual(i))) for i, ind in population.not_finalized_individuals
         ]
@@ -645,7 +678,10 @@ class PythonEvaluator(EvaluatorABC):
             ) as pool:
                 for ind, (f, elapsed) in zip(
                     (ind for _, ind, _ in individuals),
-                    pool.map(lambda P: _timed_call(self._fitness_function, P), (P for _, _, P in individuals)),
+                    pool.map(
+                        lambda P: _timed_call(self._fitness_function, P),
+                        (P for _, _, P in individuals),
+                    ),
                 ):
                     self._fitness_calls += 1
                     ind.fitness = f
@@ -731,7 +767,7 @@ class MakefileEvaluator(EvaluatorABC):
         stdout_cleaner: Callable[[str], Sequence[float] | float] | None = None,
         timeout: int | None = 60,
         default_result: str = '',
-        **kwargs,
+        **kwargs: Any,
     ) -> None:
         r"""
         Parameters
@@ -783,6 +819,7 @@ class MakefileEvaluator(EvaluatorABC):
         return f"{self.__class__.__name__}❬{self._filename}❭"
 
     def _evaluate(self, phenotype: str) -> DebugInfo:
+        """Runs the makefile on a phenotype, returns the debug info."""
         with tempfile.TemporaryDirectory(prefix="byron_", ignore_cleanup_errors=True) as tmp_dir:
             for f in [self._makefile, *self._required_files]:
                 assert os.path.exists(f), (
@@ -795,6 +832,7 @@ class MakefileEvaluator(EvaluatorABC):
             return _run([self._make_command, *self._make_flags], cwd=tmp_dir, timeout=self._timeout)
 
     def evaluate_population(self, population: Population) -> None:
+        """Evaluates the individuals of the population not yet finalized."""
         indexes = list()
         phenotypes = list()
         for i, g in population:
@@ -866,7 +904,7 @@ class ScriptEvaluator(EvaluatorABC):
         filename_format: str = 'phenotype_{i:x}.txt',
         timeout: int | None = 60,
         default_result: str = '',
-        **kwargs,
+        **kwargs: Any,
     ) -> None:
         r"""
         Parameters
@@ -897,6 +935,7 @@ class ScriptEvaluator(EvaluatorABC):
         return f"{self.__class__.__name__}❬{self._script_name}❭"
 
     def evaluate_population(self, population: Population) -> None:
+        """Evaluates the individuals of the population not yet finalized."""
         individuals = population.not_finalized_individuals
         if not individuals:
             byron_logging.debug("ScriptEvaluator: All individuals in the population have already been finalized")
@@ -988,7 +1027,7 @@ class ParallelScriptEvaluator(EvaluatorABC):
         flags: Sequence[str] = tuple(),
         timeout: int | None = 60,
         default_result: str = '',
-        **kwargs,
+        **kwargs: Any,
     ) -> None:
         r"""
         Parameters
@@ -1023,6 +1062,7 @@ class ParallelScriptEvaluator(EvaluatorABC):
         return f"{self.__class__.__name__}❬{self._filename}❭"
 
     def _evaluate(self, phenotype: str) -> DebugInfo:
+        """Runs the script on a phenotype and returns the debug information."""
         with tempfile.TemporaryDirectory(prefix="byron_", ignore_cleanup_errors=True) as tmp_dir:
             for f in [*self._other_required_files]:
                 assert os.path.exists(f), (
@@ -1039,6 +1079,7 @@ class ParallelScriptEvaluator(EvaluatorABC):
             )
 
     def evaluate_population(self, population: Population) -> None:
+        """Evaluates the individuals of the population not yet finalized."""
         indexes = list()
         phenotypes = list()
         for i, g in population:
@@ -1056,9 +1097,6 @@ class ParallelScriptEvaluator(EvaluatorABC):
                 self._fitness_calls += 1
                 reason = _failure(result)
                 if reason is not None:
-                    # NOTE[CC]: record the evaluation before _fallback, which
-                    # may raise, so that a fatal failure is counted too
-                    # (21-dec-2026)
                     self._record_evaluation(result.elapsed, True)
                     result.stdout = self._fallback(population[i], reason, result)
                 value = [float(r) for r in result.stdout.split()]

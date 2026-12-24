@@ -164,7 +164,9 @@ class ParameterPicker(Jsonable):
 
     @property
     def max_generation(self) -> int | None:
-        """The generation after which the run stops, `None` for no limit, 0 for none."""
+        """The generation after which the run stops, `None` for no limit, 0 for
+        none.
+        """
         return self._values['max_generation']
 
     def update(self, population: Population, *, calls: int = 0, aborts: int = 0, successes: int = 0) -> None:
@@ -177,8 +179,8 @@ class ParameterPicker(Jsonable):
         1/5 success rule to `strength`, over the last `ERA` generations: once
         `ERA` of them are known, if more than a fifth of the calls that
         worked succeeded, the strength grows by 5%, up to 0.999; if fewer, it
-        shrinks by 5%, down to 0.001. A generation with no calls, e.g., the first, is not
-        counted.
+        shrinks by 5%, down to 0.001. A generation with no calls, e.g., the
+        first, is not counted.
         """
         # NOTE[CC]: lambda_ counts the calls that work, so the aborted ones,
         # redrawn by the EA, would be lost; the picker keeps them (22-dec-2026)

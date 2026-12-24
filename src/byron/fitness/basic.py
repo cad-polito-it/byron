@@ -41,6 +41,8 @@ from byron.user_messages import *
 class Float(FitnessABC, float):
     """A single numeric value -- Larger is better."""
 
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     def __new__(cls, *args: Any, **kw: Any) -> Self:
         syntax_warning_hint(
             "'Float' fitness values suffer from Floating Point Arithmetic issues and limitations"
@@ -49,6 +51,7 @@ class Float(FitnessABC, float):
         return float.__new__(cls, *args, **kw)
 
     def _decorate(self) -> str:
+        """The fitness, as a decorated string."""
         return "ℝ" + str(float(self))
 
     def to_json(self) -> dict:
@@ -60,10 +63,13 @@ class Float(FitnessABC, float):
 class Integer(FitnessABC, int):
     """A single numeric value -- Larger is better."""
 
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     def __new__(cls, *args: Any, **kw: Any) -> Self:
         return int.__new__(cls, *args, **kw)
 
     def _decorate(self) -> str:
+        """The fitness, as a decorated string."""
         return str(int(self))
 
     def to_json(self) -> dict:
@@ -75,6 +81,8 @@ class Integer(FitnessABC, int):
 class Scalar(FitnessABC, float):
     """A floating-point value with approximate equality -- Larger is better."""
 
+    __slots__ = ['_abs_tol', '_rel_tol']  # Preventing the automatic creation of __dict__
+
     def __new__(cls, *args: Any, **kw: Any) -> Self:
         return float.__new__(cls, *args, **kw)
 
@@ -85,6 +93,7 @@ class Scalar(FitnessABC, float):
         self._abs_tol = abs_tol
 
     def _decorate(self) -> str:
+        """The fitness, as a decorated string."""
         return format(self, "g")
 
     def to_json(self) -> dict:
@@ -93,14 +102,17 @@ class Scalar(FitnessABC, float):
         return {'type': 'Scalar', 'value': float(self), 'rel_tol': self._rel_tol, 'abs_tol': self._abs_tol}
 
     def is_distinguishable(self, other: FitnessABC) -> bool:
+        """Tells whether the two fitnesses differ beyond the tolerances."""
         assert self.check_comparable(other)
         return not isclose(float(self), float(other), rel_tol=self._rel_tol, abs_tol=self._abs_tol)
 
     def is_fitter(self, other: FitnessABC) -> bool:
+        """Tells whether `self` is greater than `other` (maximization)."""
         assert self.check_comparable(other)
         return self != other and float(self) > float(other)
 
     def check_comparable(self, other: Scalar) -> bool:
+        """Checks that the fitnesses are of the same type and tolerances."""
         assert super().check_comparable(other)
         assert not isinstance(other, self.__class__) or self._abs_tol == other._abs_tol, (
             f"{PARANOIA_VALUE_ERROR}: Different absolute tolerance:"
@@ -119,6 +131,8 @@ class Scalar(FitnessABC, float):
 class Vector(FitnessABC):
     """A vector of fitness values"""
 
+    __slots__ = ['_values']  # Preventing the automatic creation of __dict__
+
     def __init__(self, values: Sequence[FitnessABC]) -> None:
         self._values = tuple(values)
 
@@ -134,10 +148,12 @@ class Vector(FitnessABC):
         return True
 
     def is_distinguishable(self, other: Vector) -> bool:
+        """Tells whether any item differs from the corresponding one."""
         assert self.check_comparable(other)
         return any(v1.is_distinguishable(v2) for v1, v2 in zip(self, other))
 
     def is_fitter(self, other: Vector) -> bool:
+        """Tells whether `self` is greater than `other` (maximization)."""
         self.check_comparable(other)
         return list(self) > list(other)
 
@@ -146,6 +162,7 @@ class Vector(FitnessABC):
     #    return all(v1 >> v2 for v1, v2 in zip(self, other))
 
     def _decorate(self) -> str:
+        """The fitness, as a decorated string."""
         return "(" + ", ".join(e._decorate() for e in self) + ")"
 
     def __iter__(self) -> Iterator[FitnessABC]:
@@ -181,6 +198,8 @@ class Lexicographic(Vector):
         f2 > byron.fit.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.001)
 
     """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
 
     def __init__(self, values: Sequence[Any], type_: type[FitnessABC] = Scalar) -> None:
         assert check_valid_types(values, Sequence)

@@ -7,6 +7,7 @@
 import io
 import re
 import shutil
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -20,20 +21,20 @@ from byron.operators.initializers import random_individual
 
 # Mock classes for testing purposes
 class MockIndividual:
-    def __init__(self, fitness=None):
+    def __init__(self, fitness: float | None = None) -> None:
         self.fitness = fitness
 
 
 class MockPopulation:
-    def __init__(self, individuals):
+    def __init__(self, individuals: list[MockIndividual]) -> None:
         self.individuals = individuals
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[MockIndividual]:
         return iter(self.individuals)
 
 
 class MockEvaluator(EvaluatorABC):
-    def evaluate_population(self, population: MockPopulation) -> None:
+    def evaluate_population(self, population: Population) -> None:
         for individual in population:
             if individual.fitness is None:
                 individual.fitness = 1  # a dummy fitness value
@@ -64,30 +65,30 @@ def evaluated_text(population: Population, strip_phenotypes: bool) -> str:
     return seen[0]
 
 
-def test_evaluator_with_strip_phenotypes_true():
+def test_evaluator_with_strip_phenotypes_true() -> None:
     assert evaluated_text(make_population(), True) == '000\nXX'
 
 
-def test_evaluator_with_strip_phenotypes_false():
+def test_evaluator_with_strip_phenotypes_false() -> None:
     population = make_population()
     assert evaluated_text(population, False) == population.dump_individual(0)
 
 
-def test_evaluator_with_strip_phenotypes_without_header():
+def test_evaluator_with_strip_phenotypes_without_header() -> None:
     """Without the header, stripping keeps the first line of the program."""
     population = make_population({'$dump_header': False})
     assert population.dump_individual(0).startswith('000\n')
     assert evaluated_text(population, True) == '000\nXX'
 
 
-def test_call_method():  # check the __call__
+def test_call_method() -> None:  # check the __call__
     evaluator = MockEvaluator()
     mock_population = MockPopulation([MockIndividual(fitness=None) for _ in range(5)])
     evaluator(mock_population)
     assert all(individual.fitness is not None for individual in mock_population)
 
 
-def test_fitness_calls_increment():  # check fitness calls
+def test_fitness_calls_increment() -> None:  # check fitness calls
     evaluator = MockEvaluator()
     mock_population = MockPopulation([MockIndividual(fitness=None) for _ in range(5)])
     initial_calls = evaluator.fitness_calls
@@ -95,7 +96,7 @@ def test_fitness_calls_increment():  # check fitness calls
     assert evaluator.fitness_calls == initial_calls + len(mock_population.individuals)
 
 
-def test_strip_phenotypes():
+def test_strip_phenotypes() -> None:
     raw_dump = "; Automagically written by Byron v0.8 on 16-Dec-2026 at 18:00:00\n000\n\nXX\n111\n"
     expected_result = "000\nXX\n111"
     assert MockEvaluator.strip_phenotypes(raw_dump) == expected_result
@@ -103,14 +104,14 @@ def test_strip_phenotypes():
     assert MockEvaluator.strip_phenotypes("; Header\n000\n") == "; Header\n000"
 
 
-def test_strip_phenotypes_with_stripped_population():
+def test_strip_phenotypes_with_stripped_population() -> None:
     """Without the header, strip_phenotypes keeps the first line."""
     assert make_population({'$stripped': True}).dump_individual(0) == '000  XX '
     assert evaluated_text(make_population({'$stripped': True}), True) == '000  XX'
     assert evaluated_text(make_population({'$stripped': True}), False) == '000  XX '
 
 
-def test_tokenize():
+def test_tokenize() -> None:
     """The header goes, the tokens are joined by single spaces."""
     population = make_population()
     assert population.dump_individual(0).startswith('; Automagically written by Byron v')
@@ -118,37 +119,37 @@ def test_tokenize():
     assert EvaluatorABC.tokenize('(  1\n\t+\n\nx )\n') == '( 1 + x )'
 
 
-def test_tokenize_keeps_a_first_line_that_is_not_the_header():
+def test_tokenize_keeps_a_first_line_that_is_not_the_header() -> None:
     population = make_population({'$dump_header': False, '_comment': '//'})
     assert EvaluatorABC.tokenize(population.dump_individual(0)) == '000 XX'
     assert EvaluatorABC.tokenize('; a comment\n1 + x') == '; a comment 1 + x'
 
 
 @pytest.mark.parametrize('comment', [';', '//', '#'])
-def test_tokenize_removes_any_header(comment: str):
+def test_tokenize_removes_any_header(comment: str) -> None:
     population = make_population({'_comment': comment})
     assert population.dump_individual(0).startswith(f'{comment} Automagically')
     assert EvaluatorABC.tokenize(population.dump_individual(0)) == '000 XX'
 
 
-def test_not_implemented_evaluate_population():
+def test_not_implemented_evaluate_population() -> None:
     with pytest.raises(TypeError):
         evaluator = EvaluatorABC()
 
 
 @pytest.fixture
-def mock_population():
+def mock_population() -> MockPopulation:
     return MockPopulation([MockIndividual(fitness=None) for _ in range(5)])
 
 
 # Use the fixture in tests
-def test_call_method_with_fixture(mock_population):
+def test_call_method_with_fixture(mock_population: MockPopulation) -> None:
     evaluator = MockEvaluator()
     evaluator(mock_population)
     assert all(individual.fitness is not None for individual in mock_population)
 
 
-def test_fitness_calls_increment_with_fixture(mock_population):
+def test_fitness_calls_increment_with_fixture(mock_population: MockPopulation) -> None:
     evaluator = MockEvaluator()
     initial_calls = evaluator.fitness_calls
     evaluator(mock_population)
@@ -255,7 +256,7 @@ if __name__ == "__main__":
     [('3', 3.0), ('3.0', 3.0), ('3 4', (3.0, 4.0)), ('3.0 4', (3.0, 4.0))],
 )
 def test_makefile_evaluator_parses_floats(
-    output: str, expected, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    output: str, expected: float | tuple[float, float], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Every token is a float, however the program prints it (M16)."""
     monkeypatch.chdir(tmp_path)
@@ -272,7 +273,8 @@ def test_makefile_evaluator_parses_floats(
         assert float(fitness) == expected
 
 
-# Statistics of the evaluators (EvaluatorABC.stats), fed by ParallelScriptEvaluator
+# Statistics of the evaluators (EvaluatorABC.stats), fed by
+# ParallelScriptEvaluator
 
 needs_sh = pytest.mark.skipif(shutil.which('sh') is None, reason="needs sh")
 

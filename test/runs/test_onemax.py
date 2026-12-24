@@ -9,13 +9,13 @@ import byron as byron
 
 
 @byron.fitness_function
-def fitness(genotype: str):
+def fitness(genotype: str) -> int:
     """Vanilla 1-max"""
     return sum(b == '1' for b in genotype)
 
 
 @pytest.mark.filterwarnings("ignore:::byron")
-def test_onemax():
+def test_onemax() -> None:
     macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', 50))
     frame = byron.f.sequence([macro])
 

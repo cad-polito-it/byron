@@ -10,7 +10,7 @@ import byron as byron
 from byron.user_messages import ByronError
 
 
-def test_bnf():
+def test_bnf() -> None:
     production = [[byron.f.SELF]]
     name = "test_bnf"
     frame = byron.f.bnf(production, name)
@@ -19,7 +19,7 @@ def test_bnf():
 
 
 @pytest.mark.parametrize('kind', ['sequence', 'alternative', 'bunch', 'bnf'])
-def test_a_frame_name_cannot_be_defined_again(kind: str):
+def test_a_frame_name_cannot_be_defined_again(kind: str) -> None:
     """A second frame with the same name raises, also under -O (M20)."""
     macro = byron.f.macro('x')
     make = {

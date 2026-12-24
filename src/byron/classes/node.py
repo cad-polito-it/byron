@@ -73,9 +73,6 @@ class Node(int):
         from byron.classes.node_reference import NodeReference
         from byron.tools.graph import fasten_subtree_parameters, get_structure
 
-        # NOTE[CC]: number the nodes in the order of the phenotype, not in
-        # graph order, so that the same structure gets the same labels
-        # (18-dec-2026)
         order = list(nx.dfs_preorder_nodes(get_structure(G), NODE_ZERO)) if NODE_ZERO in G else list()
         reached = set(order)
         order += [n for n in G.nodes if n not in reached]

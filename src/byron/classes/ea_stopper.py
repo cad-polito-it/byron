@@ -34,9 +34,18 @@ if TYPE_CHECKING:
 
 
 class StopperABC(abc.ABC):
+    """Abstract base class of the stopping criteria of an evolutionary run.
+
+    A stopper is a callable that, given the population, tells whether the
+    evolution should end.
+    """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     def __call__(self, *args: Any, **kwargs: Any) -> bool:
         return self.stop(*args, **kwargs)
 
     @abc.abstractmethod
     def stop(self, population: Population) -> bool:
+        """Tells whether the evolution should stop."""
         raise NotImplementedError

@@ -28,4 +28,8 @@ __all__ = ['SharedParameter']
 
 
 class SharedParameter:
+    """Marker class of the shared parameters."""
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     pass

@@ -49,24 +49,32 @@ BASE_STACKLEVEL = 3
 
 
 class ByronPerformanceWarning(RuntimeWarning):
+    """Warns about code that is likely to be slow."""
+
     pass
 
 
 class ByronFriendlyWarning(SyntaxWarning):
+    """Warns about syntax that is legal but probably a mistake."""
+
     pass
 
 
 # NOTE[CC]: new category, for the features with known bugs that should not
 # be used (20-dec-2026)
 class ByronKnownBugWarning(UserWarning):
+    """Warns about the use of a function that has known bugs."""
+
     pass
 
 
 def _indent_msg(message: str) -> str:
+    """Indents a message to make it stand out of the warning header."""
     return "\n  " + message.replace("\n", "\n  ")
 
 
 def performance_warning(message: str, stacklevel_offset: int = 0) -> bool:
+    """Issues a performance warning; always returns `True`."""
     warnings.warn(
         f"{_indent_msg(message)}",
         ByronPerformanceWarning,
@@ -76,21 +84,25 @@ def performance_warning(message: str, stacklevel_offset: int = 0) -> bool:
 
 
 def runtime_warning(message: str, stacklevel_offset: int = 0) -> bool:
+    """Issues a runtime warning; always returns `True`."""
     warnings.warn(f"{_indent_msg(message)}", RuntimeWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
     return True
 
 
 def user_warning(message: str, stacklevel_offset: int = 0) -> bool:
+    """Issues a user warning; always returns `True`."""
     warnings.warn(f"{_indent_msg(message)}", UserWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
     return True
 
 
 def syntax_warning(message: str, stacklevel_offset: int = 0) -> bool:
+    """Issues a syntax warning; always returns `True`."""
     warnings.warn(f"{_indent_msg(message)}", SyntaxWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
     return True
 
 
 def deprecation_warning(message: str, stacklevel_offset: int = 0) -> bool:
+    """Issues a deprecation warning; always returns `True`."""
     warnings.warn(
         f"{_indent_msg(message)}",
         DeprecationWarning,
@@ -100,6 +112,7 @@ def deprecation_warning(message: str, stacklevel_offset: int = 0) -> bool:
 
 
 def known_bug_warning(function: str, stacklevel_offset: int = 0) -> bool:
+    """Issues a known-bug warning; always returns `True`."""
     warnings.warn(
         f"{_indent_msg(function + ' has known bugs and should not be used')}",
         ByronKnownBugWarning,

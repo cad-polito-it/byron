@@ -33,6 +33,7 @@ _used_names = set()
 
 
 def base_name(name: str, keep_number: bool = False) -> str:
+    """Extracts the base name from a decorated one."""
     if '❰' in name and '❱' in name:
         base = name[name.index('❰') + 1 : name.index('❱')]
     elif '❬' in name and '❭' in name:

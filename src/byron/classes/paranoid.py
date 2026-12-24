@@ -34,6 +34,8 @@ __all__ = ["Paranoid"]
 class Paranoid:
     """Abstract class: Paranoid classes do implement `run_paranoia_checks()`."""
 
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     def run_paranoia_checks(self) -> bool:
         """Checks the internal consistency of a "paranoid" object.
 

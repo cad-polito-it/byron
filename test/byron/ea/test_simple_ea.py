@@ -15,9 +15,9 @@ from conftest import reset_operator_statistics
 from rich.console import Console
 
 import byron
-from byron.ea.parameter_picker import ParameterPicker
 from byron.classes.individual import Individual
 from byron.classes.population import Population
+from byron.ea.parameter_picker import ParameterPicker
 from byron.user_messages import ByronError, ByronOperatorFailure
 
 GENOME_LENGTH = 16
@@ -41,7 +41,7 @@ def evaluator() -> byron.evaluator.PythonEvaluator:
     return byron.evaluator.PythonEvaluator(onemax, strip_phenotypes=True)
 
 
-def run(top_frame: type, evaluator: byron.evaluator.PythonEvaluator, **kwargs) -> Population:
+def run(top_frame: type, evaluator: byron.evaluator.PythonEvaluator, **kwargs: object) -> Population:
     """Runs a short `simple_ea` with a fixed seed and fresh operator
     statistics (the statistics leak from one run to the next, see M12)."""
     reset_operator_statistics()
@@ -102,7 +102,7 @@ def test_simple_ea_progress_bar(
     calls = list()
     start_progress = byron_logging.start_progress
 
-    def spy(*args, **kwargs):
+    def spy(*args: object, **kwargs: object) -> object:
         calls.append((args, kwargs))
         return start_progress(*args, **kwargs)
 
@@ -166,7 +166,13 @@ def test_simple_ea_saves_the_arguments_of_the_operator_picker(
     # resuming without them keeps the saved ones; the given ones replace them
     resumed = run(top_frame, evaluator, population=population, parameters={'max_generation': 7})
     assert resumed.ea_state['operator_picker_init'] == population.ea_state['operator_picker_init']
-    resumed = run(top_frame, evaluator, population=resumed, operator_picker_init={'temperature': 1.0}, parameters={'max_generation': 9})
+    resumed = run(
+        top_frame,
+        evaluator,
+        population=resumed,
+        operator_picker_init={'temperature': 1.0},
+        parameters={'max_generation': 9},
+    )
     assert resumed.ea_state['operator_picker_init'] == {'temperature': 1.0, 'fallback_arm': fallback.__name__}
 
 

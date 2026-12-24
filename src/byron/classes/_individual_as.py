@@ -61,7 +61,7 @@ SHARP_COLORS_PALETTE = [
 ]
 
 
-def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs) -> None:
+def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs: Any) -> None:
     r"""Draws the structure tree of the individual.
 
     Generate a figure representing the individual using NetworkX's
@@ -103,7 +103,7 @@ def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs)
         self.canonic_representation._draw_forest(zoom)
 
 
-def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs) -> None:
+def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs: Any) -> None:
     r"""Draws the individual as an LGP genome.
 
     Generates a figure with one column of macros for each tree hung from
@@ -209,7 +209,7 @@ def forest_figure(G: nx.MultiDiGraph, colors: dict[int, int], zoom: float = 1.0)
     )
     nx.draw_networkx_labels(T, pos)
 
-    ##############################################################################
+    ##########################################################################
     # Draw links
     T.remove_edges_from(tuple(T.edges))
     T.add_edges_from(
@@ -382,6 +382,7 @@ def patch_pos(
     G: nx.DiGraph,
     pos: dict,
 ) -> None:
+    """Flips the layout so that the tree grows rightward and downward."""
     pos_order = [n for n in list(nx.dfs_preorder_nodes(G, NODE_ZERO)) if n in pos]
     steps = list(zip(pos_order, pos_order[1:]))
     # int(): the layouts of networkx give NumPy arrays, whose booleans do not

@@ -34,6 +34,21 @@ from byron.global_symbols import *
 
 
 class FrameABC(SElement, Paranoid):
+    """Abstract base class of the frames (i.e., the structural elements).
+
+    A frame is a sequence, an alternative, or a bunch of other elements (frames
+    and macros) and defines the shape of the individuals.
+
+    Attributes
+    ----------
+    DEPTH_LIMIT
+        How many instances may be nested in each other, `None` for no limit.
+    BYRON_OPERATOR
+        The operator and the id of a frame built by `combine_elements`.
+    """
+
+    __slots__ = ['_checks']  # Preventing the automatic creation of __dict__
+
     # how many instances may be nested in each other, None for no limit; set
     # by bnf, checked by _recursive_unroll
     DEPTH_LIMIT: int | None = None
@@ -50,19 +65,23 @@ class FrameABC(SElement, Paranoid):
 
     @property
     def valid(self) -> bool:
+        """Tells whether the frame is valid."""
         # TODO!
         return True
 
     @property
     @abstractmethod
     def successors(self) -> list[type[SElement]]:
+        """Returns the elements that may follow the frame."""
         pass
 
     def run_paranoia_checks(self) -> bool:
+        """Runs the paranoia checks of the frame."""
         return super().run_paranoia_checks()
 
     @property
     def shannon(self) -> list[int]:
+        """Returns the Shannon message of the frame."""
         return [hash(self.__class__)]
 
 
@@ -74,6 +93,8 @@ class FrameSequence:
     `sequence` factory function
     """
 
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
 
 class FrameAlternative:
     r"""Empty class to mark frames of type "Alternative"
@@ -83,6 +104,8 @@ class FrameAlternative:
     `alternative` factory function
     """
 
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
 
 class MacroBunch:
     r"""Empty class to mark frames of type "MacroBunch"
@@ -91,6 +114,8 @@ class MacroBunch:
     --------
     `bunch` factory function
     """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
 
     SEPARATOR: str | None = None  # Separator string inserted between child elements
 
@@ -102,5 +127,7 @@ class FrameBunch:
     --------
     `bunch` factory function
     """
+
+    __slots__ = []  # Preventing the automatic creation of __dict__
 
     SEPARATOR: str | None = None  # Separator string inserted between child elements

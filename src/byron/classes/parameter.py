@@ -58,10 +58,11 @@ from byron.user_messages import *
 class ParameterABC(SElement, Paranoid, Jsonable):
     """Generic class for storing a Macro parameter"""
 
-    __slots__ = []  # Preventing the automatic creation of __dict__
+    __slots__ = ['_key', '_value']  # Preventing the automatic creation of __dict__
 
     @staticmethod
     def generate_new_key() -> int:
+        """Returns a new unique key for a parameter."""
         return IDS.next('parameter')  # NOTE[CC]: see ids.py (17-dec-2026)
 
     def __init__(self) -> None:
@@ -85,10 +86,12 @@ class ParameterABC(SElement, Paranoid, Jsonable):
 
     @property
     def key(self) -> int:
+        """The key that identifies the parameter."""
         return self._key
 
     @property
     def value(self) -> Any:  # (Any: the value depends on the parameter)
+        """The value of the parameter."""
         return self._value
 
     @value.setter
@@ -98,6 +101,7 @@ class ParameterABC(SElement, Paranoid, Jsonable):
 
     @abstractmethod
     def mutate(self, strength: float = 1.0) -> None:
+        """Mutates the value of the parameter with the given strength."""
         raise NotImplementedError
 
     def to_json(self) -> dict:
@@ -110,14 +114,13 @@ class ParameterABC(SElement, Paranoid, Jsonable):
         return {'value': self.value}
 
     def from_json(self, data: dict) -> None:
+        """Restores the parameter from JSON-able data."""
         try:
             self.value = data['value']
         except (KeyError, AssertionError) as problem:
             raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
 
 
-# NOTE[CC]: `ParameterNumericABC` was split in `ParameterIntegerABC` and
-# `ParameterFloatABC`, as the two mutate differently (22-dec-2026)
 class ParameterIntegerABC(ParameterABC):
     """Parameter whose value is an integer in a half-open range.
 
@@ -145,7 +148,7 @@ class ParameterFloatABC(ParameterABC):
         The standard deviation of a new instance.
     """
 
-    __slots__ = []  # Preventing the automatic creation of __dict__
+    __slots__ = ['_sigma']  # Preventing the automatic creation of __dict__
 
     TYPE: type
     MIN: float
@@ -158,6 +161,7 @@ class ParameterFloatABC(ParameterABC):
         return {'value': self.value, 'sigma': self._sigma}
 
     def from_json(self, data: dict) -> None:
+        """Restores the value and the sigma from JSON-able data."""
         try:
             self.value = data['value']
             self._sigma = float(data.get('sigma', self.SIGMA))
@@ -166,11 +170,19 @@ class ParameterFloatABC(ParameterABC):
 
 
 class ParameterArrayABC(ParameterABC):
+    """Abstract base class of the parameters holding an array of values."""
+
+    __slots__ = ['_raw_value']  # Preventing the automatic creation of __dict__
+
     def to_json(self) -> dict:
         """The value and its list of symbols, as JSON-able data."""
-        return {'value': self.value, 'raw': list(self._raw_value) if self._raw_value is not None else None}
+        return {
+            'value': self.value,
+            'raw': list(self._raw_value) if self._raw_value is not None else None,
+        }
 
     def from_json(self, data: dict) -> None:
+        """Restores the value and the symbols from JSON-able data."""
         try:
             self._raw_value = None if data['raw'] is None else list(data['raw'])
             self.value = data['value']
@@ -192,7 +204,7 @@ class ParameterFloatArrayABC(ParameterABC):
         The standard deviation of a new instance.
     """
 
-    __slots__ = []  # Preventing the automatic creation of __dict__
+    __slots__ = ['_raw_value', '_sigma']  # Preventing the automatic creation of __dict__
 
     RANGE: tuple[float, float]
     LENGTH: int
@@ -207,6 +219,7 @@ class ParameterFloatArrayABC(ParameterABC):
         return {'value': self.value, 'raw': raw, 'sigma': self._sigma}
 
     def from_json(self, data: dict) -> None:
+        """Restores the value, the symbols and the sigma from JSON-able data."""
         try:
             self._raw_value = None if data['raw'] is None else [float(e) for e in data['raw']]
             self.value = data['value']
@@ -236,6 +249,8 @@ class ParameterSharedABC(ParameterABC):
     the value of all the unbound instances of its class.
     """
 
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     @abstractmethod
     def bind(self, genome: MultiDiGraph) -> None:
         """Binds the instance to the value of its class in a genome."""
@@ -254,7 +269,7 @@ class ParameterSharedABC(ParameterABC):
 class ParameterStructuralABC(ParameterABC):
     """Generic class for storing a Macro structural parameter"""
 
-    __slots__ = []  # Preventing the automatic creation of __dict__
+    __slots__ = ['_node_reference']  # Preventing the automatic creation of __dict__
 
     _node_reference: NodeReference | None
 
@@ -263,6 +278,7 @@ class ParameterStructuralABC(ParameterABC):
         self._node_reference = None
 
     def fasten(self, node_reference: NodeReference) -> None:
+        """Binds the parameter to a node of a genome."""
         assert check_valid_type(node_reference, NodeReference)
         assert check_valid_type(node_reference.graph, MultiDiGraph)
         assert check_valid_type(node_reference.node, int)
@@ -278,6 +294,7 @@ class ParameterStructuralABC(ParameterABC):
             self.value = old_value
 
     def unfasten(self) -> None:
+        """Detaches the parameter from its node."""
         self._node_reference = None
 
     def to_json(self) -> dict:
@@ -285,6 +302,7 @@ class ParameterStructuralABC(ParameterABC):
         return {'target': None if self.value is None else int(self.value)}
 
     def from_json(self, data: dict) -> None:
+        """Restores the target node from JSON-able data."""
         # the parameter must be fastened to its node, and the target must exist
         from byron.classes.node import Node
 
@@ -295,20 +313,24 @@ class ParameterStructuralABC(ParameterABC):
 
     @property
     def graph(self) -> MultiDiGraph:
+        """The genome the parameter is fastened to."""
         assert self.is_fastened, f"{PARANOIA_VALUE_ERROR}: Structural parameter is not fastened"
         return self._node_reference.graph
 
     @property
     def node(self) -> int:
+        """The node the parameter is fastened to."""
         assert self.is_fastened, f"{PARANOIA_VALUE_ERROR}: Structural parameter is not fastened"
         return self._node_reference.node
 
     @property
     def is_fastened(self) -> bool:
+        """Tells whether the parameter is bound to a node."""
         return self._node_reference is not None
 
     @property
     def value(self) -> Any:  # (Any: the target node, or None)
+        """The target node of the parameter, `None` if there is none."""
         assert self.is_fastened, (
             f"{PARANOIA_VALUE_ERROR}: Attempt to access the value of an unfastened structural parameter"
         )
@@ -340,6 +362,7 @@ class ParameterStructuralABC(ParameterABC):
         return format(self.value, format_spec) if target is not None else "*UNSET*"
 
     def is_correct(self, obj: Any) -> bool:
+        """Tells whether `obj` is a valid target for the parameter."""
         # ParameterABC does not have a is_correct() function:
         # if not super().is_correct(obj):
         #    return False
@@ -423,7 +446,7 @@ class ParameterFrameABC(ParameterStructuralABC):
 
     @abstractmethod
     def get_potential_targets(self, tree: DiGraph) -> list[int]:
-        """Lists the packed trees the parameter may target, given the structure."""
+        """Lists the packed trees the parameter may target."""
         raise NotImplementedError
 
 

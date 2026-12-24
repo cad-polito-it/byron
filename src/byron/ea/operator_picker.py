@@ -51,7 +51,7 @@ _COUNTERS = ('calls', 'aborts', 'successes', 'failures')
 _FLATTEN_STEP = 0.02
 
 
-@dataclass
+@dataclass(slots=True)
 class _Arm:
     """The state of one operator in the picker.
 

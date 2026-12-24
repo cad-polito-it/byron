@@ -2,19 +2,17 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
+from collections.abc import Iterator
+from unittest.mock import MagicMock, patch
+
 import pytest
 
-from unittest.mock import patch
-
 import byron as byron
-
 import byron.framework.utilities as utilities
-
-from byron.framework.framework import cook_selement_list
-
-from byron.classes.parameter import ParameterABC
-from byron.classes.macro import Macro
 from byron.classes.frame import FrameABC
+from byron.classes.macro import Macro
+from byron.classes.parameter import ParameterABC
+from byron.framework.framework import cook_selement_list
 
 
 class DummyParam(ParameterABC):
@@ -31,7 +29,7 @@ class DummyFrame(FrameABC):
 
 class TestCookSElementList:
     @pytest.fixture(autouse=True)
-    def mock_validators(self):
+    def mock_validators(self) -> Iterator[None]:
         with (
             patch('byron.framework.framework.check_valid_type', return_value=True),
             patch('byron.framework.framework.check_valid_types', return_value=True),
@@ -39,7 +37,7 @@ class TestCookSElementList:
             yield
 
     @patch('byron.framework.utilities.as_macro')
-    def test_string_conversion(self, mock_as_macro):
+    def test_string_conversion(self, mock_as_macro: MagicMock) -> None:
         mock_as_macro.return_value = "MockedStringClass"
 
         result = cook_selement_list(["hello_world"])
@@ -48,7 +46,7 @@ class TestCookSElementList:
         assert result == ["MockedStringClass"]
 
     @patch('byron.framework.utilities.macro')
-    def test_parameter_conversion(self, mock_macro):
+    def test_parameter_conversion(self, mock_macro: MagicMock) -> None:
 
         mock_macro.return_value = "MockedParamClass"
 
@@ -58,7 +56,7 @@ class TestCookSElementList:
         assert result == ["MockedParamClass"]
 
     @patch('byron.framework.utilities.macro')
-    def test_passthrough_elements(self, mock_macro):
+    def test_passthrough_elements(self, mock_macro: MagicMock) -> None:
 
         result = cook_selement_list([DummyMacro, DummyFrame])
 
@@ -67,7 +65,7 @@ class TestCookSElementList:
 
     @patch('byron.framework.utilities.as_macro')
     @patch('byron.framework.utilities.macro')
-    def test_mixed_list(self, mock_macro, mock_as_macro):
+    def test_mixed_list(self, mock_macro: MagicMock, mock_as_macro: MagicMock) -> None:
 
         mock_as_macro.return_value = "CookedString"
         mock_macro.return_value = "CookedParam"

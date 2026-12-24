@@ -2,6 +2,7 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
+from collections.abc import Callable
 from functools import wraps
 
 import pytest
@@ -12,16 +13,16 @@ from byron.user_messages import performance_warning
 
 
 @byron.classes.failure_rate
-def always_succeeds():
+def always_succeeds() -> bool:
     return True
 
 
 @byron.classes.failure_rate
-def always_fails():
+def always_fails() -> bool:
     return False
 
 
-def test_failure_rate():
+def test_failure_rate() -> None:
     for _ in range(1000):
         assert always_succeeds()
 
@@ -31,7 +32,7 @@ def test_failure_rate():
             assert not always_fails()
 
     @byron.classes.failure_rate
-    def raises_exception():
+    def raises_exception() -> None:
         raise ValueError("This is an exception")
 
     with pytest.raises(ValueError):
@@ -39,7 +40,7 @@ def test_failure_rate():
 
 
 @failure_rate
-def conditional_function(condition):
+def conditional_function(condition: bool) -> bool:
     if condition:
         return True
     else:
@@ -47,15 +48,15 @@ def conditional_function(condition):
 
 
 @pytest.mark.parametrize("condition", [True, False])
-def test_conditional_function(condition):
+def test_conditional_function(condition: bool) -> None:
     assert conditional_function(condition) == condition
 
 
-def failure_rate(func):
+def failure_rate(func: Callable[..., object]) -> Callable[..., object]:
     """Generates sporadic RuntimeWarnings if the failure rate is above 90%."""
 
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: object, **kwargs: object) -> object:
         exception = None
         try:
             result = func(*args, **kwargs)

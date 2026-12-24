@@ -7,12 +7,12 @@ import pytest
 from byron.classes.value_bag import ValueBag
 
 
-def test_valuebag_init():
+def test_valuebag_init() -> None:
     vb = ValueBag()
     assert isinstance(vb, ValueBag)
 
 
-def test_valuebag_read_only():
+def test_valuebag_read_only() -> None:
     vb = ValueBag()
     with pytest.raises(NotImplementedError):
         vb['key'] = 'value'
@@ -21,24 +21,24 @@ def test_valuebag_read_only():
         del vb['key']
 
 
-def test_valuebag_missing():
+def test_valuebag_missing() -> None:
     vb = ValueBag()
     assert vb.__missing__("$flag") is False
     assert vb.__missing__("normal_key") is None
 
 
-def test_valuebag_safe_keys():
+def test_valuebag_safe_keys() -> None:
     vb = ValueBag({"safe_key": "value", "_private": "hidden"})
     assert "safe_key" in vb.keys()
     assert "_private" in vb.keys()
 
 
-def test_valuebag_attr_access():
+def test_valuebag_attr_access() -> None:
     vb = ValueBag({"safe_key": "value"})
     assert vb.safe_key == "value"
 
 
-def test_valuebag_or_ior():
+def test_valuebag_or_ior() -> None:
     vb1 = ValueBag({"key1": "value1"})
     vb2 = ValueBag({"key2": "value2"})
     vb3 = vb1 | vb2
@@ -47,17 +47,17 @@ def test_valuebag_or_ior():
     assert "key2" in vb1
 
 
-def test_valuebag_getattr_invalid():
+def test_valuebag_getattr_invalid() -> None:
     vb = ValueBag()
     assert vb.invalid_key is None
 
 
-def test_valuebag_flag_keys():
+def test_valuebag_flag_keys() -> None:
     vb = ValueBag()
     assert vb["$missing_flag"] is False
 
 
-def test_valuebag_update_or():
+def test_valuebag_update_or() -> None:
     vb1 = ValueBag({"key1": "value1"})
     vb2 = {"key2": "value2"}
     vb1 |= vb2
@@ -65,17 +65,17 @@ def test_valuebag_update_or():
 
 
 # todo add __hash__(self) in the value_bag
-def test_valuebag_hashable():
+def test_valuebag_hashable() -> None:
     vb = ValueBag({"key": "value"})
     assert isinstance(hash(vb), int), "ValueBag should be hashable"
 
 
-def test_valuebag_repr():
+def test_valuebag_repr() -> None:
     vb = ValueBag({"key": "value"})
     assert isinstance(repr(vb), str)
 
 
-def test_valuebag_iter():
+def test_valuebag_iter() -> None:
     vb = ValueBag({"key1": "value1", "key2": "value2"})
     keys = [k for k in vb]
     assert "key1" in keys and "key2" in keys

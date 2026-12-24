@@ -54,6 +54,8 @@ class ValueBag(dict):
     * The default value for missing keys is None
     """
 
+    __slots__ = []  # Preventing the automatic creation of __dict__
+
     FLAG_KEY = re.compile(r"\$[a-z_0-9]*", re.IGNORECASE)
     SAFE_KEY = re.compile(r"[a-z_][a-z_0-9]*", re.IGNORECASE)
     VALID_KEY = re.compile(r"[a-z_$][a-z_0-9]*", re.IGNORECASE)

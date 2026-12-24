@@ -5,6 +5,8 @@
 """Tests of the keyword arguments starting with `_`, which are extra
 parameters of the frames as they are of the macros."""
 
+from collections.abc import Callable
+
 import pytest
 
 import byron
@@ -22,7 +24,7 @@ def factories() -> list:
 
 
 @pytest.mark.parametrize('factory', factories(), ids=['sequence', 'alternative', 'bunch', 'bnf'])
-def test_a_keyword_is_an_extra_parameter(factory):
+def test_a_keyword_is_an_extra_parameter(factory: Callable[..., object]) -> None:
     assert factory(_foo=1).EXTRA_PARAMETERS == {'_foo': 1}
     assert factory(extra_parameters={'_a': 1}, _b=2).EXTRA_PARAMETERS == {'_a': 1, '_b': 2}
     # the dictionary of the caller is copied, not changed
@@ -33,32 +35,32 @@ def test_a_keyword_is_an_extra_parameter(factory):
 
 @pytest.mark.paranoia
 @pytest.mark.parametrize('factory', factories(), ids=['sequence', 'alternative', 'bunch', 'bnf'])
-def test_an_unexpected_keyword_is_rejected(factory):
+def test_an_unexpected_keyword_is_rejected(factory: Callable[..., object]) -> None:
     with pytest.raises(AssertionError, match="unexpected keyword argument 'nme'"):
         factory(nme='typo')
 
 
 @pytest.mark.paranoia
 @pytest.mark.parametrize('factory', factories(), ids=['sequence', 'alternative', 'bunch', 'bnf'])
-def test_an_extra_parameter_given_twice_is_rejected(factory):
+def test_an_extra_parameter_given_twice_is_rejected(factory: Callable[..., object]) -> None:
     with pytest.raises(AssertionError, match="extra parameter '_a' given twice"):
         factory(extra_parameters={'_a': 1}, _a=2)
 
 
-def test_legal_keywords_are_still_accepted():
+def test_legal_keywords_are_still_accepted() -> None:
     frame = byron.f.bunch(['xp_f'], size=(1, 3), name='xp_named', max_instances=2, separator=None, _foo=1)
     assert frame.EXTRA_PARAMETERS == {'_foo': 1}
     assert frame.MAX_INSTANCES == 2
 
 
-def test_a_keyword_changes_the_dump():
+def test_a_keyword_changes_the_dump() -> None:
     top_frame = byron.f.sequence(['xp_g', 'xp_h'], _text_after_macro=' ')
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     assert 'xp_g xp_h ' in individual.dump()
 
 
-def test_a_keyword_orders_the_frames():
+def test_a_keyword_orders_the_frames() -> None:
     first = byron.f.sequence(['xp_first'], _order=1)
     second = byron.f.sequence(['xp_second'], _order=2)
     top_frame = byron.f.sequence([second, first])

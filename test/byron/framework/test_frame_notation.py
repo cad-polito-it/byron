@@ -8,7 +8,7 @@ sequences, sets and `|` are alternatives."""
 import os
 import subprocess
 import sys
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -18,7 +18,7 @@ from byron.classes.selement import SElement
 from byron.operators.initializers import random_individual
 
 
-def test_chains_are_flat():
+def test_chains_are_flat() -> None:
     a, b, c = byron.f.macro('na'), byron.f.macro('nb'), byron.f.macro('nc')
     alternative = a | b | c
     assert issubclass(alternative, FrameAlternative)
@@ -28,7 +28,7 @@ def test_chains_are_flat():
     assert sequence.SEQUENCE == (a, b, c)
 
 
-def test_minus_binds_tighter_than_bar():
+def test_minus_binds_tighter_than_bar() -> None:
     a, b, c = byron.f.macro('pa'), byron.f.macro('pb'), byron.f.macro('pc')
     frame = a - b | c
     assert issubclass(frame, FrameAlternative)
@@ -37,7 +37,7 @@ def test_minus_binds_tighter_than_bar():
     assert second is c
 
 
-def test_explicit_and_named_frames_are_not_spliced():
+def test_explicit_and_named_frames_are_not_spliced() -> None:
     a, b, c = byron.f.macro('sa'), byron.f.macro('sb'), byron.f.macro('sc')
     explicit = byron.f.alternative([a, b])
     assert (explicit | c).ALTERNATIVES == (explicit, c)
@@ -46,7 +46,7 @@ def test_explicit_and_named_frames_are_not_spliced():
     assert (named | c).ALTERNATIVES == (named, c)
 
 
-def test_strings_and_containers_are_cast():
+def test_strings_and_containers_are_cast() -> None:
     a = byron.f.macro('ca')
     frame = 'cx' - a - ['cy', {'cz', 'cw'}]
     first, second, third, fourth = frame.SEQUENCE
@@ -57,14 +57,14 @@ def test_strings_and_containers_are_cast():
     assert issubclass(nested.SEQUENCE[2], FrameAlternative)
 
 
-def test_unions_are_still_unions():
+def test_unions_are_still_unions() -> None:
     # annotations such as `SElement | None` must keep working
     assert SElement | None == SElement | None
     with pytest.raises(TypeError):
         byron.f.macro('ua') - 1
 
 
-def test_set_order_does_not_depend_on_the_hash_seed():
+def test_set_order_does_not_depend_on_the_hash_seed() -> None:
     code = (
         "import warnings; warnings.simplefilter('ignore');"
         "import byron;"
@@ -83,7 +83,7 @@ def test_set_order_does_not_depend_on_the_hash_seed():
     assert outputs == {"['a', 'b', 'c', 'd']\n"}
 
 
-def test_mixed_pool_becomes_a_frame_bunch():
+def test_mixed_pool_becomes_a_frame_bunch() -> None:
     frame = byron.f.sequence(['mx'])
     mixed = byron.f.bunch(['my', frame], size=(1, 4))
     assert issubclass(mixed, FrameBunch)
@@ -92,7 +92,7 @@ def test_mixed_pool_becomes_a_frame_bunch():
     assert random_individual(top_frame=byron.f.sequence([mixed]))
 
 
-def test_as_frame_upscales_a_macro_once():
+def test_as_frame_upscales_a_macro_once() -> None:
     macro = byron.f.macro('ua1')
     frame = byron.f.as_frame(macro)
     assert issubclass(frame, FrameSequence) and frame.SEQUENCE == (macro,)
@@ -107,7 +107,7 @@ class _Stop(Exception):
 @pytest.mark.paranoia
 @patch('byron.ea.simple_ea.Checkpointer')
 @patch('byron.ea.simple_ea.syntax_warning_hint', return_value=True)
-def test_ea_hints_and_casts_a_macro_top_frame(mock_hint, mock_checkpointer):
+def test_ea_hints_and_casts_a_macro_top_frame(mock_hint: MagicMock, mock_checkpointer: MagicMock) -> None:
     mock_checkpointer.return_value.start.side_effect = _Stop
     with pytest.raises(_Stop):
         byron.ea.simple_ea(byron.f.macro('ea1'), evaluator=None)

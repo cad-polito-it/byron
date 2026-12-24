@@ -48,7 +48,7 @@ def _crossings(individuals: list[Individual], use: type, function: type) -> int:
 
 
 @pytest.mark.parametrize('kind', ['int', 'name'])
-def test_links_stay_in_their_function(kind):
+def test_links_stay_in_their_function(kind: str) -> None:
     # the use is in a bunch (level 0) inside the function (level 1)
     tag = f'in_{kind}'
     scope = 1 if kind == 'int' else f'function_{tag}'
@@ -60,7 +60,7 @@ def test_links_stay_in_their_function(kind):
 
 
 @pytest.mark.filterwarnings('ignore::byron.user_messages.messaging.ByronPerformanceWarning')
-def test_class_scope():
+def test_class_scope() -> None:
     # a frame class exists only after the elements it contains, so a class
     # given as a scope can never enclose the reference
     variable = byron.f.macro('var_cls {_node}', _label='')
@@ -74,7 +74,7 @@ def test_class_scope():
         generate_individual(top_frame=top_frame, max_attempts=50)
 
 
-def test_large_scope_is_the_outermost_frame():
+def test_large_scope_is_the_outermost_frame() -> None:
     top_frame, use, function = _grammar('clamp', 99)
     byron.rrandom.seed(42)
     individuals = [generate_individual(top_frame=top_frame) for _ in range(20)]
@@ -90,7 +90,7 @@ def test_a_name_that_encloses_nothing_fails() -> None:
         generate_individual(top_frame=top_frame, max_attempts=50)
 
 
-def test_crossover_keeps_the_links_in_scope():
+def test_crossover_keeps_the_links_in_scope() -> None:
     top_frame, use, function = _grammar('cross', 1)
     byron.rrandom.seed(42)
     parents = [generate_individual(top_frame=top_frame) for _ in range(10)]
@@ -103,14 +103,14 @@ def test_crossover_keeps_the_links_in_scope():
     assert _crossings(offspring, use, function) == 0
 
 
-def test_no_scope_is_the_same_reference():
+def test_no_scope_is_the_same_reference() -> None:
     variable = byron.f.macro('var_none {_node}', _label='')
     assert byron.f.global_reference(variable) is byron.f.global_reference(variable, scope=None)
 
 
 @pytest.mark.paranoia
 @pytest.mark.parametrize('scope', [-1, True, 1.5])
-def test_invalid_scope(scope):
+def test_invalid_scope(scope: int | bool | float) -> None:
     variable = byron.f.macro('var_bad {_node}', _label='')
     with pytest.raises(AssertionError):
         byron.f.global_reference(variable, scope=scope)

@@ -472,6 +472,7 @@ def _make_parameter_mutation(parameter: type[ParameterABC], name: str) -> Callab
     """
 
     def operator(parent: Individual, strength: float = 1.0) -> list[Individual]:
+        """Mutates the parameter in a copy of the parent."""
         return _parameter_mutation(parent, strength=strength, parameter=parameter)
 
     operator.__name__ = operator.__qualname__ = name

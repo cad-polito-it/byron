@@ -7,13 +7,13 @@ import sys
 import byron as byron
 
 
-def test_test_mode():
+def test_test_mode() -> None:
     assert byron.test_mode == ("pytest" in sys.modules)
 
 
-def test_notebook_mode():
+def test_notebook_mode() -> None:
     assert byron.notebook_mode == False
 
 
-def test_debug_mode():
+def test_debug_mode() -> None:
     assert byron.debug_mode == __debug__

@@ -19,7 +19,7 @@ def body(top_frame: type) -> list[str]:
     return [line for line in individual.dump().splitlines() if line and not line.startswith(';')]
 
 
-def test_a_string_becomes_an_auto_macro():
+def test_a_string_becomes_an_auto_macro() -> None:
     m = byron.f.as_macro('cast_nop')
     assert issubclass(m, Macro)
     assert 'Auto#' in m.BYRON_CLASS_NAME
@@ -28,7 +28,7 @@ def test_a_string_becomes_an_auto_macro():
     assert byron.f.as_macro('cast_nop') is m
 
 
-def test_a_macro_is_returned_as_it_is():
+def test_a_macro_is_returned_as_it_is() -> None:
     m = byron.f.macro('cast_fixed')
     assert byron.f.as_macro(m) is m
     assert 'Fixed#' in m.BYRON_CLASS_NAME
@@ -36,25 +36,25 @@ def test_a_macro_is_returned_as_it_is():
     assert byron.f.as_macro('cast_fixed') is not m
 
 
-def test_sequences_cast_strings():
+def test_sequences_cast_strings() -> None:
     m = byron.f.macro('cast_middle')
     top_frame = byron.f.sequence(['cast_first', m, 'cast_last'])
     assert body(top_frame) == ['cast_first', 'cast_middle', 'cast_last']
 
 
-def test_bunches_cast_strings():
+def test_bunches_cast_strings() -> None:
     assert body(byron.f.bunch('cast_only', size=3)) == ['cast_only'] * 3
     lines = body(byron.f.bunch(['cast_x', byron.f.macro('cast_y')], size=6))
     assert len(lines) == 6
     assert set(lines) <= {'cast_x', 'cast_y'}
 
 
-def test_braces_in_a_cast_string_are_literal():
+def test_braces_in_a_cast_string_are_literal() -> None:
     top_frame = byron.f.sequence(['func f() {', 'json = {"a": 1}', '}'])
     assert body(top_frame) == ['func f() {', 'json = {"a": 1}', '}']
 
 
-def test_a_cast_string_still_replaces_known_placeholders():
+def test_a_cast_string_still_replaces_known_placeholders() -> None:
     sub = byron.f.sequence(['func {_node}() {', byron.f.bunch(['x++'], size=2), '}'])
     call = byron.f.macro('call {f}', f=byron.f.global_reference(sub, creative_zeal=1.0))
     lines = body(byron.f.sequence([call]))
@@ -67,6 +67,6 @@ def test_a_cast_string_still_replaces_known_placeholders():
 
 
 @pytest.mark.paranoia
-def test_anything_else_is_rejected():
+def test_anything_else_is_rejected() -> None:
     with pytest.raises(Exception):
         byron.f.as_macro(42)

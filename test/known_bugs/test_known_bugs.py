@@ -17,6 +17,7 @@ import shutil
 import sys
 import warnings
 from collections import defaultdict
+from collections.abc import Collection
 from datetime import datetime
 from pathlib import Path
 
@@ -47,7 +48,9 @@ from byron.user_messages import ByronError, ByronOperatorFailure
 GENOME_LENGTH = 16
 
 
-def known_bug(bug_id: str, raises: type[BaseException] | tuple[type[BaseException], ...] | None = None):
+def known_bug(
+    bug_id: str, raises: type[BaseException] | tuple[type[BaseException], ...] | None = None
+) -> pytest.MarkDecorator:
     """Marks a test as a strict expected failure caused by a known bug."""
     return pytest.mark.xfail(strict=True, raises=raises, reason=f"known bug {bug_id} (see extras/known-bugs.md)")
 
@@ -434,7 +437,7 @@ def test_l10_vector_multiplication() -> None:
 @pytest.mark.parametrize(
     'alternatives', [['a', 'b'], ('a', 'b'), 'ab', {'a', 'b'}, frozenset('ab'), {'a': 1, 'b': 2}.keys()]
 )
-def test_l11_choice_parameter_from_any_collection(alternatives) -> None:
+def test_l11_choice_parameter_from_any_collection(alternatives: Collection[object]) -> None:
     """A choice parameter takes the alternatives of any collection, sets too."""
     parameter = byron.f.choice_parameter(alternatives)()
     parameter.mutate()
