@@ -10,7 +10,7 @@ They are listed in four ways:
 * [Classes](classes): all the classes, in alphabetical order.
 * [Functions](functions): all the functions, the genetic operators and the private helpers included, in alphabetical order.
 * [Files](files): all the source files, in alphabetical order, each with its notes and a link to the code on GitHub.
-* [By module](src/): the notes grouped by module and package, as in `src/byron/`.
+* [Modules](src/): the notes grouped by module and package, as in `src/byron/`.
 
 The code is on [GitHub](https://github.com/cad-polito-it/byron). Before relying on a note, check it against the code; [how to run Byron](invocation) and [its terminology](terminology) give the context.
 

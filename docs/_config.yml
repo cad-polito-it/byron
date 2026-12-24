@@ -58,7 +58,7 @@ navigation:
       - title: Files
         url: /files
         description: All the source files of the package, in alphabetical order
-      - title: By module
+      - title: Modules
         url: /src/
         description: The notes grouped by module and package, as in src/byron/
 

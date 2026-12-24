@@ -1,8 +1,8 @@
 ---
-title: Code pages
+title: Modules
 ---
 
-# Code pages
+# Modules
 
 One page for each function and class of Byron, with an overview, the pseudocode and the annotated implementation (the methods of a class are sections of its page), grouped below by top-level module or package. 
 
