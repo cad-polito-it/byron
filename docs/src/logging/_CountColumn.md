@@ -5,7 +5,7 @@ Class.
 | | |
 | --- | --- |
 | Source | `logging.py` |
-| Code last changed | `a20d522`, 2026-12-16, version 0.8a1.dev68 (feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview

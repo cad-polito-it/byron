@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `status.py` |
-| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
+| Code last changed | `0405fa1`, 2026-12-24, version 0.8a2.dev0 (fix(classes): fix M12 in sort and M24 in operators_log) |
 | Page written | 2026-12-24 |
 
 ## Overview

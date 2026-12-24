@@ -5,7 +5,7 @@ Class.
 | | |
 | --- | --- |
 | Source | `classes/parameter.py` |
-| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -59,7 +59,7 @@ Property: the value. The setter asserts that the new value is correct (`is_corre
 
 ```python
 @value.setter
-def value(self, new_value) -> None:
+def value(self, new_value: Any) -> None:
     assert self.is_correct(new_value), f"{PARANOIA_VALUE_ERROR}: Invalid value: {new_value}"
     self._value = new_value
 ```

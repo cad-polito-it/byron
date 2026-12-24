@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `tools/providers.py` |
-| Code last changed | `7a0b0bc`, 2025-04-19, version 0.8a1.dev66 (style: Copyright) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview

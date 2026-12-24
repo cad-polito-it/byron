@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `operators/frame_xovers.py` |
-| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -26,9 +26,9 @@ return random node of groups1[c], random node of groups2[c]          # [5]
 ## Implementation
 
 ```python
-def _choose_pair(G1, G2, limit_context) -> tuple[int, int]:
-    def group(G):
-        groups = dict()
+def _choose_pair(G1: nx.MultiDiGraph, G2: nx.MultiDiGraph, limit_context: int | None) -> tuple[int, int]:
+    def group(G: nx.MultiDiGraph) -> dict[tuple[type, ...], list[int]]:
+        groups: dict[tuple[type, ...], list[int]] = dict()
         for node in select_nodes(G):
             if _is_candidate(G, node):
                 groups.setdefault(_context(G, node, limit_context), list()).append(node)

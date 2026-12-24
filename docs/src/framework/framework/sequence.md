@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `framework/framework.py` |
-| Code last changed | `7a7e540`, 2026-12-20, version 0.8a2.dev0 (feat(framework): math-like notation for frames) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -28,7 +28,14 @@ add T to SE_DIRECTORY; return T                               # [6]
 ## Implementation
 
 ```python
-def sequence(seq, *, name=None, max_instances=None, extra_parameters=None, **kwargs):
+def sequence(
+    seq: abc.Sequence[FrameLike | MaybeMacro],
+    *,
+    name: str | None = None,
+    max_instances: int | None = None,
+    extra_parameters: dict | None = None,
+    **kwargs: Any,
+) -> type[FrameABC]:
     # [step 1]
     # NOTE[CC]: a nested list or tuple is a sequence, a nested set an
     # alternative (20-dec-2026)

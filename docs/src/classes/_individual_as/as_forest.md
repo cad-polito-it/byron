@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `classes/_individual_as.py` |
-| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -29,7 +29,7 @@ else:                                              # [2]
 ## Implementation
 
 ```python
-def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs) -> None:
+def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs: Any) -> None:
     if filename:
         # [step 1]
         # save to file; the border is trimmed

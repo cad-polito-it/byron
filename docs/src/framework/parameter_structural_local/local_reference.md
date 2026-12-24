@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `framework/parameter_structural_local.py` |
-| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -16,7 +16,7 @@ Class factory: returns the class of a structural parameter that references a sib
 ## Implementation
 
 ```python
-def local_reference(backward=True, loop=True, forward=True) -> type[ParameterLocalReferenceABC]:
+def local_reference(backward: bool = True, loop: bool = True, forward: bool = True) -> type[ParameterLocalReferenceABC]:
     # TODO: Add checks
     return _local_reference(bool(backward), bool(loop), bool(forward))
 ```

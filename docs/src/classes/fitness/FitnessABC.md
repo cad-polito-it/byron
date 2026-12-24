@@ -5,7 +5,7 @@ Class.
 | | |
 | --- | --- |
 | Source | `classes/fitness.py` |
-| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview

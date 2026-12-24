@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `logging.py` |
-| Code last changed | `566f5a5`, 2026-12-19, version 0.8a1.dev70 (fix(profiles): align the profiles with their user page) |
+| Code last changed | `2d7f89f`, 2026-12-24, version 0.8a2.dev0 (feat(logging): deprecate byron.logger.setLevel in favor of set_level) |
 | Page written | 2026-12-24 |
 
 ## Overview
@@ -20,5 +20,5 @@ def _set_own_level(level: int) -> None:
     if _own_level is None or logger.level != _own_level:
         return
     _own_level = level
-    logger.setLevel(level)
+    _set_threshold(logger, level)
 ```

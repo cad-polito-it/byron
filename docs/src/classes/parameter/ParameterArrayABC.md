@@ -5,7 +5,7 @@ Class.
 | | |
 | --- | --- |
 | Source | `classes/parameter.py` |
-| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -19,7 +19,10 @@ Returns the value and the list of symbols (`None` if there is none).
 
 ```python
 def to_json(self) -> dict:
-    return {'value': self.value, 'raw': list(self._raw_value) if self._raw_value is not None else None}
+    return {
+        'value': self.value,
+        'raw': list(self._raw_value) if self._raw_value is not None else None,
+    }
 ```
 
 ## `from_json`

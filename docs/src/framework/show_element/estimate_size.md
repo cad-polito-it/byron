@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `framework/show_element.py` |
-| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -16,7 +16,11 @@ Prints the approximate memory of an individual ([`Individual.size`](../../classe
 ## Implementation
 
 ```python
-def estimate_size(element, *, seed=42) -> None:
+def estimate_size(
+    element: Individual | type[SElement],
+    *,
+    seed: int | None = 42,
+) -> None:
     if isinstance(element, Individual):
         individual = element
     else:

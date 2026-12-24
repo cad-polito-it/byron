@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `operators/macro_bunch_xovers.py` |
-| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -25,8 +25,10 @@ return _crossover(…, accept n1 = n2 > 0, draw)                           # [3]
 ## Implementation
 
 ```python
-def _uniform(parent1, parent2, strength=1.0, *, limit_context) -> list[Individual]:
-    def draw(n1, n2, size):
+def _uniform(
+    parent1: Individual, parent2: Individual, strength: float = 1.0, *, limit_context: int | None
+) -> list[Individual]:
+    def draw(n1: int, n2: int, size: tuple[int, int]) -> tuple[_Plan, _Plan]:
         # [step 1]
         swapped = [rrandom.random_float(0, 1) < strength / 2 for _ in range(n1)]
         # [step 2]

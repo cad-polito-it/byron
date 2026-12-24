@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `operators/macro_bunch_xovers.py` |
-| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -25,9 +25,14 @@ return a uniformly random pair                                                  
 ## Implementation
 
 ```python
-def _choose_pair(G1, G2, limit_context, accept) -> tuple[int, int]:
+def _choose_pair(
+    G1: nx.MultiDiGraph,
+    G2: nx.MultiDiGraph,
+    limit_context: int | None,
+    accept: Callable[[int, int, tuple[int, int]], bool],
+) -> tuple[int, int]:
     # [step 1]
-    def describe(G):
+    def describe(G: nx.MultiDiGraph) -> list[tuple[int, tuple[type, ...], int]]:
         return [(b, _context(G, b, limit_context), len(_children(G, b))) for b in select_nodes(G, element=MacroBunch)]
 
     # [step 2]

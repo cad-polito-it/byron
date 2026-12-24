@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `classes/evaluator.py` |
-| Code last changed | `64ddda7`, 2026-12-21, version 0.8a2.dev0 (feat(evaluator): add evaluation statistics with a bootstrapped time CI) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -25,7 +25,7 @@ return DebugInfo(command, outputs, cwd, now − start) # [4]
 ## Implementation
 
 ```python
-def _run(command, *, cwd, timeout) -> DebugInfo:
+def _run(command: Sequence[str], *, cwd: str | None, timeout: int | None) -> DebugInfo:
     # [step 1]
     start = time.perf_counter()
     try:

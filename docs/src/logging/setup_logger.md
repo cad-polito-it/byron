@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `logging.py` |
-| Code last changed | `566f5a5`, 2026-12-19, version 0.8a1.dev70 (fix(profiles): align the profiles with their user page) |
+| Code last changed | `2d7f89f`, 2026-12-24, version 0.8a2.dev0 (feat(logging): deprecate byron.logger.setLevel in favor of set_level) |
 | Page written | 2026-12-24 |
 
 ## Overview
@@ -33,7 +33,7 @@ def setup_logger() -> None:
     # [step 3]
     if logger.level == logging.NOTSET:
         _own_level = _default_level()
-        logger.setLevel(_own_level)
+        _set_threshold(logger, _own_level)
     # NOTE[CC]: the Python warnings are no longer captured on the logger
     # 'py.warnings' (logging.captureWarnings): Python shows them as usual
     # (19-dec-2026)

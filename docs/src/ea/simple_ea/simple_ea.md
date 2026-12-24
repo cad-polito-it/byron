@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `ea/simple_ea.py` |
-| Code last changed | `46e12cc`, 2026-12-22, version 0.8a2.dev0 (feat(ea)!: rename parameter_picker_init to parameters), plus uncommitted changes |
+| Code last changed | `bb57bc0`, 2026-12-24, version 0.8a2.dev0 (style(src): replace star imports with explicit imports) |
 | Page written | 2026-12-24 |
 
 ## Overview
@@ -228,7 +228,8 @@ def simple_ea(
                         f"SimpleEA: the initializers gave no valid individual in {MAX_ATTEMPTS:,} calls in a row:"
                         + " expected a grammar that can produce one"
                         + f" — the most frequent reason, in {count:,} calls, was: {reason}"
-                        + " (check the recursion and the `depth_limit` of the frames, and checks such as `max_instances`)"
+                        + " (check the recursion and the `depth_limit` of the frames,"
+                        + " and checks such as `max_instances`)"
                     )
                 gen0 += new
             # [step 13]
@@ -340,7 +341,8 @@ def simple_ea(
     # [step 24]
     # NOTE[CC]: no statistics of the operators at the end: see
     # byron.status.operators_stats (20-dec-2026)
-    end = process_time_ns()
+    # NOTE[GX]: unused, kept for the unfinished statistics (24-dec-2026)
+    # end = process_time_ns()
     byron_logging.info("SimpleEA: 🍦 [b]SimpleEA completed[/] ┈ %s", _elapsed(start, process=True))
     byron_logging.info(
         "SimpleEA: 🏆 %s",

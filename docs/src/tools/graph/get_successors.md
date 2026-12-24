@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `tools/graph.py` |
-| Code last changed | `e378dc9`, 2024-08-11, version 0.8a1.dev54 (feat: Rewrite global_reference) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview

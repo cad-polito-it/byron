@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `ea/check.py` |
-| Code last changed | `1178780`, 2023-08-11, version 0.0a1.dev2 (Initial release) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview

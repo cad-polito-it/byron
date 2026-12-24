@@ -5,7 +5,7 @@ Class.
 | | |
 | --- | --- |
 | Source | `cli.py` |
-| Code last changed | not committed, plus uncommitted changes |
+| Code last changed | `12a1bf8`, 2026-12-24, version 0.8a2.dev0 (feat(cli): pick the most recent checkpoint by time, then generation) |
 | Page written | 2026-12-24 |
 
 ## Overview

@@ -5,7 +5,7 @@ Class.
 | | |
 | --- | --- |
 | Source | `classes/parameter.py` |
-| Code last changed | `a2e29f8`, 2026-12-18, version 0.8a1.dev68 (fix: harden SymPy strip, shared values, Randy, references and names) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 

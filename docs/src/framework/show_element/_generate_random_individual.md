@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `framework/show_element.py` |
-| Code last changed | `7efc84e`, 2026-12-18, version 0.8a1.dev68 (fix(framework): annotate bnf as returning a frame class) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -25,7 +25,11 @@ return the first individual                       # [4]
 ## Implementation
 
 ```python
-def _generate_random_individual(frame, *, seed=42) -> Individual:
+def _generate_random_individual(
+    frame: type[SElement],
+    *,
+    seed: int | None = 42,
+) -> Individual:
     # [step 1]
     rrandom_state = rrandom.state
     rrandom.seed(seed)

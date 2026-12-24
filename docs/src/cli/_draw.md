@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `cli.py` |
-| Code last changed | `d4a1383`, 2026-12-20, version 0.8a2.dev0 (feat(cli)!: export sources, forests or LGP figures with -f, normalizing ids) |
+| Code last changed | `12a1bf8`, 2026-12-24, version 0.8a2.dev0 (feat(cli): pick the most recent checkpoint by time, then generation) |
 | Page written | 2026-12-24 |
 
 ## Overview
@@ -16,8 +16,8 @@ Draws a saved individual as a forest or as LGP, in an image file. The genome is 
 
 ```text
 use the file-only backend                                                          # [1]
-G, colors, texts ← _genome(data, individual, ids)                                  # [2]
-figure ← forest_figure(G, colors, zoom) or lgp_figure(G, colors, texts, zoom)      # [3]
+graph, colors, texts ← _genome(data, individual, ids)                                  # [2]
+figure ← forest_figure(graph, …) or lgp_figure(graph, …)                           # [3]
 save and close                                                                     # [4]
 ```
 
@@ -33,9 +33,9 @@ def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Pa
     # files only, no window
     plt.switch_backend('agg')
     # [step 2]
-    G, colors, texts = _genome(data, individual, ids)
+    graph, colors, texts = _genome(data, individual, ids)
     # [step 3]
-    figure = forest_figure(G, colors, zoom) if kind == 'forest' else lgp_figure(G, colors, texts, zoom)
+    figure = forest_figure(graph, colors, zoom) if kind == 'forest' else lgp_figure(graph, colors, texts, zoom)
     # [step 4]
     figure.savefig(file, bbox_inches='tight')
     plt.close(figure)

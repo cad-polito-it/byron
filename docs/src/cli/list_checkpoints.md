@@ -5,12 +5,12 @@ Function.
 | | |
 | --- | --- |
 | Source | `cli.py` |
-| Code last changed | `dc9183f`, 2026-12-20, version 0.8a2.dev0 (feat(cli): add the byron command to list, show and export checkpoints) |
+| Code last changed | `12a1bf8`, 2026-12-24, version 0.8a2.dev0 (feat(cli): pick the most recent checkpoint by time, then generation) |
 | Page written | 2026-12-24 |
 
 ## Overview
 
-The command `byron list`: lists the checkpoints in a directory (the current one by default), most recent first, in a table with the file, the generation, the size, the best fitness, the version of Byron and the modification time. With `--recursive`, the subdirectories too. It fails if the directory does not exist, and logs a message if there are no checkpoints.
+The command `byron list`: lists the checkpoints in a directory (the current one by default), most recent first (by modification time, then generation and name, see [`_recency`](_recency.md)), in a table with the file, the generation, the size, the best fitness, the version of Byron and the modification time. With `--recursive`, the subdirectories too. It fails if the directory does not exist, and logs a message if there are no checkpoints.
 
 ## Pseudocode
 
@@ -19,7 +19,7 @@ if directory is not a directory: fail                                           
 candidates ← its files, recursively if asked                                       # [2]
 found ← [(path, data)] for those that are checkpoints (_read)                       # [2]
 if found = ∅: log "no checkpoints"; return                                         # [3]
-sort found by modification time, most recent first                                 # [4]
+sort found by _recency, most recent first                                          # [4]
 table ← columns File, Gen, Size, Best, Byron, Modified                              # [5]
 for each (path, data): add a row                                                   # [6]
 print the table on the console of Byron                                            # [7]
@@ -29,7 +29,10 @@ print the table on the console of Byron                                         
 
 ```python
 @app.command('list')
-def list_checkpoints(directory=Path('.'), recursive=False) -> None:
+def list_checkpoints(
+    directory: Annotated[Path, typer.Argument(help="Directory to search.")] = Path('.'),
+    recursive: Annotated[bool, typer.Option('--recursive', '-r', help="Search the subdirectories too.")] = False,
+) -> None:
     # [step 1]
     if not directory.is_dir():
         _fail(f"No such directory {directory}: expected a directory to search")
@@ -41,7 +44,7 @@ def list_checkpoints(directory=Path('.'), recursive=False) -> None:
         byron_logging.info("No checkpoints in %s", directory)
         return
     # [step 4]
-    found.sort(key=lambda pd: pd[0].stat().st_mtime, reverse=True)
+    found.sort(key=lambda pd: _recency(*pd), reverse=True)
     # [step 5]
     # the names are never cut, the other columns shrink
     table = Table(title=f"Checkpoints in {directory}")

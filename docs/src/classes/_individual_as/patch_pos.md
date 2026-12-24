@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `classes/_individual_as.py` |
-| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -26,7 +26,10 @@ if downward < 0:  y ← −y                                        # [4]
 ## Implementation
 
 ```python
-def patch_pos(G, pos):
+def patch_pos(
+    G: nx.DiGraph,
+    pos: dict,
+) -> None:
     # [step 1]
     pos_order = [n for n in list(nx.dfs_preorder_nodes(G, NODE_ZERO)) if n in pos]
     steps = list(zip(pos_order, pos_order[1:]))

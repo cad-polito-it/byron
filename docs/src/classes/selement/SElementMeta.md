@@ -5,7 +5,7 @@ Class.
 | | |
 | --- | --- |
 | Source | `classes/selement.py` |
-| Code last changed | `7a7e540`, 2026-12-20, version 0.8a2.dev0 (feat(framework): math-like notation for frames) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview
@@ -150,7 +150,14 @@ BYRON_CLASS_TAGS ← ('byron', *tags)                                           
 ### Implementation
 
 ```python
-def _patch_info(cls, *, name=None, kind=None, tag=(), custom_class_id=None) -> None:
+def _patch_info(
+    cls,
+    *,
+    name: str | None = None,
+    kind: str | None = None,
+    tag: str | Sequence[str] = (),
+    custom_class_id: str | None = None,
+) -> None:
     from byron.classes.frame import FrameABC
     from byron.classes.macro import Macro
     from byron.classes.parameter import ParameterABC

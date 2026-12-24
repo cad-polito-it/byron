@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `classes/_individual_as.py` |
-| Code last changed | `9c5fa57`, 2026-12-20, version 0.8a2.dev0 (feat(classes): as_lgp draws columns with colored links) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -29,7 +29,7 @@ else:                                              # [2]
 ## Implementation
 
 ```python
-def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs) -> None:
+def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs: Any) -> None:
     if filename:
         # [step 1]
         # save to file; the border is trimmed

@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `framework/macro.py` |
-| Code last changed | `cba49b4`, 2026-12-20, version 0.8a2.dev0 (feat(framework)!: cast strings to Auto# macros, default first_macro by target) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -30,7 +30,15 @@ return M                                                                      # 
 
 ```python
 @lru_cache(maxsize=None, typed=True)
-def _macro(text, macro_parameters, extra_parameters, types, safe_format=False, *, auto=False) -> type[Macro]:
+def _macro(
+    text: str,
+    macro_parameters: tuple[tuple[str, type[ParameterABC]]],
+    extra_parameters: tuple[tuple[str, Any]],
+    types: tuple[type, ...],
+    safe_format: bool = False,
+    *,
+    auto: bool = False,
+) -> type[Macro]:
     # [step 1]
     class M(Macro):
         TEXT = text

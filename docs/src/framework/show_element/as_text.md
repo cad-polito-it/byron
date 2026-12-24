@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `framework/show_element.py` |
-| Code last changed | `9c5fa57`, 2026-12-20, version 0.8a2.dev0 (feat(classes): as_lgp draws columns with colored links) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -32,7 +32,13 @@ if notebook: print, return ∅ else return the text                             
 
 {% raw %}
 ```python
-def as_text(element, *, seed=42, node_info=None, extra_parameters=None):
+def as_text(
+    element: Individual | type[SElement],
+    *,
+    seed: int | None = 42,
+    node_info: bool | None = None,
+    extra_parameters: dict | None = None,
+) -> str | None:
     if isinstance(element, type) and issubclass(element, ParameterABC):
         # [step 1]
         # the name comes from the class; braces are doubled so that the text is

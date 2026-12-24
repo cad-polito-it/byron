@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `registry.py` |
-| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview
@@ -26,7 +26,14 @@ register the wrapper in FITNESS_FUNCTIONS; return it                   # [6]
 ## Implementation
 
 ```python
-def fitness_function(func=None, /, *, type_=None, backend='list', max_log_size=FitnessLog.DEFAULT_MAX_SIZE):
+def fitness_function(
+    func: Callable[..., Any] | None = None,
+    /,
+    *,
+    type_: Callable[[Any], FitnessABC] | None = None,
+    backend: str | None = 'list',
+    max_log_size: int | None = FitnessLog.DEFAULT_MAX_SIZE,
+) -> Callable[..., Any]:
     # [step 1]
     if type_ is None:
         type_ = lambda f: fitness.make_fitness(f)

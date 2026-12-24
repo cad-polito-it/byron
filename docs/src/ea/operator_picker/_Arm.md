@@ -5,7 +5,7 @@ Class.
 | | |
 | --- | --- |
 | Source | `ea/operator_picker.py` |
-| Code last changed | `de4cbf1`, 2026-12-22, version 0.8a2.dev0 (feat(ea): show the operator picker table, inactive operators on request) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview

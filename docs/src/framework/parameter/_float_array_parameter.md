@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `framework/parameter.py` |
-| Code last changed | `a9b88ab`, 2026-12-22, version 0.8a2.dev0 (feat(parameters)!: split numeric parameters into integer and float) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -26,7 +26,9 @@ mutate(strength):                                                              #
 
 ```python
 @cache
-def _float_array_parameter(min_, max_, length, sep, sigma):
+def _float_array_parameter(
+    min_: float, max_: float, length: int, sep: str, sigma: float
+) -> type[ParameterFloatArrayABC]:
     class T(ParameterFloatArrayABC):
         __slots__ = []
         RANGE = (min_, max_)

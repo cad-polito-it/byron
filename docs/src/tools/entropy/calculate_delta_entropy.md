@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `tools/entropy.py` |
-| Code last changed | `27bb2a6`, 2023-08-21, version 0.8a1.dev7 (Add entropy) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview

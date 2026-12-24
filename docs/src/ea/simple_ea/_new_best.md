@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `ea/simple_ea.py` |
-| Code last changed | `3ae8469`, 2026-12-22, version 0.8a2.dev0 (feat(ea): adapt the strength and the tournament size with the parameter picker) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview

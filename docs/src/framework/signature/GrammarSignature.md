@@ -5,7 +5,7 @@ Class.
 | | |
 | --- | --- |
 | Source | `framework/signature.py` |
-| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -45,7 +45,7 @@ return the lines                                                                
 ### Implementation
 
 ```python
-def diff(self, other) -> list[str]:
+def diff(self, other: GrammarSignature) -> list[str]:
     lines = list()
     # [step 1]
     mine, theirs = self.description['globals'], other.description['globals']
@@ -76,7 +76,7 @@ def diff(self, other) -> list[str]:
 Describes the differences in a few lines, indented, for a warning: at most `MAX_DIFF_LINES` (10) lines, then a line that counts the others.
 
 ```python
-def summarize_diff(self, other) -> str:
+def summarize_diff(self, other: GrammarSignature) -> str:
     lines = self.diff(other)
     if len(lines) > MAX_DIFF_LINES:
         lines = lines[:MAX_DIFF_LINES] + [f"… and {len(lines) - MAX_DIFF_LINES} more differences"]

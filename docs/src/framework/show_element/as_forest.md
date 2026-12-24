@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `framework/show_element.py` |
-| Code last changed | `7efc84e`, 2026-12-18, version 0.8a1.dev68 (fix(framework): annotate bnf as returning a frame class) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -20,7 +20,11 @@ Draws an individual, or a random individual made from an element of the framewor
 ## Implementation
 
 ```python
-def as_forest(element, *, seed=42) -> None:
+def as_forest(
+    element: Individual | type[SElement],
+    *,
+    seed: int | None = 42,
+) -> None:
     if isinstance(element, Individual):
         individual = element
     else:

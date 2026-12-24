@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `tools/names.py` |
-| Code last changed | `cff9424`, 2023-08-22, version 0.8a1.dev9 (Rewrite all 'patch_class_info' routines. General cleanup) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview

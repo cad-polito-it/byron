@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `framework/macro.py` |
-| Code last changed | `6a2f294`, 2026-12-17, version 0.8a1.dev68 (feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -33,7 +33,7 @@ return _macro(text, macro_parameters, extra, types, safe_format)  # [4]
 ## Implementation
 
 ```python
-def macro(text: str, *, safe_format: bool = False, **parameters) -> type[Macro]:
+def macro(text: str, *, safe_format: bool = False, **parameters: Any) -> type[Macro]:
     # [step 1]
     assert check_valid_type(text, str)
     macro_parameters = list()

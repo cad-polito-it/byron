@@ -5,7 +5,7 @@ Class.
 | | |
 | --- | --- |
 | Source | `classes/frame.py` |
-| Code last changed | `561ce03`, 2026-06-06, version 0.8a1.dev66 (Improving estimation of fitnesses and capture from script-based evaluator (#86)) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview

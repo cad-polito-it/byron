@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `user_messages/messaging.py` |
-| Code last changed | `cba49b4`, 2026-12-20, version 0.8a2.dev0 (feat(framework)!: cast strings to Auto# macros, default first_macro by target) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview
@@ -16,6 +16,10 @@ Issues a [`ByronPerformanceWarning`](ByronPerformanceWarning.md) with the messag
 
 ```python
 def performance_warning(message: str, stacklevel_offset: int = 0) -> bool:
-    warnings.warn(f"{_indent_msg(message)}", ByronPerformanceWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
+    warnings.warn(
+        f"{_indent_msg(message)}",
+        ByronPerformanceWarning,
+        stacklevel=BASE_STACKLEVEL + stacklevel_offset,
+    )
     return True
 ```

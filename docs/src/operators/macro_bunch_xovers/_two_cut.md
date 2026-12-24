@@ -5,7 +5,7 @@ Function.
 | | |
 | --- | --- |
 | Source | `operators/macro_bunch_xovers.py` |
-| Code last changed | `7778310`, 2026-12-22, version 0.8a2.dev0 (feat(operators)!: drop the unused strength argument from crossovers) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 
@@ -27,8 +27,8 @@ return _crossover(…, accept: some legal cut exists, draw)                # [5]
 ## Implementation
 
 ```python
-def _two_cut(parent1, parent2, *, limit_context) -> list[Individual]:
-    def draw(n1, n2, size):
+def _two_cut(parent1: Individual, parent2: Individual, *, limit_context: int | None) -> list[Individual]:
+    def draw(n1: int, n2: int, size: tuple[int, int]) -> tuple[_Plan, _Plan]:
         # [step 1]
         lengths = _two_cut_lengths(n1, n2, size)
         total = sum(w for _, _, w in lengths)

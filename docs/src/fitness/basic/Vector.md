@@ -5,18 +5,18 @@ Class
 | | |
 | --- | --- |
 | Source | `fitness/basic.py` |
-| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
 | Page written | 2026-12-24 |
 
 ## Overview
 
 A fitness made of a sequence of fitness values, compared lexicographically through `list` comparison: the first value that differs decides. Two vectors are distinguishable if any pair of values is. [`Lexicographic`](Lexicographic.md) is its subclass that builds the values from plain numbers. It is serialized by `to_json` as the list of the serialized values, and rebuilt by [`fitness_from_json`](fitness_from_json.md).
 
-The comparability check is defined as `cheeck_comparable` (a typo), so the check of `is_distinguishable` is the one of [`FitnessABC`](../../classes/fitness/FitnessABC.md), and vectors of different lengths are not detected (see `extras/known-bugs.md`); `__mul__` returns a list of values, not a `Vector` (not reported there).
+[`check_comparable`](#check_comparable) verifies, in paranoia mode, that two vectors have the same size and comparable values.
 
 ## Known bugs
 
-- **L10** (Low): `cheeck_comparable` is a typo, so vectors of different lengths are never detected, and `__mul__` returns a `list` instead of a `Vector`.
+- **L10** (Low): `__mul__` returns a `list` of values, not a `Vector`.
 
 ## \_\_init\_\_
 
@@ -27,29 +27,32 @@ def __init__(self, values: Sequence[FitnessABC]) -> None:
     self._values = tuple(values)
 ```
 
-## cheeck\_comparable
+## check\_comparable
 
-Checks, in paranoia mode, that two vectors have the same length and comparable values. The name is a typo of `check_comparable`, so nothing calls it.
+Checks, in paranoia mode, that two vectors pass the check of [`FitnessABC`](../../classes/fitness/FitnessABC.md), have the same size, and have comparable values.
 
 ### Pseudocode
 
 ```text
-assert |self| = |other|                                       # [1]
-assert ∀ pairs (v1, v2): v1.check_comparable(v2)              # [2]
-return True                                                   # [3]
+assert FitnessABC.check_comparable(other)                     # [1]
+assert |self| = |other|                                       # [2]
+assert ∀ pairs (v1, v2): v1.check_comparable(v2)              # [3]
+return True                                                   # [4]
 ```
 
 ### Implementation
 
 ```python
-def cheeck_comparable(self, other: Vector) -> bool:
+def check_comparable(self, other: Vector) -> bool:
     # [step 1]
+    assert super().check_comparable(other)
+    # [step 2]
     assert len(self._values) == len(other._values), (
         f"{PARANOIA_VALUE_ERROR}: can't compare fitness vectors of different sizes ({self} vs. {other})"
     )
-    # [step 2]
-    assert all(v1.check_comparable(v2) for v1, v2 in zip(self, other))
     # [step 3]
+    assert all(v1.check_comparable(v2) for v1, v2 in zip(self, other))
+    # [step 4]
     return True
 ```
 
