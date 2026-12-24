@@ -1,6 +1,6 @@
 # References and Links
 
-This page explains how one part of a Byron program refers to another: the three kinds of reference, the `LINK` edges that store them, and what `Individual.dump` writes for them, why, and in what order. It complements [the data structure](data.md), which describes the genome as a whole.
+This page explains how one part of a Byron program refers to another: the three kinds of reference, the `LINK` edges that store them, and what [`Individual.dump`](src/classes/individual/Individual.md) writes for them, why, and in what order. It complements [the data structure](data.md), which describes the genome as a whole.
 
 ## Table of Contents
 
@@ -16,22 +16,22 @@ This page explains how one part of a Byron program refers to another: the three 
 
 ## Three kinds of reference
 
-A *reference* is a structural parameter (`ParameterStructuralABC`): a parameter of a macro whose value is another node of the genome. The framework offers three of them, each with its own ABC: `ParameterLocalReferenceABC`, `ParameterGlobalReferenceABC` and `ParameterFrameABC`, defined in `src/byron/classes/parameter.py`.
+A *reference* is a structural parameter ([`ParameterStructuralABC`](src/classes/parameter/ParameterStructuralABC.md)): a parameter of a macro whose value is another node of the genome. The framework offers three of them, each with its own ABC: [`ParameterLocalReferenceABC`](src/classes/parameter/ParameterLocalReferenceABC.md), [`ParameterGlobalReferenceABC`](src/classes/parameter/ParameterGlobalReferenceABC.md) and [`ParameterFrameABC`](src/classes/parameter/ParameterFrameABC.md), defined in [`src/byron/classes/parameter.py`](files.md#byron.classes.parameter).
 
 | Kind | Factory | Target | In the macro, `{p}` writes | The target is written |
 |---|---|---|---|---|
-| Local reference | `byron.f.local_reference(backward, loop, forward)` | A sibling of the macro: another child of the same frame, or the macro itself | the name of the target, e.g. `n36` | in its place, with a label |
-| Global reference | `byron.f.global_reference(frame, first_macro, creative_zeal, scope)` | A macro inside an instance of `frame`, anywhere in the individual, or a macro of a class; a new instance may be created for it | the name of the target | in its place, with a label; a new instance of a frame is a separate tree, written after the program; a new macro is added to a bunch that can hold it |
-| Frame parameter | `byron.f.frame_parameter(frame, creative_zeal, strip)` | The root of a separate instance of `frame`, its *packed tree* | the text of the packed tree | only inside the macros of its frame parameters, never on its own |
+| Local reference | [`byron.f.local_reference(backward, loop, forward)`](src/framework/parameter_structural_local/local_reference.md) | A sibling of the macro: another child of the same frame, or the macro itself | the name of the target, e.g. `n36` | in its place, with a label |
+| Global reference | [`byron.f.global_reference(frame, first_macro, creative_zeal, scope)`](src/framework/parameter_structural_global/global_reference.md) | A macro inside an instance of `frame`, anywhere in the individual, or a macro of a class; a new instance may be created for it | the name of the target | in its place, with a label; a new instance of a frame is a separate tree, written after the program; a new macro is added to a bunch that can hold it |
+| Frame parameter | [`byron.f.frame_parameter(frame, creative_zeal, strip)`](src/framework/parameter_structural_global/frame_parameter.md) | The root of a separate instance of `frame`, its *packed tree* | the text of the packed tree | only inside the macros of its frame parameters, never on its own |
 
 Local references are jumps within a block, such as loops and branches. Global references are calls, such as a call to a subroutine. A frame parameter is a piece of program used as a value, such as the condition of an `if` or the body of a loop.
 
 ## Scopes
 
-A global reference sees the whole individual: a variable used in a subroutine may be declared in another function. `scope` restricts it to the subtree of one enclosing frame. The existing targets must lie inside it, new macros are created only in the bunches inside it, and a new instance of a frame, which would hang from node zero, outside any scope, is never created. After a crossover, a reference whose target is no longer in its scope gets a new one. The crossovers between macro bunches (`src/byron/operators/macro_bunch_xovers.py`) keep each local reference at the same offset within the bunch, and copy the procedures that the global references of the copied macros call; the swap of subtrees (`src/byron/operators/frame_xovers.py`) does the same for the local references of the root of the swapped subtree, among its siblings, and points the references to the old subtree, such as calls, to the same positions of the new one; see [the genetic operators](operators.md).
+A global reference sees the whole individual: a variable used in a subroutine may be declared in another function. `scope` restricts it to the subtree of one enclosing frame. The existing targets must lie inside it, new macros are created only in the bunches inside it, and a new instance of a frame, which would hang from node zero, outside any scope, is never created. After a crossover, a reference whose target is no longer in its scope gets a new one. The crossovers between macro bunches ([`src/byron/operators/macro_bunch_xovers.py`](files.md#byron.operators.macro_bunch_xovers)) keep each local reference at the same offset within the bunch, and copy the procedures that the global references of the copied macros call; the swap of subtrees ([`src/byron/operators/frame_xovers.py`](files.md#byron.operators.frame_xovers)) does the same for the local references of the root of the swapped subtree, among its siblings, and points the references to the old subtree, such as calls, to the same positions of the new one; see [the genetic operators](operators.md).
 
 - `scope=k`, an integer: the frames that enclose the macro of the reference are counted from the nearest, which is 0. Every frame counts, bunches and alternatives included, as well as the frames that the notation for frames creates. An integer larger than the number of enclosing frames picks the outermost one.
-- `scope='name'`: the nearest enclosing frame with that name (`name=` or `baptize`). The name is resolved when the individuals are built, so it may name a frame defined after the reference. If no enclosing frame has the name, the reference fails, and so does the unrolling: `random_individual` gives up with a `ByronError` that names the scope.
+- `scope='name'`: the nearest enclosing frame with that name (`name=` or `baptize`). The name is resolved when the individuals are built, so it may name a frame defined after the reference. If no enclosing frame has the name, the reference fails, and so does the unrolling: [`random_individual`](src/operators/initializers/random_individual.md) gives up with a [`ByronError`](src/user_messages/exception/ByronError.md) that names the scope.
 - A frame class works as a name, but a class exists only after the elements it contains, so it can never enclose the reference: use a level or a name.
 - `scope=None`, the default: no restriction.
 
@@ -60,19 +60,19 @@ A reference stores nothing in itself: its value is the target of the `LINK` edge
 
 The other edges, `FRAMEWORK`, form the structure: a forest of trees hung from node zero. The first tree is the *body*, the unrolled top frame. The others are created by global references (new instances of the target frame; a new macro is never a tree of its own, but goes into a bunch that can hold it) and by frame parameters (packed trees). Every node but node zero has exactly one incoming `FRAMEWORK` edge, so **a node with an in-degree above 1 is the target of at least one reference**. The dump relies on this to decide where to write labels.
 
-`LINK` edges also decide which trees are kept. After every genetic operator, `Individual.discard_useless_components` starts from the body and follows `FRAMEWORK` and `LINK` edges forward; reaching any node of a tree keeps the whole tree, and every tree that is not reached is removed. A subroutine that nobody calls any more, or a packed tree that no frame parameter references, disappears before any evaluator sees the individual.
+`LINK` edges also decide which trees are kept. After every genetic operator, [`Individual.discard_useless_components`](src/classes/individual/Individual.md) starts from the body and follows `FRAMEWORK` and `LINK` edges forward; reaching any node of a tree keeps the whole tree, and every tree that is not reached is removed. A subroutine that nobody calls any more, or a packed tree that no frame parameter references, disappears before any evaluator sees the individual.
 
 ## What a reference writes
 
-A local or a global reference writes the name of its target node. Node ids are instances of `Node`, a subclass of `int` that prints as `n` and the number: `{t}` writes `n36`. A format specification is applied to the integer: `{t:d}` writes `36`, `{t:04d}` writes `0036`. A frame parameter writes the text of its packed tree instead (see [Frame parameters](#frame-parameters)).
+A local or a global reference writes the name of its target node. Node ids are instances of [`Node`](src/classes/node/Node.md), a subclass of `int` that prints as `n` and the number: `{t}` writes `n36`. A format specification is applied to the integer: `{t:d}` writes `36`, `{t:04d}` writes `0036`. A frame parameter writes the text of its packed tree instead (see [Frame parameters](#frame-parameters)).
 
-The numbers depend on how the evaluator gets the phenotype. `Individual.dump` writes the ids of the genome, which come from a global counter and grow during the run. Evaluators read `Population.dump_individual`, which dumps the `canonic_representation` of the individual: a copy whose nodes are renumbered from `n0` in the order of the phenotype, i.e., in the order in which `Individual.dump` visits them. The names are then stable from one run to the next, but not consecutive along the text, since every node takes a number, frames and packed trees included.
+The numbers depend on how the evaluator gets the phenotype. [`Individual.dump`](src/classes/individual/Individual.md) writes the ids of the genome, which come from a global counter and grow during the run. Evaluators read [`Population.dump_individual`](src/classes/population/Population.md), which dumps the `canonic_representation` of the individual: a copy whose nodes are renumbered from `n0` in the order of the phenotype, i.e., in the order in which `Individual.dump` visits them. The names are then stable from one run to the next, but not consecutive along the text, since every node takes a number, frames and packed trees included.
 
 ## Labels
 
 A target must be named where it is written, so that the program can jump to it or call it. Before a node with an in-degree above 1, the dump writes its `_label`, an extra parameter formatted with the values of the node. The default, `'{_node}:\n'`, writes the name of the node followed by a colon and a new line, matching what the references write. A node gets one label, however many references point to it.
 
-A language may need another syntax: set `_label` in the extra parameters of a frame, of a macro, or globally with `byron.f.set_global_parameter`. A macro may also write its own name and turn the label off, which is useful when the name is part of a declaration:
+A language may need another syntax: set `_label` in the extra parameters of a frame, of a macro, or globally with [`byron.f.set_global_parameter`](src/framework/defaults/set_global_parameter.md). A macro may also write its own name and turn the label off, which is useful when the name is part of a declaration:
 
 ```python
 proc = byron.f.sequence([byron.f.macro('proc_{_node}:', _label=''), body, byron.f.macro('ret')])
@@ -83,9 +83,9 @@ The root of a packed tree never gets a label, although its frame parameters poin
 
 ## What is dumped, in what order
 
-`Individual.dump` writes the forest depth-first, in preorder: a node, then each of its children with their subtrees. **The children of a node are written in the order of their `FRAMEWORK` edges** in the genome, which operators set with `set_successors_order` to insert or move a subtree; cloning, the canonic representation and checkpoints keep it. Until 18-Dec-2026 the children were written in the order of their node ids, and the order of the edges was ignored (H5). The trees come in this order:
+[`Individual.dump`](src/classes/individual/Individual.md) writes the forest depth-first, in preorder: a node, then each of its children with their subtrees. **The children of a node are written in the order of their `FRAMEWORK` edges** in the genome, which operators set with [`set_successors_order`](src/tools/graph/set_successors_order.md) to insert or move a subtree; cloning, the canonic representation and checkpoints keep it. Until 18-Dec-2026 the children were written in the order of their node ids, and the order of the edges was ignored (H5). The trees come in this order:
 
-1. **The header**, the text of node zero (`MacroZero`, "Automagically written by Byron ..."), unless the option `$dump_header` is false or `$stripped` is set, by the caller or by the top frame.
+1. **The header**, the text of node zero ([`MacroZero`](src/classes/readymade_macros/MacroZero.md), "Automagically written by Byron ..."), unless the option `$dump_header` is false or `$stripped` is set, by the caller or by the top frame.
 2. **The body**, the tree of the top frame, which is the first child of node zero.
 3. **The other trees hung from node zero**, in the order of their edges, which is the order of creation. These are the instances created by global references, such as subroutines, so they are written after the program, as a list of procedures. A frame whose element declares a `FORCED_PARENT` is moved, for the dump only, under the first node whose element is of that class, after its existing children: this is how subroutines end up inside a given section of the program.
 4. **The packed trees are never written in this list.** `dump` cuts them from its copy of the structure, and each one is written inside the macro of every frame parameter that references it, at the place of its placeholder.
@@ -153,7 +153,7 @@ ret
 ## What is not dumped
 
 - **Packed trees on their own**, and the labels of their roots: their text appears only in their macros.
-- **Trees that nobody reaches**: a subroutine no longer called, or the old tree of a frame parameter after a mutation. They are removed by `discard_useless_components` after each genetic operator, before evaluation.
+- **Trees that nobody reaches**: a subroutine no longer called, or the old tree of a frame parameter after a mutation. They are removed by [`discard_useless_components`](src/tools/graph/discard_useless_components.md) after each genetic operator, before evaluation.
 - **The header**, when `$dump_header` is false or the dump is stripped; **node information**, unless `$dump_node_info` is set, and not inside a stripped packed tree, unless one of its elements sets it again.
-- **Nodes marked `$omit_from_dump`**, which only `byron.f.as_text` uses, to hide the header.
+- **Nodes marked `$omit_from_dump`**, which only [`byron.f.as_text`](src/framework/show_element/as_text.md) uses, to hide the header.
 - **The ids of the nodes that no reference targets**: names appear only in labels and in the text of references, or where a macro writes `{_node}` itself.

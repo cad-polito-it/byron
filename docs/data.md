@@ -26,25 +26,25 @@ Byron works on three levels:
 
 | Level | What it is | Where |
 |---|---|---|
-| **Framework** | The grammar: constraints and checks, written as classes | `byron.f`, `src/byron/framework/` |
-| **Genotype** | An `Individual`, whose genome is a networkx `MultiDiGraph` | `src/byron/classes/individual.py` |
+| **Framework** | The grammar: constraints and checks, written as classes | `byron.f`, [`src/byron/framework/`](src/framework/) |
+| **Genotype** | An [`Individual`](src/classes/individual/Individual.md), whose genome is a networkx `MultiDiGraph` | [`src/byron/classes/individual.py`](files.md#byron.classes.individual) |
 | **Phenotype** | The text of the program, produced by `Individual.dump()` | `src/byron/classes/individual.py` |
 
 The framework builds *classes*, not objects. Each node of a genome holds an *instance* of one of these classes. Edges of two kinds connect the nodes: `FRAMEWORK` edges form the structure of the program, a tree rooted in node zero; `LINK` edges are the references between nodes, such as the target of a jump.
 
 ## From the grammar to classes
 
-The factories in `byron.f` (`macro`, `sequence`, `alternative`, `bunch`, `bnf`, `integer_parameter`, `float_parameter`, `choice_parameter`, `array_parameter`, `float_array_parameter`, `local_reference`, `global_reference`, `frame_parameter`, `make_shared_parameter`, ...) return new subclasses of three base classes, all derived from `SElement` (syntactic element):
+The factories in `byron.f` (`macro`, `sequence`, `alternative`, `bunch`, `bnf`, [`integer_parameter`](src/framework/parameter/integer_parameter.md), [`float_parameter`](src/framework/parameter/float_parameter.md), [`choice_parameter`](src/framework/parameter/choice_parameter.md), [`array_parameter`](src/framework/parameter/array_parameter.md), [`float_array_parameter`](src/framework/parameter/float_array_parameter.md), [`local_reference`](src/framework/parameter_structural_local/local_reference.md), [`global_reference`](src/framework/parameter_structural_global/global_reference.md), [`frame_parameter`](src/framework/parameter_structural_global/frame_parameter.md), [`make_shared_parameter`](src/framework/shared/make_shared_parameter.md), ...) return new subclasses of three base classes, all derived from [`SElement`](src/classes/selement/SElement.md) (syntactic element):
 
-- **`Macro`**: a fragment of text with named placeholders, such as `'add r{r}'`. `PARAMETERS` maps each placeholder to a parameter class.
-- **`FrameABC`**: a container. `successors` lists the element types to unroll below it. The kinds are marked by mixin classes:
-  - `FrameSequence`: a fixed list of elements, in order (`SEQUENCE`);
-  - `FrameAlternative`: one element chosen among `ALTERNATIVES`;
-  - `MacroBunch`: a variable number of macros drawn from `POOL`, between `SIZE[0]` and `SIZE[1] − 1` (`SIZE` is a half-open range);
-  - `FrameBunch`: the same, with frames instead of macros.
-- **`ParameterABC`**: a value that a macro needs, such as an integer, a choice, an array of symbols, or a reference to another node.
+- **[`Macro`](src/classes/macro/Macro.md)**: a fragment of text with named placeholders, such as `'add r{r}'`. `PARAMETERS` maps each placeholder to a parameter class.
+- **[`FrameABC`](src/classes/frame/FrameABC.md)**: a container. `successors` lists the element types to unroll below it. The kinds are marked by mixin classes:
+  - [`FrameSequence`](src/classes/frame/FrameSequence.md): a fixed list of elements, in order (`SEQUENCE`);
+  - [`FrameAlternative`](src/classes/frame/FrameAlternative.md): one element chosen among `ALTERNATIVES`;
+  - [`MacroBunch`](src/classes/frame/MacroBunch.md): a variable number of macros drawn from `POOL`, between `SIZE[0]` and `SIZE[1] − 1` (`SIZE` is a half-open range);
+  - [`FrameBunch`](src/classes/frame/FrameBunch.md): the same, with frames instead of macros.
+- **[`ParameterABC`](src/classes/parameter/ParameterABC.md)**: a value that a macro needs, such as an integer, a choice, an array of symbols, or a reference to another node.
 
-The metaclass `SElementMeta` gives each generated class a unique `BYRON_CLASS_ID` and makes classes comparable to that string. The grammar as a whole is identified by its **top frame**, the class passed to the EA.
+The metaclass [`SElementMeta`](src/classes/selement/SElementMeta.md) gives each generated class a unique `BYRON_CLASS_ID` and makes classes comparable to that string. The grammar as a whole is identified by its **top frame**, the class passed to the EA.
 
 ## The genome
 
@@ -55,13 +55,13 @@ The genome of an individual is a `networkx.MultiDiGraph`. Graph-level attributes
 | `top_frame` | The top frame class of the grammar. |
 | `_signature` | The digest of the signature of the grammar (`byron.f.signature`), to detect individuals of a different grammar; also `individual.signature`. |
 | `_providers` | The set of tag providers already run on the graph (see `_path` below). |
-| `_shared` | The values of the shared parameters of the genome, one per shared class (`make_shared_parameter`), created when the first instance is bound; copied with the genome by `clone`. |
+| `_shared` | The values of the shared parameters of the genome, one per shared class ([`make_shared_parameter`](src/framework/shared/make_shared_parameter.md)), created when the first instance is bound; copied with the genome by `clone`. |
 
 A new individual contains only node zero (`NODE_ZERO`); unrolling the top frame adds a subtree below it.
 
 ## Nodes
 
-Node identifiers are instances of `Node`, a subclass of `int` drawn from the counter `'node'` of `IDS` (`src/byron/classes/ids.py`, the only source of ids in Byron), so that the ids are unique across all individuals of a process. They print as `n1`, `n2`, ... `NODE_ZERO` is `Node(0)`.
+Node identifiers are instances of [`Node`](src/classes/node/Node.md), a subclass of `int` drawn from the counter `'node'` of `IDS` ([`src/byron/classes/ids.py`](files.md#byron.classes.ids), the only source of ids in Byron), so that the ids are unique across all individuals of a process. They print as `n1`, `n2`, ... `NODE_ZERO` is `Node(0)`.
 
 Each node is a dictionary of attributes:
 
@@ -70,10 +70,10 @@ Each node is a dictionary of attributes:
 | `_type` | `MACRO` (`'macro'`) or `FRAME` (`'frame'`). |
 | `_selement` | The instance of the macro or frame class. |
 | *placeholder name* | For a macro, one parameter instance per placeholder, stored under its name (e.g., `r`, `t`). |
-| `_path`, `_typepath` | Optional tags: `_typepath` is the TypePath of the node, the classes of the elements from node zero down to the node, and `_path` the element instances along its path (see **Path** and **TypePath** in `docs/terminology.md`). They are computed on demand by `provide_tags` (`src/byron/tools/providers.py`), which global references use for their scope and `first_macro`. To select nodes by path, use `select_nodes` (see below), which computes the paths itself. |
+| `_path`, `_typepath` | Optional tags: `_typepath` is the TypePath of the node, the classes of the elements from node zero down to the node, and `_path` the element instances along its path (see **Path** and **TypePath** in `docs/terminology.md`). They are computed on demand by [`provide_tags`](src/tools/providers/provide_tags.md) ([`src/byron/tools/providers.py`](files.md#byron.tools.providers)), which global references use for their scope and `first_macro`. To select nodes by path, use [`select_nodes`](src/tools/selector/select_nodes.md) (see below), which computes the paths itself. |
 | `%old_label` | Set by `clone`: the id of the node in the original individual. |
 
-**Node zero** holds a `MacroZero`, a macro whose text is the header of the phenotype ("Automagically written by Byron ..."). It is the root of the structure tree; the subtree of the top frame is attached to it, and so are the extra subtrees created by global references and frame parameters.
+**Node zero** holds a [`MacroZero`](src/classes/readymade_macros/MacroZero.md), a macro whose text is the header of the phenotype ("Automagically written by Byron ..."). It is the root of the structure tree; the subtree of the top frame is attached to it, and so are the extra subtrees created by global references and frame parameters.
 
 Frames are kept as nodes even though they produce no text by themselves: they record the structure, so that operators can find, for example, every bunch of a given type, and they carry the extra parameters that shape the text of their descendants.
 
@@ -86,7 +86,7 @@ Every edge has a `_type` attribute.
 | `FRAMEWORK` (`'framework'`) | parent → child | `0` | The structure: a frame contains its children. |
 | `LINK` (`'link'`) | macro → target | the key of the parameter | A structural parameter of the macro points to the target. |
 
-**`FRAMEWORK` edges** form a tree rooted in node zero. Taken alone, they must form an arborescence (`Individual.structure_tree` asserts it). The order of the children is the order of the out-edges, which is the order in which they appear in the phenotype; `set_successors_order` changes it by removing and re-adding the edges. `get_structure` returns the tree as a cached `DiGraph` with only these edges.
+**`FRAMEWORK` edges** form a tree rooted in node zero. Taken alone, they must form an arborescence ([`Individual.structure_tree`](src/classes/individual/Individual.md) asserts it). The order of the children is the order of the out-edges, which is the order in which they appear in the phenotype; [`set_successors_order`](src/tools/graph/set_successors_order.md) changes it by removing and re-adding the edges. [`get_structure`](src/tools/graph/get_structure.md) returns the tree as a cached `DiGraph` with only these edges.
 
 The key of a `FRAMEWORK` edge is always `0`: networkx cannot store `None` as a key (it means "choose one", and picks the first free integer), and no node has two `FRAMEWORK` edges to the same child. The keys of the `LINK` edges are parameter ids, which start at 1, so the two kinds never collide; the paranoia checks verify both.
 
@@ -100,19 +100,19 @@ Parameters are objects stored as node attributes, under the name of their placeh
 
 | Base class | Examples | Value |
 |---|---|---|
-| `ParameterIntegerABC` | `integer_parameter` | An integer in a half-open range; it mutates by a creep of ±1 steps. |
-| `ParameterFloatABC` | `float_parameter` | A float in a half-open range; it mutates as in an evolution strategy, with its own self-adapting standard deviation. |
-| `ParameterArrayABC` | `array_parameter` | A sequence of symbols. |
-| `ParameterFloatArrayABC` | `float_array_parameter` | A fixed-length array of floats, written as a string; its elements mutate as floats, with one standard deviation for all. |
-| `ParameterChoiceABC` | `choice_parameter` | One of the alternatives. |
-| `ParameterSharedABC` | `make_shared_parameter` | A value shared with the other instances of its class in the genome, kept in the graph attribute `_shared`. |
-| `ParameterLocalReferenceABC` | `local_reference` | A node of the genome, a sibling of the macro. |
-| `ParameterGlobalReferenceABC` | `global_reference` | A node of the genome, anywhere. |
-| `ParameterFrameABC` | `frame_parameter` | A node of the genome, the root of a tree written as the value. |
+| [`ParameterIntegerABC`](src/classes/parameter/ParameterIntegerABC.md) | [`integer_parameter`](src/framework/parameter/integer_parameter.md) | An integer in a half-open range; it mutates by a creep of ±1 steps. |
+| [`ParameterFloatABC`](src/classes/parameter/ParameterFloatABC.md) | [`float_parameter`](src/framework/parameter/float_parameter.md) | A float in a half-open range; it mutates as in an evolution strategy, with its own self-adapting standard deviation. |
+| [`ParameterArrayABC`](src/classes/parameter/ParameterArrayABC.md) | [`array_parameter`](src/framework/parameter/array_parameter.md) | A sequence of symbols. |
+| [`ParameterFloatArrayABC`](src/classes/parameter/ParameterFloatArrayABC.md) | [`float_array_parameter`](src/framework/parameter/float_array_parameter.md) | A fixed-length array of floats, written as a string; its elements mutate as floats, with one standard deviation for all. |
+| [`ParameterChoiceABC`](src/classes/parameter/ParameterChoiceABC.md) | [`choice_parameter`](src/framework/parameter/choice_parameter.md) | One of the alternatives. |
+| [`ParameterSharedABC`](src/classes/parameter/ParameterSharedABC.md) | [`make_shared_parameter`](src/framework/shared/make_shared_parameter.md) | A value shared with the other instances of its class in the genome, kept in the graph attribute `_shared`. |
+| [`ParameterLocalReferenceABC`](src/classes/parameter/ParameterLocalReferenceABC.md) | [`local_reference`](src/framework/parameter_structural_local/local_reference.md) | A node of the genome, a sibling of the macro. |
+| [`ParameterGlobalReferenceABC`](src/classes/parameter/ParameterGlobalReferenceABC.md) | [`global_reference`](src/framework/parameter_structural_global/global_reference.md) | A node of the genome, anywhere. |
+| [`ParameterFrameABC`](src/classes/parameter/ParameterFrameABC.md) | [`frame_parameter`](src/framework/parameter_structural_global/frame_parameter.md) | A node of the genome, the root of a tree written as the value. |
 
-The classes are in `src/byron/classes/parameter.py`, in the order of the table, and the last three derive from `ParameterStructuralABC`. `counter_parameter`, whose value grows at each mutation, derives from `ParameterABC` directly. Each of these ABCs gets its own parameter mutation, `parameter_mutation_<kind>`, plus `parameter_mutation_any` for all the parameters (see [the operators](operators.md#parameter-mutations)). Until 22-Dec-2026 choice parameters derived from `ParameterABC`, and both kinds of references from `ParameterStructuralABC`.
+The classes are in [`src/byron/classes/parameter.py`](files.md#byron.classes.parameter), in the order of the table, and the last three derive from [`ParameterStructuralABC`](src/classes/parameter/ParameterStructuralABC.md). [`counter_parameter`](src/framework/parameter/counter_parameter.md), whose value grows at each mutation, derives from [`ParameterABC`](src/classes/parameter/ParameterABC.md) directly. Each of these ABCs gets its own parameter mutation, `parameter_mutation_<kind>`, plus [`parameter_mutation_any`](src/operators/mutations/parameter_mutation_any.md) for all the parameters (see [the operators](operators.md#parameter-mutations)). Until 22-Dec-2026 choice parameters derived from `ParameterABC`, and both kinds of references from `ParameterStructuralABC`.
 
-**Structural parameters** do not store their value: they read it from the graph. [References and links](references.md) explains them in depth, with what the phenotype writes for each, why, and in what order. A structural parameter is *fastened* to its node (`fasten(NodeReference(G, node))`); its value is the target of the `LINK` edge that leaves that node with the parameter's key, and setting the value replaces that edge. When a subtree is copied or relabeled, its structural parameters must be fastened again (`fasten_subtree_parameters`), which also gives them new keys.
+**Structural parameters** do not store their value: they read it from the graph. [References and links](references.md) explains them in depth, with what the phenotype writes for each, why, and in what order. A structural parameter is *fastened* to its node (`fasten(NodeReference(G, node))`); its value is the target of the `LINK` edge that leaves that node with the parameter's key, and setting the value replaces that edge. When a subtree is copied or relabeled, its structural parameters must be fastened again ([`fasten_subtree_parameters`](src/tools/graph/fasten_subtree_parameters.md)), which also gives them new keys.
 
 - A **local reference** points to a sibling of its own macro, that is, another child of the same frame. Its flags restrict the targets to the preceding siblings (`backward`), the macro itself (`loop`) and the following siblings (`forward`); `potential_targets` lists the allowed ones.
 - A **global reference** points to a macro, by default the first one (`first_macro`), of a frame of a given type anywhere in the individual. When no suitable target exists, it can create one: it adds a macro to a growable bunch of that type, or unrolls a new subtree of that frame and attaches it to node zero. Such a subtree is printed where `FORCED_PARENT` says, if the frame has one. The target may also be a macro class: a new macro is then added to a bunch of the individual whose pool contains it, and the reference fails if there is none with room.
@@ -143,7 +143,7 @@ A random individual of this grammar has the following genome:
 
 | Node | `_type` | `_selement` | Parameters |
 |---|---|---|---|
-| `n0` | macro | `MacroZero` | |
+| `n0` | macro | [`MacroZero`](src/classes/readymade_macros/MacroZero.md) | |
 | `n1` | frame | the `prog` sequence | |
 | `n2` | macro | `start` | |
 | `n3` | frame | the `body` bunch | |
@@ -186,29 +186,29 @@ end
 
 ## From the genome to the phenotype
 
-`Individual.dump()` visits the structure tree depth-first from node zero, following the order of the `FRAMEWORK` edges, and concatenates the text of each node:
+[`Individual.dump()`](src/classes/individual/Individual.md) visits the structure tree depth-first from node zero, following the order of the `FRAMEWORK` edges, and concatenates the text of each node:
 
 1. `_text_before_node`, then the label `_label` if the node is the target of a reference;
 2. for a macro, `_text_before_macro`, the macro text with its placeholders replaced by the parameter values, and `_text_after_macro` (a newline by default);
 3. for a frame, `_text_before_frame` and `_text_after_frame`;
 4. `_text_after_node`.
 
-These **extra parameters** start from `DEFAULT_EXTRA_PARAMETERS` and `DEFAULT_OPTIONS` (`src/byron/global_symbols.py`), are overridden by the `EXTRA_PARAMETERS` of every frame along the path, and can be set globally with `byron.f.set_global_parameter`/`set_global_option`. They also include `_comment` (`;` by default), used by the header. Bunches with a `SEPARATOR` insert it between their children. A macro can read the whole bag of values, including the node itself as `_node`, a `NodeView`.
+These **extra parameters** start from `DEFAULT_EXTRA_PARAMETERS` and `DEFAULT_OPTIONS` ([`src/byron/global_symbols.py`](files.md#byron.global_symbols)), are overridden by the `EXTRA_PARAMETERS` of every frame along the path, and can be set globally with [`byron.f.set_global_parameter`](src/framework/defaults/set_global_parameter.md)/[`set_global_option`](src/framework/defaults/set_global_option.md). They also include `_comment` (`;` by default), used by the header. Bunches with a `SEPARATOR` insert it between their children. A macro can read the whole bag of values, including the node itself as `_node`, a [`NodeView`](src/classes/node_view/NodeView.md).
 
 The packed trees of frame parameters are skipped by the visit. Where a macro has the placeholder of a frame parameter, the tree is dumped in the same way, starting from the extra parameters of the frames around the macro (with `$stripped` forced over them if the parameter is stripped), and the text replaces the parameter in the bag. The root of a packed tree gets no label.
 
 ## The individual
 
-`Individual` wraps the genome with the data the EA needs:
+[`Individual`](src/classes/individual/Individual.md) wraps the genome with the data the EA needs:
 
 | Property | Content |
 |---|---|
 | `id` | A unique integer from the counter `'individual'` of `IDS`. |
 | `genome` (or `G`) | The `MultiDiGraph`. |
 | `top_frame` | The top frame class, from the graph attributes. |
-| `fitness` | A `FitnessABC`, set once by the evaluator; `finalized` tells whether it is set. |
-| `lineage` | A `Lineage(operator, parents)`: the operator that created the individual, and its parents as `weakref.proxy` objects, which may die before the offspring is evaluated. |
-| `age` | An `Age(birth, apparent_age)`. |
+| `fitness` | A [`FitnessABC`](src/classes/fitness/FitnessABC.md), set once by the evaluator; `finalized` tells whether it is set. |
+| `lineage` | A [`Lineage(operator, parents)`](src/classes/individual/Lineage.md): the operator that created the individual, and its parents as `weakref.proxy` objects, which may die before the offspring is evaluated. |
+| `age` | An [`Age(birth, apparent_age)`](src/classes/individual/Age.md). |
 | `valid` | Whether all the node checks pass (see below). |
 | `nodes`, `macros`, `frames`, `parameters` | Views of the genome. |
 | `structure_tree` | The `FRAMEWORK` tree, as a `DiGraph`. |
@@ -217,34 +217,34 @@ The packed trees of frame parameters are skipped by the visit. Where a macro has
 
 ## Validity
 
-A genome is *valid* when every node passes the checks of its selement class (`NODE_CHECKS`, added with `SElement.add_node_check`). The framework adds checks for the parameter values (`is_correct`), for the size of bunches (the number of children within `SIZE`) and for `max_instances`. The `@genetic_operator` wrapper drops any offspring that is not valid, and `random_individual` retries until it creates a valid one.
+A genome is *valid* when every node passes the checks of its selement class (`NODE_CHECKS`, added with [`SElement.add_node_check`](src/classes/selement/SElement.md)). The framework adds checks for the parameter values (`is_correct`), for the size of bunches (the number of children within `SIZE`) and for `max_instances`. The `@genetic_operator` wrapper drops any offspring that is not valid, and [`random_individual`](src/operators/initializers/random_individual.md) retries until it creates a valid one.
 
-The checks do not cover everything the grammar says. In particular, they do not check the order of the children of a `FrameSequence`, nor that a local reference still points in an allowed direction; operators that move nodes, such as `shuffle_macrobunch` and `shuffle_frame`, check these themselves and abort when they are broken (`shuffle_frame` only swaps children of the same class in a sequence, so it never breaks its order).
+The checks do not cover everything the grammar says. In particular, they do not check the order of the children of a [`FrameSequence`](src/classes/frame/FrameSequence.md), nor that a local reference still points in an allowed direction; operators that move nodes, such as [`shuffle_macrobunch`](src/operators/mutations/shuffle_macrobunch.md) and [`shuffle_frame`](src/operators/mutations/shuffle_frame.md), check these themselves and abort when they are broken (`shuffle_frame` only swaps children of the same class in a sequence, so it never breaks its order).
 
-In paranoia mode (when Python runs without `-O`), `Individual.run_paranoia_checks()` and many `assert` statements also check the consistency of the structure.
+In paranoia mode (when Python runs without `-O`), [`Individual.run_paranoia_checks()`](src/classes/individual/Individual.md) and many `assert` statements also check the consistency of the structure.
 
 ## Accessing the genome
 
 | Helper | Module | Use |
 |---|---|---|
-| `NodeReference(graph, node)` | `byron.classes` | A named tuple that identifies a node in a graph; structural parameters are fastened to one. |
-| `NodeView` | `byron.classes` | A read-only view of a node: `selement`, `type_`, `parent`, `children`, `path` (the nodes along its path, from node zero), `typepath` (the classes of their elements), `p` (its parameter values), `out_degree`. Macros and node checks receive one, and `Individual.select` yields them. |
-| `select_nodes(G, ...)`, `individual.select(...)` | `byron.tools.selector`, `Individual` | The generic selector: the nodes (for `select`, their `NodeView`s) that pass all the given filters: `kind` (`MACRO` or `FRAME`), `element` (a class, e.g. `MacroBunch`, or a name), `typepath` (a partial TypePath), `within` (a node, an element instance or a class on the path), `parameter` (a parameter type the node holds), `min_children`/`max_children`, `growable`/`shrinkable` (bunches), `referenced` (target of a `LINK` edge), `depth`, and any predicate `where` on a `NodeView`. The order is `'preorder'` (the default), `'genome'` or `'id'`; node zero is skipped unless `include_zero`. E.g. `select_nodes(G, element=MacroBunch, growable=True)`. |
-| `get_successors(ref)` | `byron.tools.graph` | The children along `FRAMEWORK` edges, in order. |
-| `get_siblings(ref)`, `get_predecessor(ref)` | `byron.tools.graph` | The children of the parent (the node included), and the parent. |
-| `get_context(ref)` | `byron.tools.graph` | A `NodeContext` with the node's ancestors (`parents`), `descendants` and `siblings` (the node excluded) in the structure tree, and, along `LINK` edges, the nodes that reference it (`referenced`) and those it references (`references`). |
-| `set_successors_order(ref, order)` | `byron.tools.graph` | Reorders the children. |
-| `reorder(G)` | `byron.tools.graph` | Sorts the children of every node of the structure tree by the `_order` of their element, stably, the ones without an _order last. The wrapper of the genetic operators applies it to every offspring. |
-| `get_node_parameters(G, root)` | `byron.tools.graph` | The `(node, parameter)` pairs of the genome or of a subtree. |
-| `get_structure(G)` | `byron.tools.graph` | The structure tree, cached. |
-| `fasten_subtree_parameters(ref)` | `byron.tools.graph` | Fastens again the structural parameters of a subtree. |
-| `discard_useless_components(G)` | `byron.tools.graph` | Removes the nodes not reachable from node zero. |
-| `unroll_selement(type, G)`, `initialize_subtree(ref)` | `byron.operators.graph_tools` | Adds the subtree of a frame or macro type, and gives its parameters random values. |
+| [`NodeReference(graph, node)`](src/classes/node_reference/NodeReference.md) | `byron.classes` | A named tuple that identifies a node in a graph; structural parameters are fastened to one. |
+| [`NodeView`](src/classes/node_view/NodeView.md) | `byron.classes` | A read-only view of a node: `selement`, `type_`, `parent`, `children`, `path` (the nodes along its path, from node zero), `typepath` (the classes of their elements), `p` (its parameter values), `out_degree`. Macros and node checks receive one, and [`Individual.select`](src/classes/individual/Individual.md) yields them. |
+| [`select_nodes(G, ...)`](src/tools/selector/select_nodes.md), `individual.select(...)` | `byron.tools.selector`, `Individual` | The generic selector: the nodes (for `select`, their `NodeView`s) that pass all the given filters: `kind` (`MACRO` or `FRAME`), `element` (a class, e.g. [`MacroBunch`](src/classes/frame/MacroBunch.md), or a name), `typepath` (a partial TypePath), `within` (a node, an element instance or a class on the path), `parameter` (a parameter type the node holds), `min_children`/`max_children`, `growable`/`shrinkable` (bunches), `referenced` (target of a `LINK` edge), `depth`, and any predicate `where` on a `NodeView`. The order is `'preorder'` (the default), `'genome'` or `'id'`; node zero is skipped unless `include_zero`. E.g. `select_nodes(G, element=MacroBunch, growable=True)`. |
+| [`get_successors(ref)`](src/tools/graph/get_successors.md) | `byron.tools.graph` | The children along `FRAMEWORK` edges, in order. |
+| [`get_siblings(ref)`](src/tools/graph/get_siblings.md), [`get_predecessor(ref)`](src/tools/graph/get_predecessor.md) | `byron.tools.graph` | The children of the parent (the node included), and the parent. |
+| [`get_context(ref)`](src/tools/graph/get_context.md) | `byron.tools.graph` | A [`NodeContext`](src/tools/graph/NodeContext.md) with the node's ancestors (`parents`), `descendants` and `siblings` (the node excluded) in the structure tree, and, along `LINK` edges, the nodes that reference it (`referenced`) and those it references (`references`). |
+| [`set_successors_order(ref, order)`](src/tools/graph/set_successors_order.md) | `byron.tools.graph` | Reorders the children. |
+| [`reorder(G)`](src/tools/graph/reorder.md) | `byron.tools.graph` | Sorts the children of every node of the structure tree by the `_order` of their element, stably, the ones without an _order last. The wrapper of the genetic operators applies it to every offspring. |
+| [`get_node_parameters(G, root)`](src/tools/graph/get_node_parameters.md) | `byron.tools.graph` | The `(node, parameter)` pairs of the genome or of a subtree. |
+| [`get_structure(G)`](src/tools/graph/get_structure.md) | `byron.tools.graph` | The structure tree, cached. |
+| [`fasten_subtree_parameters(ref)`](src/tools/graph/fasten_subtree_parameters.md) | `byron.tools.graph` | Fastens again the structural parameters of a subtree. |
+| [`discard_useless_components(G)`](src/tools/graph/discard_useless_components.md) | `byron.tools.graph` | Removes the nodes not reachable from node zero. |
+| [`unroll_selement(type, G)`](src/operators/graph_tools/unroll_selement.md), [`initialize_subtree(ref)`](src/operators/graph_tools/initialize_subtree.md) | `byron.operators.graph_tools` | Adds the subtree of a frame or macro type, and gives its parameters random values. |
 
 ## The population
 
-A `Population` (`src/byron/classes/population.py`) holds the list of individuals of the current generation (`individuals`), the `top_frame`, the generation counter, the extra parameters used to dump the individuals, and, optionally (`memory=True`), the set of all the individuals ever added. Individuals are added with `+=` and removed by the EA after selection; `life_cycle()` ages them and removes those beyond their lifespan.
+A [`Population`](src/classes/population/Population.md) ([`src/byron/classes/population.py`](files.md#byron.classes.population)) holds the list of individuals of the current generation (`individuals`), the `top_frame`, the generation counter, the extra parameters used to dump the individuals, and, optionally (`memory=True`), the set of all the individuals ever added. Individuals are added with `+=` and removed by the EA after selection; `life_cycle()` ages them and removes those beyond their lifespan.
 
 ## Saving and loading
 
-Individuals, parameters and populations are `Jsonable` (`byron.classes.jsonable`): `to_json` returns their state as JSON-able data, and `from_json` restores it into a new object. A genome is serialized as the list of its nodes, in order, each with the number of its element in the description of the grammar (`byron.f.signature`), the ids of its children, and the serialized values of its parameters; a reference saves the id of its target. Classes are never saved: when loading, the numbers are matched to the elements of the current grammar. See [checkpointing](checkpointing.md).
+Individuals, parameters and populations are [`Jsonable`](src/classes/jsonable/Jsonable.md) (`byron.classes.jsonable`): `to_json` returns their state as JSON-able data, and `from_json` restores it into a new object. A genome is serialized as the list of its nodes, in order, each with the number of its element in the description of the grammar (`byron.f.signature`), the ids of its children, and the serialized values of its parameters; a reference saves the id of its target. Classes are never saved: when loading, the numbers are matched to the elements of the current grammar. See [checkpointing](checkpointing.md).

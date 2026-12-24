@@ -1,10 +1,10 @@
 # Checkpoints
 
-Byron saves the whole status of a run at the end of each generation, so that the run can be stopped, by choice or by accident, and resumed later, possibly in another process or on another machine, exactly where it left off. Checkpoints are JSON files, written through the `Jsonable` interface (`byron.classes.jsonable`), readable without Byron.
+Byron saves the whole status of a run at the end of each generation, so that the run can be stopped, by choice or by accident, and resumed later, possibly in another process or on another machine, exactly where it left off. Checkpoints are JSON files, written through the [`Jsonable`](src/classes/jsonable/Jsonable.md) interface (`byron.classes.jsonable`), readable without Byron.
 
 ## How it works
 
-At the end of each generation, `simple_ea` saves the full status of the run in a new file, `checkpoint_{generation}.json`: `checkpoint_1.json`, `checkpoint_2.json`, and so on. Once the checkpoint of a generation is saved, the one of the previous generation is deleted, so the disk always holds exactly one checkpoint, the latest; if saving fails, the previous checkpoint is kept.
+At the end of each generation, [`simple_ea`](src/ea/simple_ea/simple_ea.md) saves the full status of the run in a new file, `checkpoint_{generation}.json`: `checkpoint_1.json`, `checkpoint_2.json`, and so on. Once the checkpoint of a generation is saved, the one of the previous generation is deleted, so the disk always holds exactly one checkpoint, the latest; if saving fails, the previous checkpoint is kept.
 
 ```python
 top_frame = my_grammar()  # build the grammar, as usual
@@ -23,7 +23,7 @@ A run that does not resume starts by deleting the existing checkpoints of its na
 
 - `checkpoint_file` names the checkpoints. The name is a `str.format` template filled with the symbols below, e.g. `{generation}`, the generation; when the name of a checkpoint differs from the previous one, the previous file is deleted once the new one is saved, while a name without symbols is simply replaced at each generation. A name that ends with `.gz` is compressed with gzip. `None`, `False` or `''` saves no checkpoints. A malformed name, or an unknown symbol, stops the run at once with an error.
 - `resume=True` resumes from the latest checkpoint: among the files that match the name, the one with the highest generation if the name contains `{generation}`, and then the most recently modified; `resume='some/file.json'` resumes from the given one.
-- The default name is the global option `$checkpoint_file`, `checkpoint_{generation}.json` in the current directory. `byron.f.set_global_option('$checkpoint_file', 'runs/exp1_{generation}.json.gz')` changes it for every run; `byron.f.set_global_option('$checkpoint_file', None)` turns checkpoints off by default (the test suite does so).
+- The default name is the global option `$checkpoint_file`, `checkpoint_{generation}.json` in the current directory. [`byron.f.set_global_option('$checkpoint_file', 'runs/exp1_{generation}.json.gz')`](src/framework/defaults/set_global_option.md) changes it for every run; `byron.f.set_global_option('$checkpoint_file', None)` turns checkpoints off by default (the test suite does so).
 - A checkpoint that cannot be saved produces a warning, and the run goes on. Files are written to a temporary file first, and renamed only when complete, so a failure never leaves a truncated checkpoint, nor replaces a good one.
 
 ### Symbols in the name
@@ -55,7 +55,7 @@ population = byron.ea.simple_ea(top_frame, evaluator, checkpoint_file='runs/exp1
 A checkpoint is always the whole state of a run, the population saved with `save_json`; there is no option to leave anything out:
 
 - the format, the version of Byron, and the description of the grammar, the framework from the top frame (see `byron.f.signature`);
-- the generation, the extra parameters, and `population.ea_state`, where the EAs keep what they need to resume (e.g. the states of the `OperatorPicker` and of the `ParameterPicker` of `simple_ea`, in `operator_picker` and `parameter_picker`, and the arguments of the operator picker, in `operator_picker_init`, since 22-Dec-2026, so that `Population.picker_stats` can show it; a checkpoint saved before 21-Dec-2026 holds the state of the `Estimator` instead, and resumes with fresh pickers);
+- the generation, the extra parameters, and `population.ea_state`, where the EAs keep what they need to resume (e.g. the states of the [`OperatorPicker`](src/ea/operator_picker/OperatorPicker.md) and of the [`ParameterPicker`](src/ea/parameter_picker/ParameterPicker.md) of [`simple_ea`](src/ea/simple_ea/simple_ea.md), in `operator_picker` and `parameter_picker`, and the arguments of the operator picker, in `operator_picker_init`, since 22-Dec-2026, so that [`Population.picker_stats`](src/classes/population/Population.md) can show it; a checkpoint saved before 21-Dec-2026 holds the state of the `Estimator` instead, and resumes with fresh pickers);
 - each individual: its nodes, in order, each naming its element by its number in the grammar description, with its children and the values of its parameters; its fitness, age and lineage (parents by id); and its phenotype, for the reader and the command line;
 - the state of the run: the random generator, the global counters of nodes, parameters and individuals, and the statistics of the operators.
 
@@ -65,10 +65,10 @@ Classes and functions are never saved: the grammar, the fitness function and the
 
 All the functions are in `byron.ea` (module `byron.ea.checkpoint`, also available as `byron.checkpoint`).
 
-- `byron.ea.save_checkpoint(population, filename=None)` saves a checkpoint at any time, always complete. The symbols in the name are filled in for the population, e.g. `{generation}` with its generation; without a name, it uses `$checkpoint_file`. A name ending with `.gz` makes the file smaller.
-- `byron.ea.load_checkpoint(filename, top_frame, *, restore_state=True)` loads a checkpoint into a new `Population`. A name with symbols, or `None`, loads the latest file it matches. With `restore_state=False`, it leaves the random generator and the statistics of the operators alone, e.g. to inspect a checkpoint in the middle of another run, or to take individuals from it.
+- [`byron.ea.save_checkpoint(population, filename=None)`](src/ea/checkpoint/save_checkpoint.md) saves a checkpoint at any time, always complete. The symbols in the name are filled in for the population, e.g. `{generation}` with its generation; without a name, it uses `$checkpoint_file`. A name ending with `.gz` makes the file smaller.
+- [`byron.ea.load_checkpoint(filename, top_frame, *, restore_state=True)`](src/ea/checkpoint/load_checkpoint.md) loads a checkpoint into a new [`Population`](src/classes/population/Population.md). A name with symbols, or `None`, loads the latest file it matches. With `restore_state=False`, it leaves the random generator and the statistics of the operators alone, e.g. to inspect a checkpoint in the middle of another run, or to take individuals from it.
 
-A `Population` is `Jsonable` (see below), so a checkpoint is just a population saved to JSON: to keep only some individuals, take them from a population, e.g. `population.individuals[:5]`, the five fittest when it is sorted, as the EAs return it.
+A `Population` is [`Jsonable`](src/classes/jsonable/Jsonable.md) (see below), so a checkpoint is just a population saved to JSON: to keep only some individuals, take them from a population, e.g. `population.individuals[:5]`, the five fittest when it is sorted, as the EAs return it.
 
 ```python
 # the whole run, compressed
@@ -89,7 +89,7 @@ population = byron.ea.simple_ea(top_frame, evaluator, parameters={'max_generatio
 
 ### Milestones from a callback
 
-`simple_ea` calls `checkpoint_callback(population, generation)` after saving the checkpoint of each generation. Use names that do not match `checkpoint_file`, or the files would be taken for checkpoints of the run.
+[`simple_ea`](src/ea/simple_ea/simple_ea.md) calls `checkpoint_callback(population, generation)` after saving the checkpoint of each generation. Use names that do not match `checkpoint_file`, or the files would be taken for checkpoints of the run.
 
 ```python
 def milestone(population, generation):
@@ -142,7 +142,7 @@ byron export -fl -c checkpoint_42.json -o plots -t svg    # all, as LGP genomes,
 byron version
 ```
 
-The checkpoint is given by `--checkpoint`/`-c`; without it, it is the most recent one in the current directory (the latest modification time, then the highest generation), and the others are logged (INFO) as ignored. `byron operators`, `picker`, `time` and `fitness` print the tables of `byron.status.operators_stats`, `Population.picker_stats`, `time_stats` and `fitness_stats` from what the checkpoint saved; the last two need a checkpoint saved by `simple_ea`, which stores the statistics of the evaluator. `byron export` writes one file per individual, best first, and an `index.csv` with the rank, id, fitness, birth, age and operator of each, in the directory given by `--output`/`-o`, the current one if omitted. `--format`/`-f` says what: `src`, the phenotype (the default), or `forest` or `lgp`, the image of the individual as `as_forest` and `as_lgp` draw it; a prefix is enough, so `-ff` is `--format forest`. The nodes are numbered in the order of the phenotype (`n1`, `n2`…), as in the canonic form that the evaluators dump; `--no-normalize` keeps the ids of the checkpoint. The files are named `individual_{rank:03d}_{id}` (`individual_{rank:03d}_{id}_forest` or `_lgp` for images) with the extension given by `--type`/`-t` (`txt`, or `png` for images; `go` and `.go` alike, `''` for none), or by `--name`, the whole name, a template of `rank`, `id` and `generation` that sets the type to `''` (a `--type` given with it is ignored, with a warning). Existing files are not overwritten without `--force`. The images are drawn from the checkpoint alone: the genome is rebuilt from the saved nodes, and the texts of the macros from the description of the grammar the checkpoint holds. A file without phenotypes, written by an older Byron, is refused: load it and save it again with `save_checkpoint`. `byron --help` and `byron COMMAND --help` (or `-h`) list all the options.
+The checkpoint is given by `--checkpoint`/`-c`; without it, it is the most recent one in the current directory (the latest modification time, then the highest generation), and the others are logged (INFO) as ignored. `byron operators`, `picker`, `time` and `fitness` print the tables of [`byron.status.operators_stats`](src/status/operators_stats.md), [`Population.picker_stats`](src/classes/population/Population.md), `time_stats` and `fitness_stats` from what the checkpoint saved; the last two need a checkpoint saved by [`simple_ea`](src/ea/simple_ea/simple_ea.md), which stores the statistics of the evaluator. `byron export` writes one file per individual, best first, and an `index.csv` with the rank, id, fitness, birth, age and operator of each, in the directory given by `--output`/`-o`, the current one if omitted. `--format`/`-f` says what: `src`, the phenotype (the default), or `forest` or `lgp`, the image of the individual as `as_forest` and `as_lgp` draw it; a prefix is enough, so `-ff` is `--format forest`. The nodes are numbered in the order of the phenotype (`n1`, `n2`…), as in the canonic form that the evaluators dump; `--no-normalize` keeps the ids of the checkpoint. The files are named `individual_{rank:03d}_{id}` (`individual_{rank:03d}_{id}_forest` or `_lgp` for images) with the extension given by `--type`/`-t` (`txt`, or `png` for images; `go` and `.go` alike, `''` for none), or by `--name`, the whole name, a template of `rank`, `id` and `generation` that sets the type to `''` (a `--type` given with it is ignored, with a warning). Existing files are not overwritten without `--force`. The images are drawn from the checkpoint alone: the genome is rebuilt from the saved nodes, and the texts of the macros from the description of the grammar the checkpoint holds. A file without phenotypes, written by an older Byron, is refused: load it and save it again with [`save_checkpoint`](src/ea/checkpoint/save_checkpoint.md). `byron --help` and `byron COMMAND --help` (or `-h`) list all the options.
 
 ## A different grammar
 
@@ -150,7 +150,7 @@ Each individual records the digest of the signature of its grammar in its genome
 
 ## `Jsonable`
 
-`Population` is a `Jsonable` (`byron.classes.jsonable`): it provides `to_json`, its state as JSON-able data, and `from_json`, which restores that state into a new population. It serializes its individuals by calling their own `to_json` and `from_json`, which in turn call those of their parameters, ages and fitness values. Individuals, parameters, `Age`, the operator `Statistics`, the two pickers of `simple_ea` and the random generator `Randy` are all `Jsonable`.
+[`Population`](src/classes/population/Population.md) is a [`Jsonable`](src/classes/jsonable/Jsonable.md) (`byron.classes.jsonable`): it provides `to_json`, its state as JSON-able data, and `from_json`, which restores that state into a new population. It serializes its individuals by calling their own `to_json` and `from_json`, which in turn call those of their parameters, ages and fitness values. Individuals, parameters, [`Age`](src/classes/individual/Age.md), the operator [`Statistics`](src/registry/Statistics.md), the two pickers of [`simple_ea`](src/ea/simple_ea/simple_ea.md) and the random generator [`Randy`](src/randy/main/Randy.md) are all `Jsonable`.
 
 Every `Jsonable` can be saved and loaded on its own: `obj.save_json(filepath)` and `obj.load_json(filepath)`, by default to `byron-status.json`; they propagate the `NotImplementedError` of a class that does not define `to_json` or `from_json`, with the name of the class and of the file. They wrap the only two functions that know the file format, `save_status` and `load_status`; to use another format, override them, together with `DEFAULT_FILENAME`, in a subclass or in `Jsonable` itself. A user-defined parameter whose value is not a JSON value must define its own `to_json` and `from_json`.
 

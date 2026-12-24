@@ -22,7 +22,7 @@ The `notebook` and `debug` profiles also report the optional packages that are m
 
 `auto` tries an educated guess: it picks `notebook` in a notebook, `production` with `-O` or `-OO`, and `debug` otherwise. A plain `import byron` is the same as `from byron.auto import byron`.
 
-`byron.current_profile()` tells which profile is in use, e.g., `'debug (auto)'`.
+[`byron.current_profile()`](src/profiles/current_profile.md) tells which profile is in use, e.g., `'debug (auto)'`.
 
 ## Profiles and `-O`
 
@@ -36,11 +36,11 @@ When the checks are on and you did not choose a profile, i.e., with a plain `imp
 
 ## Details
 
-The log level is that of the logger `'byron'`; `byron.logging.set_level` changes it at any time.
+The log level is that of the logger `'byron'`; [`byron.logging.set_level`](src/logging/set_level.md) changes it at any time.
 
 If the log has already been initialized, Byron uses the log level that your application has set.
 
-The friendly hints are `ByronFriendlyWarning`s, filtered with `warnings.filterwarnings`, unless Python was started with `-W` options, which then decide. 
+The friendly hints are [`ByronFriendlyWarning`](src/user_messages/messaging/ByronFriendlyWarning.md)s, filtered with `warnings.filterwarnings`, unless Python was started with `-W` options, which then decide. 
 
 The functions are described in the [notes of `byron.profiles`](https://cad-polito-it.github.io/byron/src/profiles/).
 

@@ -4,10 +4,10 @@ The frames of a grammar can be written with Python containers and operators, ins
 
 | Notation | Same as |
 | --- | --- |
-| `'text'` | a fixed macro, `as_macro('text')` |
-| `[F1, F2, F3]` or `(F1, F2, F3)`, nested in a frame | `sequence([F1, F2, F3])` |
+| `'text'` | a fixed macro, [`as_macro('text')`](src/framework/macro/as_macro.md) |
+| `[F1, F2, F3]` or `(F1, F2, F3)`, nested in a frame | [`sequence([F1, F2, F3])`](src/framework/framework/sequence.md) |
 | `F1 - F2 - F3` | `sequence([F1, F2, F3])` |
-| `{F1, F2, F3}`, nested in a frame | `alternative([F1, F2, F3])` |
+| `{F1, F2, F3}`, nested in a frame | [`alternative([F1, F2, F3])`](src/framework/framework/alternative.md) |
 | `F1 \| F2 \| F3` | `alternative([F1, F2, F3])` |
 
 For example, these two definitions build the same frame:
@@ -23,9 +23,9 @@ body = byron.f.sequence(['push ', reg, byron.f.alternative([reg, 'add', 'sub']),
 
 - **Chains are flat.** `A | B | C` is one alternative of three forms, each drawn with probability 1/3, and `A - B - C` one sequence of three elements. Only the frames built by the operators are spliced: a frame built with `alternative` or `sequence`, or named (`name=` or `baptize`), stays one element.
 - **`-` binds tighter than `|`.** `A - B | C` is `(A - B) | C`, as concatenation and alternation in a regular expression. Use parentheses for anything else: `A - (B | C)`.
-- **Containers are cast only when nested.** The argument of `sequence`, `alternative` and `bunch` keeps its meaning: in `byron.f.bunch(['a', 'b'])` the list is the pool, while in `byron.f.bunch([['a', 'b'], 'c'])` the inner list is a sequence, one element of the pool.
+- **Containers are cast only when nested.** The argument of `sequence`, `alternative` and `bunch` keeps its meaning: in [`byron.f.bunch(['a', 'b'])`](src/framework/framework/bunch.md) the list is the pool, while in `byron.f.bunch([['a', 'b'], 'c'])` the inner list is a sequence, one element of the pool.
 - **Sets are ordered.** The elements of a set are ordered by their text or by their ids, so that an alternative is the same in every run, whatever `PYTHONHASHSEED`.
-- **A macro as a top frame.** `simple_ea` accepts a macro, or a string, as its `top_frame`, and uses it as a sequence of one macro, with a friendly hint; it also accepts a list, a tuple or a set. `byron.f.as_frame` does the same cast.
+- **A macro as a top frame.** [`simple_ea`](src/ea/simple_ea/simple_ea.md) accepts a macro, or a string, as its `top_frame`, and uses it as a sequence of one macro, with a friendly hint; it also accepts a list, a tuple or a set. [`byron.f.as_frame`](src/framework/framework/as_frame.md) does the same cast.
 - **Mixed bunches.** A `bunch` whose pool holds both frames and macros turns each macro into a sequence of one macro, and is a frame bunch. Mutations add, remove and swap the elements of macro bunches only, so they leave the elements of a mixed bunch alone.
 
 ## Pitfalls
