@@ -107,7 +107,9 @@ Run a few generations at a time, each session resuming the previous one: `exampl
 ```python
 template = 'runs/exp1_{generation}.json'
 resume = any(Path('runs').glob('exp1_*.json'))
-population = byron.ea.simple_ea(top_frame, evaluator, parameters={'max_generation': 1000}, checkpoint_file=template, resume=resume)
+population = byron.ea.simple_ea(
+    top_frame, evaluator, parameters={'max_generation': 1000}, checkpoint_file=template, resume=resume
+)
 ```
 
 ### Reading a checkpoint without Byron

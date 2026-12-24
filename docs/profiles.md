@@ -3,10 +3,10 @@
 A profile presets how verbose Byron is for a use: the level of its log, the friendly hints about likely mistakes in the grammar, and the width of the output in a notebook. Choose one with the import that gives you the package:
 
 ```python
-import byron                        # let Byron guess
-from byron.auto import byron        # let Byron guess (explicitly)
-from byron.debug import byron       # still hacking the grammar/evaluator
-from byron.notebook import byron    # playing in a Jupyter notebook
+import byron  # let Byron guess
+from byron.auto import byron  # let Byron guess (explicitly)
+from byron.debug import byron  # still hacking the grammar/evaluator
+from byron.notebook import byron  # playing in a Jupyter notebook
 from byron.production import byron  # real runs with 'python -O'
 ```
 

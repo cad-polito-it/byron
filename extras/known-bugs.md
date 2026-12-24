@@ -127,6 +127,7 @@ def __mul__(self, other: float) -> Self:
     Vector.__init__(vector, scaled)
     return vector
 
+
 __rmul__ = __mul__
 ```
 
