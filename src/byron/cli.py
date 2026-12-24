@@ -53,9 +53,10 @@ from rich.table import Table
 
 import byron
 from byron import logging as byron_logging
+from byron.classes.evaluator import EvaluatorABC
 from byron.classes.fitness import FitnessABC
 from byron.classes.jsonable import Jsonable
-from byron.classes.population import POPULATION_FORMAT
+from byron.classes.population import POPULATION_FORMAT, Population
 from byron.ea.checkpoint import Checkpointer, _fields
 from byron.fitness import fitness_from_json
 from byron.global_symbols import FRAME, FRAMEWORK, LINK, MACRO, matplotlib_available
@@ -69,6 +70,15 @@ app = typer.Typer(
 )
 
 SUFFIXES = ('.json', '.json.gz')
+
+_CHECKPOINT = Annotated[
+    str | None,
+    typer.Option(
+        '--checkpoint',
+        '-c',
+        help="File, or template such as 'run_{generation}.json' (default: the most recent in the current directory).",
+    ),
+]
 
 
 def _fail(message: str) -> None:
@@ -91,16 +101,27 @@ def _read(path: Path) -> dict | None:
 def _resolve(checkpoint: str | None) -> Path:
     """The file of a checkpoint: a file, or the latest match of a template.
 
-    Without a name, the latest checkpoint named by the global option
-    `$checkpoint_file` in the current directory.
+    Without a name, the most recently modified checkpoint in the current
+    directory; the other ones are logged (INFO) as ignored.
     """
-    if checkpoint is not None and not _fields(checkpoint):
-        return Path(checkpoint)
-    latest = Checkpointer(checkpoint or True, 'byron').latest
-    if latest is None:
-        _fail(f"No checkpoint found: expected a file named {checkpoint or 'by the global option $checkpoint_file'}")
-    assert latest is not None
-    return latest
+    # NOTE[CC]: the default is the most recent checkpoint in the current
+    # directory, the ignored ones are logged (23-dec-2026)
+    if checkpoint is not None:
+        if not _fields(checkpoint):
+            return Path(checkpoint)
+        latest = Checkpointer(checkpoint, 'byron').latest
+        if latest is None:
+            _fail(f"No checkpoint found: expected a file named {checkpoint}")
+        assert latest is not None
+        return latest
+    found = sorted(
+        (p for p in Path('.').iterdir() if _read(p) is not None), key=lambda p: p.stat().st_mtime, reverse=True
+    )
+    if not found:
+        _fail("No checkpoint found: expected one in the current directory — or name it with --checkpoint")
+    for ignored in found[1:]:
+        byron_logging.info("Ignoring checkpoint %s: older than %s", ignored, found[0])
+    return found[0]
 
 
 def _load(checkpoint: str | None) -> tuple[Path, dict]:
@@ -189,7 +210,7 @@ def list_checkpoints(
 
 @app.command('show')
 def show(
-    checkpoint: Annotated[str | None, typer.Argument(help="File, or template such as 'run_{generation}.json'.")] = None,
+    checkpoint: _CHECKPOINT = None,
     top: Annotated[int, typer.Option('--top', '-n', help="Number of individuals to show (0 for all).")] = 10,
 ) -> None:
     """Shows a checkpoint and its best individuals."""
@@ -384,9 +405,10 @@ def _format(value: str) -> str:
 
 @app.command('export')
 def export(
-    checkpoint: Annotated[str, typer.Argument(help="File, or template such as 'run_{generation}.json'.")],
+    checkpoint: _CHECKPOINT = None,
     directory: Annotated[
-        Path, typer.Argument(help="Directory for the files, created if needed (default: the current one).")
+        Path,
+        typer.Option('--output', '-o', help="Directory for the files, created if needed (default: the current one)."),
     ] = Path('.'),
     format_: Annotated[
         str,
@@ -480,6 +502,78 @@ def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Pa
     figure = forest_figure(G, colors, zoom) if kind == 'forest' else lgp_figure(G, colors, texts, zoom)
     figure.savefig(file, bbox_inches='tight')
     plt.close(figure)
+
+
+@app.command('operators')
+def operators(checkpoint: _CHECKPOINT = None) -> None:
+    """Shows the statistics of the genetic operators saved in a checkpoint."""
+    from byron.sys import get_operators, operators_stats
+
+    _, data = _load(checkpoint)
+    saved = data.get('state', dict()).get('operators', dict())
+    for op in get_operators():
+        if op.__name__ in saved:
+            op.stats.from_json(saved[op.__name__])
+    operators_stats(byron_logging._console)
+
+
+@app.command('picker')
+def picker(
+    checkpoint: _CHECKPOINT = None,
+    inactive: Annotated[
+        bool, typer.Option('--inactive', help="Show also the operators that cannot be picked.")
+    ] = False,
+) -> None:
+    """Shows the status of the operator picker saved in a checkpoint."""
+    from byron.ea.operator_picker import OperatorPicker
+    from byron.sys import get_operators
+
+    path, data = _load(checkpoint)
+    ea_state = data.get('ea_state', dict())
+    state = ea_state.get('operator_picker')
+    if not state:
+        _fail(f"No state of the operator picker in {path}: expected a checkpoint saved by simple_ea")
+    known = {op.__name__: op for op in get_operators()}
+    operators = [known[name] for name in state['arms'] if name in known]
+    saved = OperatorPicker.from_saved(operators, ea_state.get('operator_picker_init', dict()), state)
+    byron_logging._console.print(saved.table(inactive=inactive))
+
+
+class _SavedEvaluator(EvaluatorABC):
+    """An evaluator that only holds the statistics saved in a checkpoint."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__()
+        self._name = name
+
+    def __str__(self) -> str:
+        return self._name
+
+    def evaluate_population(self, population: Population) -> None:
+        raise NotImplementedError
+
+
+def _saved_evaluator(checkpoint: str | None) -> _SavedEvaluator:
+    """The evaluator of the statistics saved in a checkpoint, or a failure."""
+    path, data = _load(checkpoint)
+    stats = data.get('ea_state', dict()).get('evaluator_stats')
+    if not stats:
+        _fail(f"No statistics of the evaluator in {path}: expected a checkpoint saved by a recent simple_ea")
+    evaluator = _SavedEvaluator(stats.get('name', 'Evaluator'))
+    evaluator.stats_from_json(stats)
+    return evaluator
+
+
+@app.command('time')
+def time_(checkpoint: _CHECKPOINT = None) -> None:
+    """Shows the statistics of the evaluation times saved in a checkpoint."""
+    _saved_evaluator(checkpoint).time_stats(byron_logging._console)
+
+
+@app.command('fitness')
+def fitness(checkpoint: _CHECKPOINT = None) -> None:
+    """Shows the statistics of the fitness values saved in a checkpoint."""
+    _saved_evaluator(checkpoint).fitness_stats(byron_logging._console)
 
 
 @app.command('version')
