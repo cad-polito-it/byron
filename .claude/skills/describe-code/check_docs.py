@@ -5,7 +5,7 @@ Run from the top of the repository:
 - ``python3 .claude/skills/describe-code/check_docs.py [--dry-run] [NAME ...]`` marks the outdated notes, and, with no
   NAME, also lists the functions and classes that have no page; it ends with the list of what to describe;
 - ``python3 .claude/skills/describe-code/check_docs.py --info NAME`` prints the header facts of a note;
-- ``python3 .claude/skills/describe-code/check_docs.py --header NAME [KIND]`` prints the title, kind and header table of a page.
+- ``python3 .claude/skills/describe-code/check_docs.py --header NAME [KIND]`` prints the title, the kind (only for the operators) and the header table of a page.
 
 Each ``NAME`` is a function (``save_checkpoint``), a class (``OperatorPicker``), a method (``Individual.clone``) or a
 note path; none means all notes.
@@ -23,6 +23,8 @@ NOTES = ROOT / 'docs' / 'src'
 SOURCES = ROOT / 'src' / 'byron'
 WARNING = '> **OUTDATED:** the code changed after this note was written. Run `/describe-code {name}` to update it.'
 MARKER = '> **OUTDATED:**'
+TIME_FORMAT = '%d-%b-%Y %H:%M:%S'  # the Code time and the Doc time of the header
+GITHUB = 'https://github.com/cad-polito-it/byron'
 
 
 def git(*args: str) -> str:
@@ -75,7 +77,10 @@ def code_time(path: Path, first: int, last: int) -> float:
 
 
 def note_time(note: Path) -> float:
-    """Time of the last commit of the note, or its mtime if it has uncommitted changes."""
+    """Time the note was written: its ``Doc time`` row, else the time of its last commit or its mtime."""
+    row = re.search(r'^\| \*\*Doc time\*\* \| (\S+ \S+) \|$', note.read_text(encoding='utf-8'), re.M)
+    if row:
+        return datetime.datetime.strptime(row[1], TIME_FORMAT).timestamp()
     if git('status', '--porcelain', '--', str(note)).strip():
         return note.stat().st_mtime
     return float(git('log', '-1', '--format=%ct', '--', str(note)).strip() or 0)
@@ -123,16 +128,13 @@ def info(name: str) -> None:
     print(f'source:  {path.relative_to(SOURCES)}  (lines {first}-{last})')
     if commits:
         sha = max(commits, key=commits.__getitem__)
-        date, subject = git('log', '-1', '--format=%ad|%s', '--date=short', sha).strip().split('|', 1)
-        pyproject = git('show', f'{sha}:pyproject.toml')
-        version = (re.search(r'^\s*version\s*=\s*"([^"]+)"', pyproject, re.M) or [None, '?'])[1]
-        print(f'commit:  {sha[:7]}, {date}, "{subject}"')
-        print(f'version: {version}')
+        subject = git('log', '-1', '--format=%s', sha).strip()
+        print(f'commit:  {sha[:7]} ({sha}), {datetime.datetime.fromtimestamp(commits[sha]):{TIME_FORMAT}}, "{subject}"')
     else:
         print('commit:  none (the code is not committed)')
     if dirty:
         print('dirty:   some lines are uncommitted: say so in the header')
-    print(f'today:   {datetime.date.today():%Y-%m-%d}')
+    print(f'now:     {datetime.datetime.now():{TIME_FORMAT}}')
     if (
         cls is None
         and short
@@ -175,19 +177,22 @@ def header(name: str, kind: str | None = None) -> None:
     if kind is None:
         node = next(n for n in ast.parse(path.read_text()).body if getattr(n, 'name', None) == short)
         kind = 'Class' if isinstance(node, ast.ClassDef) else 'Function'
-    last_change = 'not committed'
+    info, code_time_, note = '—', '—', 'not committed'
     if commits:
         sha = max(commits, key=commits.__getitem__)
-        date, subject = git('log', '-1', '--format=%ad|%s', '--date=short', sha).strip().split('|', 1)
-        pyproject = git('show', f'{sha}:pyproject.toml')
-        version = (re.search(r'^\s*version\s*=\s*"([^"]+)"', pyproject, re.M) or [None, '?'])[1]
-        last_change = f'`{sha[:7]}`, {date}, version {version} ({subject})'
+        subject = git('log', '-1', '--format=%s', sha).strip().replace('|', '\\|')
+        info, note = f'[`{sha[:7]}`]({GITHUB}/commit/{sha})', subject
+        code_time_ = f'{datetime.datetime.fromtimestamp(commits[sha]):{TIME_FORMAT}}'
     if dirty:
-        last_change += ', plus uncommitted changes'
-    print(f'# {short}\n\n{kind}.\n')
-    print(f'| Source | `{path.relative_to(SOURCES)}` |\n| --- | --- |')
-    print(f'| Code last changed | {last_change} |')
-    print(f'| Page written | {datetime.date.today():%Y-%m-%d} |\n')
+        note += ' (plus uncommitted changes)'
+    print(f'# {short}\n')
+    if kind not in ('Class', 'Function'):  # only the kinds of the operators are worth a line
+        print(f'{kind}.\n')
+    print('| 🖌️ |  |\n| --- | --- |')
+    print(f'| **Source** | [`{path.relative_to(SOURCES)}`]({GITHUB}/blob/alpha/src/byron/{path.relative_to(SOURCES)}) |')
+    print(f'| **Code time** | {code_time_} |')
+    print(f'| **Commit** | {info} *{note}* |')
+    print(f'| **Doc time** | {datetime.datetime.now():{TIME_FORMAT}} |\n')
 
 
 def main() -> None:

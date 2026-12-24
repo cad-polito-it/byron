@@ -1,11 +1,13 @@
 # <NAME>
 
-<Kind: Function, Class, Crossover (`num_parents >= 2`), Mutation, Initializer, …>
+<Only for the genetic operators, a line with the kind: `Crossover (`num_parents=2`).`, `Mutation.`, `Initializer.`. Functions and classes have none.>
 
-| Source | `<path from src/byron/, e.g. ea/operator_picker.py>` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `<short hash>`, <YYYY-MM-DD>, version <X.Y…> (<commit subject>) |
-| Page written | <YYYY-MM-DD> |
+| **Source** | [`<path from src/byron/, e.g. ea/operator_picker.py>`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/<same path>) |
+| **Code time** | <DD-Mon-YYYY HH:MM:SS, the time of the commit below> |
+| **Commit** | [`<short hash>`](https://github.com/cad-polito-it/byron/commit/<full hash>) *<commit subject>* |
+| **Doc time** | <DD-Mon-YYYY HH:MM:SS, when the page was written> |
 
 ## Overview
 
