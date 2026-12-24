@@ -20,9 +20,9 @@ def main() -> None:
     final_population = byron.ea.simple_ea(
         top_frame,
         evaluator,
-        max_generation=100,
         max_fitness=byron.fitness.make_fitness(64),
         population_extra_parameters={"_comment": library.COMMENT, '$dump_node_info': True},
+        parameters={'max_generation': 100},
     )
 
     for i, ind in final_population:

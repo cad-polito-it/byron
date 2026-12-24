@@ -45,8 +45,7 @@ def main() -> None:
     population = byron.ea.simple_ea(
         top_frame,
         evaluator,
-        max_generation=20,
-        parameters={'mu': 20, 'lambda_': 10},
+        parameters={'mu': 20, 'lambda_': 10, 'max_generation': 20},
         max_fitness=NUM_BITS,
         checkpoint_file=None,
         checkpoint_callback=milestone,
@@ -75,8 +74,7 @@ def main() -> None:
     population = byron.ea.simple_ea(
         top_frame,
         evaluator,
-        max_generation=10,
-        parameters={'mu': 20, 'lambda_': 10},
+        parameters={'mu': 20, 'lambda_': 10, 'max_generation': 10},
         max_fitness=NUM_BITS,
         population=seed,
         checkpoint_file=None,

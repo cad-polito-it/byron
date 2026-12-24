@@ -1,0 +1,2 @@
+file,rank,id,fitness,birth,age,operator
+individual_001_2513.go,1,2513,64Ƒ,11,0,parameter_mutation_global_reference

@@ -5,7 +5,7 @@
 
 """Evolves a Go function whose result has as many 1 bits as possible.
 
-Each individual is a Go program (see `golang.py`); `main.go` calls its
+Each individual is a Go program (see `golang.py`); `onemax_main.go` calls its
 `evolved_function` and prints the number of 1 bits in the result, which is
 the fitness (at most 64). The `go` toolchain must be in the PATH.
 """
@@ -15,7 +15,7 @@ import logging
 import os
 from pathlib import Path
 
-import golang
+import golang2 as golang
 
 import byron
 
@@ -24,7 +24,7 @@ OUTPUT = 'results'
 CHECKPOINT = 'checkpoint_{generation}.json'
 
 
-def main(args: argparse.Namespace) -> None:
+def run(args: argparse.Namespace) -> None:
     """Runs the evolution and saves the final population."""
 
     # the evaluator looks for 'main.go' in the current directory
@@ -32,8 +32,8 @@ def main(args: argparse.Namespace) -> None:
     byron.rrandom.seed(args.seed)
     top_frame = golang.framework()
 
-    # 'go run onemax.go main.go' in a temporary directory; a program that does
-    # not compile, panics or times out gets a fitness of -1
+    # 'go run onemax.go onemax_main.go' in a temporary directory; a program
+    # that does not compile, panics or times out gets a fitness of -1
     evaluator = byron.evaluator.ParallelScriptEvaluator(
         'go',
         'onemax.go',
@@ -49,8 +49,7 @@ def main(args: argparse.Namespace) -> None:
     final_population = byron.ea.simple_ea(
         top_frame,
         evaluator,
-        max_generation=args.generations,
-        parameters={'mu': args.mu, 'lambda_': args.lambda_},
+        parameters={'mu': args.mu, 'lambda_': args.lambda_, 'max_generation': args.generations},
         max_fitness=MAX_FITNESS,
         checkpoint_file=output / CHECKPOINT,
         resume=args.resume or False,
@@ -69,12 +68,18 @@ def main(args: argparse.Namespace) -> None:
     byron.sys.operators_stats()
 
 
-if __name__ == '__main__':
+def main() -> None:
+    """Parses the command line and runs the evolution."""
+
     # NOTE[CC]: fix, with -OO the docstring is None (15-dec-2026)
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
-    parser.add_argument('-g', '--generations', type=int, default=100, help="maximum number of generations")
+    parser.add_argument(
+        '-g', '--generations', type=int, default=20, help="maximum number of generations"
+    )
     parser.add_argument('--mu', type=int, default=50, help="population size")
-    parser.add_argument('--lambda', dest='lambda_', type=int, default=20, help="offspring per generation")
+    parser.add_argument(
+        '--lambda', dest='lambda_', type=int, default=50, help="offspring per generation"
+    )
     parser.add_argument('-s', '--seed', type=int, default=42, help="seed of the random generator")
     parser.add_argument(
         '-o',
@@ -83,7 +88,9 @@ if __name__ == '__main__':
         help=f"folder for the checkpoint and the final population (default: {OUTPUT})",
     )
     # the checkpoint that --resume would use, with the default output folder
-    latest = byron.ea.Checkpointer(Path(__file__).resolve().parent / OUTPUT / CHECKPOINT, 'OneMaxGo').latest
+    latest = byron.ea.Checkpointer(
+        Path(__file__).resolve().parent / OUTPUT / CHECKPOINT, 'OneMaxGo'
+    ).latest
     parser.add_argument(
         '--resume',
         nargs='?',
@@ -111,8 +118,12 @@ if __name__ == '__main__':
     )
     args = parser.parse_args()
     if isinstance(args.resume, str):
-        # main() moves to the folder of the script
+        # run() moves to the folder of the script
         args.resume = str(Path(args.resume).resolve())
 
     byron.logger.setLevel(level=[logging.WARNING, logging.INFO, logging.DEBUG][args.verbose])
-    main(args)
+    run(args)
+
+
+if __name__ == '__main__':
+    main()

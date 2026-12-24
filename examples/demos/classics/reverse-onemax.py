@@ -58,8 +58,7 @@ def main() -> None:
     population = byron.ea.simple_ea(
         top_frame,
         evaluator,
-        max_generation=5_000,
-        parameters={'lambda_': 20, 'mu': 30},
+        parameters={'lambda_': 20, 'mu': 30, 'max_generation': 5_000},
         max_fitness=FITNESS_TYPE(0),
         stopper=Stopper(),
     )
