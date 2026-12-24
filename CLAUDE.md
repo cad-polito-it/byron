@@ -36,7 +36,7 @@ Known defects are in `extras/known-bugs.md` with stable IDs (`C1`…, `W` for we
 ## Conventions
 
 - Banners: follow the `banner` skill (`.claude/skills/banner/`), not the global `license-header` skill.
-- Python style follows the [programmer-zendo style guide](https://raw.githubusercontent.com/squillero/programmer-zendo/main/python/style.md); commit messages follow the [programmer-zendo commit guide](https://raw.githubusercontent.com/squillero/programmer-zendo/main/git-commit.md) (Conventional Commits; `!` after the type for breaking changes). Project-specific points:
+- Python style follows the [programmer-zendo style guide](https://raw.githubusercontent.com/squillero/programmer-zendo/main/python/style.md). Commits go through the `github` skill, which follows the programmer-zendo commit guide. Project-specific points:
   - Line length in `.py` files: code ≤120, comments and docstrings ≤80. Never hard-wrap Markdown files: one paragraph or list item per line.
   - In documentation, write repository paths from the top of the repository, without a leading `/` (`src/byron/classes/individual.py`), never relative to the containing file.
   - Single quotes for constants, parameters and dict keys (`'utf-8'`, `data['foo']`), double quotes for messages to the user.
