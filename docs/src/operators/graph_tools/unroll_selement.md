@@ -1,26 +1,37 @@
 # unroll_selement
 
-Function decorated with `@monitor.failure_rate`, defined in `src/byron/operators/graph_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/graph_tools.py` |
+| Code last changed | `6d842ca`, 2026-12-18, version 0.8a1.dev68 (feat(framework): mutate the tree of a frame parameter by strength) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Expands a frame or macro type into a new subtree of a genome graph, without linking it to any existing node and without giving values to its parameters. Only the structural parameters (references) are fastened, so that each one knows the node that owns it. It is used to build individuals, to grow bunches and to create the targets of global references. `depths`, optional, maps each frame with a `DEPTH_LIMIT` (e.g., a `bnf`) to the number of its instances that enclose the new subtree, when the subtree replaces part of an existing tree; by default none does.
-
-Used by the genetic operators `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+Unrolls a frame or macro type as a detached subtree of a graph: the new subtree is not linked to any node, its parameters are not initialized, and only its structural parameters are fastened ([`fasten_subtree_parameters`](../../tools/graph/fasten_subtree_parameters.md)). `depths` tells, for each frame with a `DEPTH_LIMIT`, how many instances of it enclose the new subtree. Returns a reference to the root, or `None` if nothing was unrolled. May raise [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) when a frame is nested too deep (see [`_recursive_unroll`](_recursive_unroll.md)). Counted by `monitor.failure_rate`.
 
 ## Pseudocode
 
 ```text
-n ← _recursive_unroll(top, G, depths)                   # (1)
-if n is undefined: return None                          # (2)
-fasten_subtree_parameters(NodeReference(G, n))          # (3)
-return NodeReference(G, n)                              # (4)
+new ← _recursive_unroll(top, G, depths); if none: return ∅     # [1]
+fasten the structural parameters of the subtree                 # [2]
+return NodeReference(G, new)                                    # [3]
 ```
 
-## Steps
+## Implementation
 
-1. Recursively unroll `top` into `G` with `_recursive_unroll`, which returns the root node of the new subtree, and raises `ByronOperatorFailure` if a frame would be nested deeper than its `DEPTH_LIMIT`, counting the enclosing instances in `depths`.
-2. If nothing was unrolled, return `None`. Since node ids start from 1 for everything but `NODE_ZERO`, a valid root is never falsy.
-3. Fasten every structural parameter in the new subtree to the node that owns it (`fasten_subtree_parameters`).
-4. Return a `NodeReference` to the root of the new subtree.
-5. On the way out, `monitor.failure_rate` records whether the call gave a result and may emit a `performance_warning`.
+```python
+@monitor.failure_rate
+def unroll_selement(top, G, depths=None) -> NodeReference | None:
+    # [step 1]
+    new_node = _recursive_unroll(top, G, depths)
+    if not new_node:
+        return None
+    # [step 2]
+    fasten_subtree_parameters(NodeReference(G, new_node))
+    # [step 3]
+    return NodeReference(G, new_node)
+```

@@ -1,21 +1,32 @@
 # as_forest
 
-Function, defined in `src/byron/framework/show_element.py`, exported as `byron.f.as_forest`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/show_element.py` |
+| Code last changed | `7efc84e`, 2026-12-18, version 0.8a1.dev68 (fix(framework): annotate bnf as returning a frame class) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Draws the structure tree of an element of a grammar, or of an individual (see `Individual.as_forest`). For an element, a random individual is generated with a fixed seed. Outside a notebook, the drawing is silently saved as `byron_forest.svg` in the current directory (W3).
+Draws an individual, or a random individual made from an element of the framework (with a fixed `seed`), as a forest (see [`Individual.as_forest`](../../classes/individual/Individual.md)). In a notebook the figure is shown; otherwise it is saved in `byron_forest.svg`.
 
-## Pseudocode
+## Known bugs
 
-```text
-I ← element if element is an Individual else _generate_random_individual(element, seed)  # (1)
-if notebook_mode: return I.as_forest()                                                   # (2)
-return I.as_forest('byron_forest.svg')                                                   # (3)
+- **W3** (Weird): outside a notebook it silently writes `byron_forest.svg` in the current directory, overwriting any previous file.
+
+## Implementation
+
+```python
+def as_forest(element, *, seed=42) -> None:
+    if isinstance(element, Individual):
+        individual = element
+    else:
+        individual = _generate_random_individual(element, seed=seed)
+    if notebook_mode:
+        return individual.as_forest()
+    else:
+        return individual.as_forest('byron_forest.svg')
 ```
-
-## Steps
-
-1. Use the individual, or generate one from the element with seed 42 by default.
-2. In a notebook, draw it inline.
-3. Otherwise save the figure to `byron_forest.svg`. Both calls return `None`.

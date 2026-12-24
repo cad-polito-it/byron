@@ -1,21 +1,24 @@
 # _mk_digraph_cached
 
-Private function decorated with `@lru_cache(1024)`, defined in `src/byron/tools/graph.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/graph.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Builds a `networkx.DiGraph` from a tuple of nodes and a tuple of edges, caching the result. It is the cache behind `get_structure`, and the same as `make_digraph_cached`, with a separate cache.
+The cached constructor behind [`get_structure`](get_structure.md): builds a `DiGraph` from the nodes and the edges (`lru_cache`, 1024 entries). Its arguments must be hashable, so the callers pass tuples. It is a copy of [`make_digraph_cached`](make_digraph_cached.md), with different annotations.
 
-Used by the genetic operators `macro_bunch_*`, `swap_frame_*`, `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+## Implementation
 
-## Pseudocode
-
-```text
-T ← empty DiGraph;  add nodes;  add edges  # (1)
-return T                                   # (2)
+```python
+@lru_cache(1024)
+def _mk_digraph_cached(nodes: Iterable[int], edges: Iterable[tuple[int, int]]) -> nx.DiGraph:
+    tree = nx.DiGraph()
+    tree.add_nodes_from(nodes)
+    tree.add_edges_from(edges)
+    return tree
 ```
-
-## Steps
-
-1. Create an empty directed graph and add the nodes and the edges, in the given order.
-2. Return it. The same object is returned for equal arguments, up to 1,024 entries, so callers must not modify it.

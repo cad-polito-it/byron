@@ -1,19 +1,22 @@
 # current_profile
 
-Function, exported as `byron.current_profile`, defined in `src/byron/profiles.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `profiles.py` |
+| Code last changed | `9eeb930`, 2026-12-19, version 0.8a1.dev68 (feat(profiles): add profiles for notebook, debug and production) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the name of the profile applied last, followed by `(auto)` if `'auto'` picked it, e.g., `'debug (auto)'` after a plain `import byron`, or `'production'` after `from byron.production import byron`; None before any profile is applied. Added on 19-Dec-2026.
+Returns the profile applied last, e.g., `production` or `debug (auto)` (with `(auto)` if `auto` picked it), or `None` before any profile is applied.
 
-## Pseudocode
+## Implementation
 
-```text
-if no profile applied: return None                        # (1)
-return name + ' (auto)' if picked by 'auto' else name      # (2)
+```python
+def current_profile() -> str | None:
+    if _state.name is None:
+        return None
+    return f"{_state.name} (auto)" if _state.auto else _state.name
 ```
-
-## Steps
-
-1. Before `import byron` has finished, no profile is applied.
-2. Return the name, marked when `'auto'` picked it.

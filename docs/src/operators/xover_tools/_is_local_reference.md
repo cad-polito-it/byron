@@ -1,17 +1,21 @@
 # _is_local_reference
 
-Private function, defined in `src/byron/operators/xover_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/xover_tools.py` |
+| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Tells whether a node attribute is a local reference: an instance of `ParameterLocalReferenceABC`, the base of the classes made by `byron.f.local_reference`, which point to a sibling of their node. Used by the crossovers of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`) and of `src/byron/operators/frame_xovers.py` (`swap_frame_*`), through `_local_offsets` and `_root_offsets`.
+Tells whether a node attribute is a local reference (a [`ParameterLocalReferenceABC`](../../classes/parameter/ParameterLocalReferenceABC.md)). The kinds of references are told by their ABCs, no longer by their attributes (22-dec-2026).
 
-## Pseudocode
+## Implementation
 
-```text
-return p is a ParameterLocalReferenceABC                                  # (1)
+```python
+def _is_local_reference(param: Any) -> bool:
+    return isinstance(param, ParameterLocalReferenceABC)
 ```
-
-## Steps
-
-1. Check the class of the parameter. Until 22-Dec-2026, a local reference was told by its class defining `potential_targets`, the siblings it may point to; now the classes of the framework derive from one ABC for each kind of reference.

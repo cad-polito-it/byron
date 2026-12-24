@@ -1,22 +1,23 @@
 # _root
 
-Private function, defined in `src/byron/operators/xover_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/xover_tools.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the root of the tree under `NODE_ZERO` that holds a node: the top frame for the main program, or the frame that a global reference created for a procedure. Only `FRAMEWORK` edges are followed.
+Gives the tree under `NODE_ZERO` that holds a node, as its root: climbs the predecessors until the parent is `NODE_ZERO`. Used by [`_copy_global_targets`](_copy_global_targets.md).
 
-Used by the crossovers between macro bunches of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`), through `_copy_global_targets`, and by the crossovers of `src/byron/operators/frame_xovers.py` (`swap_frame_*`), through `_copy_global_targets`.
+## Implementation
 
-## Pseudocode
-
-```text
-while (p ← get_predecessor(node)) ≠ NODE_ZERO:                            # (1)
-    node ← p                                                               # (1)
-return node                                                                # (2)
+```python
+def _root(G, node) -> int:
+    while (parent := get_predecessor(NodeReference(G, node))) != NODE_ZERO:
+        node = parent
+    return node
 ```
-
-## Steps
-
-1. Climb the structure tree until the parent is `NODE_ZERO`.
-2. Return the last node reached.

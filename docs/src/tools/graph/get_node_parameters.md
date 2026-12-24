@@ -1,23 +1,24 @@
 # get_node_parameters
 
-Function, defined in `src/byron/tools/graph.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/graph.py` |
+| Code last changed | `8394282`, 2026-12-21, version 0.8a2.dev0 (feat(tools)!: add a generic selector of genome nodes) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns all the parameters stored in the nodes of a genome, as a list of `(node, parameter)` pairs. With `root`, only the nodes of the subtree rooted there are scanned, following the structure tree only (not the references). It is the standard way to enumerate the parameters of an individual or of a subtree.
+Returns the parameters of all the macro instances, as pairs `(node, parameter)`. With `root`, only the parameters of its subtree, in the preorder of the structure tree; otherwise those of all the nodes, in the order of the genome (`order='genome'`). The nodes are selected with [`select_nodes`](../selector/select_nodes.md), including `NODE_ZERO`.
 
-Used by the genetic operators `macro_bunch_*`, `swap_frame_*`, `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+## Implementation
 
-## Pseudocode
-
-```text
-if root is None: nodes ← select_nodes(G, parameter=ParameterABC, include_zero=True, order='genome')  # (1)
-else: nodes ← select_nodes(G, parameter=ParameterABC, within=root, include_zero=True)               # (2)
-return [(n, p) for n ∈ nodes for p ∈ values(G.nodes[n]) if p is a ParameterABC]                     # (3)
+```python
+def get_node_parameters(G: nx.classes.MultiDiGraph, root: int | None = None) -> list[tuple]:
+    if root is None:
+        nodes = select_nodes(G, parameter=ParameterABC, include_zero=True, order='genome')
+    else:
+        nodes = select_nodes(G, parameter=ParameterABC, within=root, include_zero=True)
+    return [(n, p) for n in nodes for p in G.nodes[n].values() if isinstance(p, ParameterABC)]
 ```
-
-## Steps
-
-1. Without `root`, select with `select_nodes` the nodes of the genome that hold a parameter, in graph order.
-2. With `root`, select those of the subtree of `root`, in the preorder of the structure tree (`FRAMEWORK` edges only). The children of each node are visited in the order of their edges, which is the order of the phenotype.
-3. Return a pair `(node, parameter)` for every node attribute that is a `ParameterABC`.

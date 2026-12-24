@@ -1,21 +1,25 @@
 # _label
 
-Private function, defined in `src/byron/framework/signature.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/signature.py` |
+| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns a short, readable name for an element description, used in the lines of `GrammarSignature.diff`: the text of a macro, the type and range of a numeric parameter, or the kind of any other element.
+Gives a short, readable name for an element description, for the lines of [`GrammarSignature.diff`](GrammarSignature.md): `macro 'text'` for a macro, `type [min, max)` for a number, and the kind with spaces for the others.
 
-## Pseudocode
+## Implementation
 
-```text
-if kind = 'macro': return 'macro ' + repr(text)                       # (1)
-if kind = 'numeric': return type + ' [' + min + ', ' + max + ')'      # (2)
-return kind with '_' replaced by ' '                                  # (3)
+```python
+def _label(description: dict) -> str:
+    if description['kind'] == 'macro':
+        return f"macro {description['text']!r}"
+    if description['kind'] == 'numeric':
+        return f"{description['type']} [{description['min']}, {description['max']})"
+    return description['kind'].replace('_', ' ')
 ```
-
-## Steps
-
-1. Name a macro by its text.
-2. Name a numeric parameter by its type and range.
-3. Name anything else by its kind, e.g. `macro bunch` or `global reference`.

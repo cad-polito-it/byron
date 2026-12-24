@@ -1,33 +1,49 @@
 # unroll_individual
 
-Function decorated with `@monitor.failure_rate`, defined in `src/byron/operators/graph_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/graph_tools.py` |
+| Code last changed | `8ff5664`, 2026-12-13, version 0.8a1.dev67 (docs: fix typos and adopt the NumPy style in docstrings) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Expands a frame type into a new random subtree of an individual's genome, makes it the body of the individual by hanging it from `NODE_ZERO`, and gives a random value to every parameter of the subtree. It is the core of `random_individual`. It returns the root node of the new subtree, or `None` when the unroll produced nothing or the individual is not valid.
-
-Used by the genetic operator `random_individual`, directly or through other helpers.
+Unrolls a frame, recursively, as a new subtree inside the genome of an individual: the root is linked to `NODE_ZERO` with a `FRAMEWORK` edge, and the parameters of the subtree get a random value. Returns the new root, or `None` if nothing was unrolled or if the individual is not valid afterwards (a node check failed). The individual must not be finalized. Counted by `monitor.failure_rate`. Used by [`random_individual`](../initializers/random_individual.md).
 
 ## Pseudocode
 
 ```text
-assert individual is an Individual, top is a frame or macro type  # (1)
-assert individual is not finalized                                # (1)
-G ← individual.genome                                             # (2)
-r ← unroll_selement(top, G)                                       # (2)
-if r is undefined: return None                                    # (3)
-add FRAMEWORK edge NODE_ZERO → r.node                             # (4)
-initialize_subtree(r)                                             # (5)
-if individual is valid: return r.node                             # (6)
-return None                                                       # (6)
+assert individual is an Individual, top a frame or macro, not finalized   # [1]
+new ← unroll_selement(top, G); if none: return ∅                          # [2]
+link NODE_ZERO → new.node with a FRAMEWORK edge                           # [3]
+initialize_subtree(new)                                                   # [4]
+return new.node if the individual is valid, else ∅                        # [5]
 ```
 
-## Steps
+## Implementation
 
-1. In paranoia mode, check that `individual` is an `Individual`, that `top` is a subclass of `FrameABC` or `Macro`, and that the individual is not finalized, i.e., it has no fitness yet.
-2. Unroll `top` into a detached subtree of the genome with `unroll_selement`, which also fastens the structural parameters of the new nodes.
-3. If nothing was unrolled, return `None`.
-4. Link the root of the new subtree to `NODE_ZERO` with a `FRAMEWORK` edge.
-5. Initialize every parameter of the subtree with `initialize_subtree`, i.e., `mutate(1)` on each.
-6. Return the root node if the individual is valid, `None` otherwise. The new subtree is left in the genome in both cases.
-7. On the way out, `monitor.failure_rate` counts the call as an abort if the result is `None`, `0` or a `ByronOperatorFailure` was raised, and emits a `performance_warning` when more than 90% of 100, 1,000, ... calls aborted. A recursive `bnf` deeper than its `depth_limit` fails with `ByronOperatorFailure`, which is counted too (before 17-Dec-2026 it could overflow the stack, known bug H1).
+```python
+@monitor.failure_rate
+def unroll_individual(individual: Individual, top: type[FrameABC]) -> int | None:
+    # [step 1]
+    assert check_valid_types(individual, Individual)
+    assert check_valid_types(top, FrameABC, Macro, subclass=True)
+    assert not individual.finalized, f"{PARANOIA_VALUE_ERROR}: Individual is finalized"
+    G = individual.genome
+    # [step 2]
+    new_node_reference = unroll_selement(top, G)
+    if not new_node_reference:
+        return None
+    # [step 3]
+    G.add_edge(NODE_ZERO, new_node_reference.node, _type=FRAMEWORK)
+    # [step 4]
+    initialize_subtree(new_node_reference)
+    # [step 5]
+    if individual.valid:
+        return new_node_reference.node
+    else:
+        return None
+```

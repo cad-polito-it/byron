@@ -1,19 +1,23 @@
 # _resolve
 
-Private function, defined in `src/byron/framework/signature.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/signature.py` |
+| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Turns the name of an element (e.g., the target of a global reference given as a string) into its class, by looking it up in `SE_DIRECTORY`; anything else, or a name that matches nothing, is returned unchanged.
+Turns the name of an element into its class, looking it up in `SE_DIRECTORY` (a class equals its name); anything else, or a name that is not defined, is returned as it is.
 
-## Pseudocode
+## Implementation
 
-```text
-if element is a str: return first e ∈ SE_DIRECTORY with e = element, else element  # (1)
-return element                                                                    # (2)
+```python
+def _resolve(element: Any) -> Any:
+    if isinstance(element, str):
+        return next((e for e in SE_DIRECTORY if e == element), element)
+    return element
 ```
-
-## Steps
-
-1. For a string, scan `SE_DIRECTORY` for a class equal to it (i.e., whose id is the string) and return it, or the string if none matches.
-2. Return any other value as it is.

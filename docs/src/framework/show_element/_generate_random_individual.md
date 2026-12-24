@@ -1,25 +1,41 @@
 # _generate_random_individual
 
-Private function, defined in `src/byron/framework/show_element.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/show_element.py` |
+| Code last changed | `7efc84e`, 2026-12-18, version 0.8a1.dev68 (fix(framework): annotate bnf as returning a frame class) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Generates one random individual from a frame or macro with a given seed, leaving the global random generator as it was, so that showing an element does not affect a run. A recursive `bnf` deeper than its `depth_limit` makes the initializer retry (see `_recursive_unroll`).
+Generates a random individual from a frame or macro, with a fixed seed, without disturbing the run: the state of the global random generator is saved, the generator is seeded, [`random_individual`](../../operators/initializers/random_individual.md) is called until it returns something, and the state is restored. Used by the functions of the module.
 
 ## Pseudocode
 
 ```text
-saved ← rrandom.state                                       # (1)
-rrandom.seed(seed)                                          # (1)
-R ← []                                                      # (2)
-while R = ∅: R ← random_individual(frame)                   # (2)
-rrandom.state ← saved                                       # (3)
-return R[0]                                                 # (4)
+state ← rrandom.state; rrandom.seed(seed)         # [1]
+while no individuals: individuals ← random_individual(frame)   # [2]
+rrandom.state ← state                             # [3]
+return the first individual                       # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Save the state of `rrandom` and reseed it.
-2. Call the `random_individual` operator until it returns an individual. It is called positionally; the frame is not recorded as a parent, as only individuals are (before 17-Dec-2026 it was, known bug M9). The call also counts in the statistics of the operator.
-3. Restore the state of `rrandom`.
-4. Return the individual.
+```python
+def _generate_random_individual(frame, *, seed=42) -> Individual:
+    # [step 1]
+    rrandom_state = rrandom.state
+    rrandom.seed(seed)
+    # [step 2]
+    # the initializer may fail (e.g., a depth limit): try again
+    random_individuals: list[Individual] = []
+    while not random_individuals:
+        random_individuals = random_individual(frame)
+    # [step 3]
+    rrandom.state = rrandom_state
+    # [step 4]
+    return random_individuals[0]
+```

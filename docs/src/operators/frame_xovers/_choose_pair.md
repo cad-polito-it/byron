@@ -1,29 +1,53 @@
 # _choose_pair
 
-Private function, defined in `src/byron/operators/frame_xovers.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/frame_xovers.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Draws a pair of nodes with the same context, one in each genome. The candidates are the nodes that `_is_candidate` accepts, listed with `select_nodes(G)` in preorder and grouped by their context (`_context`), the last `limit_context` classes of their TypePath. The pair is drawn uniformly among all the pairs with the same context, without listing them: a context is drawn with a weight equal to its number of pairs, then a node of each genome with that context. The contexts are taken in the preorder of the first genome, never in the order of a set, so that a seed always gives the same pair. Since the context ends with the class of the node, the two nodes are of the same class. Aborts if no pair is compatible. Used by the genetic operators `swap_frame_*`, through `_swap_frame`.
+Draws a pair of nodes with the same context, one in each genome. The candidates are the nodes accepted by [`_is_candidate`](_is_candidate.md), in preorder, grouped by their context ([`_context`](../xover_tools/_context.md)). The pair is drawn uniformly among all the pairs with the same context without listing them: a context is drawn with a weight equal to its number of pairs, then a node of each genome with that context. Contexts follow the preorder of the first genome, never the order of a set (classes hash by their ids, which are strings), so the draw is reproducible. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if no pair is compatible.
 
 ## Pseudocode
 
-`fail` raises `ByronOperatorFailure`.
-
 ```text
-group(G) ← {c: [n for n in select_nodes(G)                              # (1)
-                if _is_candidate(G, n) and _context(G, n) = c]}         # (1)
-g1 ← group(G1); g2 ← group(G2)                                          # (1)
-weights ← [(c, |g1[c]| × |g2[c]|) for c in g1 if c in g2]               # (2)
-if Σ weights = 0: fail                                                  # (3)
-c ← a context drawn with probability weight / Σ weights                 # (4)
-return choice(g1[c]), choice(g2[c])                                     # (5)
+groups1, groups2 ← candidates of each genome grouped by context      # [1]
+weights ← [(c, |groups1[c]| · |groups2[c]|) for c in groups1 ∩ groups2]   # [2]
+if the total is 0: fail                                              # [3]
+k ← random int in [0, total); walk the weights until k < weight      # [4]
+return random node of groups1[c], random node of groups2[c]          # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Group the candidates of each genome by their context, keeping the preorder in each group and the order of first appearance of the contexts.
-2. Weigh each context of the first genome that the second genome shares by its number of pairs.
-3. Abort if no context is shared.
-4. Draw a context: an integer below the total weight, then the context whose cumulative weight passes it.
-5. Draw a node of each genome with that context, uniformly; each pair of that context is then equally likely, and so is every compatible pair overall.
+```python
+def _choose_pair(G1, G2, limit_context) -> tuple[int, int]:
+    def group(G):
+        groups = dict()
+        for node in select_nodes(G):
+            if _is_candidate(G, node):
+                groups.setdefault(_context(G, node, limit_context), list()).append(node)
+        return groups
+
+    # [step 1]
+    groups1, groups2 = group(G1), group(G2)
+    # [step 2]
+    weights = [(c, len(nodes) * len(groups2[c])) for c, nodes in groups1.items() if c in groups2]
+    total = sum(w for _, w in weights)
+    # [step 3]
+    if not total:
+        raise ByronOperatorFailure("No compatible pair of nodes")
+    # [step 4]
+    k = rrandom.random_int(0, total)
+    for context, weight in weights:
+        if k < weight:
+            break
+        k -= weight
+    # [step 5]
+    return rrandom.choice(groups1[context]), rrandom.choice(groups2[context])
+```

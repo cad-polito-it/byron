@@ -1,25 +1,42 @@
 # _copy_packed_tree
 
-Private function, defined in `src/byron/framework/parameter_structural_global.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter_structural_global.py` |
+| Code last changed | `94158eb`, 2026-12-18, version 0.8a1.dev68 (fix: keep packed trees in crossovers, and fix M23, L7, L9, L18, L32-L34) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Copies a packed tree inside its own graph, and returns the root of the copy, which is not linked to any node. The partial mutation of a frame parameter changes this copy, not the tree itself. The structural parameters of the copy point to the copy of their target if the target is in the tree, as a local reference does, and to the same target otherwise: a nested frame parameter shares the tree of the original, and a global reference calls the same subroutine.
+Copies a packed tree inside its graph, and returns the new root, which is not linked to any node. The structural parameters of the copy point to the copy of their target if it is in the tree, and to the same target otherwise (e.g., a nested frame parameter shares the tree of the original). It relies on [`_copy_subtrees`](../../operators/xover_tools/_copy_subtrees.md) (without copying packed trees) and [`_subtree`](../../operators/xover_tools/_subtree.md) of `src/byron/operators/xover_tools.py`. Used by [`_frame_parameter.mutate`](_frame_parameter.md).
 
 ## Pseudocode
 
 ```text
-O ← _subtree(G, root)                                            # (1)
-(r,) ← _copy_subtrees(G, [root], G, copy_packed=False)          # (2)
-for (o, n) in zip(O, _subtree(G, r)):                            # (3)
-    for each structural parameter P of o, under key k:           # (3)
-        if n[k].value is None: n[k].value ← P.value              # (3)
-return r                                                         # (4)
+old ← nodes of the subtree of root                                     # [1]
+new_root ← copy of the subtree (without packed trees)                  # [2]
+for (old, new) in the two preorder lists:                              # [3]
+    for each structural parameter of old with no value in new: copy its target   # [3]
+return new_root                                                        # [4]
 ```
 
-## Steps
+## Implementation
 
-1. List the nodes of the tree in preorder, following only `FRAMEWORK` edges: the nested packed trees, reached by `LINK` edges, are not part of it.
-2. Copy the tree with `_copy_subtrees` of `src/byron/operators/xover_tools.py`, from the graph into itself, with `copy_packed=False`, so that the nested trees are not copied: step 3 shares them. Elements and plain parameters are copied, shared parameters share the value of the graph, and structural parameters point to the copy of their target if it was copied, and are unset otherwise.
-3. The new nodes are created in preorder, and the children of each copy are linked in the order of the original, so the two preorders match node by node. Each structural parameter left unset in the copy takes the target of the original.
-4. Return the new root.
+```python
+def _copy_packed_tree(G, root) -> int:
+    # [step 1]
+    old_nodes = _subtree(G, root)
+    # [step 2]
+    (new_root,) = _copy_subtrees(G, [root], G, copy_packed=False)
+    # [step 3]
+    # the new nodes are created in preorder, so the two lists match
+    for old, new in zip(old_nodes, _subtree(G, new_root), strict=True):
+        for key, param in G.nodes[old].items():
+            if isinstance(param, ParameterStructuralABC) and G.nodes[new][key].value is None:
+                G.nodes[new][key].value = param.value
+    # [step 4]
+    return new_root
+```

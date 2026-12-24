@@ -1,30 +1,30 @@
 # _unroll_macro
 
-> **OUTDATED:** the code changed after this note was written. Run `/describe-function _unroll_macro` to update it.
+Function.
 
-Private function, defined in `src/byron/operators/graph_tools.py`.
+| | |
+| --- | --- |
+| Source | `operators/graph_tools.py` |
+| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Adds a `MACRO` node for a macro type, holding a fresh, uninitialized instance of each of its parameters. Macros are the leaves of the structure tree, so there is no recursion.
+Adds a macro node with a fresh, uninitialized instance of each of its parameters; shared parameters are bound to the genome. Returns the new node. Used by [`_recursive_unroll`](_recursive_unroll.md).
 
-Used by the genetic operators `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+## Implementation
 
-## Pseudocode
-
-```text
-n ← Node();  add n to G                                 # (1)
-m ← macro_class()                                       # (2)
-G.nodes[n] ← {_type: MACRO, _selement: m}               # (2)
-for (name, P) in m.parameter_types:                     # (3)
-    G.nodes[n][name] ← P()                              # (3)
-    if it is a shared parameter: bind it to G           # (3)
-return n                                                # (4)
+```python
+def _unroll_macro(macro_class, G) -> int:
+    node_id = Node()
+    G.add_node(node_id)
+    macro_instance = macro_class()
+    G.nodes[node_id]['_type'] = MACRO
+    G.nodes[node_id]['_selement'] = macro_instance
+    for k, p in macro_instance.parameter_types.items():
+        G.nodes[node_id][k] = p()
+        if isinstance(G.nodes[node_id][k], ParameterSharedABC):
+            G.nodes[node_id][k].bind(G)
+    return node_id
 ```
-
-## Steps
-
-1. Create a new node with a fresh id and add it to the graph.
-2. Instantiate the macro class, and store `_type = MACRO` and the instance as `_selement` in the node.
-3. For each parameter of the macro, store a new instance of its parameter class under the parameter name. The values are left unset (`None`). A shared parameter is bound to the genome, so it shares the value of the other instances of its class in this genome, and of no other (`ParameterSharedABC.bind`; before 17-Dec-2026 the value was shared by the whole process, known bug H3).
-4. Return the new node.

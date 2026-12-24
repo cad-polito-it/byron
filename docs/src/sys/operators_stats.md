@@ -1,17 +1,22 @@
 # operators_stats
 
-Function, defined in `src/byron/sys.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `sys.py` |
+| Code last changed | `a4ff348`, 2026-12-20, version 0.8a2.dev0 (refactor(sys)!: rename operators_table to operators_stats) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Prints the built-in genetic operators with their statistics as a `rich` table, built by `_operators_table`: the alternative to `operators_log`, which logs one line per operator. It goes to the given console, or to a new one on standard output. It returns nothing, so that a notebook shows the table once, not also as the value of the cell. Added on 20-Dec-2026, replacing `operators_table`, which returned the table too.
+Prints the genetic operators and their statistics as a Rich table ([`_operators_table`](_operators_table.md)), to a given console or to a new one on standard output. It returns nothing, so that a notebook does not show the table twice, once printed and once as the value of the cell.
 
-## Pseudocode
+## Implementation
 
-```text
-(console or Console()).print(_operators_table())   # (1)
+```python
+def operators_stats(console: Console | None = None) -> None:
+    # NOTE[CC]: was operators_table, which returned the table too, shown twice
+    # in a notebook (20-dec-2026)
+    (console or Console()).print(_operators_table())
 ```
-
-## Steps
-
-1. Build the table and print it on the console, or on a new one.

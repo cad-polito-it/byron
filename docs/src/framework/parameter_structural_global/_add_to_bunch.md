@@ -1,30 +1,42 @@
 # _add_to_bunch
 
-> **OUTDATED:** the code changed after this note was written. Run `/describe-function _add_to_bunch` to update it.
+Function.
 
-Private function, defined in `src/byron/framework/parameter_structural_global.py`.
+| | |
+| --- | --- |
+| Source | `framework/parameter_structural_global.py` |
+| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Adds a new macro of a given class to a bunch, in a random place among its children, initializes it, and returns its `NodeReference`. Used by the `mutate` of `_global_reference` to create a new target, both for a reference to a macro and for a reference to a frame that contains a growable bunch.
+Adds a new macro to a bunch, in a random place, and initializes it; returns the reference to the new node. The macro is moved to its place before it is initialized, so that its local references see their true siblings (fixed 18-dec-2026). Used by [`_global_reference.mutate`](_global_reference.md).
 
 ## Pseudocode
 
 ```text
-C ← successors(bunch)                                                          # (1)
-m ← unroll_selement(macro_type, G)                                             # (2)
-add FRAMEWORK edge bunch → m                                                   # (2)
-if C ≠ ∅:                                                                      # (3)
-    i ← random_int(0, |C| + 1)
-    set_successors_order(bunch, C[:i] + [m] + C[i:])
-initialize_subtree(m)                                                          # (4)
-return m                                                                       # (5)
+siblings ← successors of the bunch                                    # [1]
+new ← unroll_selement(macro_type); add a FRAMEWORK edge bunch → new   # [2]
+if there are siblings: insert new at a random position                # [3]
+initialize_subtree(new); return new                                   # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Take the current children of the bunch, in order.
-2. Unroll the macro as a detached node and attach it to the bunch.
-3. If the bunch had children, move the new macro to a random position among them, the last one included (until 17-Dec-2026 never last, known bug L13).
-4. Initialize its parameters there, so that its local references see their true siblings; before 18-Dec-2026 it was initialized before being moved (H5).
-5. Return the reference to the new node.
+```python
+def _add_to_bunch(G, bunch, macro_type) -> NodeReference:
+    # [step 1]
+    macros_in_bunch = list(get_successors(NodeReference(G, bunch)))
+    # [step 2]
+    new_macro = unroll_selement(macro_type, G)
+    G.add_edge(bunch, new_macro.node, _type=FRAMEWORK)
+    # [step 3]
+    # NOTE[CC]: move before initializing (18-dec-2026)
+    if macros_in_bunch:
+        i = rrandom.random_int(0, len(macros_in_bunch) + 1)
+        set_successors_order(NodeReference(G, bunch), macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:])
+    # [step 4]
+    initialize_subtree(new_macro)
+    return new_macro
+```

@@ -1,32 +1,46 @@
 # _swap
 
-Private function, defined in `src/byron/operators/macro_bunch_xovers.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/macro_bunch_xovers.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Swaps macros between two compatible bunches, each with the macro in the same position of the other: the offspring keep the sizes of their parents' bunches. A position that both bunches have is drawn and swapped; then, while a random draw is below `strength`, another position, never one already swapped, is swapped too, until none is left. Aborts if the parents have no compatible pair of non-empty bunches, or if a reference cannot get a new target; an offspring equal to one of the parents is dropped by the `@genetic_operator` wrapper, which aborts the call if none is left. Used by the genetic operators `macro_bunch_swap_exact`, `_approx_1`, `_approx_2` and `_any`, which set `limit_context`.
+Swaps macros in the same positions of two bunches. A position `i` that both bunches have is drawn, and the `i`-th macro of each bunch goes to the other; more positions, never the same twice, are swapped while a random draw is below `strength`, until none is left. The sizes of the bunches do not change. The pair of bunches is chosen among those with the same context (`limit_context`) and at least one macro each. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if there is no compatible pair, if the offspring equal their parents (dropped by the wrapper), or if a reference cannot get a new target. Used by `macro_bunch_swap_*`.
 
 ## Pseudocode
 
-`fail` raises `ByronOperatorFailure`; the plans list the macros of each new bunch as `(parent, index)`.
-
 ```text
-accept(n1, n2) ← n1 > 0 and n2 > 0                                  # (1)
-draw(n1, n2):                                                       # (2)
-    plan1 ← [(0, i) for i < n1];  plan2 ← [(1, i) for i < n2]       # (2)
-    positions ← [0, …, min(n1, n2) − 1]                             # (2)
-    repeat:                                                         # (3)
-        i ← pop a random item of positions                          # (3)
-        swap plan1[i] and plan2[i]                                  # (3)
-    until positions = ∅ or random_float(0, 1) ≥ strength            # (4)
-    return plan1, plan2                                             # (4)
-return _crossover(parent1, parent2, limit_context, accept, draw)    # (5)
+draw(n1, n2, size):                                                      # [1]
+    plan1 ← [(0, i)] for i < n1; plan2 ← [(1, i)] for i < n2             # [1]
+    positions ← 0 … min(n1, n2) − 1                                      # [1]
+    repeat: i ← a random position, removed from the list                 # [2]
+            swap plan1[i] and plan2[i]                                   # [2]
+            if no positions left or random ≥ strength: return plans      # [3]
+return _crossover(parent1, parent2, limit_context, accept n1 > 0 and n2 > 0, draw)   # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Accept only pairs of non-empty bunches.
-2. Start from the plans of the two bunches as they are.
-3. Draw a position, remove it from the candidates, and swap the two macros in it: the first offspring takes the macro of the second bunch, and vice versa.
-4. Swap another position while a random draw is below `strength`, and while some position is left. With `strength` 0, exactly one position is swapped; with `strength` 1, all of them.
-5. Let `_crossover` choose the pair, build the two offspring, and check that they differ from the parents.
+```python
+def _swap(parent1, parent2, strength=1.0, *, limit_context) -> list[Individual]:
+    def draw(n1, n2, size):
+        # [step 1]
+        plan1, plan2 = [(0, i) for i in range(n1)], [(1, i) for i in range(n2)]
+        positions = list(range(min(n1, n2)))
+        while True:
+            # [step 2]
+            i = positions.pop(rrandom.random_int(0, len(positions)))
+            plan1[i], plan2[i] = plan2[i], plan1[i]
+            # [step 3]
+            if not positions or rrandom.random_float(0, 1) >= strength:
+                return plan1, plan2
+
+    # [step 4]
+    return _crossover(parent1, parent2, limit_context, lambda n1, n2, size: n1 > 0 and n2 > 0, draw)
+```

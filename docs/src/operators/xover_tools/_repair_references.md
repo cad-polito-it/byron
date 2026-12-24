@@ -1,23 +1,38 @@
 # _repair_references
 
-Private function, defined in `src/byron/operators/xover_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/xover_tools.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Gives a new target to every structural parameter of a genome that has no legal one, after a crossover spliced it. A reference may have lost its target (removed, or not copied), or point to a node that is no longer legal. Such references are mutated with strength 1, which picks a new legal target at random; a global reference may also create a new frame. The node tags are marked as stale first, since the structure changed.
-
-Used by the crossovers between macro bunches of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`), through `_assemble`, by the crossovers of `src/byron/operators/frame_xovers.py` (`swap_frame_*`), through `_replace_subtree`, and by the frame parameters of `src/byron/framework/parameter_structural_global.py` (`_mutate_packed_tree`).
+Gives a new target to every reference without a legal one. After a splice, a reference may have lost its target (removed, or not copied), or point to a node that is no longer legal (e.g., no longer a sibling). Such references are mutated at full strength, which picks a new legal target; a global reference may create a new frame for it. Resets the cache of the node tags first, as they are stale. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if a reference has no legal target (raised by the mutation). References whose node was removed by an earlier repair (a detached component) are skipped.
 
 ## Pseudocode
 
 ```text
-G.graph._providers ← {}                                                    # (1)
-for each (node, p) of get_node_parameters(G), p structural:                # (2)
-    if node is still in G and not _has_legal_target(p): p.mutate(1)       # (3)
+reset the providers of the node tags                                  # [1]
+references ← [(node, param) for every structural parameter]           # [2]
+for (node, param) in references:                                      # [3]
+    if node is still in G and param has no legal target: param.mutate(1)   # [3]
 ```
 
-## Steps
+## Implementation
 
-1. Forget which node tags were computed, so that they are computed again.
-2. List the structural parameters of the genome.
-3. Mutate each one without a legal target, skipping those whose node was removed by a global reference that pruned a detached component. A reference with no legal target raises `ByronOperatorFailure`.
+```python
+def _repair_references(G) -> None:
+    # [step 1]
+    G.graph[ATTRIBUTE_PROVIDERS] = set()  # the node tags are stale
+    # [step 2]
+    references = [(n, p) for n, p in get_node_parameters(G) if isinstance(p, ParameterStructuralABC)]
+    # [step 3]
+    for node, param in references:
+        # a global reference may have removed a detached component
+        if node in G and not _has_legal_target(param):
+            param.mutate(1.0)
+```

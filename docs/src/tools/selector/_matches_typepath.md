@@ -1,20 +1,34 @@
 # _matches_typepath
 
-Function, defined in `src/byron/tools/selector.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/selector.py` |
+| Code last changed | `8394282`, 2026-12-21, version 0.8a2.dev0 (feat(tools)!: add a generic selector of genome nodes) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Tells whether the ancestors of a node match a partial TypePath, as defined in "Absolute and partial TypePaths" in `docs/terminology.md`: the classes of the pattern must appear, consecutive and in the same order, among the classes of the elements of the path, the node itself excluded. The empty pattern matches every node. Since `MacroZero` is only at node zero, a pattern that starts with it, an absolute TypePath, can only match from there. Used by `select_nodes` for the filter `typepath`.
+Tells whether the ancestors of a node match a partial TypePath: the classes of the pattern must appear, consecutive and in order, among the classes of the elements of the path, the last one excluded, as it is the node itself. Since [`MacroZero`](../../classes/readymade_macros/MacroZero.md) is only at node zero, a pattern that starts with it can only match from there. The empty pattern matches every node. Used by [`select_nodes`](select_nodes.md).
 
 ## Pseudocode
 
 ```text
-m ← |pattern|                                                     # (1)
-classes ← classes of the elements of path, without the last one   # (1)
-return any(classes[j - m : j] = pattern for j ∈ [m, |classes|])  # (2)
+m ← |pattern|                                                              # [1]
+classes ← the classes of the elements of the path, without the node        # [2]
+return ∃ j: classes[j − m : j] = pattern                                   # [3]
 ```
 
-## Steps
+## Implementation
 
-1. Take the classes of the elements of the path, without the node itself.
-2. Look for the pattern at every position; the comparison is `==`, so a class equals its name too (`SElementMeta`).
+```python
+def _matches_typepath(path: tuple[SElement, ...], pattern: tuple[type | str, ...]) -> bool:
+    # [step 1]
+    m = len(pattern)
+    # [step 2]
+    classes = tuple(type(e) for e in path[:-1])
+    # [step 3]
+    # `==`, not `is`: a class equals its name (see SElementMeta)
+    return any(classes[j - m : j] == pattern for j in range(m, len(classes) + 1))
+```

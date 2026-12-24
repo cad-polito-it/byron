@@ -1,19 +1,31 @@
 # get_byron_type
 
-Function, defined in `src/byron/registry.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `registry.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Tells what kind of Byron object a value is, from the tags set by the decorators: `GENETIC_OPERATOR` for a function decorated with `@genetic_operator`, `FITNESS_FUNCTION` for one decorated with `@fitness_function`, or `None` for anything else.
+Returns the `type` attribute of an object decorated by Byron (a genetic operator or a fitness function), or `None` for any other object. An object is recognized by the attribute `_byron_` equal to `BYRON_TAG`, plus the attribute `type`. The EAs and `byron.sys` use it to discover the built-in operators.
 
 ## Pseudocode
 
 ```text
-if object has no _byron_, or _byron_ ≠ BYRON_TAG, or object has no type: return None  # (1)
-return object.type                                                                    # (2)
+if `_byron_` missing ∨ ≠ BYRON_TAG ∨ `type` missing: return None      # [1]
+return object.type                                                    # [2]
 ```
 
-## Steps
+## Implementation
 
-1. Return `None` unless the object carries the Byron tag and a `type` attribute.
-2. Return its `type`.
+```python
+def get_byron_type(object: Any) -> str | None:
+    # [step 1]
+    if not hasattr(object, '_byron_') or object._byron_ != BYRON_TAG or not hasattr(object, "type"):
+        return None
+    # [step 2]
+    return object.type
+```

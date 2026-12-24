@@ -1,23 +1,42 @@
 # _fitness_value
 
-Private function, defined in `src/byron/classes/evaluator.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/evaluator.py` |
+| Code last changed | `9cb168e`, 2026-12-22, version 0.8a2.dev0 (feat(evaluator): add evaluation statistics with a fitness and a time table) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Gives the number that stands for a fitness in the statistics of `EvaluatorABC._record_evaluation`: the value of a numeric fitness (`Integer`, `Float`, `Scalar`), or, for a vector, its first component, recursively, which is the most important one for a `Lexicographic`. It returns `None` if there is no number to take (an empty vector). Added on 21-Dec-2026.
+Gives the number that stands for a fitness in the statistics: a numeric fitness is itself; a vector stands for its first component (the main goal), recursively. Returns `None` if there is no number to take (e.g., an empty vector). Used by [`EvaluatorABC._record_evaluation`](EvaluatorABC.md).
 
 ## Pseudocode
 
 ```text
-while fitness is not a number:                            # (1)
-    first ← first component of fitness, or None           # (1)
-    if first = None: return None                          # (2)
-    fitness ← first                                       # (1)
-return float(fitness)                                     # (3)
+while fitness is not a number:                      # [1]
+    first ← first component of fitness, or ∅        # [2]
+    if first = ∅: return ∅                          # [3]
+    fitness ← first                                 # [4]
+return float(fitness)                               # [5]
 ```
 
-## Steps
+## Implementation
 
-1. While the fitness is not a number, replace it with its first component.
-2. If it has none, there is nothing to take: return `None`.
-3. Return the number as a `float`.
+```python
+def _fitness_value(fitness: FitnessABC) -> float | None:
+    # [step 1]
+    while not isinstance(fitness, (int, float)):
+        # [step 2]
+        # vectors are iterable, and their first component is the main goal
+        first = next(iter(fitness), None) if hasattr(fitness, '__iter__') else None
+        # [step 3]
+        if first is None:
+            return None
+        # [step 4]
+        fitness = first
+    # [step 5]
+    return float(fitness)
+```

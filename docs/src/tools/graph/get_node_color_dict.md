@@ -1,24 +1,29 @@
 # get_node_color_dict
 
-Function, defined in `src/byron/tools/graph.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/graph.py` |
+| Code last changed | `9c5fa57`, 2026-12-20, version 0.8a2.dev0 (feat(classes): as_lgp draws columns with colored links) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Assigns each node of a genome a small integer, the same for all the nodes whose syntactic element has the same class, by its `BYRON_CLASS_ID` (until 20-Dec-2026 it used the class name, which the factories make the same for all macros, `M`, and for all frames, `T`). The plot helpers of `Individual` use it to color the nodes.
+Assigns each node an index based on the class of its element, in the order in which the classes first appear, e.g., to color the nodes of a drawing. The classes are told apart by `BYRON_CLASS_ID`, since the factories give the same name to all their classes.
 
-## Pseudocode
+## Implementation
 
-```text
-labels ← {};  colors ← {}                                     # (1)
-for n in G:                                                   # (2)
-    name ← BYRON_CLASS_ID of the class of G.nodes[n]._selement # (2)
-    if name ∉ labels: labels[name] ← len(labels)              # (2)
-    colors[n] ← labels[name]                                  # (2)
-return colors                                                 # (3)
+```python
+def get_node_color_dict(G: nx.MultiDiGraph) -> dict[int, int]:
+    known_labels: dict[str, int] = dict()
+    colors = dict()
+    for n in G:
+        # NOTE[CC]: key on the class id, the factories give the same name to
+        # all their classes, so all macros had the same color (20-dec-2026)
+        name = G.nodes[n]['_selement'].__class__.BYRON_CLASS_ID
+        if name not in known_labels:
+            known_labels[name] = len(known_labels)
+        colors[n] = known_labels[name]
+    return colors
 ```
-
-## Steps
-
-1. Start with no known classes.
-2. For each node, in graph order, read the class id of its selement; a new id gets the next integer. Store the integer of the id as the color of the node.
-3. Return the dictionary `{node: color}`.

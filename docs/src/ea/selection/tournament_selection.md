@@ -1,23 +1,41 @@
 # tournament_selection
 
-Function, defined in `src/byron/ea/selection.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `ea/selection.py` |
+| Code last changed | `fec92d5`, 2026-12-15, version 0.8a1.dev68 (feat(ea)!: select parents by fitness tournaments of two, drop topk EA) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Selects one individual with a tournament: it draws `tournament_size` contenders at random, with replacement, and returns the fittest. The integer part of the size is the number of contenders, and the fractional part the probability of one more: 2.5 means 2 or 3 contenders with equal odds. Contenders are compared only by fitness; any other criterion belongs to the fitness class. `simple_ea` uses it to select each parent, with a default size of 2.
+Selects an individual of a population with a tournament: it draws the contenders with replacement and returns the one with the highest fitness. A fractional part of `tournament_size` is the probability of one more contender (2.5 means 2 or 3, with equal odds). Called by [`simple_ea`](../simple_ea/simple_ea.md) once per parent, with the `tournament_size` of the [`ParameterPicker`](../parameter_picker/ParameterPicker.md). It draws from `rrandom`: one choice per contender, plus one boolean even when the size is an integer. Invalid sizes (below 1) fail an `assert`, in paranoia mode only.
 
 ## Pseudocode
 
 ```text
-assert tournament_size ≥ 1                                                       # (1)
-C ← [choice(population.individuals) for 1 … int(tournament_size)]                # (2)
-if boolean(p_true = tournament_size mod 1): C += [choice(population.individuals)] # (3)
-return argmax over C of fitness                                                  # (4)
+assert tournament_size ≥ 1                                            # [1]
+candidates ← ⌊tournament_size⌋ individuals drawn with replacement      # [2]
+with probability frac(tournament_size): add one more                   # [3]
+return the candidate of highest fitness                                # [4]
 ```
 
-## Steps
+## Implementation
 
-1. In paranoia mode, check that the size is at least 1.
-2. Draw as many contenders as the integer part of the size, uniformly, with replacement.
-3. Add one more with probability equal to the fractional part of the size (0 for an integer size; the draw still consumes a random number).
-4. Return the fittest contender, the first among equally fit ones.
+```python
+def tournament_selection(population: Population, tournament_size: float = 2) -> Individual:
+    # [step 1]
+    # paranoia only
+    assert check_value_range(tournament_size, min_=1)
+    # [step 2]
+    candidates = [rrandom.choice(population.individuals) for _ in range(int(tournament_size))]
+    # [step 3]
+    # the boolean is drawn even for p_true = 0, as the draws belong to the
+    # seeded run
+    if rrandom.boolean(p_true=tournament_size % 1):
+        candidates.append(rrandom.choice(population.individuals))
+    # [step 4]
+    # ties go to the first of the draw
+    return max(candidates, key=lambda i: i.fitness)
+```

@@ -1,19 +1,23 @@
 # _describe_callable
 
-Private function, defined in `src/byron/framework/signature.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/signature.py` |
+| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Describes a function in a way that does not depend on the process: by its module and qualified name, and, for a `functools.partial`, by the description of the wrapped function and its keyword arguments. Node checks are described this way.
+Describes a function by its module and qualified name, and a `functools.partial` by the description of its function and its keyword arguments. Used by [`_describe`](_describe.md) (for the node checks) and [`_jsonable`](_jsonable.md).
 
-## Pseudocode
+## Implementation
 
-```text
-if f is a partial: return {function: _describe_callable(f.func), keywords: _jsonable(f.keywords)}  # (1)
-return module(f) + '.' + qualname(f)                                                             # (2)
+```python
+def _describe_callable(function) -> Any:
+    if isinstance(function, partial):
+        return {'function': _describe_callable(function.func), 'keywords': _jsonable(function.keywords)}
+    return f'{getattr(function, "__module__", "?")}.{getattr(function, "__qualname__", type(function).__qualname__)}'
 ```
-
-## Steps
-
-1. For a partial, describe the wrapped function recursively and its keyword arguments (positional arguments are ignored).
-2. Otherwise, return the module and the qualified name, using `?` for a missing module and the class name for objects without a qualified name.

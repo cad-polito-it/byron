@@ -1,19 +1,25 @@
 # float_parameter
 
-Factory function, defined in `src/byron/framework/parameter.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter.py` |
+| Code last changed | `a9b88ab`, 2026-12-22, version 0.8a2.dev0 (feat(parameters)!: split numeric parameters into integer and float) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the class of a floating-point parameter in the half-open range `[min_, max_)`. It mutates as in an evolution strategy: each instance has its own standard deviation, `sigma` (0.8 by default, in the units of the value) when the value is drawn, that adapts itself at each mutation (see `_float`). Equal arguments return the same class. Before 22-Dec-2026 it had no `sigma`, and its mutation was a perturbation of `rrandom.random_float`.
+Class factory: a float parameter in the half-open range `[min_, max_)`, mutating as in an evolution strategy with its own standard deviation, `sigma` (0.8 by default) when the value is drawn, which adapts itself at each mutation (see [`_float`](_float.md) and [`_adapt_sigma`](_adapt_sigma.md)). Paranoia checks require numbers and a positive sigma.
 
-## Pseudocode
+## Implementation
 
-```text
-assert min_, max_ and sigma are Numbers, and sigma > 0                  # (1)
-return _float(float(min_), float(max_), float(sigma))                   # (2)
+```python
+def float_parameter(min_: float, max_: float, *, sigma: float = 0.8) -> type[ParameterABC]:
+    assert check_valid_type(min_, Number)
+    assert check_valid_type(max_, Number)
+    assert check_valid_type(sigma, Number)
+    assert check_value_range(sigma, min_=math.ulp(0.0))  # (i.e., sigma > 0)
+    return _float(float(min_), float(max_), float(sigma))
 ```
-
-## Steps
-
-1. In paranoia mode, check that the bounds and sigma are numbers, and that sigma is positive (`sigma ≥ math.ulp(0.0)`).
-2. Convert them to `float` and return the cached float class.

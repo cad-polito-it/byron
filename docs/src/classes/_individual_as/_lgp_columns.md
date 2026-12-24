@@ -1,17 +1,14 @@
 # _lgp_columns
 
-Private function, defined in `src/byron/classes/_individual_as.py`, and bound as a method of `Individual`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/_individual_as.py` |
+| Code last changed | `6ea3aff`, 2026-12-20, version 0.8a2.dev0 (refactor(classes): draw forests and LGP figures from a plain genome) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns what `as_lgp` draws, without drawing it: the columns of macros, one for each tree hung from `NODE_ZERO`, and the references between macros, computed on the genome by `_genome_lgp_columns`. It needs no Matplotlib.
-
-## Pseudocode
-
-```text
-return _genome_lgp_columns(self.G)   # (1)
-```
-
-## Steps
-
-1. Compute the columns and the references of the genome.
+Returns the columns of macros and the references drawn by `as_lgp`, for the genome of the individual. Delegates to [`_genome_lgp_columns`](_genome_lgp_columns.md).

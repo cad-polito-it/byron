@@ -1,31 +1,51 @@
 # _copy_global_targets
 
-Private function, defined in `src/byron/operators/xover_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/xover_tools.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Copies into an offspring the trees that the global references of its copied macros need. `_copy_subtrees` sets a reference of a copy only if its target was copied too; otherwise, a global reference points, in the donor, either into the body, the tree of the top frame, which cannot be copied without a place in the offspring, or into another tree hung from node zero, such as a procedure that a global reference created. That tree is copied under node zero of the offspring, once however many references point into it, and the reference points to the node in the same preorder position of the copy. References into the body are left unset, for `_repair_references`. Used by the crossovers of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`) and of `src/byron/operators/frame_xovers.py` (`swap_frame_*`), through `_assemble` and `_replace_subtree`.
+Copies the trees that the global references of copied macros need. `new` are the copies in `G` of the macros `old` of the `donor`. A global reference of a copy whose target was not copied with it points, in the donor, either into the body (the tree of the top frame, which cannot be copied) or into another tree hung from `NODE_ZERO`, such as a procedure. That tree is copied under `NODE_ZERO` of `G`, once (`copies` maps donor roots to new roots), and the reference points to the copy of its target; references into the body stay unset, for [`_repair_references`](_repair_references.md).
 
 ## Pseudocode
 
 ```text
-for (o, n) in zip(old, new):                                                         # (1)
-    for (key, d) in the attributes of o in donor:                                    # (1)
-        if not _is_global_reference(d) or d.value = None: continue                   # (1)
-        p ← the attribute key of n in G                                              # (2)
-        if p.value ≠ None: continue                                                  # (2)  copied with it
-        root ← _root(donor, d.value)                                                 # (3)
-        if root is the top frame: continue                                           # (3)  left to repair
-        if root ∉ copies:                                                            # (4)
-            copies[root] ← _copy_subtrees(donor, [root], G, copies)                  # (4)
-            add a FRAMEWORK edge NODE_ZERO → copies[root]                            # (4)
-        p.value ← _subtree(G, copies[root])[_subtree(donor, root).index(d.value)]    # (5)
+for (old_node, new_node) in zip(old, new):                              # [1]
+    for each global reference of old_node with a target:                # [1]
+        skip if the copy already has a target (copied together)         # [2]
+        root ← the tree of the donor holding the target                 # [3]
+        skip if root is the body (its element is the top frame)         # [3]
+        if root not in copies: copy it, hang it from NODE_ZERO          # [4]
+        point to the node of the copy at the same preorder position     # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Visit the global references with a target of the copied macros, in the donor.
-2. Skip those whose copy already has a target: the target was copied too.
-3. Find the tree of the target; skip it if it is the body.
-4. Copy the tree once, with its own packed trees, sharing `copies` with `_copy_subtrees`, and hang it from node zero; the copy comes after the existing trees, so it is dumped after them.
-5. Point the reference to the node in the same preorder position of the copy.
+```python
+def _copy_global_targets(donor, old, G, new, copies) -> None:
+    # [step 1]
+    for old_node, new_node in zip(old, new):
+        for key, donor_param in donor.nodes[old_node].items():
+            if not _is_global_reference(donor_param) or donor_param.value is None:
+                continue
+            param = G.nodes[new_node][key]
+            # [step 2]
+            if param.value is not None:  # its target was copied too
+                continue
+            # [step 3]
+            root = _root(donor, donor_param.value)
+            if type(donor.nodes[root]['_selement']) is donor.graph['top_frame']:
+                continue
+            # [step 4]
+            if root not in copies:
+                (copies[root],) = _copy_subtrees(donor, [root], G, copies=copies)
+                G.add_edge(NODE_ZERO, copies[root], _type=FRAMEWORK)
+            # [step 5]
+            param.value = _subtree(G, copies[root])[_subtree(donor, root).index(donor_param.value)]
+```

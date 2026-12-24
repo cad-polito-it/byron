@@ -1,33 +1,50 @@
 # _array_parameter_range
 
-Private function decorated with `@functools.cache`, defined in `src/byron/framework/parameter.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Creates the class of a parameter whose value is a fixed-length list of integers in `[min_, max_)`, rendered as a string joined by `sep`. The integers are kept in `_raw_value`, so that a partial mutation can change only some of them. The correctness check ignores the length (L20).
+Creates, and caches, the class of an array parameter of `length` integers in `[min_, max_)`, deriving from [`ParameterArrayABC`](../../classes/parameter/ParameterArrayABC.md); the value is the integers joined by `sep`. A mutation at full strength draws every integer; otherwise each is redrawn with probability `strength`. Used by [`array_parameter`](array_parameter.md) for a `range` of symbols.
 
-## Pseudocode
+Two oddities, reported and not fixed: `is_correct` does not check the length of the array, and the mutation at lower strength sets `value` twice (once inside the `else`, once after it).
 
-```text
-class T(ParameterArrayABC):                                                       # (1)
-    RANGE ← (min_, max_);  LENGTH ← length;  SEP ← sep                            # (1)
-    __init__(): ParameterABC.__init__();  _raw_value ← None                       # (1)
-    is_correct(obj): return all(min_ ≤ int(e) < max_ for e in obj.split(sep))     # (2)
-    run_paranoia_checks(): assert is_correct(value);  chain to parent             # (2)
-    mutate(s):                                                                    # (3)
-        if s = 1: _raw_value ← [random_int(min_, max_) for 1 … length]            # (3)
-        else:                                                                     # (3)
-            _raw_value ← [random_int(min_, max_) if boolean(s) else old for old in _raw_value]  # (3)
-            value ← join(str of _raw_value, sep)                                  # (4) assigned twice
-        value ← join(str of _raw_value, sep)                                      # (4)
-name T 'Array[range(min_, max_)]ｘlength]'                                        # (5)
-return T                                                                          # (5)
+## Known bugs
+
+- **L20** (Low): `is_correct` does not check the length of the array, and with `sep=''` the paranoia check calls `split('')` and raises `ValueError`; the value is also assigned twice.
+
+## Implementation
+
+```python
+@cache
+def _array_parameter_range(min_, max_, length, sep):
+    class T(ParameterArrayABC):
+        __slots__ = []
+        RANGE = (min_, max_)
+        LENGTH = length
+        SEP = sep
+
+        def __init__(self) -> None:
+            super().__init__()
+            self._raw_value = None
+
+        def is_correct(self, obj: Any) -> bool:
+            return all(min_ <= int(e) < max_ for e in obj.split(sep))
+
+        def mutate(self, strength: float = 1.0) -> None:
+            if strength == 1:
+                self._raw_value = [rrandom.random_int(min_, max_) for _ in range(length)]
+            else:
+                self._raw_value = [rrandom.random_int(min_, max_) if rrandom.boolean(strength) else old for old in self._raw_value]
+                self.value = sep.join(str(_) for _ in self._raw_value)  # repeated below
+            self.value = sep.join(str(_) for _ in self._raw_value)
+
+    T._patch_info(name=f"Array[range({min_}, {max_})]ｘ{length}]")
+    return T
 ```
-
-## Steps
-
-1. Create a subclass of `ParameterArrayABC` with the range, the length and the separator, starting without values.
-2. A value is correct if every element obtained by splitting it on the separator is an integer in the range; the number of elements is not checked, and a non-integer element raises `ValueError`.
-3. `mutate(1)` draws every integer; a smaller strength redraws each with probability `strength` and keeps the others.
-4. Set the value, through the checked setter, to the integers joined by the separator; on a partial mutation the same value is assigned twice.
-5. Name the class after the range and the length (the name has an unbalanced bracket), and return it.

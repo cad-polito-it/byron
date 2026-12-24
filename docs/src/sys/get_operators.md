@@ -1,17 +1,22 @@
 # get_operators
 
-Function, defined in `src/byron/sys.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `sys.py` |
+| Code last changed | `1839ad1`, 2026-12-22, version 0.8a2.dev0 (fix(sys): match the operators table sections by kind) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the genetic operators in the order of their registration: first the built-in ones, then those registered by `@genetic_operator` elsewhere, e.g. in a user script. The EAs use it when no `operators` are given, so a user operator is used as soon as it is decorated. The order matters: the EAs draw from this list, so it affects seeded runs. Since 22-Dec-2026 it is the order of definition of the operators, not the one of the star imports (`__all__`), so the `__all__` of the operator modules are sorted; the order is the same as before.
+Lists the genetic operators in the order of their registration: first the built-in ones, in the order they are defined, then those registered with [`genetic_operator`](../registry/genetic_operator.md) elsewhere, e.g., in a user script. The EAs draw operators in this order, so it must not change, or seeded results change; it does not depend on the sorted `__all__` of the modules. Used by [`simple_ea`](../ea/simple_ea/simple_ea.md), the statistics and the checkpoints.
 
-## Pseudocode
+## Implementation
 
-```text
-return [o ∈ values(registry.GENETIC_OPERATORS)]                          # (1)
+```python
+def get_operators() -> list:
+    # NOTE[CC]: list the operators in the order of registration, not of the
+    # star imports, so that the `__all__` can be sorted (22-dec-2026)
+    return list(registry.GENETIC_OPERATORS.values())
 ```
-
-## Steps
-
-1. List the registered operators, in the order of registration. The registry is keyed by module and qualified name, so decorating a function again (e.g., running a notebook cell twice) replaces it instead of adding a second one.

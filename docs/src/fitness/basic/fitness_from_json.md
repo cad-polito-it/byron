@@ -1,29 +1,53 @@
 # fitness_from_json
 
-Function, defined in `src/byron/fitness/basic.py`.
+Function
+
+| | |
+| --- | --- |
+| Source | `fitness/basic.py` |
+| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Builds a fitness from the data saved by its `to_json`. Fitness values are immutable, so they are built anew rather than deserialized into an existing object. The supported types are the built-in ones, possibly reversed; `None` gives `None`.
+Builds a fitness from the data saved by its `to_json`; `None` gives `None`. Fitness values are immutable, so they are built anew instead of deserialized into an existing object. It raises [`SerializationError`](../../classes/jsonable/SerializationError.md) if the type is unknown. A `reversed` mark gives the class made by [`reverse_fitness`](../reverse/reverse_fitness.md). Used by [`Individual.from_json`](../../classes/individual/Individual.md) and by the command line.
 
 ## Pseudocode
 
 ```text
-if data is None: return None                                                  # (1)
-if data.type ∉ {Float, Integer, Scalar, Vector, Lexicographic}: raise SerializationError  # (2)
-C ← reverse_fitness(type) if data.reversed else type                          # (3)
-if data has values:                                                           # (4)
-    f ← C.__new__(C);  Vector.__init__(f, [fitness_from_json(v) for v in data.values])  # (4)
-    return f                                                                  # (4)
-if data has rel_tol: return C(data.value, rel_tol, abs_tol)                   # (5)
-return C(data.value)                                                          # (6)
+if data = None: return None                                           # [1]
+if data.type ∉ known types: fail                                      # [2]
+cls ← the class of data.type, reversed if data.reversed               # [3]
+if 'values' ∈ data: build a vector from the values, recursively       # [4]
+if 'rel_tol' ∈ data: return cls(value, rel_tol, abs_tol)              # [5]
+return cls(value)                                                     # [6]
 ```
 
-## Steps
+## Implementation
 
-1. A missing fitness stays missing.
-2. Look up the class by name; an unknown name raises `SerializationError`.
-3. If the data is marked as reversed, use the reversed class, which `reverse_fitness` caches, so the same class object is returned each time.
-4. For vectors, create the object without calling its initializer and fill it directly with the deserialized elements, so that `Lexicographic` does not convert them again.
-5. For `Scalar`, pass the saved tolerances.
-6. For the other scalar types, pass the value. Creating a `Float` emits its hint about floating-point issues.
+```python
+def fitness_from_json(data: dict | None) -> FitnessABC | None:
+    from byron.fitness.reverse import reverse_fitness  # avoids a circular import
+
+    # [step 1]
+    if data is None:
+        return None
+    # [step 2]
+    types = {'Float': Float, 'Integer': Integer, 'Scalar': Scalar, 'Vector': Vector, 'Lexicographic': Lexicographic}
+    if data.get('type') not in types:
+        raise SerializationError(f"Unknown fitness type {data.get('type')!r}: expected one of {', '.join(types)}")
+    # [step 3]
+    cls = reverse_fitness(types[data['type']]) if data.get('reversed') else types[data['type']]
+    # [step 4]
+    # the constructor of Lexicographic would convert the values: bypass it
+    if 'values' in data:
+        fitness = cls.__new__(cls)
+        Vector.__init__(fitness, [fitness_from_json(v) for v in data['values']])
+        return fitness
+    # [step 5]
+    # a Scalar keeps its tolerances
+    if 'rel_tol' in data:
+        return cls(data['value'], rel_tol=data['rel_tol'], abs_tol=data['abs_tol'])
+    # [step 6]
+    return cls(data['value'])
+```

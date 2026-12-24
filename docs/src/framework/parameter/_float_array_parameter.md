@@ -1,35 +1,68 @@
 # _float_array_parameter
 
-Private function decorated with `@functools.cache`, defined in `src/byron/framework/parameter.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter.py` |
+| Code last changed | `a9b88ab`, 2026-12-22, version 0.8a2.dev0 (feat(parameters)!: split numeric parameters into integer and float) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Creates the class of an array of `length` floats in `[min_, max_)`, a subclass of `ParameterFloatArrayABC`. The value is the string of the floats, joined by `sep`, and `_raw_value` keeps the list of floats; one standard deviation, `_sigma`, serves all the elements, and adapts itself at each mutation, as in `_float`. Thanks to the cache, equal arguments return the same class. `mutate(1)` draws every element uniformly and resets sigma, and is how a parameter is initialized. Used by `float_array_parameter`.
+Creates, and caches, the class of an array parameter of `length` floats in `[min_, max_)`, deriving from [`ParameterFloatArrayABC`](../../classes/parameter/ParameterFloatArrayABC.md), named `FloatArray[min–max)ｘlength]`. The value is the floats joined by `sep`. It mutates as [`_float`](_float.md), with a single sigma for all the elements: at full strength (or with no value) sigma is reset and all the elements are redrawn; otherwise sigma adapts and every element takes a normal step (22-dec-2026). `is_correct` accepts a string of `length` floats in the range. Used by [`float_array_parameter`](float_array_parameter.md).
 
 ## Pseudocode
 
 ```text
-class T(ParameterFloatArrayABC):                                                # (1)
-    RANGE, LENGTH, SEP, SIGMA ← (min_, max_), length, sep, sigma                # (1)
-    __init__(): ParameterABC.__init__();  _raw_value ← None;  _sigma ← sigma    # (1)
-    is_correct(obj): obj is a str, split by sep into length floats in range    # (2)
-    run_paranoia_checks(): assert is_correct(value) and _sigma > 0;  chain     # (2)
-    mutate(s):
-        if s = 1 or _raw_value is None:                                         # (3)
-            _sigma ← sigma;  _raw_value ← [random_float(min_, max_) for 1 … length]  # (3)
-        else:
-            _sigma ← _adapt_sigma(_sigma, s, max_ − min_)                       # (4)
-            _raw_value ← [_normal_step(e, _sigma, min_, max_) for e in _raw_value]  # (4)
-        value ← sep.join(str(e) for e in _raw_value)                            # (5)
-name 'FloatArray[min_–max_)ｘlength]'                                           # (6)
-return T                                                                        # (6)
+mutate(strength):                                                              # [1]
+    if strength = 1 or no value: _sigma ← sigma; raw ← random floats           # [1]
+    else: _sigma ← _adapt_sigma(...); raw ← [_normal_step(e, _sigma, min, max) for e in raw]   # [2]
+    value ← sep.join(raw)                                                      # [3]
 ```
 
-## Steps
+## Implementation
 
-1. Create a subclass of `ParameterFloatArrayABC` that records the range, the length, the separator and the initial sigma; each instance starts without floats and with that sigma.
-2. A value is correct if it is a string that `sep` splits into exactly `length` items, each a float in the range; an item that is not a float makes it incorrect, rather than raising. The paranoia check also asserts that sigma is positive.
-3. At full strength, or before the first value, reset sigma and draw every element uniformly with `rrandom.random_float`.
-4. Otherwise adapt sigma once, with `_adapt_sigma`, and move every element by a truncated normal step of that sigma, with `_normal_step`, as in an ES on a vector with a single step size.
-5. Write the value through the checked setter; `str` gives the shortest text that reads back as the same float, so the value and `_raw_value` agree.
-6. Name the class after its range and length, e.g. `FloatArray[-5.0–5.0)ｘ4]`, and return it.
+```python
+@cache
+def _float_array_parameter(min_, max_, length, sep, sigma):
+    class T(ParameterFloatArrayABC):
+        __slots__ = []
+        RANGE = (min_, max_)
+        LENGTH = length
+        SEP = sep
+        SIGMA = sigma
+
+        def __init__(self) -> None:
+            super().__init__()
+            self._raw_value = None
+            self._sigma = sigma
+
+        def is_correct(self, obj: Any) -> bool:
+            if not isinstance(obj, str):
+                return False
+            items = obj.split(sep)
+            if len(items) != length:
+                return False
+            try:
+                return all(min_ <= float(e) < max_ for e in items)
+            except ValueError:
+                return False
+
+        def mutate(self, strength: float = 1.0) -> None:
+            if strength == 1.0 or self._raw_value is None:
+                # [step 1]
+                self._sigma = sigma
+                self._raw_value = [rrandom.random_float(min_, max_) for _ in range(length)]
+            else:
+                # [step 2]
+                # NOTE[CC]: ES-like mutation, as `_float` (22-dec-2026)
+                self._sigma = _adapt_sigma(self._sigma, strength, max_ - min_)
+                self._raw_value = [_normal_step(e, self._sigma, min_, max_) for e in self._raw_value]
+            # [step 3]
+            self.value = sep.join(str(e) for e in self._raw_value)
+
+    T._patch_info(name=f'FloatArray[{min_}–{max_})ｘ{length}]')
+    return T
+```

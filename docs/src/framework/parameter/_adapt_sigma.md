@@ -1,19 +1,31 @@
 # _adapt_sigma
 
-Private function, defined in `src/byron/framework/parameter.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter.py` |
+| Code last changed | `a9b88ab`, 2026-12-22, version 0.8a2.dev0 (feat(parameters)!: split numeric parameters into integer and float) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Changes the standard deviation of a float mutation by a log-normal factor, the self-adaptation of an evolution strategy, with the strength as learning rate: with strength 0 sigma does not change, and the larger the strength, the larger the change, up or down with the same probability. The result is clamped, so that sigma can neither vanish nor exceed the width of the range. Used by the `mutate` of the classes of `_float` and `_float_array_parameter`.
+Changes a standard deviation by a log-normal factor: the new value is `sigma · exp(strength · N(0, 1))`, the self-adaptation of an evolution strategy with the strength as learning rate, clamped to `[width · 1e-12, width]`, so sigma can neither vanish nor exceed the width of the range. The normal draw comes from `rrandom`. Used by [`_float`](_float.md) and [`_float_array_parameter`](_float_array_parameter.md).
 
 ## Pseudocode
 
 ```text
-σ' ← sigma · exp(strength · normal(0, 1))                       # (1)
-return min(width, max(width · _SIGMA_MIN_FRACTION, σ'))         # (2)
+new ← sigma · exp(strength · N(0, 1))                       # [1]
+return clamp(new, width · _SIGMA_MIN_FRACTION, width)       # [2]
 ```
 
-## Steps
+## Implementation
 
-1. Multiply sigma by `exp(τ · N(0, 1))`, with `τ = strength`, drawing the normal with `rrandom.normal`. The factor is log-normal: its median is 1, and it is as likely to halve sigma as to double it.
-2. Clamp the result to `[width · 10⁻¹², width]` (`_SIGMA_MIN_FRACTION`), where `width` is `max_ − min_`: a sigma larger than the range only leads to redraws in `_normal_step`, and one close to 0 would freeze the value. The initial sigma is not clamped, so the first mutation brings a sigma larger than the range back to the width.
+```python
+def _adapt_sigma(sigma: float, strength: float, width: float) -> float:
+    # [step 1]
+    new_sigma = sigma * math.exp(strength * rrandom.normal())
+    # [step 2]
+    return min(width, max(width * _SIGMA_MIN_FRACTION, new_sigma))
+```

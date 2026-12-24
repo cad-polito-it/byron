@@ -1,23 +1,40 @@
 # setup_logger
 
-Function, exported as `byron.setup_logger` and `byron.logging.setup_logger`, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `566f5a5`, 2026-12-19, version 0.8a1.dev70 (fix(profiles): align the profiles with their user page) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Sets up the logging of Byron. The logger `'byron'` gets Byron's `RichHandler`, which writes on the console shared with the progress bars and renders Byron's markup, and stops propagating to the root logger. The root logger, the other loggers of the application and the Python warnings are never touched: until 19-Dec-2026 the warnings were captured (`logging.captureWarnings(True)`) on the logger `'py.warnings'`, with a handler of Byron, and now Python shows them as usual.
-
-`import byron` calls it at the end of `src/byron/logging.py`, but only if `_logging_is_set_up` is false, i.e., if the application has not set up logging yet; otherwise Byron's messages propagate to the handlers of the application, at its levels. An application that has set up logging may still call it to use Byron's console. It is idempotent: a second call adds no handler, and keeps a level set in the meantime, for instance with `set_level`. It fixes `M18`: until 18-Dec-2026, the import called `logging.basicConfig()`, which set up the root logger of the application, and replaced the handlers of `'py.warnings'`. The test suite calls it in `pytest_configure` of `test/conftest.py`, since pytest gives handlers to the root logger once the tests are collected.
+Sets up the logging of Byron: the logger `byron` gets Byron's handler, which writes on the console of the progress bars, and stops propagating to the root logger; its level is set only if it has none, to [`_default_level()`](_default_level.md). Nothing else is touched: the root logger, the other loggers of the application and the Python warnings keep their configuration. `import byron` calls it only if the application has not set up logging yet ([`_logging_is_set_up`](_logging_is_set_up.md)); an application that has may call it to use Byron's console anyway. It is idempotent: calling it again adds no handler and keeps a level set in the meantime.
 
 ## Pseudocode
 
 ```text
-if _handler not in handlers of 'byron': add _handler                         # (1)
-'byron'.propagate ← False                                                    # (2)
-if level of 'byron' is NOTSET: _own_level ← _default_level(); set it         # (3)
+if the handler is not in logger.handlers: add it                      # [1]
+logger.propagate ← False                                              # [2]
+if logger.level = NOTSET: own_level ← _default_level(); set it        # [3]
 ```
 
-## Steps
+## Implementation
 
-1. Add the handler of Byron's messages, unless it is already there; other handlers of `'byron'` are kept.
-2. Stop the propagation, so that a handler of the root logger does not show each message twice.
-3. Set the default level only if none was set, the level of the profile that `'auto'` picks: INFO in paranoia mode or in a notebook, WARNING with `-O` or under pytest (`_default_level`). Record it in `_own_level`, so that `_set_own_level` knows that the level is Byron's; a level that the application set is not recorded.
+```python
+def setup_logger() -> None:
+    # [step 1]
+    if _handler not in logger.handlers:
+        logger.addHandler(_handler)
+    # [step 2]
+    logger.propagate = False
+    global _own_level
+    # [step 3]
+    if logger.level == logging.NOTSET:
+        _own_level = _default_level()
+        logger.setLevel(_own_level)
+    # NOTE[CC]: the Python warnings are no longer captured on the logger
+    # 'py.warnings' (logging.captureWarnings): Python shows them as usual
+    # (19-dec-2026)
+```

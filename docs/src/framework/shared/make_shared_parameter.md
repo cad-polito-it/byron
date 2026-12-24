@@ -1,45 +1,114 @@
 # make_shared_parameter
 
-Factory function, defined in `src/byron/framework/shared.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/shared.py` |
+| Code last changed | `a9b88ab`, 2026-12-22, version 0.8a2.dev0 (feat(parameters)!: split numeric parameters into integer and float) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the class of a parameter whose value is shared by all its instances in a genome, such as a variable that several instructions read. Each genome keeps its own value, in the graph attribute `ATTRIBUTE_SHARED`: a `_SharedValue` per shared class, which wraps an instance of `parameter` and remembers its owner, the first instance bound to the genome. Only the owner changes the value; mutations of the others do nothing. Since the value lives in the genome, a clone (a deep copy) gets its own copy, and the parent never changes. Instances that are not in a genome share one value too, created by the factory. Before 17-Dec-2026 the value was shared by every individual in the process, and the instances had no key (known bug H3).
+Class factory: returns the class of a parameter shared in a genome, wrapping a parameter class. All the instances of the class in a genome have the same value: the first one bound to the genome, the owner, changes it, and the others follow. Each genome has its own value (stored in the graph under `ATTRIBUTE_SHARED`), and a clone gets a copy of it. Instances that are not in a genome share one value too (`unbound`). The class is named `Shared❬Name❭`.
+
+Only the owner mutates, assigns or restores the value; the others ignore those calls. `to_json` and `from_json` delegate to the wrapped parameter, so a checkpoint keeps the sigma of a shared float and the symbols of a shared array (fixed 22-dec-2026). The nested functions and properties are described below, in the order of the class.
 
 ## Pseudocode
 
 ```text
-U ← _SharedValue(parameter())                                   # (1)
-class T(ParameterSharedABC):                                    # (2)
-    WRAPPED ← parameter                                         # (2)
-    __init__(): ParameterABC.__init__();  _shared ← None        # (3)
-    bind(G):                                                    # (4)
-        V ← G.graph[ATTRIBUTE_SHARED] (a new dict if missing)   # (4)
-        if T ∉ V: V[T] ← _SharedValue(parameter())              # (4)
-        _shared ← V[T];  if _shared.owner is None: _shared.owner ← self  # (4)
-    holder: if _shared is None: _shared ← U, owned if U has no owner  # (5)
-            return _shared                                      # (5)
-    value: return holder.parameter.value                        # (6)
-    value ← v: if is_owner: holder.parameter.value ← v          # (6)
-    is_owner: return holder.owner is self                       # (6)
-    pass_ownership(G): if is_owner:                             # (7)
-        _shared.owner ← first other instance of T in G bound to _shared, or None  # (7)
-    mutate(s): if is_owner: holder.parameter.mutate(s)          # (6)
-    is_correct(obj): return holder.parameter.is_correct(obj)    # (6)
-    to_json(): return holder.parameter.to_json()                # (9)
-    from_json(d): if is_owner: holder.parameter.from_json(d)    # (9)
-name T 'Shared❬class name of the wrapped parameter❭'            # (8)
-return T                                                        # (8)
+unbound ← _SharedValue(parameter())                          # [1]
+T ← new ParameterSharedABC subclass wrapping parameter       # [2]
+    bind(genome): value of T in the genome (create if absent); owner ← self if none   # [3]
+    pass_ownership(genome): if owner, give it to the next instance of T bound to the value   # [4]
+    _value_holder: self._shared, or unbound if not in a genome   # [5]
+    value: get/set the value of the wrapped parameter (set: owner only)   # [6]
+    is_owner, mutate, is_correct, to_json, from_json: delegate   # [7]
+name T "Shared❬parameter❭"; return T                          # [8]
 ```
 
-## Steps
+## Implementation
 
-1. Create the value of the instances that are not in a genome, the "unbound" ones; it starts uninitialized.
-2. Create a subclass of `ParameterSharedABC`, recording the wrapped class. The factory is not cached: each call creates a new class, with its own value.
-3. An instance gets a key from the base initializer, and no value yet.
-4. `bind` attaches the instance to the value of its class in a genome, creating the value the first time; the first instance bound owns it. It is called when the parameter enters a genome: by `_unroll_macro`, by `_copy_subtrees` (crossovers) and by `Individual.from_json`. The dictionary of the values is deep-copied with the genome, together with the instances, so a clone's instances share the clone's copy, and its owner is the copy of the owner.
-5. An instance used before it is bound shares the unbound value, and owns it if it is the first one: this keeps the behavior of standalone instances, e.g. in the tutorials.
-6. Reading the value returns the shared value; writing it, or mutating it, works only through the owner, and is silently ignored otherwise. Correctness is delegated to the wrapped instance.
-7. `pass_ownership` gives the value, if the instance owns it, to the first other instance of the class bound to the same value in the genome, in graph order; with none left, the value has no owner, and the next instance bound to the genome takes it. `remove_nodes` calls it for the owners among the nodes it removes, and only then: the ownership is never checked on a plain access.
-8. Name the class after the wrapped class and return it. `initialize_subtree` skips the check that a parameter is uninitialized for shared parameters that are not owners: their value was set by the owner. If the owner leaves the genome, e.g., when `remove_macro_from_bunch` removes its macro, another instance takes the value (step 7); before 18-Dec-2026 the value was frozen, as no instance could change it any more (M21).
-9. Saving and restoring are delegated to the wrapped instance, so that a checkpoint keeps all its state, such as the sigma of a float parameter or the symbols of an array, besides the value; only the owner restores it, as only the owner changes it. Before 22-Dec-2026 only the value was saved, through `ParameterABC.to_json`.
+```python
+def make_shared_parameter(parameter):
+    # [step 1]
+    # the value of the instances that are not in a genome
+    unbound = _SharedValue(parameter())
+
+    # [step 2]
+    class T(ParameterSharedABC):
+        __slots__ = ['_shared']
+        WRAPPED = parameter
+
+        def __init__(self) -> None:
+            super().__init__()
+            self._shared = None
+
+        def bind(self, genome: MultiDiGraph) -> None:
+            # [step 3]
+            # the first instance bound to a genome creates the value and owns it
+            values = genome.graph.setdefault(ATTRIBUTE_SHARED, dict())
+            if T not in values:
+                values[T] = _SharedValue(parameter())
+            self._shared = values[T]
+            if self._shared.owner is None:
+                self._shared.owner = self
+
+        def pass_ownership(self, genome: MultiDiGraph) -> None:
+            # [step 4]
+            # the new owner is the first other instance, in graph order; with
+            # none left, the next one bound takes it
+            if not self.is_owner:
+                return
+            self._shared.owner = next(
+                (p for n in genome for p in genome.nodes[n].values()
+                 if isinstance(p, T) and p is not self and p._shared is self._shared),
+                None,
+            )
+
+        @property
+        def _value_holder(self) -> _SharedValue:
+            # [step 5]
+            if self._shared is None:
+                # not in a genome: share the value of the unbound instances
+                self._shared = unbound
+                if unbound.owner is None:
+                    unbound.owner = self
+            return self._shared
+
+        @property
+        def value(self):
+            # [step 6]
+            return self._value_holder.parameter.value
+
+        @value.setter
+        def value(self, new_value) -> None:
+            if self.is_owner:
+                self._value_holder.parameter.value = new_value
+
+        @property
+        def is_owner(self) -> bool:
+            # [step 7]
+            return self._value_holder.owner is self
+
+        def mutate(self, strength: float = 1.0) -> None:
+            if self.is_owner:
+                self._value_holder.parameter.mutate(strength)
+
+        def is_correct(self, obj) -> bool:
+            return self._value_holder.parameter.is_correct(obj)
+
+        # NOTE[CC]: fix, only the value was saved, so a checkpoint lost the sigma of a shared float
+        # and the symbols of a shared array; now the wrapped parameter saves and restores itself (22-dec-2026)
+        def to_json(self) -> dict:
+            return self._value_holder.parameter.to_json()
+
+        def from_json(self, data: dict) -> None:
+            if self.is_owner:
+                self._value_holder.parameter.from_json(data)
+
+    # [step 8]
+    T._patch_info(name=f"Shared❬{unbound.parameter.__class__.__name__}❭")
+    return T
+```

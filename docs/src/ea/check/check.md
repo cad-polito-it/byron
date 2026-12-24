@@ -1,21 +1,48 @@
 # check
 
-Function, defined in `src/byron/ea/check.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `ea/check.py` |
+| Code last changed | `1178780`, 2023-08-11, version 0.0a1.dev2 (Initial release) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Prints, as a Markdown list, the genetic operators grouped into initializers, mutations and crossovers, each with its statistics. It reports the operators listed by `get_operators()`, built-in and registered, not those actually passed to an EA.
+Prints a Markdown report of the registered genetic operators, grouped as initializers, mutations and crossovers, with the statistics of each one. It takes no arguments, returns nothing and never fails; it is a debugging aid, not used by the EAs.
 
 ## Pseudocode
 
 ```text
-print '## GENETIC OPERATORS'                                              # (1)
-print '### INIT';      for op in get_operators() with num_parents None: print op, stats  # (2)
-print '### MUTATION';  for op with num_parents = 1: print op, stats       # (2)
-print '### CROSSOVER'; for op with num_parents > 1: print op, stats       # (2)
+print the title                                                      # [1]
+for each group in (init, mutation, crossover):                       # [2]
+    print the group heading                                          # [2]
+    for op ∈ get_operators() with num_parents in the group:          # [3]
+        print "* qualname [stats]"                                   # [3]
 ```
 
-## Steps
+## Known bugs
 
-1. Print the title.
-2. For each group, print its heading and one bullet per operator, with its qualified name and its `Statistics` in brackets. Nothing is returned.
+- **W2** (Weird): it reports the statistics of every registered operator, not of the `operators=[...]` actually used.
+
+## Implementation
+
+```python
+def check() -> None:
+    # [step 1]
+    print("## GENETIC OPERATORS")
+    # [step 2]
+    # initializers have num_parents None, mutations 1, crossovers more than 1
+    print("\n### INIT\n")
+    # [step 3]
+    # one line per operator, with its Statistics
+    for op in [o for o in get_operators() if o.num_parents is None]:
+        print(f"* {op.__qualname__} [{op.stats}]")
+    print("\n### MUTATION\n")
+    for op in [o for o in get_operators() if o.num_parents is not None and o.num_parents == 1]:
+        print(f"* {op.__qualname__} [{op.stats}]")
+    print("\n### CROSSOVER\n")
+    for op in [o for o in get_operators() if o.num_parents is not None and o.num_parents > 1]:
+        print(f"* {op.__qualname__} [{op.stats}]")
+```

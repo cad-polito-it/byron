@@ -1,17 +1,20 @@
 # _indent_msg
 
-Private function, defined in `src/byron/user_messages/messaging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `user_messages/messaging.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Formats a warning message for display: starts it on a new line and indents every line by two spaces.
+Starts a warning message on a new line and indents all its lines by two spaces, so that the text lines up under the warning header. Used by the functions of the module and by `profiles`.
 
-## Pseudocode
+## Implementation
 
-```text
-return '\n  ' + message with every '\n' replaced by '\n  '  # (1)
+```python
+def _indent_msg(message: str) -> str:
+    return "\n  " + message.replace("\n", "\n  ")
 ```
-
-## Steps
-
-1. Prefix a newline and two spaces, and indent each following line the same way.

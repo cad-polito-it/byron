@@ -1,22 +1,49 @@
 # _symbols
 
-Private function, defined in `src/byron/ea/checkpoint.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `ea/checkpoint.py` |
+| Code last changed | `a20d522`, 2026-12-16, version 0.8a1.dev68 (feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the values of the symbols of a checkpoint name for a population, at the time of the call: `generation` and `size` of the population; `now`, the current `datetime`, for custom formats such as `{now:%Y%m%d}`; `date` (`2026-12-16`), `time` (`13-05-59`) and `datetime` (`2026-12-16_13-05-59`), without characters that some file systems refuse; `timestamp`, the Unix time in whole seconds; `pid`, the process id; `host`, the network name of the computer; `version`, the version of Byron.
+Returns the values of the symbols of a checkpoint name for a population: generation, size, the current time in several formats, process id, host name and Byron version. The keys must match `CHECKPOINT_SYMBOLS` in order, checked by an `assert` (paranoia only). Used by [`_numbered`](_numbered.md).
 
 ## Pseudocode
 
 ```text
-now ← datetime.now()                                                       # (1)
-symbols ← {generation, size, now, date, time, datetime, timestamp, pid, host, version}  # (2)
-assert keys(symbols) = CHECKPOINT_SYMBOLS                                   # (3)
-return symbols                                                              # (3)
+now ← current time                                                  # [1]
+symbols ← {generation, size, now, date, time, datetime, timestamp, pid, host, version}   # [2]
+assert keys(symbols) = CHECKPOINT_SYMBOLS                           # [3]
+return symbols                                                      # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Read the clock once, so that all the time symbols agree.
-2. Build the dictionary of the values.
-3. In paranoia mode, check that it lists exactly `CHECKPOINT_SYMBOLS`, in order; return it.
+```python
+def _symbols(population: Population) -> dict[str, object]:
+    # [step 1]
+    # one reading of the clock, so that all the time symbols agree
+    now = datetime.now()
+    # [step 2]
+    symbols = {
+        'generation': population.generation,
+        'size': len(population),
+        'now': now,
+        'date': now.strftime('%Y-%m-%d'),
+        'time': now.strftime('%H-%M-%S'),
+        'datetime': now.strftime('%Y-%m-%d_%H-%M-%S'),
+        'timestamp': int(now.timestamp()),
+        'pid': os.getpid(),
+        'host': platform.node(),
+        'version': __version__,
+    }
+    # [step 3]
+    # paranoia only
+    assert tuple(symbols) == CHECKPOINT_SYMBOLS, f"{PARANOIA_SYSTEM_ERROR}: Symbols out of sync with CHECKPOINT_SYMBOLS"
+    # [step 4]
+    return symbols
+```

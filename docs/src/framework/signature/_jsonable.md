@@ -1,26 +1,32 @@
 # _jsonable
 
-Private function, defined in `src/byron/framework/signature.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/signature.py` |
+| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Converts a value into an equivalent, deterministic JSON-able value: scalars stay, sequences become lists, dictionaries get string keys, sets are sorted by their JSON form, callables are described by name, and any other object by its type name only, never by `repr()`, which may contain a memory address.
+Converts a value into an equivalent and deterministic JSON-able value: scalars as they are, lists and tuples as lists, dictionaries with string keys, sets sorted by their JSON text, a callable by its description in angle brackets, and any other object by its type name (never its `repr`, which may contain a memory address). Used by [`signature`](signature.md) and [`_describe`](_describe.md).
 
-## Pseudocode
+## Implementation
 
-```text
-if v is None, bool, int, float or str: return v                                    # (1)
-if v is a list or tuple: return [_jsonable(x) for x in v]                          # (2)
-if v is a dict: return {str(k): _jsonable(x) for (k, x) in v}                      # (2)
-if v is a set or frozenset: return sorted(_jsonable(x) for x in v, key = json.dumps)  # (3)
-if v is callable: return '<' + _describe_callable(v) + '>'                         # (4)
-return '<' + type(v).__qualname__ + '>'                                            # (5)
+```python
+def _jsonable(value: Any) -> Any:
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v) for v in value]
+    if isinstance(value, dict):
+        return {str(k): _jsonable(v) for k, v in value.items()}
+    if isinstance(value, (set, frozenset)):
+        return sorted((_jsonable(v) for v in value), key=lambda v: json.dumps(v, sort_keys=True))
+    if callable(value):
+        return f'<{_describe_callable(value)}>'
+    # no repr(): it may contain the memory address of the object
+    return f'<{type(value).__qualname__}>'
 ```
-
-## Steps
-
-1. Keep JSON scalars.
-2. Convert lists and tuples element by element, and dictionaries value by value, with keys turned into strings.
-3. Convert sets and sort them by the canonical JSON of their elements, so that the order does not depend on hashing.
-4. Describe callables (including classes) by name.
-5. Describe anything else by its type only, so that different values of the same type are not distinguished.

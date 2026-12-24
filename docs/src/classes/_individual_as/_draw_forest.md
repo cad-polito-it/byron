@@ -1,19 +1,33 @@
 # _draw_forest
 
-Private function, defined in `src/byron/classes/_individual_as.py`, and bound as a method of `Individual`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/_individual_as.py` |
+| Code last changed | `6ea3aff`, 2026-12-20, version 0.8a2.dev0 (refactor(classes): draw forests and LGP figures from a plain genome) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Builds the Matplotlib figure of `as_forest`, with `forest_figure`, coloring the nodes by the class of their element (`get_node_color_dict`). Since 20-Dec-2026 the drawing is in `forest_figure`, which a genome read from a checkpoint can also use.
+Draws the individual with [`forest_figure`](forest_figure.md), after checking that its structure tree is an arborescence. Used by `as_forest`.
 
 ## Pseudocode
 
 ```text
-assert self.structure_tree is an arborescence                          # (1)
-return forest_figure(self.G, get_node_color_dict(self.G), zoom)        # (2)
+assert structure tree is an arborescence           # [1]
+return forest_figure(G, node colors, zoom)         # [2]
 ```
 
-## Steps
+## Implementation
 
-1. In paranoia mode, check that the structure tree is a tree.
-2. Draw the genome, colored by class, and return the figure.
+```python
+def _draw_forest(self, zoom: float) -> Any:
+    # [step 1]
+    # paranoia check
+    assert nx.is_arborescence(self.structure_tree), f"{PARANOIA_SYSTEM_ERROR}: Structure tree is not a tree!?"
+    # [step 2]
+    # colors come from the class of each element
+    return forest_figure(self.G, get_node_color_dict(self.G), zoom)
+```

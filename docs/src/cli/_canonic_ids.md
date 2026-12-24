@@ -1,21 +1,45 @@
 # _canonic_ids
 
-Function, defined in `src/byron/cli.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `cli.py` |
+| Code last changed | `d4a1383`, 2026-12-20, version 0.8a2.dev0 (feat(cli)!: export sources, forests or LGP figures with -f, normalizing ids) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the canonic id of each node of a saved individual, as `Node.relabel_to_canonic_form` numbers them: in the depth-first preorder of the structure from node zero, i.e., in the order of the phenotype, then the nodes it does not reach, in the order of the genome. `export` uses it to normalize the ids, by default, so that the files show the canonic form the evaluators dump.
+Returns the canonic id of each node of a saved individual, as [`Node.relabel_to_canonic_form`](../classes/node/Node.md) numbers them: in the depth-first preorder of the structure from node zero, i.e., in the order of the phenotype, then the nodes it does not reach, in the order of the genome. Used by [`export`](export.md) to number the nodes as in the phenotype (`--normalize`).
 
 ## Pseudocode
 
 ```text
-order ← preorder of the children from node 0, with a stack          # (1)
-order += the nodes not reached, in saved order                     # (2)
-return {old: new for new, old in enumerate(order)}                 # (3)
+children ← {id: children} of the saved nodes                                      # [1]
+order ← []; stack ← [0] if node zero is saved                                      # [2]
+while stack ≠ ∅: node ← pop; order += node; push its children reversed            # [3]
+add the nodes not reached, in the order of the genome                              # [4]
+return {old: new} where new is the position in order                               # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Visit the structure from node zero in depth-first preorder, the children in their saved order.
-2. Append the nodes the visit does not reach.
-3. Number them from 0.
+```python
+def _canonic_ids(individual: dict) -> dict[int, int]:
+    # [step 1]
+    children = {n['id']: n['children'] for n in individual['nodes']}
+    # [step 2]
+    order: list[int] = list()
+    stack = [0] if 0 in children else []
+    # [step 3]
+    # reversed, so that the first child is visited first
+    while stack:
+        node = stack.pop()
+        order.append(node)
+        stack.extend(reversed(children[node]))
+    # [step 4]
+    reached = set(order)
+    order += [n['id'] for n in individual['nodes'] if n['id'] not in reached]
+    # [step 5]
+    return {old: new for new, old in enumerate(order)}
+```

@@ -1,23 +1,45 @@
 # patch_pos
 
-Function, defined in `src/byron/classes/_individual_as.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/_individual_as.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Flips a layout horizontally and/or vertically, in place, so that the nodes appear in depth-first order from left to right and from top to bottom. An axis is flipped when the steps of the preorder that go the wrong way along it prevail. Before 17-Dec-2026 each `if`/`elif` pair repeated the same comparison, so the plots were always flipped vertically and never horizontally (known bug L16).
+Fixes the orientation of a layout in place: the layouts of NetworkX place layers arbitrarily, so the positions are mirrored horizontally and/or vertically until a depth-first walk of the tree mostly goes rightward and downward. Used by [`forest_figure`](forest_figure.md).
 
 ## Pseudocode
 
 ```text
-order ← [n ∈ dfs_preorder(G, NODE_ZERO) | n ∈ pos]               # (1)
-right ← Σ sign(x(b) − x(a)) for consecutive (a, b) in order       # (2)
-down ← Σ sign(y(a) − y(b)) for consecutive (a, b) in order        # (2)
-if right < 0: negate every x                                      # (3)
-if down < 0: negate every y                                       # (3)
+order ← DFS preorder of G from NODE_ZERO, restricted to pos     # [1]
+rightward ← Σ sign(x(b) − x(a)) over consecutive pairs          # [2]
+downward  ← Σ sign(y(a) − y(b)) over consecutive pairs          # [2]
+if rightward < 0: x ← −x                                        # [3]
+if downward < 0:  y ← −y                                        # [4]
 ```
 
-## Steps
+## Implementation
 
-1. List the laid-out nodes in depth-first preorder of the tree.
-2. For each pair of consecutive nodes, count +1 for a step to the right (or down) and −1 for a step to the left (or up). The comparisons are converted to integers, since the layouts of networkx give NumPy arrays, whose booleans do not subtract.
-3. Negate all the x coordinates if the preorder goes mostly left, and all the y coordinates if it goes mostly up, as `multipartite_layout` does with the depth.
+```python
+def patch_pos(G, pos):
+    # [step 1]
+    pos_order = [n for n in list(nx.dfs_preorder_nodes(G, NODE_ZERO)) if n in pos]
+    steps = list(zip(pos_order, pos_order[1:]))
+    # [step 2]
+    # int(): NumPy booleans do not subtract
+    rightward = sum(int(pos[b][0] > pos[a][0]) - int(pos[b][0] < pos[a][0]) for a, b in steps)
+    downward = sum(int(pos[b][1] < pos[a][1]) - int(pos[b][1] > pos[a][1]) for a, b in steps)
+    # [step 3]
+    if rightward < 0:
+        for n in pos:
+            pos[n][0] = -pos[n][0]
+    # [step 4]
+    if downward < 0:
+        for n in pos:
+            pos[n][1] = -pos[n][1]
+```

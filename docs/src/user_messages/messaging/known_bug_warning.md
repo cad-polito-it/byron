@@ -1,19 +1,25 @@
 # known_bug_warning
 
-Function, defined in `src/byron/user_messages/messaging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `user_messages/messaging.py` |
+| Code last changed | `cba49b4`, 2026-12-20, version 0.8a2.dev0 (feat(framework)!: cast strings to Auto# macros, default first_macro by target) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Warns that a feature has known bugs and should not be used, with a `ByronKnownBugWarning`, a subclass of `UserWarning` (exported as `byron.ByronKnownBugWarning`, so it can be filtered like `ByronFriendlyWarning`). The message is indented; the warning is attributed to the caller of the function that called it, or further up with `stacklevel_offset`, and Python shows it once per location. Unlike `syntax_warning_hint`, it is meant to be called directly, not inside an `assert`: it is shown with `-O` and under test too. It returns `True`. Nothing in Byron calls it since the old `as_lgp`, its only user, was deleted on 20-Dec-2026. Added on 20-Dec-2026.
+Issues a [`ByronKnownBugWarning`](ByronKnownBugWarning.md) saying that a function has known bugs and should not be used, and returns `True`, so that it can be called inside an `assert`. `function` is the name of the function; the stack level follows the other warning functions.
 
-## Pseudocode
+## Implementation
 
-```text
-warnings.warn(_indent_msg(message), ByronKnownBugWarning, stacklevel = 3 + stacklevel_offset)  # (1)
-return True                                                                  # (2)
+```python
+def known_bug_warning(function: str, stacklevel_offset: int = 0) -> bool:
+    warnings.warn(
+        f"{_indent_msg(function + ' has known bugs and should not be used')}",
+        ByronKnownBugWarning,
+        stacklevel=BASE_STACKLEVEL + stacklevel_offset,
+    )
+    return True
 ```
-
-## Steps
-
-1. Emit the warning, with a stack level of 3 plus the offset, so that it points to the user's code rather than to Byron's.
-2. Return `True`.

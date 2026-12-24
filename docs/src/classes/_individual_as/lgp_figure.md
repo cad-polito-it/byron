@@ -1,35 +1,90 @@
 # lgp_figure
 
-Function, defined in `src/byron/classes/_individual_as.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/_individual_as.py` |
+| Code last changed | `6ea3aff`, 2026-12-20, version 0.8a2.dev0 (refactor(classes): draw forests and LGP figures from a plain genome) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Draws a genome as LGP, the figure of `as_lgp`: the columns of macros given by `_genome_lgp_columns`, side by side, chained by light-gray arrows, colored by class and labeled with their id and the first line of their text, and the references drawn as arrows, each in its own color. It returns the figure. The genome needs only the `_type` of its nodes and edges; the colors and the text of each macro are given apart, so a genome rebuilt from a checkpoint can be drawn without its grammar (`byron export -f lgp`, see `_genome` in `byron.cli`). Split from `_draw_lgp` on 20-Dec-2026.
+Draws the macros of a genome in columns, with the references, and returns the matplotlib figure. As for [`forest_figure`](forest_figure.md), the genome needs only the `_type` of nodes and edges; the text of each macro, written to its right (first line only, with `…` if there are more), is given apart in `texts`.
+
+References within a column bulge to the left, away from the text; backward ones bulge further so as not to overlap a forward one between the same macros. Each reference has its own color. Fails an assertion if matplotlib is not installed.
 
 ## Pseudocode
 
 ```text
-assert matplotlib is available                                                       # (1)
-columns, links ← _genome_lgp_columns(G)                                              # (2)
-pos[n] ← (column of n, −row of n)                                                    # (3)
-fig ← figure(size from zoom, number of columns and longest column)                   # (4)
-C ← DiGraph of the macros, chaining the consecutive macros of each column            # (5)
-draw the edges of C in light gray, the macros with the given colors, their ids       # (5)
-label each macro, to its right, with the first line of texts[n] (+ ' …')            # (6)
-color each link with the palette, in turn                                            # (7)
-group the links: forward or backward within a column, or across columns              # (7)
-draw each group as arrows, with its own curvature                                    # (8)
-return fig                                                                           # (9)
+assert matplotlib is available                                  # [1]
+columns, links ← _genome_lgp_columns(G)                         # [2]
+pos[n] ← (column, −row)                                         # [3]
+fig ← figure sized by zoom, columns, tallest column             # [4]
+draw column chains, macros and their ids                        # [5]
+draw first line of text(n) to the right of n                    # [6]
+group links: across columns | forward | backward                # [7]
+draw each group with its own curvature                          # [8]
+return fig                                                      # [9]
 ```
 
-## Steps
+## Implementation
 
-1. In paranoia mode, check that Matplotlib is installed.
-2. Get the columns of macros and the references between macros.
-3. Place the columns from left to right and the macros of each column from top to bottom, one unit apart; no layout of NetworkX, and no `patch_pos`, is needed.
-4. Size the figure from `zoom`, the number of columns and the length of the longest one.
-5. Chain the consecutive macros of each column with light-gray arrows, the `FRAMEWORK` order, and draw the macros as circles, with the indexes of `colors` and the `tab20` colormap, with their ids.
-6. Label each macro, to its right, with the first line of its text in `texts` (empty if missing), followed by an ellipsis if the text has more lines.
-7. Give each reference a color, cycling over the palette of 7 that `forest_figure` uses, and sort the references in three groups: forward within a column, backward within a column, and across columns.
-8. Draw each group as colored arrows. The references within a column bulge to the left, away from the labels; the backward ones bulge further, so that they do not overlap a forward one between the same macros. The references across columns are slightly curved.
-9. Return the figure.
+```python
+def lgp_figure(G, colors, texts, zoom=1.0):
+    # [step 1]
+    assert matplotlib_available, (...)
+
+    # [step 2]
+    columns, links = _genome_lgp_columns(G)
+
+    # [step 3]
+    # columns left to right, macros top to bottom
+    pos = {n: (float(c), -float(r)) for c, column in enumerate(columns) for r, n in enumerate(column)}
+    column_of = {n: c for c, column in enumerate(columns) for n in column}
+
+    # [step 4]
+    fig = plt.figure(figsize=(7 + 5 * zoom + zoom * len(columns) * 2.0,
+                              2 + zoom * max((len(c) for c in columns), default=1) * 0.8))
+    ax = fig.add_subplot()
+
+    # [step 5]
+    # the macros, chained in each column
+    C = nx.DiGraph()
+    C.add_nodes_from(pos)
+    C.add_edges_from((a, b) for column in columns for a, b in zip(column, column[1:]))
+    nx.draw_networkx_edges(C, pos, edge_color='lightgray', ...)
+    nx.draw_networkx_nodes(C, pos, node_color=[colors[n] for n in C], cmap=plt.cm.tab20, ...)
+    nx.draw_networkx_labels(C, pos, ax=ax)
+
+    # [step 6]
+    # the first line of the text of each macro, to its right
+    labels = dict()
+    for n in C:
+        d = texts.get(n, '')
+        labels[n] = '      ' + d.split('\n')[0].strip() + (' …' if '\n' in d else '')
+    nx.draw_networkx_labels(C, pos, labels=labels, horizontalalignment='left', ax=ax)
+
+    # [step 7]
+    # one color per reference; three groups by curvature
+    link_colors = {e: SHARP_COLORS_PALETTE[i % SHARP_COLORS_NUM] for i, e in enumerate(links)}
+    forward, backward, across = 'arc3,rad=0.3', 'arc3,rad=-0.6', 'arc3,rad=-0.1'
+    groups = {forward: [], backward: [], across: []}
+    for u, v in links:
+        if column_of[u] != column_of[v]:
+            groups[across].append((u, v))
+        elif pos[v][1] < pos[u][1]:
+            groups[forward].append((u, v))
+        else:
+            groups[backward].append((u, v))
+    # [step 8]
+    for style, edges in groups.items():
+        if not edges:
+            continue
+        nx.draw_networkx_edges(nx.DiGraph(edges), pos, edgelist=edges, connectionstyle=style, ...)
+
+    plt.box(False)
+    # [step 9]
+    return fig
+```

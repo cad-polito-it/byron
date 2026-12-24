@@ -1,23 +1,47 @@
 # _modules_being_imported
 
-Function, defined in `src/byron/profiles.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `profiles.py` |
+| Code last changed | `dc9183f`, 2026-12-20, version 0.8a2.dev0 (feat(cli): add the byron command to list, show and export checkpoints) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the names of the modules being imported, innermost first, e.g. `['byron', 'byron.debug']` during `from byron.debug import byron`. It walks the frames on the stack: those of the import machinery (from files named `<frozen importlib…>`) hold, in their local `name`, the name of the module being imported. This is an implementation detail of CPython: if the frames cannot be read, the list is empty. Used by `_requested_profile`, and by `apply_profile` to skip the paranoia warning while the command line (`byron.cli`) is imported. Split from `_requested_profile` on 20-Dec-2026.
+Returns the names of the modules being imported, innermost first, read from the frames of the import machinery on the stack (an implementation detail of CPython). If they cannot be read, the list is empty. Used by [`_requested_profile`](_requested_profile.md) and [`apply_profile`](apply_profile.md).
 
 ## Pseudocode
 
 ```text
-modules ← []                                                     # (1)
-for frame on the stack, innermost first:                         # (2)
-    if frame is of the import machinery and frame.name is a str: # (2)
-        modules += frame.name                                    # (2)
-return modules                                                   # (3)
+modules ← []                                                           # [1]
+for each frame, from the innermost:                                     # [2]
+    if its file is the frozen importlib and local `name` is a str: add it   # [3]
+on AttributeError, ValueError: stop                                     # [4]
+return modules                                                         # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Start with no module.
-2. Collect the local `name` of each frame of the import machinery; stop quietly if the frames cannot be read.
-3. Return the names.
+```python
+def _modules_being_imported() -> list[str]:
+    # [step 1]
+    modules = list()
+    try:
+        # [step 2]
+        frame = sys._getframe()
+        while frame is not None:
+            # [step 3]
+            if frame.f_code.co_filename.startswith('<frozen importlib'):
+                module = frame.f_locals.get('name')
+                if isinstance(module, str):
+                    modules.append(module)
+            frame = frame.f_back
+    # [step 4]
+    # no sys._getframe, or no frame
+    except AttributeError, ValueError:
+        pass
+    # [step 5]
+    return modules
+```

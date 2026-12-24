@@ -1,25 +1,50 @@
 # _elapsed
 
-Private function, defined in `src/byron/ea/simple_ea.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `ea/simple_ea.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Formats the time elapsed since the start of a run, for the log messages of the EA: the wall-clock time marked `[t]`, optionally the average time per step (e.g., per fitness call), and optionally the CPU time of the process marked `[byron]`, each truncated to hundredths of a second. `start` is the pair `(perf_counter_ns, process_time_ns)` taken at the start.
+Formats the time elapsed since `start` (a pair of nanosecond counters, process time and wall time) for the log of [`simple_ea`](simple_ea.md): the process time, optionally the time per step (`steps`) and optionally the wall time of Byron (`process`). The fields are joined by `/`; durations are cut to two decimals of a second.
 
 ## Pseudocode
 
 ```text
-end ← (perf_counter_ns(), process_time_ns())                                # (1)
-data ← ['⌛ ' + format(end[0] − start[0]) + ' [t]']                           # (2)
-if steps: data += ['🏃 ' + format((end[0] − start[0]) / steps)]              # (3)
-if process: data += ['🕙 ' + format(end[1] − start[1]) + ' [byron]']          # (4)
-return join(data, ' / ')                                                    # (5)
+end ← (perf_counter, process_time)                                 # [1]
+data ← [⌛ process time since start]                               # [2]
+if steps: data += [🏃 that time / steps]                           # [3]
+if process: data += [🕙 wall time since start]                     # [4]
+return ' / '.join(data)                                            # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Read the wall-clock and process counters, in the same order as `start` (the code builds the list in the opposite order and reverses it).
-2. Format the elapsed wall-clock time as a `timedelta` in microseconds, truncated after two decimals of a second (padding with zeros when there are none).
-3. With `steps`, add the average wall-clock time per step.
-4. With `process`, add the CPU time used by the process.
-5. Join the parts with ` / `.
+```python
+def _elapsed(start: Sequence[int], *, process: bool = False, steps: int = 0) -> str:
+    data = list()
+    # [step 1]
+    # the order is reversed: end[0] is the process time, end[1] the wall time
+    end = [process_time_ns(), perf_counter_ns()][::-1]
+    # [step 2]
+    # the padding makes the cut at two decimals safe for exact seconds
+    e = str(timedelta(microseconds=(end[0] - start[0]) // 1e3)) + '.0000000000'
+    s = e[: e.index('.') + 3] + ' [t]'
+    data.append('⌛ ' + s)
+    # [step 3]
+    if steps:
+        e = str(timedelta(microseconds=(end[0] - start[0]) // 1e3 // steps)) + '.0000000000'
+        s = e[: e.index('.') + 3]
+        data.append('🏃 ' + s)
+    # [step 4]
+    if process:
+        e = str(timedelta(microseconds=(end[1] - start[1]) // 1e3)) + '.0000000000'
+        s = e[: e.index('.') + 3] + ' [byron]'
+        data.append('🕙  ' + s)
+    # [step 5]
+    return ' / '.join(data)
+```

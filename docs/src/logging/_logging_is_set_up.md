@@ -1,17 +1,20 @@
 # _logging_is_set_up
 
-Function, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `9eeb930`, 2026-12-19, version 0.8a1.dev68 (feat(profiles): add profiles for notebook, debug and production) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Tells whether the application has set up logging before `import byron`, which then does not call `setup_logger`. Logging is set up if the root logger or the logger `'byron'` has a handler, as after `logging.basicConfig()` or `logging.config.dictConfig(...)`. Added on 18-Dec-2026, for `M18`; until 19-Dec-2026 it also looked at `'py.warnings'`, when Byron routed the Python warnings there.
+Tells whether the application has already set up logging: it has if the root logger or the logger `byron` has a handler. Used at import time to decide whether to call [`setup_logger`](setup_logger.md).
 
-## Pseudocode
+## Implementation
 
-```text
-return any of '', 'byron' has a handler  # (1)
+```python
+def _logging_is_set_up() -> bool:
+    return any(logging.getLogger(name).handlers for name in ('', 'byron'))
 ```
-
-## Steps
-
-1. Look at the handlers of the root logger (named `''`) and of `'byron'`.

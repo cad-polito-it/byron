@@ -1,29 +1,48 @@
 # _normalize_strip
 
-> **OUTDATED:** the code changed after this note was written. Run `/describe-function _normalize_strip` to update it.
+Function.
 
-Private function, defined in `src/byron/framework/parameter_structural_global.py`.
+| | |
+| --- | --- |
+| Source | `framework/parameter_structural_global.py` |
+| Code last changed | `3664876`, 2026-12-20, version 0.8a1.dev72 (feat(framework)!: create new global reference targets only in bunches) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Reduces the `strip` argument of `frame_parameter` to one of four values, `None`, `'strip'`, `'sympy'` or a callable, so that equal options give the same class from the cache of `_frame_parameter`: `True` and `'strip'` are the same option, as are `None`, `False` and `''`. An unknown string is ignored with a warning, and so is `'sympy'` if SymPy is not installed: the missing module is reported when the grammar is defined, not at the first dump.
+Reduces the `strip` of [`frame_parameter`](frame_parameter.md) to `None`, a name or a callable, so equal options get the same value and thus the same cached class: `True` becomes `'strip'`, and `False`, `None` and `''` become `None`. `'sympy'` stays, unless SymPy is not installed (a user warning, and `None`). Any other string gets a user warning and `None`. A callable is returned as it is.
 
 ## Pseudocode
 
 ```text
-if strip is True or strip = 'strip': return 'strip'                          # (1)
-if strip is False or None or strip = '': return None                         # (2)
-if strip = 'sympy':                                                          # (3)
-    if sympy is not installed: user_warning(no SymPy);  return None          # (3)
-    return 'sympy'                                                           # (3)
-if strip is a str: user_warning(unknown strip);  return None                 # (4)
-return strip                                                                 # (5)
+if True or 'strip': return 'strip'                      # [1]
+if False, None or '': return ∅                          # [2]
+if 'sympy': if sympy is missing: warn, return ∅; else return 'sympy'   # [3]
+if another string: warn; return ∅                       # [4]
+return strip                                            # [5]
 ```
 
-## Steps
+## Implementation
 
-1. `True` and `'strip'` dump the tree with the option `$stripped`.
-2. `None`, `False` and the empty string dump it as it is.
-3. `'sympy'` needs the module `sympy`, which is an optional dependency, installed with `byron[all]`: it is looked up with `importlib.util.find_spec`, without importing it. If it is missing, warn with `user_warning`, pointing at the call of `frame_parameter`, and treat the option as `None`.
-4. Any other string is a likely typo: warn with `user_warning`, pointing at the call of `frame_parameter`, and treat it as `None`.
-5. Anything else is a callable, as checked by `frame_parameter`, and is returned as it is.
+```python
+def _normalize_strip(strip):
+    # [step 1]
+    if strip is True or strip == 'strip':
+        return 'strip'
+    # [step 2]
+    if strip is False or strip is None or strip == '':
+        return None
+    # [step 3]
+    if strip == 'sympy':
+        if importlib.util.find_spec('sympy') is None:
+            user_warning("SymPy is not installed: expected the module 'sympy' for strip='sympy' — the tree is not stripped", stacklevel_offset=1)
+            return None
+        return 'sympy'
+    # [step 4]
+    if isinstance(strip, str):
+        user_warning(f"unknown strip {strip!r}: expected True, 'strip', 'sympy', a callable or None — the tree is not stripped", stacklevel_offset=1)
+        return None
+    # [step 5]
+    return strip
+```

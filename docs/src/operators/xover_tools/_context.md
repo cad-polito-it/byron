@@ -1,19 +1,22 @@
 # _context
 
-Private function, defined in `src/byron/operators/xover_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/xover_tools.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the context of a node, the ClassPath that two bunches must share: the last `limit_context` classes of its TypePath, which runs from `MacroZero` down to the node itself (`NodeView.typepath`). With `limit_context` 1, it is the class of the node only; with 2, also the class of its parent; with 0 or `None`, the whole TypePath. Since the context always ends with the class of the node, two bunches with the same context are of the same class, and have the same `POOL` and `SIZE`. Used by the crossovers of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`) and of `src/byron/operators/frame_xovers.py` (`swap_frame_*`), through their `_choose_pair`.
+Gives the last `limit_context` classes of the TypePath of a node (the path from [`MacroZero`](../../classes/readymade_macros/MacroZero.md) to the node itself); with `limit_context` of 0 or `None` the whole TypePath is returned. The crossovers use it to tell compatible nodes.
 
-## Pseudocode
+## Implementation
 
-```text
-T ← NodeView(G, node).typepath                              # (1)
-return T[−limit_context:] if limit_context else T           # (2)
+```python
+def _context(G, node, limit_context) -> tuple[type, ...]:
+    typepath = NodeView(NodeReference(G, node)).typepath
+    return typepath[-limit_context:] if limit_context else typepath
 ```
-
-## Steps
-
-1. Read the TypePath of the node, from `MacroZero` to the node itself.
-2. Keep its last `limit_context` classes, or all of them when `limit_context` is 0 or `None`.

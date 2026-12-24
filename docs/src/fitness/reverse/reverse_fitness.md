@@ -1,29 +1,56 @@
 # reverse_fitness
 
-Function decorated with `@functools.cache`, defined in `src/byron/fitness/reverse.py`.
+Function
+
+| | |
+| --- | --- |
+| Source | `fitness/reverse.py` |
+| Code last changed | `6a2f294`, 2026-12-17, version 0.8a1.dev68 (feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns a version of a fitness class with the order reversed, turning maximization into minimization: in the new class, a value is fitter than another if it would be less fit in the original class. Equality, dominance (which defaults to fitness) and arithmetic are inherited. The class is cached, so the same class is returned for the same argument. Its values are saved in checkpoints through `to_json`. Comparing a value of the generated class with a plain number fails; `fitness_like` converts a number to the reversed class, as `simple_ea` does with its target.
+Reverses a fitness class, turning maximization into minimization: it returns a subclass whose `is_fitter` swaps its operands, whose description is prefixed by `ᴙ`, and whose JSON carries `'reversed': True`, so that [`fitness_from_json`](../basic/fitness_from_json.md) gives the class back. The result is cached, so one class is made per fitness class. Used by `fitness_from_json`, and by user code to define a minimization fitness. In paranoia mode it asserts that the argument is a subclass of [`FitnessABC`](../../classes/fitness/FitnessABC.md), and that the two values compared are of the same class.
 
 ## Pseudocode
 
 ```text
-assert fitness_class is a subclass of FitnessABC                      # (1)
-class T(fitness_class):                                               # (2)
-    is_fitter(self, other):                                           # (3)
-        assert class(self) = class(other)                             # (3)
-        return fitness_class.is_fitter(other, self)                   # (3)
-    to_json(self): return fitness_class.to_json(self) | {reversed: True}  # (4)
-    _decorate(self): return 'ᴙ' + fitness_class._decorate(self)       # (5)
-return T                                                              # (6)
+assert fitness_class is a subclass of FitnessABC                      # [1]
+T ← subclass of fitness_class:                                         # [2]
+    is_fitter(self, other) ← other.is_fitter(self), same classes assumed   # [3]
+    to_json ← fitness_class.to_json | {reversed: True}                 # [4]
+    _decorate ← 'ᴙ' + fitness_class._decorate                          # [5]
+return T                                                               # [6]
 ```
 
-## Steps
+## Implementation
 
-1. In paranoia mode, check that the argument is a fitness class.
-2. Define a subclass `T` of it.
-3. `T.is_fitter` checks that the two values have the same class, then returns whether `other` is fitter than `self` according to the original class (`super(T, other).is_fitter(self)`).
-4. `T.to_json` adds `reversed: True` to the data of the original class, so that `fitness_from_json` can rebuild it.
-5. `T._decorate` prefixes the original decoration with `ᴙ`.
-6. Return the new class.
+```python
+@cache
+def reverse_fitness(fitness_class: type[FitnessABC]) -> type[FitnessABC]:
+    # [step 1]
+    # paranoia only
+    assert check_valid_type(fitness_class, FitnessABC, subclass=True)
+
+    # [step 2]
+    class T(fitness_class):
+        # [step 3]
+        # `super(T, other)` skips T, so the comparison is the one of the parent,
+        # with the operands swapped
+        def is_fitter(self, other: FitnessABC) -> bool:
+            assert self.__class__ == other.__class__, (
+                f"{PARANOIA_TYPE_ERROR}: different types of fitness: '{self.__class__}' and '{other.__class__}'"
+            )
+            return super(T, other).is_fitter(self)
+
+        # [step 4]
+        def to_json(self) -> dict:
+            return fitness_class.to_json(self) | {'reversed': True}
+
+        # [step 5]
+        def _decorate(self) -> str:
+            return "ᴙ" + fitness_class._decorate(self)
+
+    # [step 6]
+    return T
+```

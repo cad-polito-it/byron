@@ -1,30 +1,48 @@
 # _swap_random_pairs
 
-Private function, defined in `src/byron/operators/mutations.py`.
+.
+
+| | |
+| --- | --- |
+| Source | `operators/mutations.py` |
+| Code last changed | `a868002`, 2026-12-13, version 0.8a1.dev67 (feat(operators): add shuffle_macrobunch and shuffle_subsections) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns a permutation of a list, obtained by swapping random pairs of items until the order differs from the original one; `strength` controls how many extra swaps are done. It is the shuffling engine of `shuffle_macrobunch` and `shuffle_frame`. The input is not modified.
-
-Used by the genetic operators `shuffle_macrobunch` and `shuffle_frame`, directly or through other helpers.
+Swaps random pairs of items until their order changes: two distinct positions are swapped; then more pairs are swapped while the order equals the original one, or while fewer than `len(items) − 1` swaps were done and a random draw is below `strength`. The cap keeps the loop finite with strength 1, and `len(items) − 1` swaps can reach any permutation. The items (at least two, checked by an assertion) are not modified; the result is a new list. Used by [`shuffle_macrobunch`](shuffle_macrobunch.md) and [`shuffle_frame`](shuffle_frame.md).
 
 ## Pseudocode
 
 ```text
-assert len(items) ≥ 2                                                            # (1)
-original ← list(items);  items ← list(items);  swaps ← 0                         # (2)
-while items = original or (swaps < len(items) − 1 and random_float() < strength): # (3)
-    i ← random_int(0, len(items))                                                # (4)
-    j ← random_int(0, len(items) − 1);  if j ≥ i: j ← j + 1                      # (4)
-    swap items[i], items[j];  swaps ← swaps + 1                                  # (5)
-return items                                                                     # (6)
+assert len(items) ≥ 2; original ← copy; items ← copy; swaps ← 0     # [1]
+while items = original or (swaps < len − 1 and random < strength):   # [2]
+    i ← random position; j ← random position ≠ i                     # [3]
+    swap items[i] and items[j]; swaps += 1                           # [4]
+return items                                                         # [5]
 ```
 
-## Steps
+## Implementation
 
-1. In paranoia mode, check that there are at least two items.
-2. Copy the items twice: one copy keeps the original order, the other is shuffled.
-3. Keep swapping while the order equals the original one, or while fewer than `len(items) - 1` swaps were done and a random draw is below `strength`. The first swap always happens; the lower `strength`, the fewer swaps beyond those needed to change the order. The `@genetic_operator` wrapper rejects a `strength` of 0. The cap keeps the loop finite with `strength` 1, and `len(items) - 1` swaps are enough to reach any permutation. With duplicate items the order may never change, and the loop does not end.
-4. Draw two distinct positions: `i` uniformly, `j` among the other `len(items) - 1` positions.
-5. Swap the two items and count the swap.
-6. Return the new order.
+```python
+def _swap_random_pairs(items: Sequence[int], strength: float) -> list[int]:
+    # [step 1]
+    assert len(items) >= 2, f"{PARANOIA_VALUE_ERROR}: Can't swap {len(items)} items: expected at least 2"
+    original = list(items)
+    items = list(items)
+    swaps = 0
+    # [step 2]
+    while items == original or (swaps < len(items) - 1 and rrandom.random_float() < strength):
+        # [step 3]
+        # two distinct positions: j is drawn among the len - 1 others
+        i = rrandom.random_int(0, len(items))
+        j = rrandom.random_int(0, len(items) - 1)
+        if j >= i:
+            j += 1
+        # [step 4]
+        items[i], items[j] = items[j], items[i]
+        swaps += 1
+    # [step 5]
+    return items
+```

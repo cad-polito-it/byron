@@ -1,53 +1,107 @@
 # _frame_parameter
 
-Private function decorated with `@functools.lru_cache(maxsize=None, typed=True)`, defined in `src/byron/framework/parameter_structural_global.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter_structural_global.py` |
+| Code last changed | `8394282`, 2026-12-21, version 0.8a2.dev0 (feat(tools)!: add a generic selector of genome nodes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Creates the class of a frame parameter, a `ParameterFrameABC` whose target is the root of a packed tree: a tree hung from `NODE_ZERO`, an instance of `target_frame`, that `Individual.dump` writes inside the macros of the frame parameters that reference it. Several frame parameters may share a packed tree. When it gets its first target, the parameter shares an existing tree or creates a new one, as a global reference does. A mutation with strength 1 gives it a new random tree, one with strength 0 changes nothing, and one in between changes a copy of the tree in a random number of steps; the zeal decides whether the other parameters sharing the old tree get the new one too. The text of a packed tree never includes itself: a parameter never targets a tree that reaches its own node. The typed cache returns the same class for equal arguments, of the same types.
+Creates, and caches (typed: a zeal of 1 is not one of 1.0), the class of a frame parameter, see [`frame_parameter`](frame_parameter.md). `STRIP` is stored as a static method if it is a callable, or it would be bound to the parameter. The class is named `FrameParameter[frame]`.
+
+`get_potential_targets` lists the packed trees the parameter may target: trees that hang from `NODE_ZERO` (depth 1), are instances of the target frame, are already the target of a frame parameter, and do not reach the node of this parameter (which would make a cycle, checked on the packing view).
+
+`mutate` shares a packed tree or creates one, or changes the tree. Without a target, it draws between the trees it may share and a new one (`_draw`), whatever the strength. With a target, a strength of 0 leaves it, and 1 gives a new random tree; in between, the number of steps is drawn as `while rand() < strength`, and the steps change a *copy* of the tree ([`_copy_packed_tree`](_copy_packed_tree.md), [`_mutate_packed_tree`](_mutate_packed_tree.md)). If other frame parameters share the old tree, the zeal decides whether they all get the new one (they change together) or only this one.
 
 ## Pseudocode
 
 ```text
-class T(ParameterFrameABC):
-    TARGET_FRAME, CREATIVE_ZEAL, STRIP ← target_frame, creative_zeal, strip         # (1)
-    get_potential_targets(Tr):                                                      # (2)
-        V ← _packing_view(G)                                                        # (2)
-        return select_nodes(G, element=target_frame, depth=1, referenced=True,      # (2)
-                            where=node not reachable from r in V)                   # (2)
-    mutate(s):
-        assert fastened                                                             # (3)
-        k ← 0                                                                       # (3)
-        if value is not None and s < 1:                                             # (3)
-            while s > 0 and rand() < s: k ← k + 1                                   # (3)
-            if k = 0: return                                                        # (3)
-        if value is None:                                                           # (4)
-            t ← _draw(get_potential_targets(get_structure(G)), creative_zeal)       # (4)
-            if t is not None: value ← t;  return                                    # (4)
-            F ← [self]                                                              # (4)
-        else:                                                                       # (5)
-            O ← [other frame parameters p of G | p.value = value]                   # (5)
-            F ← [self] + O if O ≠ ∅ and _draw([True], creative_zeal) else [self]    # (5)
-        if k > 0:                                                                   # (9)
-            r ← _copy_packed_tree(G, value);  add FRAMEWORK edge NODE_ZERO → r      # (9)
-            for p in F: p.value ← r                                                 # (9)
-            repeat k times: _mutate_packed_tree(G, r, s)                            # (9)
-            return                                                                  # (9)
-        r ← unroll_selement(target_frame, G);  add FRAMEWORK edge NODE_ZERO → r     # (6)
-        for p in F: p.value ← r                                                     # (6)
-        initialize_subtree(r)                                                       # (7)
-name T "FrameParameter['name']" or 'FrameParameter[class]'                          # (8)
-return T                                                                            # (8)
+mutate(strength):
+    assert fastened; old ← value                                            # [1]
+    steps ← 0; if old and strength < 1: steps ← number of draws below strength; if 0: return   # [2]
+    if no old: target ← _draw(potential targets, zeal); if target: value ← target; return;
+               followers ← [self]                                           # [3]
+    else: others ← frame parameters sharing the old tree                    # [4]
+          followers ← [self] + others if _draw([True], zeal) else [self]    # [4]
+    if steps: new ← copy of the old tree linked to NODE_ZERO; followers.value ← new;   # [5]
+              apply `steps` steps of _mutate_packed_tree; return            # [5]
+    new ← unroll target_frame, link it to NODE_ZERO, followers.value ← new; initialize it   # [6]
 ```
 
-## Steps
+## Implementation
 
-1. Store the arguments as class attributes: `Individual.dump` reads `STRIP`, and `byron.f.signature` all three. A callable `strip` is stored as a `staticmethod`, or a function would be bound to the parameter when read through it.
-2. `get_potential_targets` lists, with `select_nodes`, the packed trees that the parameter may target: the trees under `NODE_ZERO` (`depth=1`, in the order of the children of `NODE_ZERO`) whose root is an instance of the target frame, or of a class with its name, that some reference already targets (`referenced=True`; in practice a frame parameter) (so the body and the subroutines of global references are never taken), and from which the node of the parameter cannot be reached along `_packing_view`, since that would make the text of the tree include itself. The crossovers use it, through `_has_legal_target`, to tell whether a target is still legal.
-3. `mutate` checks that the parameter is fastened. With a target and a `strength` below 1, it draws the number of steps of a partial mutation, adding one while a random float is below `strength`: none with a `strength` of 0, one or more with probability `strength`. Without steps, the tree is left as it is, and `generic_parameter_mutation` fails, since the value did not change. A `strength` of 1, or more, skips this and replaces the tree. Before 18-Dec-2026 `strength` was not used, and every mutation replaced the tree.
-4. Without a target (a new parameter, or one whose target was removed by a crossover), draw between the trees it may share and a new one, as a global reference does: with no tree to share, a new one is always created.
-5. With a target, the mutation brings a new tree, either random or a changed copy. If other frame parameters share the old tree, `_draw` decides, with the zeal, whether they get the new tree too (all change together) or only this parameter does.
-6. Unroll a new instance of the frame, hang it from `NODE_ZERO`, and point the chosen parameters to it. The tree is linked before it is initialized, so that its own frame parameters see that it reaches them, and never choose a tree that would contain them (e.g., the tree of this very parameter).
-7. Give a random initial value to the parameters of the new tree, which may in turn share or create further trees. An old tree that nobody references any more stays under `NODE_ZERO` until `Individual.discard_useless_components` removes it.
-8. Name the class after the target frame and return it. Like global reference classes, it is not added to `SE_DIRECTORY`.
-9. A partial mutation copies the tree (`_copy_packed_tree`), hangs the copy from `NODE_ZERO`, points the chosen parameters to it, and changes it with `_mutate_packed_tree`, once per step. The tree is copied rather than changed in place, so that the value of the parameter changes, and so that the parameters that share the old tree and are not chosen keep it as it is. A step may raise `ByronOperatorFailure`, if a new subtree is nested too deep, and the operator is then aborted. The old tree stays under `NODE_ZERO` until `Individual.discard_useless_components` removes it.
+```python
+@lru_cache(maxsize=None, typed=True)
+def _frame_parameter(target_frame, creative_zeal, strip):
+    class T(ParameterFrameABC):
+        __slots__ = []
+        TARGET_FRAME = target_frame
+        CREATIVE_ZEAL = creative_zeal
+        # a static method, or a function would be bound to the parameter
+        STRIP = staticmethod(strip) if callable(strip) else strip
+
+        def get_potential_targets(self, tree) -> list[int]:
+            G = self.graph
+            view = _packing_view(G)
+            # `element` takes the class or its name (see SElementMeta)
+            return list(select_nodes(G, element=target_frame, depth=1, referenced=True,
+                                     where=lambda v: not nx.has_path(view, v.node, self.node)))
+
+        def mutate(self, strength: float = 1.0) -> None:
+            # [step 1]
+            assert self.is_fastened, f"{PARANOIA_VALUE_ERROR}: Node is unfastened"
+            G = self.graph
+            old_tree = self.value
+            # [step 2]
+            # NOTE[CC]: a partial mutation changes a copy of the tree, step by
+            # step (18-dec-2026)
+            steps = 0
+            if old_tree is not None and strength < 1:
+                while strength > 0 and rrandom.boolean(p_true=strength):
+                    steps += 1
+                if not steps:
+                    return
+            if old_tree is None:
+                # [step 3]
+                target = _draw(self.get_potential_targets(get_structure(G)), creative_zeal)
+                if target is not None:
+                    self.value = target
+                    return
+                followers = [self]
+            else:
+                # [step 4]
+                others = [p for _, p in get_node_parameters(G)
+                          if isinstance(p, ParameterFrameABC) and p is not self and p.value == old_tree]
+                if others and _draw([True], creative_zeal):
+                    followers = [self] + others  # they all change together
+                else:
+                    followers = [self]
+            if steps:
+                # [step 5]
+                # the copy is linked before it changes, as a new tree is
+                new_tree = _copy_packed_tree(G, old_tree)
+                G.add_edge(NODE_ZERO, new_tree, _type=FRAMEWORK)
+                for p in followers:
+                    p.value = new_tree
+                for _ in range(steps):
+                    _mutate_packed_tree(G, new_tree, strength)
+                return
+            # [step 6]
+            # linked before it is initialized, so its own frame parameters never
+            # choose a tree that would contain them
+            new_tree = unroll_selement(target_frame, G)
+            G.add_edge(NODE_ZERO, new_tree.node, _type=FRAMEWORK)
+            for p in followers:
+                p.value = new_tree.node
+            initialize_subtree(new_tree)
+
+    if isinstance(target_frame, str):
+        T._patch_info(name=f"FrameParameter['{target_frame}']")
+    else:
+        T._patch_info(name=f"FrameParameter[{target_frame}]")
+    return T
+```

@@ -1,19 +1,24 @@
 # log
 
-Function, exported as `byron.logging.log`, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `41f160a`, 2026-12-22, version 0.8a2.dev0 (feat(logging): log levels by name and transient progress bars) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Logs `message % args` at `level`, a number or a name such as `'info'` (since 22-Dec-2026, as in `set_level`), on the logger `'byron'`, as the function `log` of the standard `logging`. The formatting is deferred: pass the values as arguments, not in an f-string.
+Logs `message % args` at a level given as a number or as a name such as `'info'`. The stack level is set to report the caller, not this function.
 
-## Pseudocode
+## Implementation
 
-```text
-kwargs.stacklevel ← kwargs.stacklevel or 2   # (1)
-logger.log(level, message, *args, **kwargs)  # (2)
+```python
+def log(level: int | str, message: str, *args: object, **kwargs: Any) -> None:
+    # NOTE[CC]: the level may be a name, as in `set_level` (22-dec-2026)
+    if isinstance(level, str):
+        level = logging.getLevelNamesMapping()[level.upper()]
+    kwargs.setdefault('stacklevel', 2)  # report the caller, not this function
+    logger.log(level, message, *args, **kwargs)
 ```
-
-## Steps
-
-1. Unless the caller sets it, set `stacklevel` to 2, so that the record names the caller and not this function.
-2. Pass the message to the logger; while a progress bar is shown, Rich prints it above the bars.

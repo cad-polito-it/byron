@@ -1,20 +1,24 @@
 # _macro_target
 
-Private function, defined in `src/byron/framework/parameter_structural_global.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter_structural_global.py` |
+| Code last changed | `3664876`, 2026-12-20, version 0.8a1.dev72 (feat(framework)!: create new global reference targets only in bunches) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the macro class that a global reference targets, or `None` if the target is a frame, or a name not defined yet. A class is returned if it is a macro. Macros are not listed in `SE_DIRECTORY`, so a name is a macro only if a macro bunch of the directory holds a macro with that name in its pool. Used by `global_reference` and by the `mutate` of its class, to choose where a new target is created.
+Returns the macro that a global reference targets, or `None` for a frame. Macros are not in `SE_DIRECTORY`, so a name is a macro only if a macro bunch of the directory has it in its pool; otherwise it is a frame, or an element not defined yet. A class that is a macro is returned as it is. Used by [`global_reference`](global_reference.md) and [`_global_reference`](_global_reference.md).
 
-## Pseudocode
+## Implementation
 
-```text
-if target is a str:                                                            # (1)
-    return the first m in the pools of the MacroBunch of SE_DIRECTORY with m = target, else None  # (1)
-return target if target is a class and a subclass of Macro, else None          # (2)
+```python
+def _macro_target(target):
+    if isinstance(target, str):
+        pools = (b.POOL for b in SE_DIRECTORY if issubclass(b, MacroBunch))
+        return next((m for pool in pools for m in pool if m == target), None)
+    return target if isinstance(target, type) and issubclass(target, Macro) else None
 ```
-
-## Steps
-
-1. For a name, scan the pools of the macro bunches in `SE_DIRECTORY` and return the first macro equal to the name (a class equals its id, see `SElementMeta`). A frame, or a name not defined yet, gives `None`.
-2. Otherwise return the target if it is a macro class. Anything that is not a class, such as a test double, gives `None`.

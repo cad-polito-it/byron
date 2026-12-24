@@ -1,35 +1,72 @@
 # alternative
 
-Factory function, defined in `src/byron/framework/framework.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/framework.py` |
+| Code last changed | `7a7e540`, 2026-12-20, version 0.8a2.dev0 (feat(framework): math-like notation for frames) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Creates the class of a frame that takes one of several forms: each instance unrolls into a single element, drawn uniformly at random from `alternatives` (frames or macros; strings and parameter classes are turned into macros, a nested list or tuple into a sequence, a nested set into an alternative). `alternatives` may be a set, ordered the same in every run (`_sorted_set`). `A | B | C` is a shorthand for `alternative([A, B, C])` (`combine_elements`). The class can be named, limited to `max_instances` occurrences in an individual, and given extra parameters, inherited by its subtree, as keywords starting with `_` or in `extra_parameters`. Unlike `macro`, the factory is not cached: every call creates a new class (known bug L15).
+Creates the class of a frame that can take different forms: the `alternatives` are macros or frames (a string is a fixed macro, a nested list or tuple a sequence, a nested set an alternative), atomic and equally probable. A set is ordered by text or id, so that it is the same in every run. `A | B | C` is a shorthand for `alternative([A, B, C])`. At least one alternative is required.
+
+`name` identifies the frame (names must be unique: see [`_add_to_directory`](_add_to_directory.md)); `max_instances` bounds the instances of the frame in a genome; `extra_parameters` and the keywords starting with `_` are made available to the frame and its successors; any other keyword fails a paranoia check.
 
 ## Pseudocode
 
 ```text
-A ← cook_selement_list([_cast_nested(a) for a ∈ _sorted_set(alternatives)])  # (1)
-X ← cook_extra_parameters(extra_parameters, kwargs)                    # (1)
-assert A is a non-empty Collection of frame or macro classes           # (2)
-class T(FrameAlternative, FrameABC):                                   # (3)
-    ALTERNATIVES ← tuple(A);  EXTRA_PARAMETERS ← X                   # (3)
-    MAX_INSTANCES ← max_instances                                      # (3)
-    successors: return [choice(ALTERNATIVES)]                          # (4)
-if max_instances: T.add_node_check(_check_instances_number(max_instances))  # (5)
-if name: T._patch_info(custom_class_id = name)                         # (6)
-else: T._patch_info(name = 'FrameAlternative#')                        # (6)
-_add_to_directory(T)                                                   # (7)
-return T                                                               # (8)
+alts ← cook(cast_nested(a) for a in sorted_set(alternatives))      # [1]
+extra ← cook_extra_parameters(extra_parameters, kwargs)            # [2]
+assert alts is a non-empty collection of frames and macros         # [3]
+T ← new class FrameAlternative with ALTERNATIVES, EXTRA, MAX       # [4]
+    T.successors ← [random choice of ALTERNATIVES]                 # [4]
+if max_instances: add the node check _check_instances_number       # [5]
+name T (given name, or "FrameAlternative#")                        # [6]
+add T to SE_DIRECTORY; return T                                    # [7]
 ```
 
-## Steps
+## Implementation
 
-1. Order a set of alternatives with `_sorted_set`, cast each nested container with `_cast_nested` (since 20-Dec-2026), and normalize the alternatives with `cook_selement_list`: strings become fixed macros named `Auto#n` (`as_macro`), whose braces are literal, parameter classes become one-parameter macros. `kwargs`, the keywords the factory does not name, are cooked with `extra_parameters` by `cook_extra_parameters` (since 20-Dec-2026; before, they were ignored): those starting with `_` are extra parameters, e.g., `_order=1`, and any other one fails a paranoia check.
-2. In paranoia mode, check that they form a collection of at least one frame or macro class.
-3. Create a new frame class with the alternatives, the extra parameters, and the instance limit.
-4. Its `successors` draws one alternative uniformly with `rrandom.choice`, each time a node is unrolled.
-5. With `max_instances`, add a node check that counts the nodes of this class in the genome.
-6. Name the class: with `name`, the name becomes its id as well (`Frame❰name❱`), so it can be referenced as a string; otherwise it gets an automatic numbered name (`Frame❬FrameAlternative#1❭`).
-7. Register the class in `SE_DIRECTORY` with `_add_to_directory`, which raises `ByronError` if a frame with the same name is already there, with or without `-O`.
-8. Return the class.
+```python
+def alternative(alternatives, *, name=None, max_instances=None, extra_parameters=None, **kwargs):
+    # [step 1]
+    # NOTE[CC]: a nested list or tuple is a sequence, a nested set an
+    # alternative; a set is ordered by text or id (20-dec-2026)
+    cooked_alternatives = cook_selement_list([_cast_nested(a) for a in _sorted_set(alternatives)])
+    # [step 2]
+    # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
+    # (20-dec-2026)
+    cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
+    # [step 3]
+    assert check_valid_type(cooked_alternatives, abc.Collection)
+    assert all(check_valid_types(a, FrameABC, Macro, subclass=True) for a in cooked_alternatives)
+    assert check_valid_length(cooked_alternatives, 1)
+
+    # [step 4]
+    class T(FrameAlternative, FrameABC):
+        ALTERNATIVES = tuple(cooked_alternatives)
+        EXTRA_PARAMETERS = cooked_extra_parameters
+        MAX_INSTANCES = max_instances
+
+        def __init__(self) -> None:
+            super().__init__()
+
+        @property
+        def successors(self) -> list[type[SElement]]:
+            return [rrandom.choice(T.ALTERNATIVES)]
+
+    # [step 5]
+    if max_instances:
+        T.add_node_check(partial(_check_instances_number, max_instances=max_instances))
+    # [step 6]
+    if name:
+        T._patch_info(custom_class_id=name)
+    else:
+        T._patch_info(name="FrameAlternative#")
+    # [step 7]
+    _add_to_directory(T)
+    return T
+```

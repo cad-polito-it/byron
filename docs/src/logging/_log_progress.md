@@ -1,22 +1,48 @@
 # _log_progress
 
-Function, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `1539e1b`, 2026-12-17, version 0.8a1.dev68 (feat(logging): log progress in notebooks, full-width bars in terminals) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Logs the state of a progress bar, which is not drawn in a notebook: `start_progress` calls it with the event 'started', `stop_progress` with 'ended', and `progress` without an event, after 10% of the total or 60 seconds since the last message. The message, at the level of the bar (INFO by default), reads `Generations: started 0/100 (0%) ┈ 0:00:00`, `Generations: 37/100 (37%) ┈ 0:01:23`, or only the amount completed without a usable total. Added on 17-Dec-2026.
+Logs the state of a bar, which is not drawn in a notebook: the description, the event (such as `started` or `ended`, none for an update), the amount completed, with the total and the percentage if the bar is determinate, and the time elapsed. The markup of the description is not interpreted, since it may hold `[brackets]`. It records the time and the amount logged, so that [`progress`](progress.md) logs again after 10% of the total or 60 seconds.
 
 ## Pseudocode
 
 ```text
-state ← completed                                           # (1)
-if bar.is_determinate: state += '/total (percentage)'       # (1)
-log at bar.level: '<description>: [<event> ]<state> ┈ <elapsed>', markup off  # (2)
-bar.logged_time, bar.logged_completed ← now, completed      # (3)
+now ← monotonic time; state ← completed                              # [1]
+if the bar is determinate: state += "/total (percentage)"            # [2]
+log "description: event state ┈ elapsed" at the level of the bar      # [3]
+logged_time, logged_completed ← now, completed                       # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Format the amount completed and, if the bar has a usable total, the total and the percentage, as the bar would show them.
-2. Log the description, the event if any, the state, and the time elapsed since the bar started, at the level of the bar. Rich markup is off, since a description may hold brackets.
-3. Record the time and the amount of this message, from which `progress` measures the next one.
+```python
+def _log_progress(bar: ProgressBar, event: str = '') -> None:
+    # [step 1]
+    now = time.monotonic()
+    state = _format_number(bar.completed)
+    # [step 2]
+    if bar.is_determinate:
+        assert bar.total, f"{PARANOIA_SYSTEM_ERROR}: a determinate bar has no total"
+        state += f"/{_format_number(bar.total)} ({bar.completed / bar.total:.0%})"
+    # [step 3]
+    logger.log(
+        bar.level,
+        "%s: %s%s ┈ %s",
+        bar.description,
+        f"{event} " if event else '',
+        state,
+        timedelta(seconds=int(now - bar.start_time)),
+        extra={'markup': False},  # a description may hold [brackets]
+    )
+    # [step 4]
+    bar.logged_time = now
+    bar.logged_completed = bar.completed
+```

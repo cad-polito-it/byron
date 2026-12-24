@@ -1,75 +1,350 @@
 # simple_ea
 
-Function, defined in `src/byron/ea/simple_ea.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `ea/simple_ea.py` |
+| Code last changed | `46e12cc`, 2026-12-22, version 0.8a2.dev0 (feat(ea)!: rename parameter_picker_init to parameters), plus uncommitted changes |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-A self-adaptive (μ + λ) evolutionary algorithm. `top_frame` is cast to a frame with `as_frame` (since 20-Dec-2026): a macro, or a string, becomes a sequence of one macro, with a friendly hint; a list, a tuple or a set becomes a sequence or an alternative. It creates `mu` individuals, then at each generation draws operators with an `OperatorPicker` until `lambda_` calls have worked, i.e., created something (since 22-Dec-2026; before, `lambda_` was the number of operator calls, aborted ones included, and a generation could be empty), adds the offspring to the population, evaluates and sorts it, and keeps the best `mu`. Each parent is picked with a tournament of `tournament_size` contenders, compared by fitness. Since 21-Dec-2026, `mu` (10), `lambda_` (20), `strength` (0.5, adapted with the 1/5 success rule over the last `ERA` generations), `tournament_size` (2) and `max_generation` (100, constant) come from a `ParameterPicker`, set through `parameters` (named `parameter_picker_init` before 22-Dec-2026; `μ` and `λ` are valid aliases of `mu` and `lambda_`), and the operator picker, a dynamic outcome bandit, is set through `operator_picker_init`; before, they were arguments of `simple_ea`, with `rewards`, `temperature` and `entropy`, which steered the `Estimator` the two pickers replaced. Both pickers are updated at the end of every generation, the parameter picker with the operator calls of the generation, how many aborted and how many succeeded. It stops at `max_generation`, when the best reaches `max_fitness`, or when `stopper` says so. It saves a JSON checkpoint at each generation and can resume from one. A new run resets the statistics of the operators, so that consecutive runs in a process with the same seed are identical; a resumed run keeps those of the checkpoint. It logs at INFO level that runs in different processes may still differ (known bug M13). From the start, generation 0 included, a progress bar at level INFO shows the generations, against `max_generation` (pulsing without it), starting from the generation of a resumed population.
+A configurable self-adaptive evolutionary algorithm: it creates `mu` individuals with the initializers, then, at each generation, makes `lambda_` operator calls that create something, evaluates the offspring, sorts the population and keeps the best `mu`. The operators are picked by an [`OperatorPicker`](../operator_picker/OperatorPicker.md) (a dynamic outcome bandit), the parents by [`tournament_selection`](../selection/tournament_selection.md), and the numbers (`mu`, `lambda_`, `strength`, `tournament_size`, `max_generation`) by a [`ParameterPicker`](../parameter_picker/ParameterPicker.md). Aging, with `lifespan` and `num_heroes`, removes old individuals. A checkpoint is saved at each generation by a [`Checkpointer`](../checkpoint/Checkpointer.md), and `resume` goes on from one, with the pickers and the statistics of the evaluator restored from it.
+
+The run stops when `stopper` returns true, when `max_generation` is reached, or when the best individual reaches or dominates `max_fitness` (a plain number is converted to the type of the fitness values after the first evaluation). It raises [`ByronError`](../../user_messages/exception/ByronError.md) if the initializers, or the operators, give nothing in `MAX_ATTEMPTS` (10,000) calls in a row, naming the most frequent abort reason. The pickers and the checkpoint are described in their own pages; the arguments are described in the docstring of the function. It returns the last population.
 
 ## Pseudocode
 
 ```text
-if top_frame is a macro or a str: assert syntax_warning_hint(…)                                    # (1)
-top_frame ← as_frame(top_frame)                                                                     # (1)
-log info: runs in different processes may differ (M13)                                              # (1)
-cp ← Checkpointer(checkpoint_file, 'SimpleEA')                                                      # (1)
-population ← cp.start(top_frame, population, resume)                                                # (1)
-resuming ← population is not None                                                                   # (2)
-if not resuming: population ← Population(top_frame, population_extra_parameters)                    # (2)
-else: population.update_extra_parameters(population_extra_parameters)                                # (2)
-operators ← operators or get_operators()                                                            # (2)
-if not resuming: op.stats ← Statistics() for op in distinct(get_operators() + operators)          # (2)
-stops ← [stopper(population)] if stopper                                                            # (3)
-      + [population.generation ≥ P.max_generation] if P.max_generation is not None                  # (3)
-      + [best.fitness = target or best.fitness ≫ target] if max_fitness                             # (3)
-population.operators_gen0 ← initializers;  population.operators ← the others                        # (4)
-if resuming: operator_picker_init ← saved ea_state.operator_picker_init | operator_picker_init       # (5)
-O ← OperatorPicker(population.operators, **operator_picker_init)                                   # (5)
-parameters ← {max_generation} | ParameterPicker.canonical(parameters or {})                      # (5)
-P ← ParameterPicker(**parameters)                                                                 # (5)
-if resuming: drop ea_state.estimator;  O.from_json(ea_state.operator_picker) if saved               # (5)
-             P.from_json(ea_state.parameter_picker | parameters)                                          # (5)
-start a progress bar of the generations, max_generation, max(population.generation, 0)             # (6)
-if not resuming:                                                                                    # (6)
-    gen0 ← [];  while len(gen0) < P.mu: gen0 += choice(initializers)(top_frame = top_frame)       # (6)
-        if MAX_ATTEMPTS calls in a row aborted: raise ByronError naming their most frequent reason   # (6)
-    population += gen0;  evaluator(population);  population.sort()                                  # (6)
-    best ← population[0];  _set_target(best.fitness)                                                # (6)
-    log new best;  O.update();  P.update(population);  save checkpoint;  call callback              # (6)
-else: best ← population[0];  _set_target(best.fitness)                                              # (7)
-while no stopping condition holds:                                                                  # (8)
-    s ← P.strength;  offspring ← []                                                               # (8)
-    calls ← aborts ← failures ← 0                                                                   # (9)
-    while calls − aborts < P.lambda_:                                                             # (9)
-        op ← O.pick()                                                                               # (9)
-        parents ← [tournament_selection(population, P.tournament_size) for 1 … op.num_parents]    # (9)
-        new ← op(*parents, strength = s) if op takes strength else op(*parents);  calls += 1        # (9)
-        if new = ∅: aborts += 1;  failures += 1;  if failures = MAX_ATTEMPTS: raise ByronError      # (10)
-        else: offspring += new;  failures ← 0                                                       # (9)
-    if lifespan is not None: population.life_cycle(lifespan, 1, num_heroes)                         # (11)
-    population += offspring;  evaluator(population);  population.sort()                             # (12)
-    population.individuals[P.mu:] ← []                                                            # (12)
-    if best.fitness ≪ population[0].fitness: best ← population[0];  log new best                    # (13)
-    O.update();  P.update(population, calls, aborts);  save checkpoint;  call callback            # (14)
-    update the bar;  log end of generation                                                          # (14)
-stop the progress bar                                                                               # (8)
-log the best;  return population                                                                    # (15)
+top_frame ← as_frame(top_frame), warn if it is a macro or a str                        # [1]
+log the start; checkpoint ← Checkpointer(checkpoint_file); population ← checkpoint.start(...)   # [2]
+define _end_generation(pop, calls, aborts, successes)                                  # [3]
+if population = None: population ← Population(top_frame); resuming ← False            # [4]
+else: resuming ← True, update its extra parameters                                    # [4]
+operators ← operators or get_operators()                                              # [5]
+if ¬resuming: reset the statistics of all the operators, in the order given            # [5]
+stopping_conditions ← [stopper, max_generation reached, best reaches max_fitness]      # [6]
+define _set_target(sample)                                                            # [7]
+split the operators in initializers and the others                                    # [8]
+operator_picker ← OperatorPicker(operators, saved init | given init)                   # [8]
+parameter_picker ← ParameterPicker(canonical(parameters))                              # [9]
+if resuming: restore the pickers and the statistics of the evaluator                  # [10]
+start the progress bar                                                                # [11]
+if ¬resuming:                                                                         # [12]
+    gen0 ← mu individuals from random initializers; fail after MAX_ATTEMPTS aborts     # [12]
+    evaluate, sort; best ← population[0]; _set_target; _new_best                        # [13]
+    _end_generation(population); checkpoint_callback                                    # [14]
+else: best ← population[0]; _set_target                                                # [15]
+while no stopping condition holds:                                                    # [16]
+    strength, lambda_ ← from the parameter picker                                       # [17]
+    while calls − aborts < lambda_:                                                    # [18]
+        op ← operator_picker.pick(); parents ← tournaments; offspring ← op(parents)     # [18]
+        if no offspring: count the abort; fail after MAX_ATTEMPTS in a row              # [19]
+    age the population; population += offspring; evaluate; sort; keep mu                # [20]
+    if best is beaten: best ← population[0]; _new_best                                  # [21]
+    successes ← the new successes of the operators; _end_generation(...)                # [22]
+    checkpoint_callback; progress; hesitant log                                         # [23]
+log the end and the best; return population                                           # [24]
 ```
 
-## Steps
+## Implementation
 
-1. Cast `top_frame` to a frame with `as_frame`, after a friendly hint (`syntax_warning_hint`, in an `assert`, so not under `-O`) if it is a macro or a string; the cast itself also runs under `-O`. Set up the checkpoints and decide the starting population: a resumed checkpoint, the given population, or none. A run that does not resume deletes the existing checkpoints of its name first, with an INFO message for each.
-2. Without a starting population, create an empty one; otherwise, i.e., when resuming or starting from `population`, apply `population_extra_parameters` over the extra parameters of the population (before 18-Dec-2026 they were ignored, known bug L34). Use the given operators or all those of `get_operators()`, built-in and registered (before 17-Dec-2026 user-defined operators were never found, known bug H4). For a new run, reset the statistics of all the operators, once each, in the order of `get_operators()` and then `operators`: they steer the `OperatorPicker`, and before 17-Dec-2026 they carried over from run to run, so consecutive runs with the same seed diverged (known bug M12). Before 18-Dec-2026 the operators were taken from a set, so their order depended on the hashes of the functions. A resumed run keeps the statistics restored from the checkpoint.
-3. Build the stopping conditions. The generation limit is read from the parameter picker when it is checked: `None` means no limit, and 0 stops right after generation 0, the initialization (before 22-Dec-2026 a `max_generation` of 0 meant no limit). The target is checked or converted when the first fitness is known (steps 6 and 7), by the nested `_set_target(sample)`: a fitness must be of the type of `sample` (an `assert`, so in paranoia mode only); a plain value is converted with `fitness_like(value, sample)`, keeping the tolerances of a `Scalar` and the order of a reversed fitness, and the result is logged at INFO level. Before 17-Dec-2026 the value was converted with `make_fitness`, which could give another type than the fitness function, e.g. `Integer` for `16` against `Scalar` values, and crashed the first comparison (known bug M2).
-4. Split the operators into initializers and the others.
-5. Put the argument `max_generation` in `parameters`, where an entry of the same name wins (since 22-Dec-2026, `max_generation` is a constant parameter of the picker, and the stopping condition and the progress bar read it from there). Give the keys of `parameters` their canonical names, with `ParameterPicker.canonical` (since 22-Dec-2026: the Greek letters `μ` and `λ` are aliases of `mu` and `lambda_`; a value given twice, e.g., as both `mu` and `μ`, raises `TypeError`). Create the two pickers from their init dictionaries; unknown keys raise `TypeError`. When resuming, restore the state of the operator picker, if the checkpoint has one, and the values of the parameter picker, updated with those of `parameters`, so that the call wins as with `population_extra_parameters` (L34). The arguments of the operator picker are saved in `ea_state['operator_picker_init']` (fallback by name), and when resuming those given to the call replace them, as for the parameter picker (since 22-Dec-2026). A checkpoint saved by the `Estimator`, before 21-Dec-2026, gives fresh pickers, and its state is dropped. Before 21-Dec-2026, `max_generation=None` failed here, in the `Estimator` (M8).
-6. Start a progress bar of the generations (`byron.logging.start_progress`, at level INFO), with total `max_generation` and completed the current generation (0 for a new population, still at −1), so that a resumed run starts where it was; since 20-Dec-2026 it starts before generation 0, which may take long, so that it shows at once. For a new run, call random initializers until there are at least `mu` individuals, and stop with `ByronError` if `MAX_ATTEMPTS` (10,000) calls in a row abort, instead of looping forever (known bug L33); the error names the most frequent reason of those aborts, which the `@genetic_operator` wrapper counts in the `abort_reasons` of each initializer (since 22-Dec-2026, when `random_individual` started to abort after one attempt); add them (generation 0), evaluate, sort, set the target from the fitness of the best, log the best, update the pickers, save a checkpoint (with the states of the pickers in `ea_state`), and call `checkpoint_callback`, logging its errors.
-7. When resuming, the best is the first individual of the loaded population, and its fitness sets the target.
-8. The progress bar is stopped when the loop ends, also on an exception. At each generation, ask the parameter picker for the strength.
-9. Draw operators until `lambda_` calls have worked, i.e., returned some offspring, however many (before 22-Dec-2026 `lambda_` was the number of operator calls, aborted ones included, so a generation could be empty): pick an operator (`OperatorPicker.pick`, which also observes whether the previous call aborted), select each of its parents with a tournament of `tournament_size` contenders, and call it with the strength if it accepts one. A call that aborts is redrawn, and counted, with the total of calls, for the parameter picker, which gets both at the end of the generation. A crossover that returns two offspring counts as one call, so a generation has `lambda_` or more offspring.
-10. Stop with `ByronError` if `MAX_ATTEMPTS` (10,000) calls in a row abort, instead of looping forever, naming the most frequent reason, as for the initializers. Before 22-Dec-2026 a generation without offspring only logged a warning.
-11. With `lifespan`, age the population and remove the individuals older than `lifespan`, sparing the first `num_heroes`, the heroes. A generation always has offspring since 22-Dec-2026; before, one where every operator drawn aborted skipped this step (since 21-Dec-2026; before that it aged the population anyway, and a short lifespan could empty it, so that the next access to the best individual raised `IndexError`).
-12. Add the offspring (a new generation), evaluate the unevaluated individuals, sort, and truncate to `mu`.
-13. If the new first individual dominates the previous best, record and log it.
-14. Update the pickers: the operator picker resolves the outcomes of the calls of the generation, now that the offspring are evaluated; the parameter picker gets the number of calls and of aborts (0 and 0 for generation 0). Save the checkpoint, with their states and the arguments of the operator picker, call the callback, move the progress bar to the current generation, and log the end of the generation with the entropy and the strength (σ) the generation used (since 22-Dec-2026), at most once per second (five in a notebook).
-15. Log the best individual and return the population. Until 20-Dec-2026 it also logged the statistics of the built-in operators; call `byron.sys.operators_stats()` for them.
+```python
+def simple_ea(
+    top_frame: FrameLike,
+    evaluator: EvaluatorABC,
+    max_fitness: FitnessABC | float | Sequence[float] | None = None,
+    num_heroes: int = 0,
+    lifespan: int | None = None,
+    operators: list[Callable] | None = None,
+    operator_picker_init: dict | None = None,
+    parameters: dict | None = None,
+    population_extra_parameters: dict | None = None,
+    population: Population | None = None,
+    stopper: Callable | None = None,
+    checkpoint_file: str | Path | bool | None = True,
+    resume: bool | str | Path = False,
+    checkpoint_callback: Callable[[Population, int], None] | None = None,
+) -> Population:
+    # [step 1]
+    # NOTE[CC]: the top frame may be a macro or a string, used as a sequence
+    # of one macro, with a hint; or a list, a tuple or a set, cast to a
+    # sequence or an alternative (20-dec-2026)
+    if isinstance(top_frame, str) or (isinstance(top_frame, type) and issubclass(top_frame, Macro)):
+        assert syntax_warning_hint(
+            "top_frame is a macro: expected a frame — it is used as a sequence of one macro",
+            stacklevel_offset=1,
+        )
+    top_frame = as_frame(top_frame)
+
+    # [step 2]
+    # the clocks, the log of the start, and the checkpoint (to resume or to
+    # delete the old ones); NOTE[CC]: a checkpoint at each generation, and resuming
+    # (13-dec-2026)
+    start = perf_counter_ns(), process_time_ns()
+    silent_pause = 1
+    if notebook_mode:
+        silent_pause = 5
+    byron_logging.info("SimpleEA: 🧬 [b]SimpleEA started[/] ┈ %s", _elapsed(start, process=True))
+    byron_logging.info("SimpleEA: runs in different processes may differ, even with the same seed")
+    checkpoint = Checkpointer(checkpoint_file, 'SimpleEA')
+    population = checkpoint.start(top_frame, population, resume)
+
+    # [step 3]
+    # closing a generation: update the pickers, store their state and the
+    # statistics of the evaluator in the population, then save the checkpoint
+    def _end_generation(pop: Population, calls: int = 0, aborts: int = 0, successes: int = 0) -> None:
+        operator_picker.update()
+        parameter_picker.update(pop, calls=calls, aborts=aborts, successes=successes)
+        pop.ea_state['operator_picker'] = operator_picker.to_json()
+        pop.ea_state['operator_picker_init'] = OperatorPicker.init_to_json(operator_picker_init)
+        pop.ea_state['parameter_picker'] = parameter_picker.to_json()
+        # NOTE[CC]: the statistics of the evaluator, for the command line
+        # (23-dec-2026)
+        pop.ea_state['evaluator_stats'] = evaluator.stats_to_json()
+        checkpoint.save(pop)
+
+    # [step 4]
+    # a population given, or loaded from a checkpoint, means resuming
+    if population is None:
+        population = Population(top_frame, extra_parameters=population_extra_parameters, memory=False)
+        is_resuming = False
+    else:
+        is_resuming = True
+        byron_logging.info("SimpleEA: Resuming from checkpoint at generation %s", population.generation)
+        if population_extra_parameters:
+            population.update_extra_parameters(population_extra_parameters)
+
+    # [step 5]
+    if not operators:
+        operators = get_operators()
+    if not is_resuming:
+        # NOTE[CC]: fix, the operators were reset in the order of a set of
+        # functions, which hash by address; the order is now the one given
+        # (18-dec-2026)
+        for op in dict.fromkeys([*get_operators(), *operators]):
+            op.stats = Statistics()
+
+    # [step 6]
+    # stopping conditions, checked before each generation
+    stopping_conditions = list()
+    if stopper:
+        stopping_conditions.append(lambda: stopper(population))
+    # (the limit is a parameter of the picker, created below)
+    stopping_conditions.append(
+        lambda: parameter_picker.max_generation is not None and population.generation >= parameter_picker.max_generation
+    )
+    if max_fitness is not None:
+        stopping_conditions.append(lambda: best.fitness == max_fitness or best.fitness >> max_fitness)
+
+    # [step 7]
+    # converts max_fitness to the type of the fitness values (see M2), or
+    # checks that it already is of that type (paranoia only)
+    def _set_target(sample: FitnessABC) -> None:
+        nonlocal max_fitness
+        if max_fitness is None:
+            return
+        if isinstance(max_fitness, FitnessABC):
+            assert type(max_fitness) is type(sample), (
+                f"{PARANOIA_TYPE_ERROR}: max_fitness {max_fitness!r} is a {type(max_fitness).__name__}"
+                + f": expected a {type(sample).__name__}, the type of the fitness values"
+                + " — give a plain value to have it converted"
+            )
+        else:
+            value = max_fitness
+            max_fitness = fitness_like(value, sample)
+            byron_logging.info(
+                "SimpleEA: max_fitness %r is %s, of the type of the fitness values",
+                value,
+                max_fitness,
+            )
+
+    # [step 8]
+    # initializers (num_parents None) for generation 0, the others for the
+    # rest. NOTE[CC]: the Estimator is replaced by two pickers, one for the
+    # operators (a dynamic outcome bandit) and one for the parameters, set
+    # through their init dictionaries; a checkpoint of the Estimator gives
+    # fresh pickers (21-dec-2026)
+    # NOTE[CC]: the arguments of the operator picker are saved with the
+    # population, so that its table can be shown later; when resuming, those
+    # given to the call replace the saved ones (22-dec-2026)
+    population.operators_gen0 = [op for op in operators if op.num_parents is None]
+    population.operators = [op for op in operators if op.num_parents is not None]
+    if is_resuming:
+        saved_init = OperatorPicker.init_from_json(
+            population.operators, population.ea_state.get('operator_picker_init', dict())
+        )
+        operator_picker_init = saved_init | (operator_picker_init or dict())
+    operator_picker = OperatorPicker(population.operators, **(operator_picker_init or {}))
+
+    # [step 9]
+    # NOTE[CC]: `μ` and `λ` are aliases of `mu` and `lambda_` (22-dec-2026)
+    # NOTE[CC]: `max_generation` is only a constant parameter of the picker,
+    # no longer an argument of the call; it defaults to 100 (23-dec-2026)
+    parameters = ParameterPicker.canonical(parameters or {})
+    parameter_picker = ParameterPicker(**parameters)
+
+    # [step 10]
+    # restore the state saved in the checkpoint; the values given to the
+    # call replace the saved ones, see L34; the evaluator goes on from the saved
+    # statistics, unless it has its own
+    if is_resuming:
+        population.ea_state.pop('estimator', None)
+        if 'operator_picker' in population.ea_state:
+            operator_picker.from_json(population.ea_state['operator_picker'])
+        parameter_picker.from_json(population.ea_state.get('parameter_picker', {}) | parameters)
+        if 'evaluator_stats' in population.ea_state and not evaluator._eval_times:
+            evaluator.stats_from_json(population.ea_state['evaluator_stats'])
+
+    # [step 11]
+    # NOTE[CC]: a progress bar of the generations, at level INFO; without
+    # max_generation it pulses (16-dec-2026)
+    # NOTE[CC]: the bar starts before generation 0, which may take long, so
+    # that it shows at once; a new population is at generation -1 until then
+    # (20-dec-2026)
+    with byron_logging.start_progress(
+        "SimpleEA: Generations", total=parameter_picker.max_generation, completed=max(population.generation, 0)
+    ):
+        if not is_resuming:
+            # [step 12]
+            # generation 0: call random initializers until there are mu
+            # individuals; a valid one resets the count of aborts in a row
+            gen0 = list()
+            failures = 0
+            reasons = Counter()
+            while len(gen0) < parameter_picker.mu:
+                o = rrandom.choice(population.operators_gen0)
+                before = Counter(o.abort_reasons)
+                new = o(top_frame=top_frame)
+                if new:
+                    failures, reasons = 0, Counter()
+                else:
+                    failures += 1
+                    reasons += o.abort_reasons - before
+                if failures >= MAX_ATTEMPTS:
+                    reason, count = reasons.most_common(1)[0] if reasons else ("unknown", failures)
+                    raise ByronError(
+                        f"SimpleEA: the initializers gave no valid individual in {MAX_ATTEMPTS:,} calls in a row:"
+                        + " expected a grammar that can produce one"
+                        + f" — the most frequent reason, in {count:,} calls, was: {reason}"
+                        + " (check the recursion and the `depth_limit` of the frames, and checks such as `max_instances`)"
+                    )
+                gen0 += new
+            # [step 13]
+            population += gen0
+            evaluator(population)
+            population.sort()
+            best = population[0]
+            _set_target(best.fitness)
+            _new_best(population, evaluator)
+
+            # [step 14]
+            # a failure of the callback is logged, never raised
+            _end_generation(population)
+            if checkpoint_callback:
+                try:
+                    checkpoint_callback(population, population.generation)
+                except Exception as e:
+                    byron_logging.error("SimpleEA: Checkpoint callback error: %s", e)
+        else:
+            # [step 15]
+            # when resuming, the best is already in population[0] after loading
+            best = population[0]
+            _set_target(best.fitness)
+            byron_logging.info("SimpleEA: Resumed with best fitness: %s", best.fitness)
+
+        # [step 16]
+        # begin evolution!
+        while not any(s() for s in stopping_conditions):
+            new_individuals = list()
+            # [step 17]
+            strength = parameter_picker.strength
+            lambda_ = parameter_picker.lambda_
+            calls, aborts, failures = 0, 0, 0
+            # NOTE[CC]: the successes are counted by the operators when the
+            # offspring are evaluated; the generation's are the difference
+            # (22-dec-2026)
+            successes_before = sum(op.stats.successes for op in operator_picker.operators)
+            reasons = Counter()
+            # [step 18]
+            # NOTE[CC]: lambda_ is the number of operator calls that worked,
+            # i.e., that created something, however many individuals: a call
+            # that aborts is counted for the parameter picker and redrawn,
+            # so that a generation is never empty (22-dec-2026)
+            while calls - aborts < lambda_:
+                op = operator_picker.pick()
+                parents = list()
+                for _ in range(op.num_parents):
+                    parents.append(tournament_selection(population, parameter_picker.tournament_size))
+                before = Counter(op.abort_reasons)
+                # only the mutations take the strength
+                if 'strength' in signature(op).parameters:
+                    new = op(*parents, strength=strength)
+                else:
+                    new = op(*parents)
+                calls += 1
+                if new:
+                    new_individuals += new
+                    failures, reasons = 0, Counter()
+                    continue
+                # [step 19]
+                aborts += 1
+                failures += 1
+                reasons += op.abort_reasons - before
+                if failures >= MAX_ATTEMPTS:
+                    reason, count = reasons.most_common(1)[0] if reasons else ("unknown", failures)
+                    raise ByronError(
+                        f"SimpleEA: the operators gave no offspring in {MAX_ATTEMPTS:,} calls in a row:"
+                        + " expected a genome that some operator can change"
+                        + f" — the most frequent reason, in {count:,} calls, was: {reason}"
+                    )
+
+            # [step 20]
+            # aging, then the offspring join, and the best mu survive
+            if lifespan is not None:
+                population.life_cycle(lifespan, 1, num_heroes)
+            population += new_individuals
+            evaluator(population)
+            population.sort()
+            population.individuals[parameter_picker.mu :] = []
+
+            # [step 21]
+            # `<<` means "worse than"
+            if best.fitness << population[0].fitness:
+                best = population[0]
+                _new_best(population, evaluator)
+
+            # [step 22]
+            successes = sum(op.stats.successes for op in operator_picker.operators) - successes_before
+            _end_generation(population, calls, aborts, successes)
+
+            # [step 23]
+            if checkpoint_callback:
+                try:
+                    checkpoint_callback(population, population.generation)
+                except Exception as e:
+                    byron_logging.error("SimpleEA: Checkpoint callback error: %s", e)
+
+            byron_logging.progress(completed=population.generation)
+            byron_logging.hesitant_log(
+                silent_pause,
+                LOGGING_INFO,
+                "SimpleEA: Gen: %s (𝐻: %.4f, σ: %.3f) ┈ %s",
+                population.generation,
+                population.entropy,
+                strength,
+                _elapsed(start, steps=evaluator.fitness_calls),
+            )
+
+    # [step 24]
+    # NOTE[CC]: no statistics of the operators at the end: see
+    # byron.sys.operators_stats (20-dec-2026)
+    end = process_time_ns()
+    byron_logging.info("SimpleEA: 🍦 [b]SimpleEA completed[/] ┈ %s", _elapsed(start, process=True))
+    byron_logging.info(
+        "SimpleEA: 🏆 %s",
+        population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=True),
+    )
+    return population
+```

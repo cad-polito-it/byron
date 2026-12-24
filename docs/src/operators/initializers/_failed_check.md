@@ -1,24 +1,26 @@
 # _failed_check
 
-Function, defined in `src/byron/operators/initializers.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/initializers.py` |
+| Code last changed | `94158eb`, 2026-12-18, version 0.8a1.dev68 (fix: keep packed trees in crossovers, and fix M23, L7, L9, L18, L32-L34) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Describes why an individual is not valid: the first node check, in the order of the nodes and of the checks of each class, that its node fails, e.g., `the check _check_instances_number(max_instances=1) of Frame❬Seq#3❭ failed`. `random_individual` aborts with this reason, which the `@genetic_operator` wrapper counts in `abort_reasons`; `simple_ea` and `generate_individual` name the most frequent one when they give up. Added on 18-Dec-2026, for known bug L33.
+Describes the first node check that an invalid individual fails, as the reason of an abort of [`random_individual`](random_individual.md); if every check passes it says that the individual was not valid.
 
-Used by the genetic operator `random_individual`, directly or through other helpers, hence by `generate_individual`.
+## Implementation
 
-## Pseudocode
-
-```text
-for node, selement in the genome:                                       # (1)
-    for check in NODE_CHECKS of the class of selement:                  # (1)
-        if not check(NodeView of node): return description of check     # (2)
-return "the individual was not valid"                                   # (3)
+```python
+def _failed_check(individual: Individual) -> str:
+    G = individual.genome
+    for node, selement in G.nodes(data='_selement'):
+        for check in type(selement).NODE_CHECKS:
+            if not check(NodeView(NodeReference(G, node))):
+                return f"the check {_describe_check(check)} of {type(selement)!r} failed"
+    return "the individual was not valid"
 ```
-
-## Steps
-
-1. Run the checks of every node, as `Individual.valid` does.
-2. Return the first that fails, named by `_describe_check`, with the class of the element.
-3. If none fails, e.g., because the unrolling returned nothing, say only that the individual was not valid.

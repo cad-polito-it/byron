@@ -1,36 +1,73 @@
 # _mutate_packed_tree
 
-> **OUTDATED:** the code changed after this note was written. Run `/describe-function _mutate_packed_tree` to update it.
+Function.
 
-Private function, defined in `src/byron/framework/parameter_structural_global.py`.
+| | |
+| --- | --- |
+| Source | `framework/parameter_structural_global.py` |
+| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Applies one step of the partial mutation of a frame parameter to its packed tree, in place: the parameter has already been moved to a copy of its tree (see `_frame_parameter`). The step picks a node among the macros with parameters and the alternatives with more than one option, uniformly. A macro mutates one of its parameters, e.g., the number of `<num>` or the operator of `<op>`; a macro with no parameters, such as `"x"`, is never picked. An alternative, e.g., a production of a `bnf`, takes another option, and its subtree is generated from scratch: `<expr> ::= <expr> <op> <expr>` may become `<expr> ::= "(" <expr> ")"`, with a new random `<expr>`. The new subtree is nested in the same frames as the old one, as far as `DEPTH_LIMIT` is concerned.
+Applies one step of the partial mutation of a frame parameter. The step picks a node of the tree among the macros with parameters and the alternatives with more than one option. A macro mutates one of its parameters with the given strength. An alternative takes another option: the subtree of the old one is replaced by a new random one, nested in the same frames as far as `DEPTH_LIMIT` is concerned; the references left without a legal target get a new one ([`_repair_references`](../../operators/xover_tools/_repair_references.md)). Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if no node can change or if the new subtree would be nested too deep.
 
 ## Pseudocode
 
 ```text
-C ← []                                                                     # (1)
-for n in _subtree(G, root):                                                # (1)
-    if n has parameters P: C += [(n, P)]                                   # (1)
-    else if n is an alternative with child c:                              # (1)
-        A ← [a in ALTERNATIVES of n | a is not the type of c]              # (1)
-        if A ≠ ∅: C += [(n, A)]                                            # (1)
-if C = ∅: raise ByronOperatorFailure                                       # (1)
-(n, X) ← rrandom.choice(C)                                                 # (2)
-if n is a macro: rrandom.choice(X).mutate(strength);  return               # (2)
-D ← for each frame with a DEPTH_LIMIT, its instances from root to n        # (3)
-remove _subtree(G, c), c the child of n                                    # (4)
-r ← unroll_selement(rrandom.choice(X), G, D)                               # (4)
-add FRAMEWORK edge n → r;  initialize_subtree(r)                           # (4)
-_repair_references(G)                                                      # (5)
+candidates ← macros with parameters, alternatives with other options    # [1]
+if none: fail                                                           # [2]
+node, options ← random choice                                           # [3]
+if node is a macro: mutate a random parameter; return                   # [4]
+depths ← instances of frames with DEPTH_LIMIT on the path root → node   # [5]
+replace the child by a new random option, initialized                   # [6]
+repair the references                                                   # [7]
 ```
 
-## Steps
+## Implementation
 
-1. Collect the candidates in preorder: each macro with its parameters, and each alternative with the options other than its current one. Frames have no parameters, so a node is one kind or the other. With no candidate, the step fails.
-2. Pick a candidate. A macro mutates one of its parameters, chosen at random, with the `strength` of the mutation; a nested frame parameter thus changes its own tree in the same way.
-3. Count the instances of each frame with a `DEPTH_LIMIT` along the path from the root of the packed tree to the alternative, both included, as `_recursive_unroll` counts them when the tree is generated.
-4. Remove the subtree of the current option, with `remove_nodes`, so that the shared values it owns pass to other instances, unroll another option with those counts, hang it under the alternative, its only child, and give its parameters their initial values. Unrolling raises `ByronOperatorFailure` if a frame would be nested deeper than its `DEPTH_LIMIT`, and the operator is then aborted.
-5. Give a new target to every reference that lost it with the removed subtree (`_repair_references` of `src/byron/operators/xover_tools.py`); this also clears the stale node tags of the graph.
+```python
+def _mutate_packed_tree(G, root, strength) -> None:
+    # [step 1]
+    candidates = list()
+    for node in _subtree(G, root):
+        selement = G.nodes[node]['_selement']
+        parameters = [p for p in G.nodes[node].values() if isinstance(p, ParameterABC)]
+        if parameters:
+            candidates.append((node, parameters))
+        elif isinstance(selement, FrameAlternative):
+            (child,) = _children(G, node)
+            options = [a for a in type(selement).ALTERNATIVES if a is not type(G.nodes[child]['_selement'])]
+            if options:
+                candidates.append((node, options))
+    # [step 2]
+    if not candidates:
+        raise ByronOperatorFailure("Nothing to mutate in the packed tree")
+    # [step 3]
+    node, options = rrandom.choice(candidates)
+    # [step 4]
+    if G.nodes[node]['_type'] == MACRO:
+        rrandom.choice(options).mutate(strength)
+        return
+    # [step 5]
+    # the frames along the path from the root, including the node, enclose the
+    # new subtree
+    depths = dict()
+    ancestor = node
+    while True:
+        frame = type(G.nodes[ancestor]['_selement'])
+        if frame.DEPTH_LIMIT is not None:
+            depths[frame] = depths.get(frame, 0) + 1
+        if ancestor == root:
+            break
+        ancestor = get_predecessor(NodeReference(G, ancestor))
+    # [step 6]
+    (child,) = _children(G, node)
+    remove_nodes(G, _subtree(G, child))
+    new_child = unroll_selement(rrandom.choice(options), G, depths)
+    G.add_edge(node, new_child.node, _type=FRAMEWORK)
+    initialize_subtree(new_child)
+    # [step 7]
+    _repair_references(G)
+```

@@ -1,19 +1,29 @@
 # _check_instances_number
 
-Private function, defined in `src/byron/framework/framework.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/framework.py` |
+| Code last changed | `8394282`, 2026-12-21, version 0.8a2.dev0 (feat(tools)!: add a generic selector of genome nodes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-The node check added by the frame factories when `max_instances` is given: a node is valid if the genome holds no more than `max_instances` nodes of its class. It scans the whole genome for every node of the class, so validation becomes quadratic (L30).
+Node check of the frames made with `max_instances`: true if the genome of the node holds at most `max_instances` nodes of the class of the element of the node. Added to the frame by [`alternative`](alternative.md), [`sequence`](sequence.md) and [`bunch`](bunch.md).
 
-## Pseudocode
+## Known bugs
 
-```text
-k ← |select_nodes(G, element=type(view.selement), include_zero=True)|  # (1)
-return k ≤ max_instances                                         # (2)
+- **L30** (Low): it scans the whole genome for every node of that class on every validity check, so `max_instances` makes validation quadratic.
+
+## Implementation
+
+```python
+def _check_instances_number(node_ref: NodeReference, max_instances: int) -> bool:
+    element = type(node_ref.selement)
+    return (
+        sum(1 for _ in select_nodes(node_ref.graph, element=element, include_zero=True, order='genome'))
+        <= max_instances
+    )
 ```
-
-## Steps
-
-1. Count, with `select_nodes` in the order of `G.nodes`, the nodes of the genome whose selement is an instance of the class of the node's; the classes made by the framework have no subclasses, so these are the nodes of the same class. The argument is a `NodeView`, despite the annotation.
-2. Return whether the count does not exceed the limit.

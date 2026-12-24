@@ -1,19 +1,24 @@
 # _set_own_level
 
-Function, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `566f5a5`, 2026-12-19, version 0.8a1.dev70 (fix(profiles): align the profiles with their user page) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Sets the level of the logger `'byron'`, unless the application set it. The module variable `_own_level` holds the level that Byron set last: `setup_logger` records it when it gives `'byron'` its default level, and this function when it changes it. The level belongs to Byron only while it is still that one: if the application set the level of `'byron'` before the import, `setup_logger` keeps it and records nothing; if the application set up logging before the import, `setup_logger` is not called; if it changed the level after the import, the level differs from `_own_level`. In all these cases the level is kept. `apply_profile` calls it with the level of an explicit profile. Added on 19-Dec-2026.
+Sets the level of the logger `byron`, unless the application did: the level belongs to Byron only while it is the one that Byron set last, in [`setup_logger`](setup_logger.md) or here. An application that set up logging, or set the level of `byron` before or after the import, keeps its level. Called by [`apply_profile`](../profiles/apply_profile.md).
 
-## Pseudocode
+## Implementation
 
-```text
-if _own_level is None or level of 'byron' ≠ _own_level: return  # (1)
-_own_level ← level;  set the level of 'byron' to level            # (2)
+```python
+def _set_own_level(level: int) -> None:
+    global _own_level
+    if _own_level is None or logger.level != _own_level:
+        return
+    _own_level = level
+    logger.setLevel(level)
 ```
-
-## Steps
-
-1. Leave the level alone if Byron never set it, or if someone changed it since.
-2. Set the new level, and remember it as Byron's.

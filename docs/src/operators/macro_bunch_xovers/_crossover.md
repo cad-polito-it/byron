@@ -1,36 +1,59 @@
 # _crossover
 
-Private function, defined in `src/byron/operators/macro_bunch_xovers.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/macro_bunch_xovers.py` |
+| Code last changed | `c9cb92a`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: abort no-op offspring and count outcomes per call) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Runs the steps that all the crossovers between macro bunches share. It draws a pair of compatible bunches whose sizes `accept` takes (`_choose_pair`), asks `draw` for the plans of the two new bunches, clones the parents, and gives each clone its new bunch (`_assemble`), taking the other macros from the other parent. Both `accept` and `draw` get the numbers of macros of the two bunches and their legal range of sizes (`_size`). A plan lists the macros of a new bunch as `(parent, index)`: the `index`-th child of the bunch of parent 0 or 1. Aborts if no pair is compatible, if `draw` fails, or if a reference cannot get a new target; an offspring equal to one of the parents is dropped by the `@genetic_operator` wrapper. Used by all the genetic operators of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`), through the five crossovers.
+Runs a crossover between two bunches: the steps they all share. It picks a pair of compatible bunches whose sizes `accept` takes (`_choose_pair`), asks `draw` for the plans of the two new bunches (each a list of `(parent, index)`: the `index`-th child of the bunch of that parent), and builds the two offspring, each a clone of one parent whose bunch is assembled from its plan ([`_assemble`](_assemble.md)). Both callables get the numbers of macros of the two bunches and their legal range of sizes ([`_size`](_size.md)). Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if no pair is compatible, if `draw` fails, or if a reference cannot get a new target. There is no check that the offspring differ from their parents: the wrapper drops any that equals a parent (22-dec-2026).
 
 ## Pseudocode
 
-`fail` raises `ByronOperatorFailure`.
-
 ```text
-assert limit_context = None or limit_context ≥ 0                                          # (1)
-B1, B2 ← _choose_pair(G1, G2, limit_context, accept)                                      # (2)
-C1, C2 ← _children(G1, B1), _children(G2, B2)                                             # (3)
-plan1, plan2 ← draw(|C1|, |C2|, _size(G1, B1))                                            # (4)
-offsets ← _local_offsets(G1, C1), _local_offsets(G2, C2)                                  # (5)
-offspring ← [clone(parent1), clone(parent2)]                                              # (6)
-for r in (0, 1):                                                                          # (7)
-    id ← _clone_ids(Gr, offspring[r].genome)                                              # (7)
-    _assemble(offspring[r].genome, id[Br], id[Cr], G(1−r), C(1−r), r, plan_r, offsets)    # (8)
-return offspring                                                                          # (9)
+assert limit_context is ∅ or ≥ 0                                         # [1]
+bunches ← _choose_pair(G1, G2, limit_context, accept)                    # [2]
+children ← the children of each chosen bunch                             # [3]
+plans ← draw(n1, n2, size of the first bunch)                            # [4]
+offsets ← local reference offsets of each parent's children              # [5]
+offspring ← [clone of parent1, clone of parent2]                         # [6]
+for receiver in (0, 1): map the nodes to the clone; _assemble(...)       # [7]
+return offspring                                                         # [8]
 ```
 
-## Steps
+## Implementation
 
-1. Check `limit_context`, in paranoia mode only.
-2. Draw the pair of bunches (`_choose_pair`); it aborts if none is compatible.
-3. List the macros of both bunches, in phenotype order.
-4. Ask `draw` for the two plans; the draws of `_one_cut_different` and `_two_cut` choose among legal cuts only.
-5. Record, in the parents, the offset of the target of every local reference of the two bunches (`_local_offsets`), before anything changes.
-6. Clone both parents; the parents are never modified.
-7. Map the nodes of each parent to those of its clone (`_clone_ids`): `Individual.clone` gives new ids to the nodes.
-8. Give the bunch of each clone the macros of its plan (`_assemble`), with the other parent as the donor.
-9. Return the two offspring. The `@genetic_operator` wrapper of the public variant then removes the unreachable components, sorts the children by `_order`, drops the offspring that are not valid or equal to a parent, e.g., when the swapped macros were identical, and records their lineage. Until 22-Dec-2026 this function aborted when each offspring had the same bunch as its parent.
+```python
+def _crossover(parent1, parent2, limit_context, accept, draw) -> list[Individual]:
+    # [step 1]
+    assert limit_context is None or limit_context >= 0, (...)
+    genomes = parent1.genome, parent2.genome
+    # [step 2]
+    bunches = _choose_pair(*genomes, limit_context, accept)
+    # [step 3]
+    children = _children(genomes[0], bunches[0]), _children(genomes[1], bunches[1])
+    # [step 4]
+    plans = draw(len(children[0]), len(children[1]), _size(genomes[0], bunches[0]))
+    # [step 5]
+    offsets = _local_offsets(genomes[0], children[0]), _local_offsets(genomes[1], children[1])
+    # [step 6]
+    offspring = [parent1.clone, parent2.clone]
+    # [step 7]
+    for receiver in (0, 1):
+        # a clone has new node ids, in the same order (see `_clone_ids`)
+        G = offspring[receiver].genome
+        clone_id = _clone_ids(genomes[receiver], G)
+        bunch = clone_id[bunches[receiver]]
+        own = [clone_id[c] for c in children[receiver]]
+        donor = 1 - receiver
+        _assemble(G, bunch, own, genomes[donor], children[donor], receiver, plans[receiver], offsets)
+    # NOTE[CC]: no check that the offspring differ from their parents: the wrapper drops any
+    # offspring equal to a parent (22-dec-2026)
+    # [step 8]
+    return offspring
+```

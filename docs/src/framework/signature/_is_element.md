@@ -1,17 +1,21 @@
 # _is_element
 
-Private function, defined in `src/byron/framework/signature.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/signature.py` |
+| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Tells whether a value is a syntactic element class, i.e., a subclass of `SElement` (frames, macros, parameters).
+Tells whether something is the class of an element of the framework (a subclass of [`SElement`](../../classes/selement/SElement.md)).
 
-## Pseudocode
+## Implementation
 
-```text
-return element is a class and a subclass of SElement  # (1)
+```python
+def _is_element(element: Any) -> bool:
+    return isinstance(element, type) and issubclass(element, SElement)
 ```
-
-## Steps
-
-1. Return whether the value is a type derived from `SElement`.

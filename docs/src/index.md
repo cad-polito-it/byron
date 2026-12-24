@@ -1,9 +1,9 @@
 ---
-title: Function notes
+title: Code pages
 ---
 
-# Function notes
+# Code pages
 
-One note for each function and method of Byron, with an overview, the pseudocode and the steps, grouped below by top-level module or package. The folders mirror `src/byron/`: `ea/checkpoint/save_checkpoint` describes `save_checkpoint` in `src/byron/ea/checkpoint.py`, and `classes/individual/Individual/clone` the method `clone` of the class `Individual` in `src/byron/classes/individual.py`.
+One page for each function and class of Byron, with an overview, the pseudocode and the annotated implementation (the methods of a class are sections of its page), grouped below by top-level module or package. The folders mirror `src/byron/`, the last one being the name of the source file: `ea/checkpoint/save_checkpoint` describes `save_checkpoint` in `src/byron/ea/checkpoint.py`, and `classes/individual/Individual` the class `Individual` in `src/byron/classes/individual.py`.
 
 {% include folder.html %}

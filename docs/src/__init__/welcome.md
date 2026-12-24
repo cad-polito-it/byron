@@ -1,26 +1,70 @@
 # welcome
 
-Function, defined in `src/byron/__init__.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `__init__.py` |
+| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Shows the welcome banner of Byron: version, code name, date, copyright and, on a third line (since 22-Dec-2026), the machine it runs on (`_machine_description`). In a notebook it displays, as HTML, the portrait of Lord Byron embedded in `src/byron/_portrait.py` with the three lines to their right (since 20-Dec-2026); elsewhere it logs each line at the given level, a number or a name (INFO by default), passed to `byron.logging.log` and returns `True`. The call at import time is commented out.
+Shows the welcome of Byron: the version, the codename, the date, the copyright and the machine description ([`_machine_description`](_machine_description.md)). In a notebook it displays an HTML block with the portrait of Lord Byron and returns `None`; otherwise it logs the three lines at `level` and returns `True`. It is called by the profiles that show a welcome, not by a plain `import byron`.
 
 ## Pseudocode
 
 ```text
-(v, d) ← __version__ split at its last '.'                                       # (1)
-W ← 'This is Byron v' + v + ' "' + __codename__ + '" (' + d + ' @ ' + __date__ + ')\n' + __copyright__
-      + '\n' + _machine_description()                                                # (1)
-if notebook_mode: display HTML(portrait | W, bold and italic)                     # (2)
-else:                                                                             # (3)
-    flush stderr and stdout                                                       # (3)
-    for line in W: byron.logging.log(level, line)                                 # (3)
-    flush stderr and stdout;  return True                                         # (3)
+v, d ← split the version at the last '.'                                   # [1]
+copyright ← __copyright__ with '©' for '(c)'; machine ← _machine_description()   # [2]
+text ← three lines with the version, the copyright and the machine         # [3]
+if notebook_mode: display an HTML block with the portrait; return None     # [4]
+flush stderr and stdout; log each line at `level`; flush; return True      # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Split the version into its main part and its last component, and build the three-line banner with `rich` markup, the last line dimmed and escaped.
-2. In a notebook, display one HTML block: the portrait, a base64 PNG from `PORTRAIT_PNG_BASE64` as a data URI, 64 pixels high, and to its right the same three lines, in monospace, with HTML tags in place of the `rich` markup and the values escaped. Return `None`.
-3. Elsewhere, flush the standard streams, log each line, flush again, and return `True`.
+```python
+def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
+    # [step 1]
+    # 0.8a2.dev0 → v = 0.8a2, d = dev0
+    v, d = __version__.rsplit(".", maxsplit=1)
+    # [step 2]
+    # the symbol © in the text shown; __copyright__ keeps (c)
+    copyright_ = __copyright__.replace('(c)', '©')
+    from rich.markup import escape as escape_markup
+
+    machine = _machine_description()
+    # [step 3]
+    __welcome__ = (
+        f'[bold]This is Byron v{v} "[italic]{__codename__}[/italic]" ({d} @ {__date__})[/]\n'
+        + f"[bold]{copyright_}[/]\n"
+        + f'[dim]{escape_markup(machine)}[/]'
+    )
+
+    if notebook_mode:
+        # [step 4]
+        # NOTE[CC]: show the portrait of Lord Byron beside the text, as HTML
+        # (20-dec-2026)
+        from html import escape
+
+        from IPython.display import HTML, display
+
+        from byron._portrait import PORTRAIT_PNG_BASE64
+
+        text = (...)  # the same three lines, HTML-escaped
+        display(HTML(...))  # a flex row: the portrait (64 px) and the text
+    else:
+        # [step 5]
+        # the flushes keep the lines in order with other output
+        from sys import stderr, stdout
+
+        stderr.flush()
+        stdout.flush()
+        lines = __welcome__.split("\n")
+        for m in lines:
+            logging.log(level, "%s", m)
+        stderr.flush()
+        stdout.flush()
+        return True
+```

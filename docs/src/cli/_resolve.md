@@ -1,22 +1,53 @@
 # _resolve
 
-Function, defined in `src/byron/cli.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `cli.py` |
+| Code last changed | `dc9183f`, 2026-12-20, version 0.8a2.dev0 (feat(cli): add the byron command to list, show and export checkpoints), plus uncommitted changes |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the file of a checkpoint given on the command line. A name without symbols is the file itself. A template with symbols, such as `'run_{generation}.json'`, is the latest file it matches (`Checkpointer.latest`); without a name, the latest checkpoint named by the global option `$checkpoint_file` in the current directory. Fails if no file matches.
+Returns the file of a checkpoint: the given file, or the latest match of a template with symbols such as `run_{generation}.json` (see [`Checkpointer.latest`](../ea/checkpoint/Checkpointer.md)). Without a name, the most recently modified checkpoint in the current directory; the other ones are logged (INFO) as ignored. It fails with [`_fail`](_fail.md) if nothing matches.
 
 ## Pseudocode
 
 ```text
-if checkpoint has no symbols: return Path(checkpoint)       # (1)
-latest ← Checkpointer(checkpoint or True).latest             # (2)
-if latest is None: _fail("No checkpoint found")              # (3)
-return latest                                                # (3)
+if checkpoint ≠ None:                                                               # [1]
+    if no symbols: return Path(checkpoint)                                          # [1]
+    latest ← Checkpointer(checkpoint).latest; if None: fail; return latest          # [2]
+found ← checkpoints of the current directory, most recent first                     # [3]
+if found = ∅: fail                                                                  # [4]
+log the others as ignored; return found[0]                                          # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Return a plain file name as it is.
-2. Find the latest file of the template, or of the global option when no name is given.
-3. Fail if there is none, otherwise return it.
+```python
+def _resolve(checkpoint: str | None) -> Path:
+    # NOTE[CC]: the default is the most recent checkpoint in the current
+    # directory, the ignored ones are logged (23-dec-2026)
+    if checkpoint is not None:
+        # [step 1]
+        if not _fields(checkpoint):
+            return Path(checkpoint)
+        # [step 2]
+        latest = Checkpointer(checkpoint, 'byron').latest
+        if latest is None:
+            _fail(f"No checkpoint found: expected a file named {checkpoint}")
+        assert latest is not None
+        return latest
+    # [step 3]
+    found = sorted(
+        (p for p in Path('.').iterdir() if _read(p) is not None), key=lambda p: p.stat().st_mtime, reverse=True
+    )
+    # [step 4]
+    if not found:
+        _fail("No checkpoint found: expected one in the current directory — or name it with --checkpoint")
+    # [step 5]
+    for ignored in found[1:]:
+        byron_logging.info("Ignoring checkpoint %s: older than %s", ignored, found[0])
+    return found[0]
+```

@@ -1,21 +1,25 @@
 # _cast_nested
 
-Function, defined in `src/byron/framework/framework.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/framework.py` |
+| Code last changed | `7a7e540`, 2026-12-20, version 0.8a2.dev0 (feat(framework): math-like notation for frames) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Casts a container nested in the argument of a frame factory: a list or a tuple to a sequence, a set to an alternative. Anything else is returned as it is, for the factory to cook and check. `sequence`, `alternative` and `bunch` call it on each element, and `as_frame` on a container. Added on 20-Dec-2026.
+Casts a list or a tuple to a sequence frame, and a set to an alternative frame (with its elements in a fixed order). Anything else is returned as it is, and checked by the factory that called it. Used by [`alternative`](alternative.md), [`sequence`](sequence.md), [`bunch`](bunch.md) and [`as_frame`](as_frame.md).
 
-## Pseudocode
+## Implementation
 
-```text
-if element is a list or tuple: return sequence(list(element))            # (1)
-if element is a set or frozenset: return alternative(_sorted_set(element))  # (2)
-return element                                                           # (3)
+```python
+def _cast_nested(element: Any) -> Any:
+    if isinstance(element, (list, tuple)):
+        return sequence(list(element))
+    if isinstance(element, (set, frozenset)):
+        return alternative(_sorted_set(element))
+    return element
 ```
-
-## Steps
-
-1. Build a sequence of the elements, in order; nested containers are cast in turn by `sequence`.
-2. Build an alternative of the elements, ordered by `_sorted_set`.
-3. Return anything else as it is.

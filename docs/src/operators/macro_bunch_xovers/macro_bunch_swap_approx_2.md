@@ -1,19 +1,29 @@
 # macro_bunch_swap_approx_2
 
-Crossover (`num_parents=2`), defined in `src/byron/operators/macro_bunch_xovers.py`.
+Crossover.
+
+| | |
+| --- | --- |
+| Source | `operators/macro_bunch_xovers.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-The `approx_2` variant of the swap crossover between macro bunches, which swaps the macros in the same positions of the two bunches. It calls `_swap` with all its arguments, `strength` included, but with `limit_context=3`: the two bunches must be of the same class, and their two nearest ancestors must be of the same classes. It returns the two offspring of `_swap`, or none if it aborts; see the note of `_swap` for what it does and when it fails.
+Crossover (`num_parents=2`): swap crossover that exchanges macros in the same positions between two macro bunches that have the same last three classes (the bunch and its two nearest ancestors) (`limit_context=3`), one in each parent. The work is done by [`_swap`](_swap.md); see there for the pairs of bunches that qualify, the plans of the offspring, the handling of references and the failures. It returns the two offspring; one that equals a parent is dropped by the `@genetic_operator` wrapper. The `strength` and the other arguments are passed to `_swap`. The four variants of each crossover differ only in `limit_context`: `_exact` (`None`, the whole TypePath), `_approx_1` (2), `_approx_2` (3) and `_any` (1). The TypePath always ends with the class of the bunch, so bunches of different classes are never mixed.
 
 ## Pseudocode
 
 ```text
-return _swap(parent1, parent2, *args, strength=strength,                  # (1, 2)
-            **kwargs, limit_context=3)                                    # (1)
+return _swap(parent1, parent2, [strength,] limit_context=3)    # [1]
 ```
 
-## Steps
+## Implementation
 
-1. Pass every argument to `_swap`, overriding any `limit_context` given by the caller with `3`. `strength` is an explicit keyword, 1.0 by default, because `simple_ea` passes the strength only to the operators whose signature names it.
-2. Return its result. The `@genetic_operator` wrapper then removes the components of each offspring that are no longer reachable, sorts the children of every node by `_order`, drops the offspring that are not valid, and records their lineage; a `ByronOperatorFailure` counts as an abort.
+```python
+@genetic_operator(num_parents=2)
+def macro_bunch_swap_approx_2(parent1, parent2, *args, strength=1.0, **kwargs) -> list[Individual]:
+    # [step 1]
+    return _swap(parent1, parent2, *args, strength=strength, **(kwargs | {'limit_context': 3}))
+```

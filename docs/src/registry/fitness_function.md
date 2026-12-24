@@ -1,31 +1,56 @@
 # fitness_function
 
-Decorator, defined in `src/byron/registry.py`, exported as `byron.fitness_function`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `registry.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Registers a function as a fitness function: the wrapper converts its result into a fitness object (with `make_fitness`, or with `type_` if given), records it in a `FitnessLog`, and tags the function so that `PythonEvaluator` accepts it. It can be used bare, `@fitness_function`, or with arguments, `@fitness_function(type_=…, max_log_size=…)`.
+A decorator that registers a function as a fitness function: its result is converted to a [`FitnessABC`](../classes/fitness/FitnessABC.md) with `type_` ([`make_fitness`](../fitness/basic/make_fitness.md) by default), appended to a [`FitnessLog`](../fitness_log/FitnessLog.md) of the calls (`backend` and `max_log_size`), and returned. It can be used bare (`@fitness_function`) or with arguments (`@fitness_function(type_=…)`). The wrapper is tagged with `BYRON_TAG` and the type `fitness_function`, and recorded in `FITNESS_FUNCTIONS` under the module and the qualified name of the function.
 
 ## Pseudocode
 
 ```text
-if type_ is None: type_ ← make_fitness                                   # (1)
-L ← FitnessLog(backend, max_size = max_log_size)                         # (2)
-wrapper(*args, log = L, **kwargs):                                       # (3)
-    r ← type_(func(*args, **kwargs))                                     # (3)
-    log += r                                                             # (3)
-    return r                                                             # (3)
-wrapper._byron_ ← BYRON_TAG;  wrapper.type ← FITNESS_FUNCTION            # (4)
-if func is None: return (f ↦ fitness_function(f, type_, backend, max_log_size))  # (5)
-registry.FITNESS_FUNCTIONS[(module, qualified name of func)] ← wrapper  # (6)
-return wrapper                                                           # (6)
+type_ ← make_fitness if None                                           # [1]
+log_ ← FitnessLog(backend, max_log_size)                               # [2]
+wrapper(*args, log, **kwargs): result ← type_(func(...)); log += result; return result   # [3]
+tag the wrapper                                                        # [4]
+if func = None: return a decorator with the same arguments             # [5]
+register the wrapper in FITNESS_FUNCTIONS; return it                   # [6]
 ```
 
-## Steps
+## Implementation
 
-1. Default the conversion to `make_fitness`, which turns an `int` into `Integer`, a `float` into `Scalar` and a sequence into `Lexicographic` (known bug M1 for other types).
-2. Create the log of the fitness values, a bounded deque of 10,000 entries by default.
-3. The wrapper calls the function, converts the result, appends it with a timestamp to the log, and returns it. The log is a keyword argument with a default, so a caller can pass its own `log`.
-4. Tag the wrapper as a Byron fitness function.
-5. When the decorator is called with arguments only (`func` is `None`), return a decorator that applies them; the wrapper and the log built in this call are discarded.
-6. Otherwise register the wrapper in `registry.FITNESS_FUNCTIONS`, under the module and the qualified name of the function, so that `byron.sysinfo.fitness_functions` lists it (before 17-Dec-2026 it was registered nowhere, known bug H4), and return it.
+```python
+def fitness_function(func=None, /, *, type_=None, backend='list', max_log_size=FitnessLog.DEFAULT_MAX_SIZE):
+    # [step 1]
+    if type_ is None:
+        type_ = lambda f: fitness.make_fitness(f)
+    # [step 2]
+    # one log for the function
+    log_ = FitnessLog(backend, max_size=max_log_size)
+
+    # [step 3]
+    @wraps(func)
+    def wrapper(*args: Any, log: FitnessLog = log_, **kwargs: Any) -> FitnessABC:
+        result = type_(func(*args, **kwargs))
+        log += result
+        return result
+
+    # [step 4]
+    wrapper._byron_ = BYRON_TAG
+    wrapper.type = FITNESS_FUNCTION
+
+    if func is None:
+        # [step 5]
+        # called with args... let's roll again
+        return lambda f: fitness_function(f, type_=type_, backend=backend, max_log_size=max_log_size)
+    else:
+        # [step 6]
+        FITNESS_FUNCTIONS[(func.__module__, getattr(func, '__qualname__', repr(func)))] = wrapper
+        return wrapper
+```

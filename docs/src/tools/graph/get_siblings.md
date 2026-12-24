@@ -1,19 +1,21 @@
 # get_siblings
 
-Function, defined in `src/byron/tools/graph.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/graph.py` |
+| Code last changed | `6a2f294`, 2026-12-17, version 0.8a1.dev68 (feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns all the children of the parent of a node in the structure tree: the node itself and its siblings, in the order of the adjacency of the genome. Local references use it to find their potential targets.
+Returns all the successors of the only predecessor of a node, i.e., the node itself and its siblings, as a tuple of node ids. In paranoia mode it is an error to ask for `NODE_ZERO`, which has no siblings. For the siblings without the node, see [`get_context`](get_context.md).
 
-## Pseudocode
+## Implementation
 
-```text
-assert ref.node ≠ NODE_ZERO                                       # (1)
-return get_successors(NodeReference(G, get_predecessor(ref)))    # (2)
+```python
+def get_siblings(ref: NodeReference) -> tuple[int]:
+    assert ref.node != NODE_ZERO, f"{PARANOIA_VALUE_ERROR}: NODE_ZERO has no siblings"
+    return get_successors(NodeReference(ref.graph, get_predecessor(ref)))
 ```
-
-## Steps
-
-1. In paranoia mode, check that the node is not `NODE_ZERO`, which has no parent.
-2. Find the parent of the node with `get_predecessor` and return its children with `get_successors`. The node itself is included.

@@ -1,25 +1,43 @@
 # _genome_lgp_columns
 
-Private function, defined in `src/byron/classes/_individual_as.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/_individual_as.py` |
+| Code last changed | `8394282`, 2026-12-21, version 0.8a2.dev0 (feat(tools)!: add a generic selector of genome nodes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns what `lgp_figure` draws for a genome, without drawing it: the columns of macros, one for each tree hung from `NODE_ZERO`, and the references between macros. A reference to a frame becomes a reference to the first macro of the frame, found with `_get_first_macro`. It needs no Matplotlib, and only the `_type` of the nodes and the edges. Split from `_lgp_columns` on 20-Dec-2026.
+Computes the layout of the LGP figure from a genome alone: one column per tree hung from `NODE_ZERO` (macros in depth-first preorder; trees without macros give no column), and the list of references as `(source, target)` pairs of macros. A reference to a frame becomes a reference to its first macro; it is dropped if the frame has no macro or if it would point to its own source. Repetitions are removed and the order of the `LINK` edges is kept. Used by [`_lgp_columns`](_lgp_columns.md) and [`lgp_figure`](lgp_figure.md).
 
 ## Pseudocode
 
 ```text
-T ← get_structure(G)                                                                 # (1)
-columns ← [select_nodes(G, kind=MACRO, within=h) for each child h of NODE_ZERO]       # (2)
-drop the empty columns                                                               # (2)
-links ← [(u, _get_first_macro(v, G)) for each LINK edge (u, v) of G]                 # (3)
-remove the repetitions, keeping the order                                            # (3)
-return columns, [(u, v) in links with v ≠ None and u ≠ v]                            # (4)
+T ← structure tree of G                                         # [1]
+columns ← [macros within head, for each child head of 0]        # [2]
+columns ← non-empty columns                                     # [2]
+links ← unique (u, first_macro(v)) for each LINK edge (u, v)    # [3]
+return columns, [(u, v) ∈ links | v ≠ ∅ ∧ u ≠ v]                # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Take the structure tree, made of the `FRAMEWORK` edges only.
-2. For each child of `NODE_ZERO`, in the order of the children, list with `select_nodes` the macros of its subtree (`kind=MACRO`, which reads only the `_type` of the nodes) in depth-first preorder, the order of the phenotype; in the canonic representation their ids are increasing. The trees of frame parameters hang from `NODE_ZERO` too, so they get a column. A tree without macros gives no column.
-3. Map the target of each `LINK` edge, in graph order, to the first macro of its subtree: a macro is its own first macro, a frame is replaced by its first macro, or by `None` if it holds none. Repeated pairs, such as two parameters of a macro that reference the same node, are kept once.
-4. Drop the references to frames without macros and those that would point to their own source, as `forest_figure` does, and return the columns and the references.
+```python
+def _genome_lgp_columns(G):
+    # [step 1]
+    T = get_structure(G)
+
+    # [step 2]
+    # one column per child of NODE_ZERO, in the order of the children
+    columns = [list(select_nodes(G, kind=MACRO, within=head)) for _, head in T.edges(NODE_ZERO)]
+    columns = [c for c in columns if c]
+
+    # [step 3]
+    # dict.fromkeys drops the repetitions and keeps the order
+    links = dict.fromkeys((u, _get_first_macro(v, G)) for u, v, k in G.edges(data='_type') if k == LINK)
+    # [step 4]
+    return columns, [(u, v) for u, v in links if v is not None and u != v]
+```

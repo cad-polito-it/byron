@@ -1,19 +1,24 @@
 # _clone_ids
 
-Private function, defined in `src/byron/operators/xover_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/xover_tools.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Maps the nodes of a genome to those of its clone. `Individual.clone` gives every node a new id, but keeps the order of the nodes (`Node.reset_labels`), so the nodes correspond by position. In paranoia mode it checks that the two genomes have the same number of nodes, and that the corresponding nodes hold elements of the same class. Used by the crossovers of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`) and of `src/byron/operators/frame_xovers.py` (`swap_frame_*`), through `_crossover` and `_swap_frame`.
+Maps the nodes of a genome to those of its clone. [`Individual.clone`](../../classes/individual/Individual.md) gives the nodes new ids but keeps their order (see [`Node.reset_labels`](../../classes/node/Node.md)), so the nodes correspond by position. A paranoia check asserts that the two genomes have the same number of nodes and the same element class at each position.
 
-## Pseudocode
+## Implementation
 
-```text
-assert |G| = |clone| and the classes of the elements match    # (1)
-return dict(zip(G.nodes, clone.nodes))                        # (2)
+```python
+def _clone_ids(G, clone) -> dict[int, int]:
+    assert len(G) == len(clone) and all(
+        type(G.nodes[a]['_selement']) is type(clone.nodes[b]['_selement']) for a, b in zip(G.nodes, clone.nodes)
+    ), f"{PARANOIA_VALUE_ERROR}: the clone does not match its genome"
+    return dict(zip(G.nodes, clone.nodes))
 ```
-
-## Steps
-
-1. Check that the clone matches the genome, in paranoia mode only; the check fails if the clone was changed.
-2. Pair the nodes by position.

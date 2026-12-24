@@ -1,18 +1,29 @@
 # macro_bunch_two_cut_approx_1
 
-Crossover (`num_parents=2`), defined in `src/byron/operators/macro_bunch_xovers.py`.
+Crossover.
+
+| | |
+| --- | --- |
+| Source | `operators/macro_bunch_xovers.py` |
+| Code last changed | `7778310`, 2026-12-22, version 0.8a2.dev0 (feat(operators)!: drop the unused strength argument from crossovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-The `approx_1` variant of the two-cut crossover between macro bunches, which exchanges a middle segment of each bunch. It calls `_two_cut` with its two parents and `limit_context=2`: the two bunches must be of the same class, inside frames of the same class. It returns the two offspring of `_two_cut`, or none if it aborts; see the note of `_two_cut` for what it does and when it fails.
+Crossover (`num_parents=2`): two-cut crossover, exchanging the middle segments, between two macro bunches that have the same class and parent class (`limit_context=2`), one in each parent. The work is done by [`_two_cut`](_two_cut.md); see there for the pairs of bunches that qualify, the plans of the offspring, the handling of references and the failures. It returns the two offspring; one that equals a parent is dropped by the `@genetic_operator` wrapper. The four variants of each crossover differ only in `limit_context`: `_exact` (`None`, the whole TypePath), `_approx_1` (2), `_approx_2` (3) and `_any` (1). The TypePath always ends with the class of the bunch, so bunches of different classes are never mixed.
 
 ## Pseudocode
 
 ```text
-return _two_cut(parent1, parent2, limit_context=2)   # (1, 2)
+return _two_cut(parent1, parent2, [strength,] limit_context=2)    # [1]
 ```
 
-## Steps
+## Implementation
 
-1. Call `_two_cut` with the two parents and `limit_context=2`. The operator takes no `strength`: `simple_ea` passes it only to the operators whose signature names it.
-2. Return its result. The `@genetic_operator` wrapper then removes the components of each offspring that are no longer reachable, sorts the children of every node by `_order`, drops the offspring that are not valid, and records their lineage; a `ByronOperatorFailure` counts as an abort.
+```python
+@genetic_operator(num_parents=2)
+def macro_bunch_two_cut_approx_1(parent1: Individual, parent2: Individual) -> list[Individual]:
+    # [step 1]
+    return _two_cut(parent1, parent2, limit_context=2)
+```

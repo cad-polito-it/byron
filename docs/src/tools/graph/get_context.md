@@ -1,28 +1,43 @@
 # get_context
 
-Function, defined in `src/byron/tools/graph.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/graph.py` |
+| Code last changed | `84735bf`, 2026-12-13, version 0.8a1.dev67 (feat(tools): add get_context, the neighborhood of a node) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the neighborhood of a node, as a frozen `NodeContext`: its ancestors, descendants and siblings in the structure tree (`FRAMEWORK` edges), and the nodes that reference it or that it references (`LINK` edges). A node that references itself appears in both reference sets.
+Returns the neighborhood of a node in the tree and in the graph, as a [`NodeContext`](NodeContext.md). `NODE_ZERO` has no siblings.
 
 ## Pseudocode
 
 ```text
-T ← get_structure(G)                                                       # (1)
-if ref.node = NODE_ZERO: siblings ← ∅                                      # (2)
-else: siblings ← set(get_successors(get_predecessor(ref))) − {ref.node}    # (2)
-return NodeContext(                                                        # (3)
-    parents     ← ancestors(T, ref.node),                                  # (3)
-    descendants ← descendants(T, ref.node),                                # (3)
-    siblings,                                                              # (3)
-    referenced  ← {u | LINK edge u → ref.node},                            # (4)
-    references  ← {v | LINK edge ref.node → v})                            # (4)
+T ← get_structure(G)                                                           # [1]
+siblings ← ∅ if the node is NODE_ZERO else the children of its parent − {node}  # [2]
+return NodeContext(ancestors, descendants, siblings, LINK sources, LINK targets)   # [3]
 ```
 
-## Steps
+## Implementation
 
-1. Get the structure tree of the genome, i.e., the directed graph of its `FRAMEWORK` edges only.
-2. Compute the siblings: none for `NODE_ZERO`; otherwise, the children of the node's parent without the node itself.
-3. The `parents` are all the ancestors of the node in the structure tree, up to `NODE_ZERO`, and the `descendants` all the nodes below it.
-4. The `referenced` set holds the sources of the `LINK` edges entering the node, i.e., the nodes whose structural parameters target it; `references` holds the targets of the `LINK` edges leaving it. All five sets are `frozenset`s.
+```python
+def get_context(ref: NodeReference) -> NodeContext:
+    # [step 1]
+    G = ref.graph
+    T = get_structure(G)
+    # [step 2]
+    if ref.node == NODE_ZERO:
+        siblings = frozenset()
+    else:
+        siblings = frozenset(get_successors(NodeReference(G, get_predecessor(ref)))) - {ref.node}
+    # [step 3]
+    return NodeContext(
+        parents=frozenset(nx.ancestors(T, ref.node)),
+        descendants=frozenset(nx.descendants(T, ref.node)),
+        siblings=siblings,
+        referenced=frozenset(u for u, _, d in G.in_edges(ref.node, data='_type') if d == LINK),
+        references=frozenset(v for _, v, d in G.out_edges(ref.node, data='_type') if d == LINK),
+    )
+```

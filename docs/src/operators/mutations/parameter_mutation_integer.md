@@ -1,19 +1,16 @@
 # parameter_mutation_integer
 
-Mutation (`num_parents=1`), created in `src/byron/operators/mutations.py` by `_register_parameter_mutations`.
+Mutation (`num_parents=1`, generated).
+
+| | |
+| --- | --- |
+| Source | `operators/mutations.py` |
+| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Mutates one random `ParameterIntegerABC` parameter of a clone of the parent, leaving the structure of the genome untouched. Its candidates are the integer parameters (`byron.f.integer_parameter`). With `strength` 1 the new value is drawn anywhere in the range; with a smaller one it creeps from the current value by steps of ±1, more of them the larger the strength (see `_integer`). It aborts if the individual has no such parameter, with the reason "No ParameterIntegerABC parameter", or if the value does not change. Since 22-Dec-2026 it replaces, for the integers, with `parameter_mutation_float`, `parameter_mutation_numeric`, which mutated integers and floats alike. The operator has no `def` of its own: `_make_parameter_mutation` creates it for the kind `integer` listed by `_parameter_kinds`, and the note of `_parameter_mutation` says what it does.
+Mutation (`num_parents=1`) that mutates one random integer parameter of a clone of the parent: it picks a parameter uniformly among the [`ParameterIntegerABC`](../../classes/parameter/ParameterIntegerABC.md) instances of the clone and calls its `mutate(strength)` once (see [`_parameter_mutation`](_parameter_mutation.md)). It aborts, with the reason "No ParameterIntegerABC parameter", if the individual has none, and also if the value did not change (the offspring equals the parent, and the wrapper drops it). A `mutate` that cannot change raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md), which aborts the call too. In a grammar without parameters of the kind, the [`OperatorPicker`](../../ea/operator_picker/OperatorPicker.md) of [`simple_ea`](../../ea/simple_ea/simple_ea.md) quarantines it after a few aborts in a row.
 
-## Pseudocode
-
-```text
-return _parameter_mutation(parent, strength=strength,               # (1, 2)
-                           parameter=ParameterIntegerABC)           # (1)
-```
-
-## Steps
-
-1. Call `_parameter_mutation` with the parent, the strength and `parameter=ParameterIntegerABC`: it clones the parent and mutates one of the `ParameterIntegerABC` parameters of the clone, drawn uniformly at random. `strength` is an explicit keyword, 1.0 by default, because `simple_ea` passes the strength only to the operators whose signature names it.
-2. Return its result. The `@genetic_operator` wrapper then removes the components of the offspring that are no longer reachable, sorts the children of every node by `_order`, drops the offspring if it is not valid or if it equals the parent, and records its lineage; a `ByronOperatorFailure` counts as an abort.
+The operator has no source function: it is generated at the import of `src/byron/operators/mutations.py` by [`_register_parameter_mutations`](_register_parameter_mutations.md), with `_make_parameter_mutation(ParameterIntegerABC, 'parameter_mutation_integer')`, so the *Source* and the *Code last changed* above are those of the generator. See [`docs/operators.md`](../../../operators.md) for the list of the kinds.

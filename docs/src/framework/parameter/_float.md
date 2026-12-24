@@ -1,32 +1,66 @@
 # _float
 
-Private function decorated with `@functools.cache`, defined in `src/byron/framework/parameter.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter.py` |
+| Code last changed | `a9b88ab`, 2026-12-22, version 0.8a2.dev0 (feat(parameters)!: split numeric parameters into integer and float) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Creates the class of a float parameter in the half-open range `[min_, max_)`, a subclass of `ParameterFloatABC`, which mutates as in an evolution strategy: each instance has its own standard deviation, `_sigma`, that starts at `sigma` and adapts itself at each mutation. Thanks to the cache, equal arguments return the same class. `mutate(1)` draws a uniform value and resets sigma, and is how a parameter is initialized. Used by `float_parameter`; it replaced the float branch of `_numeric` on 22-Dec-2026.
+Creates, and caches, the class of a float parameter in the half-open range `[min_, max_)`, deriving from [`ParameterFloatABC`](../../classes/parameter/ParameterFloatABC.md); named `Float[min–max)`. Each instance carries its own standard deviation `_sigma`, which starts at `sigma`. A mutation at full strength, or of a parameter without a value, resets sigma and draws a value uniformly. Otherwise it mutates as in an evolution strategy: sigma first adapts itself ([`_adapt_sigma`](_adapt_sigma.md)), then the value takes a normal step of that sigma ([`_normal_step`](_normal_step.md)). The paranoia check also asserts that sigma is positive. Used by [`float_parameter`](float_parameter.md).
 
 ## Pseudocode
 
 ```text
-class T(ParameterFloatABC):                                                     # (1)
-    TYPE, MIN, MAX, SIGMA ← float, min_, max_, sigma                            # (1)
-    __init__(): ParameterABC.__init__();  _sigma ← sigma                        # (1)
-    is_correct(obj): return obj is a float and min_ ≤ obj < max_                # (2)
-    run_paranoia_checks(): assert is_correct(value) and _sigma > 0;  chain     # (2)
-    mutate(s):
-        if s = 1 or _value is None: _sigma ← sigma;  value ← random_float(min_, max_)  # (3)
-        else:
-            _sigma ← _adapt_sigma(_sigma, s, max_ − min_)                       # (4)
-            value ← _normal_step(_value, _sigma, min_, max_)                    # (4)
-name 'Float[min_–max_)'                                                         # (5)
-return T                                                                        # (5)
+T ← new ParameterFloatABC subclass with TYPE, MIN, MAX, SIGMA; _sigma ← sigma   # [1]
+mutate(strength):                                                                # [2]
+    if strength = 1 or no value: _sigma ← sigma; value ← random float in range   # [2]
+    else: _sigma ← _adapt_sigma(_sigma, strength, width)                         # [3]
+          value ← _normal_step(value, _sigma, min, max)                          # [3]
+name T                                                                           # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Create a subclass of `ParameterFloatABC` that records its type, its range and the initial standard deviation; each instance starts with that sigma. `ParameterFloatABC.to_json` saves the sigma with the value, so it survives a checkpoint, and a clone (a deep copy) inherits it.
-2. A value is correct if it is a `float` in the range; the paranoia check also asserts that sigma is positive.
-3. At full strength, or before the first value, reset sigma and draw a uniform value with `rrandom.random_float`.
-4. Otherwise sigma adapts first, by a log-normal factor whose learning rate is the strength (`_adapt_sigma`), and then the value takes a normal step of the new sigma, truncated to the range (`_normal_step`). As in a self-adaptive ES, a sigma that produced a good value survives with it. A step can leave the value unchanged only when sigma is negligible with respect to it; then the parameter mutation aborts.
-5. Name the class after its range, e.g. `Float[0.0–1.0)`, and return it.
+```python
+@cache
+def _float(min_: float, max_: float, sigma: float) -> type[ParameterFloatABC]:
+    # [step 1]
+    class T(ParameterFloatABC):
+        __slots__ = []  # Preventing the automatic creation of __dict__
+        TYPE = float
+        MIN = min_
+        MAX = max_
+        SIGMA = sigma
+
+        def __init__(self) -> None:
+            super().__init__()
+            self._sigma = sigma
+
+        def run_paranoia_checks(self) -> bool:
+            assert self.is_correct(self.value), f"{PARANOIA_TYPE_ERROR}: not a float in range {min_}-{max_}"
+            assert self._sigma > 0, f"{PARANOIA_VALUE_ERROR}: invalid sigma {self._sigma}: expected a value > 0"
+            return super().run_paranoia_checks()
+
+        def is_correct(self, obj: Any) -> bool:
+            return isinstance(obj, float) and min_ <= obj < max_
+
+        def mutate(self, strength: float = 1.0) -> None:
+            # [step 2]
+            if strength == 1.0 or self._value is None:
+                self._sigma = sigma
+                self.value = rrandom.random_float(min_, max_)
+            else:
+                # [step 3]
+                # NOTE[CC]: ES-like mutation (22-dec-2026)
+                self._sigma = _adapt_sigma(self._sigma, strength, max_ - min_)
+                self.value = _normal_step(self._value, self._sigma, min_, max_)
+
+    # [step 4]
+    T._patch_info(name=f'Float[{min_}–{max_})')
+    return T
+```

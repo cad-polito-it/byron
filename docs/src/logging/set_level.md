@@ -1,19 +1,20 @@
 # set_level
 
-Function, exported as `byron.logging.set_level`, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `a20d522`, 2026-12-16, version 0.8a1.dev68 (feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Sets the threshold of the logger `'byron'`: messages below it are dropped. Mimics `logging.Logger.setLevel`, and also takes the name of the level in any case, such as `'info'`. `setup_logger` sets the threshold only when the logger has none (see `_default_level`), so a level set with this function is kept.
+Sets the threshold of the logger `byron`: messages below `level` are dropped. The level is a number, such as `byron.logging.INFO`, or its name in any case.
 
-## Pseudocode
+## Implementation
 
-```text
-if level is a str: level ← upper(level)  # (1)
-logger.setLevel(level)                    # (2)
+```python
+def set_level(level: int | str) -> None:
+    logger.setLevel(level.upper() if isinstance(level, str) else level)
 ```
-
-## Steps
-
-1. Turn a level name to upper case, as the standard `logging` expects it.
-2. Set the level of the logger `'byron'`.

@@ -1,0 +1,94 @@
+# ParameterABC
+
+Class.
+
+| | |
+| --- | --- |
+| Source | `classes/parameter.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
+
+
+## Overview
+
+Base class of the parameters stored in the nodes of a macro. A parameter has a `key`, unique in the run (from the `parameter` counter of `IDS`), and a `value`, checked on assignment with `is_correct` (defined by the subclasses). It compares and hashes on class, key and value, and prints and formats as its value. Subclasses implement `mutate`; the ones created by the framework derive from one of the ABCs of `src/byron/classes/parameter.py`, and `byron.operators.mutations` makes one parameter mutation for each ABC.
+
+## `generate_new_key`
+
+Static method: the next unique key of a parameter.
+
+```python
+@staticmethod
+def generate_new_key() -> int:
+    return IDS.next('parameter')
+```
+
+## `__init__`
+
+Gives the parameter a new key and no value.
+
+```python
+def __init__(self) -> None:
+    self._key = ParameterABC.generate_new_key()
+    self._value = None
+```
+
+## `__eq__`
+
+Magic method: equal if the classes are the same and key and value are equal.
+
+## `__hash__`
+
+Magic method: hash of class, key and value.
+
+## `__str__`
+
+Magic method.
+
+## `__format__`
+
+Magic method: formats the value.
+
+## `key`
+
+Property: the key of the parameter.
+
+## `value`
+
+Property: the value. The setter asserts that the new value is correct (`is_correct`) and stores it.
+
+```python
+@value.setter
+def value(self, new_value) -> None:
+    assert self.is_correct(new_value), f"{PARANOIA_VALUE_ERROR}: Invalid value: {new_value}"
+    self._value = new_value
+```
+
+## `mutate`
+
+Abstract: mutates the value, in place.
+
+## `to_json`
+
+Returns the value as `{'value': ...}`. Raises [`SerializationError`](../jsonable/SerializationError.md) if the value does not survive a JSON round trip ([`_is_json_value`](_is_json_value.md)); a parameter with another kind of value needs its own `to_json` and `from_json`.
+
+### Implementation
+
+```python
+def to_json(self) -> dict:
+    if not _is_json_value(self.value):
+        raise SerializationError(...)
+    return {'value': self.value}
+```
+
+## `from_json`
+
+Restores the value from the data of `to_json`. A missing key or an invalid value raises [`SerializationError`](../jsonable/SerializationError.md).
+
+```python
+def from_json(self, data: dict) -> None:
+    try:
+        self.value = data['value']
+    except (KeyError, AssertionError) as problem:
+        raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
+```

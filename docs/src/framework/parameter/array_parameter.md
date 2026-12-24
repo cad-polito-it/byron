@@ -1,27 +1,52 @@
 # array_parameter
 
-Factory function, defined in `src/byron/framework/parameter.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter.py` |
+| Code last changed | `5eb2a5f`, 2024-09-18, version 0.8a1.dev65 (patch: array_parameter) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the class of a fixed-length array parameter. With a `range`, the elements are integers in it, joined by `sep` (a space by default); otherwise the elements are drawn from a collection of one-character strings, joined by `sep` (nothing by default). Equal arguments return the same class. With string symbols and a separator, the value is checked symbol by symbol (until 17-Dec-2026 every such value was invalid, known bug M5); with a range, the length is not checked (L20).
+Class factory: an array parameter of fixed `length`. `symbols` is a collection of distinct strings of one or two characters (joined without a separator by default), or a `range` of integers (joined by a space by default); `sep` overrides the separator. Symbols are sorted, so equal sets give the same class. Paranoia checks require a positive length and, for a range, a non-empty one.
 
 ## Pseudocode
 
 ```text
-assert length is SupportsInt and int(length) ≥ 1                         # (1)
-if symbols is a range:                                                   # (2)
-    assert the range is not empty                                        # (2)
-    sep ← sep or ' '                                                     # (2)
-    return _array_parameter_range(start, stop, int(length), sep)         # (2)
-assert symbols is a non-empty Collection of distinct 1-character strs    # (3)
-sep ← sep or ''                                                          # (4)
-return _array_parameter_str(tuple(sorted(symbols)), int(length), sep)    # (4)
+assert length is an int ≥ 1                                       # [1]
+if symbols is a range: sep ← ' ' if none; return _array_parameter_range(start, stop, length, sep)   # [2]
+else: assert a non-empty collection of distinct strings of length 1–2   # [3]
+      sep ← '' if none; return _array_parameter_str(sorted symbols, length, sep)   # [3]
 ```
 
-## Steps
+## Known bugs
 
-1. In paranoia mode, check that the length can be converted to an integer and is at least 1.
-2. For a range, check in paranoia mode that it holds at least one value (its step is ignored), default the separator to a space, and return the cached integer-array class.
-3. Otherwise, check in paranoia mode that the symbols form a non-empty collection of distinct strings of exactly one character.
-4. Default the separator to the empty string, and return the cached symbol-array class for the sorted symbols.
+- **L20** (Low): `array_parameter(range(...), n)` ignores its length, and `sep=''` fails the paranoia check for a range.
+
+## Implementation
+
+```python
+def array_parameter(symbols, length, sep=None):
+    # [step 1]
+    assert check_valid_type(length, SupportsInt)
+    assert check_value_range(int(length), 1)
+    # [step 2]
+    if isinstance(symbols, range):
+        assert check_value_range(symbols.stop - symbols.start, min_=1)
+        if sep is None:
+            sep = ' '
+        return _array_parameter_range(symbols.start, symbols.stop, int(length), sep=sep)
+    else:
+        # [step 3]
+        assert check_valid_type(symbols, Collection)
+        assert check_valid_length(symbols, 1)
+        assert all(check_valid_type(d, str) for d in symbols)
+        assert check_no_duplicates(symbols)
+        assert all(check_valid_length(d, 1, 2) for d in symbols)
+        if sep is None:
+            sep = ''
+        return _array_parameter_str(tuple(sorted(symbols)), int(length), sep=sep)
+```

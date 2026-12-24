@@ -1,19 +1,23 @@
 # _is_element
 
-Function, defined in `src/byron/tools/selector.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/selector.py` |
+| Code last changed | `8394282`, 2026-12-21, version 0.8a2.dev0 (feat(tools)!: add a generic selector of genome nodes) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Tells whether an element is an instance of a class, e.g., `Macro`, `FrameABC`, `MacroBunch` or a class made by the framework, or whether its class has a given name. Used by `select_nodes` for the filter `element`.
+Tells whether an element is an instance of a class, or, if `element` is a string, whether its class has that name (a class made by the framework equals its name, see [`SElementMeta`](../../classes/selement/SElementMeta.md)). Used by [`select_nodes`](select_nodes.md).
 
-## Pseudocode
+## Implementation
 
-```text
-if element is a str: return type(selement) = element  # (1)
-return isinstance(selement, element)                # (2)
+```python
+def _is_element(selement: SElement, element: type | str) -> bool:
+    if isinstance(element, str):
+        # a class made by the framework equals its name (see SElementMeta)
+        return type(selement) == element  # noqa: E721
+    return isinstance(selement, element)
 ```
-
-## Steps
-
-1. A name is compared with `==` to the class of the element, which `SElementMeta` makes equal to its id.
-2. A class is checked with `isinstance`, so that abstract classes and markers such as `MacroBunch` select all their instances.

@@ -1,42 +1,84 @@
 # _operators_table
 
-Function, defined in `src/byron/sys.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `sys.py` |
+| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Builds the `rich` table of the genetic operators with their statistics, which `operators_stats` prints (until 20-Dec-2026 it was `operators_table`, which printed the table and also returned it, so a notebook showed it twice). The table has one section per kind of operator (initializers, mutations, crossovers, in this order), each headed by a bold label row and sorted by name. Operators with another number of parents get a generic `<n>-parent operators` section instead of raising `KeyError`. Calls and offspring are counts, with thousands separators. Aborts are a percentage of the calls, successes and failures a percentage of the offspring, with one decimal. All is black, except the problems (red) and the warnings (dark yellow): aborts and failures are red above 99% and yellow above 90%, successes red below 1% and yellow below 10% (the yellow of aborts and failures started at 10% from 22-Dec-2026 and was back at 90% the same day). A percentage of nothing is a dash. Initializers have no parents to beat, so they never count a success or a failure, and those two cells are blank. The rows of the operators never called, or that always aborted (every call aborted), are grayed out: dimmed and in italics (since 22-Dec-2026), and without the colors, since gray is all there is to say.
+Builds the table of the genetic operators and their statistics shown by [`operators_stats`](operators_stats.md): one section per kind of operator (initializers, mutations, crossovers), each headed by its label and sorted by name, with the calls, aborts, offspring, successes and failures. Rows of operators never called, or that always aborted, are grayed out and in italics. Aborts are a percentage of the calls, successes and failures of the offspring. All is black, except warnings (dark yellow) and problems (red): aborts and failures are red above 99% and yellow above 90%, successes red below 1% and yellow below 10%. Initializers have no parents to beat, so their successes and failures are blank. A percentage of nothing is a dash.
 
 ## Pseudocode
 
 ```text
-ops ← sorted(get_operators(), key = (num_parents or −1, name))      # (1)
-label ← {None: 'Initializers', 1: 'Mutations', 2: 'Crossovers'}     # (2)
-percent(part, whole, red, yellow, gray):                            # (3)
-    if whole = 0: return '–'
-    f ← part / whole
-    color ← none if gray, else red if red(f), else yellow if yellow(f), else none
-    return f as 'x.x%', in that color
-T ← table with columns Operator (as wide as the longest name), Calls, Aborts, Offspring, Successes, Failures   # (4)
-for each run G of ops with the same num_parents:                    # (5)
-    add row (label[num_parents] or '<n>-parent operators')
-    for op in G:                                                    # (6)
-        s ← op.stats
-        always_aborts ← s.calls > 0 and s.aborts = s.calls
-        add row (name, s.calls, percent(s.aborts, s.calls, > 99%, > 90%, always_aborts), s.offspring,
-                 percent(s.successes, s.offspring, < 1%, < 10%) or '' if initializer,
-                 percent(s.failures, s.offspring, > 99%, > 90%) or '' if initializer)
-        dim and italicize the row if s.calls = 0 or always_aborts                 # (7)
-    close the section
-return T                                                            # (8)
+all_ops ← operators sorted by (num_parents, name)                              # [1]
+table ← columns Operator, Calls, Aborts, Offspring, Successes, Failures        # [2]
+for each group of equal num_parents: add a bold row with its label             # [3]
+    for op in the group: add a row of counts and percentages                   # [4]
+    gray and italic if it never called or always aborted                       # [4]
+    add a section                                                              # [5]
+return table                                                                   # [6]
 ```
 
-## Steps
+## Implementation
 
-1. Sort the operators, treating initializers as having −1 parents, so that each kind is one consecutive run.
-2. Map the number of parents to the label of its section.
-3. Format a rate as a percentage with one decimal and color it, unless the row is grayed out: the rate is red when it is a problem, dark yellow when it is a warning, black otherwise.
-4. Create the table, titled "Genetic Operators". The operator column never wraps and is as wide as the longest name, and the percentage columns are at least 6 characters wide (`100.0%`), so narrow terminals shorten the headers instead.
-5. For each kind, add a bold label row, then its operators, then a section line.
-6. Each operator row holds the name, the counts and the percentages of its `Statistics`.
-7. Dim the row of an operator never called or that always aborted (added on 22-Dec-2026).
-8. Return the table.
+```python
+def _operators_table() -> Table:
+    # [step 1]
+    all_ops = sorted(
+        get_operators(),
+        key=lambda o: (o.num_parents if o.num_parents is not None else -1, o.__name__),
+    )
+    descr = {None: "Initializers (0 parents)", 1: "Mutations (1 parent)", 2: "Crossovers (2+ parents)"}
+
+    def percent(part: int, whole: int, red: Callable, yellow: Callable, gray: bool = False) -> str:
+        # black unless a problem (red) or a warning (dark yellow); no color
+        # on a grayed row, which is dimmed as a whole
+        if not whole:
+            return '–'
+        fraction = part / whole
+        color = '' if gray else 'red' if red(fraction) else '#b58900' if yellow(fraction) else ''
+        text = f'{100 * fraction:.1f}%'
+        return f'[{color}]{text}[/]' if color else text
+
+    # [step 2]
+    # names stay whole: the numeric columns shrink on narrow terminals instead
+    table = Table(title="Genetic Operators", title_style='bold', box=box.SQUARE)
+    width = max((len(o.__name__) for o in all_ops), default=0)
+    table.add_column("Operator", no_wrap=True, min_width=width)
+    for header in ("Calls", "Aborts", "Offspring", "Successes", "Failures"):
+        # percentages are never cut: '100.0%' is 6 characters
+        table.add_column(header, justify='right', min_width=6 if header in ("Aborts", "Successes", "Failures") else None)
+
+    # [step 3]
+    # all_ops is sorted by number of parents, so each kind is one run
+    for num_parents, group in groupby(all_ops, key=lambda o: o.num_parents):
+        # unknown arities get a generic label instead of a KeyError
+        label = descr.get(num_parents, f"{num_parents}-parent operators")
+        table.add_row(label, style='bold')
+        for op in group:
+            # [step 4]
+            # NOTE[CC]: gray out, in italics, the operators that never gave
+            # offspring, and warn from 90% of aborts or failures (22-dec-2026)
+            s = op.stats
+            initializer = op.num_parents is None
+            always_aborts = s.calls > 0 and s.aborts == s.calls
+            table.add_row(
+                op.__name__,
+                f'{s.calls:,}',
+                percent(s.aborts, s.calls, lambda f: f > 0.99, lambda f: f > 0.9, always_aborts),
+                f'{s.offspring:,}',
+                '' if initializer else percent(s.successes, s.offspring, lambda f: f < 0.01, lambda f: f < 0.1),
+                '' if initializer else percent(s.failures, s.offspring, lambda f: f > 0.99, lambda f: f > 0.9),
+                style=None if s.calls and not always_aborts else 'dim italic',
+            )
+        # [step 5]
+        table.add_section()
+
+    # [step 6]
+    return table
+```

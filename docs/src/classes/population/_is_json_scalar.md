@@ -1,17 +1,21 @@
 # _is_json_scalar
 
-Function, defined in `src/byron/classes/population.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/population.py` |
+| Code last changed | `94158eb`, 2026-12-18, version 0.8a1.dev68 (fix: keep packed trees in crossovers, and fix M23, L7, L9, L18, L32-L34) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Tells whether the value of an extra parameter can be saved in a checkpoint: `None`, a `bool`, an `int`, a `float` or a `str`. `Population.to_json` saves only these, and warns about the others. Added on 18-Dec-2026, for known bug L34.
+Tells whether an extra parameter can be saved in a checkpoint: `None`, a `bool`, an `int`, a `float` or a `str`. Used by [`Population.to_json`](Population.md).
 
-## Pseudocode
+## Implementation
 
-```text
-return value is None or value is a bool, int, float or str  # (1)
+```python
+def _is_json_scalar(value: Any) -> bool:
+    return value is None or isinstance(value, (bool, int, float, str))
 ```
-
-## Steps
-
-1. Check the type of the value; a list, a dict or a callable is not saved.

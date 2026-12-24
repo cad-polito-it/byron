@@ -1,33 +1,65 @@
 # load_checkpoint
 
-Function, defined in `src/byron/ea/checkpoint.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `ea/checkpoint.py` |
+| Code last changed | `a20d522`, 2026-12-16, version 0.8a1.dev68 (feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Loads a JSON checkpoint into a new population of the given top frame, to resume a run. A name with symbols, such as `{generation}`, and the default name, select the latest existing file it matches (see `Checkpointer.latest`). The grammar must be built again, by the same code, before loading; if it differs, `Population.from_json` warns and drops the individuals that cannot be rebuilt. With `restore_state=False`, the random generator and the operator statistics are not restored, but the global counters still move past the loaded ids.
+Loads the status of a population to resume its run. The grammar must be built again, by the same code, before loading (see [`Population.from_json`](../../classes/population/Population.md) for what happens if it differs). If the name contains symbols, such as `{generation}`, the latest existing file it matches is loaded (see [`Checkpointer.latest`](Checkpointer.md)); `None` stands for the global option `$checkpoint_file`, or `checkpoint_{generation}.json`.
+
+With `restore_state=False` the random generator and the statistics of the operators are not restored, but the counters of the ids are, so that new ids never clash. It raises [`ByronError`](../../user_messages/exception/ByronError.md) for a bad name or when no file matches, and [`SerializationError`](../../classes/jsonable/SerializationError.md) if the file does not hold a population.
 
 ## Pseudocode
 
 ```text
-template ← _template(filename)                                             # (1)
-if _fields(template) ≠ ∅:                                                  # (1)
-    filename ← Checkpointer(template).latest                               # (1)
-    if filename is None: raise ByronError                                  # (1)
-else: filename ← Path(template)                                            # (1)
-P ← Population(top_frame)                                                  # (2)
-if restore_state: P.load_json(filename)                                    # (3)
-else:                                                                      # (4)
-    data ← Population.load_status(filename)                                # (4)
-    if data is a dict: data.state ← {counters: saved counters or {}}       # (4)
-    P.from_json(data)                                                      # (4)
-log info "Loaded population"                                               # (5)
-return P                                                                   # (5)
+template ← _template(filename)                                       # [1]
+filename ← latest file matching template if it has symbols, else Path(template)   # [2]
+if filename = None: fail "no checkpoint to load"                     # [3]
+population ← Population(top_frame)                                   # [4]
+if restore_state: population.load_json(filename)                     # [5]
+else: data ← load_status(filename); keep only state.counters; population.from_json(data)   # [6]
+log at info                                                          # [7]
+return population                                                    # [8]
 ```
 
-## Steps
+## Implementation
 
-1. Resolve the file name: without a name, the global option `$checkpoint_file`, or `checkpoint_{generation}.json` if it is `None`; a name with symbols stands for the latest existing file it matches (found by `Checkpointer.latest`), and a `ByronError` is raised if there is none, or if the name is malformed or has an unknown symbol.
-2. Create an empty population for the top frame.
-3. With `restore_state`, load everything through `Jsonable.load_json`.
-4. Otherwise, read the data and replace its `state` with just the saved counters, so that the generator and the statistics are left as they are; then restore the population.
-5. Log, at INFO level, the generation, the size and the file name, and return the population, with its generation and `ea_state`.
+```python
+def load_checkpoint(filename: str | Path | None, top_frame: type, *, restore_state: bool = True) -> Population:
+    # [step 1]
+    template = _template(filename)
+    # [step 2]
+    # a template with symbols is looked up on disk
+    filename = Checkpointer(template, 'Checkpoint').latest if _fields(template) else Path(template)
+    # [step 3]
+    if filename is None:
+        raise ByronError(f"Checkpoint: No checkpoint to load: expected a file named {template}")
+    # [step 4]
+    # the grammar is the one currently built
+    population = Population(top_frame)
+    # [step 5]
+    # the complete state, random generator and operator statistics included
+    if restore_state:
+        population.load_json(filename)
+    # [step 6]
+    # only the counters of the ids survive
+    else:
+        data = Population.load_status(filename)
+        if isinstance(data, dict):
+            data['state'] = {'counters': (data.get('state') or dict()).get('counters', dict())}
+        population.from_json(data)
+    # [step 7]
+    byron_logging.info(
+        "Checkpoint: Loaded population (gen %s, %s individuals) from %s",
+        population.generation,
+        len(population),
+        filename,
+    )
+    # [step 8]
+    return population
+```

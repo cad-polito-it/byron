@@ -1,22 +1,21 @@
 # _requested_profile
 
-Function, defined in `src/byron/profiles.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `profiles.py` |
+| Code last changed | `dc9183f`, 2026-12-20, version 0.8a2.dev0 (feat(cli): add the byron command to list, show and export checkpoints) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the explicit profile being imported, `'notebook'`, `'debug'` or `'production'`, or None. Python imports a package before its submodules, so `from byron.debug import byron` runs `src/byron/__init__.py`, which applies `'auto'`, before `debug`; `apply_profile('auto')` uses this function so that its warnings follow the profile applied in the end (`_paranoia_warning`, `_package_warnings`). The modules being imported come from `_modules_being_imported`; if the frames cannot be read, it returns None, as for a plain `import byron`. Added on 19-Dec-2026, as `_explicit_profile_requested`, which returned only whether there was one.
+Returns the explicit profile being imported, if any: `from byron.debug import byron` imports the package first, and so applies `auto` before [`debug`](../logging/debug.md). The names of the modules being imported come from the frames of the import machinery ([`_modules_being_imported`](_modules_being_imported.md)). Returns `notebook`, `debug` or `production` if `byron.<profile>` is being imported, `None` otherwise. Used by [`apply_profile`](apply_profile.md).
 
-## Pseudocode
+## Implementation
 
-```text
-explicit ← {'byron.' + p: p for p in PROFILES}                      # (1)
-for m in _modules_being_imported():                                 # (2)
-    if m ∈ explicit: return explicit[m]                             # (2)
-return None                                                         # (3)
+```python
+def _requested_profile() -> str | None:
+    explicit = {f'byron.{name}': name for name in PROFILES}
+    return next((explicit[m] for m in _modules_being_imported() if m in explicit), None)
 ```
-
-## Steps
-
-1. Map the modules of the explicit profiles to their names.
-2. Look for one of them among the modules being imported (`_modules_being_imported`), and return its profile.
-3. Without one, or if the frames cannot be read, no explicit profile is being imported.

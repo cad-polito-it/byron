@@ -1,25 +1,59 @@
 # _files
 
-Function, defined in `src/byron/cli.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `cli.py` |
+| Code last changed | `d4a1383`, 2026-12-20, version 0.8a2.dev0 (feat(cli)!: export sources, forests or LGP figures with -f, normalizing ids) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the file of each selected individual, as `(file, rank, individual, fitness)`. `name` is the whole name of each file, a template of `rank`, `id` and `generation`, and sets the type to `''`: a type given with it is ignored, with a warning. Without it, the name is `stem` (e.g. `individual_{rank:03d}_{id}`) with the type, or `default_type`, as extension (`go` and `.go` alike, none if empty). Fails on a malformed name, and if a file exists and `force` is False. Used by `export`.
+Returns the file of each selected individual, as `(file, rank, individual, fitness)`. `name` is the whole name, a template of `rank`, `id` and `generation`, and sets the type to `''`; otherwise the name is `stem` with the type, or `default_type`, as extension (`go` and `.go` alike; an empty type gives no extension). It fails on a malformed name, and if a file exists and `force` is false; it logs a warning if both `name` and `type_` are given. Used by [`export`](export.md).
 
 ## Pseudocode
 
 ```text
-if name and type: warn that the type is ignored                         # (1)
-name ← name or stem + '.' + (type or default_type), without the dot if empty  # (2)
-files ← [directory / name.format(rank, id, generation)] or _fail        # (3)
-if any file exists and not force: _fail                                 # (4)
-return files                                                            # (5)
+if name ≠ None ∧ type_ ≠ None: warn that the type is ignored                         # [1]
+if name = None: name ← stem + '.' + extension (type or default type, no leading '.')  # [2]
+for rank, individual, fitness ∈ selected:                                            # [3]
+    filename ← name.format(rank, id, generation); on error: fail "malformed name"    # [3]
+    files += (directory / filename, ...)                                             # [4]
+if some file exists ∧ ¬force: fail                                                   # [5]
+return files                                                                         # [6]
 ```
 
-## Steps
+## Implementation
 
-1. Warn if both a name and a type are given: the type is ignored.
-2. Build the name from the stem and the extension, unless one is given.
-3. Fill in the name of each file; fail on a malformed template.
-4. Refuse to overwrite existing files without `--force`.
-5. Return the files with the rank, the individual and the fitness.
+{% raw %}
+```python
+def _files(directory, data, selected, name, type_, *, stem, default_type, force):
+    # [step 1]
+    # NOTE[CC]: '--name' is the whole name, and sets the type to ''
+    # (20-dec-2026)
+    if name is not None and type_ is not None:
+        byron_logging.warning("Both '--name' and '--type' given: the type %r is ignored — put it in the name", type_)
+    # [step 2]
+    # 'go' and '.go' alike; an empty type gives no extension
+    if name is None:
+        extension = (default_type if type_ is None else type_).lstrip('.')
+        name = stem + (f'.{extension}' if extension else '')
+    files = list()
+    # [step 3]
+    for rank, individual, fitness in selected:
+        try:
+            filename = name.format(rank=rank, id=individual['id'], generation=data['generation'])
+        except (KeyError, IndexError, ValueError) as problem:
+            _fail(f"Malformed name {name!r}: {problem} — use {{rank}}, {{id}} and {{generation}}")
+            raise  # never reached, _fail leaves
+        # [step 4]
+        files.append((directory / filename, rank, individual, fitness))
+    # [step 5]
+    existing = [str(f) for f, *_ in files if f.exists()]
+    if existing and not force:
+        _fail(f"Files already exist, e.g. {existing[0]}: expected new files — pass '--force' to overwrite them")
+    # [step 6]
+    return files
+```
+{% endraw %}

@@ -1,28 +1,42 @@
 # _has_legal_target
 
-Private function, defined in `src/byron/operators/xover_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/xover_tools.py` |
+| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Tells whether a structural parameter points to one of its legal targets. The parameter check only requires a target to exist; after a splice, a reference may also point to a node that is no longer legal, e.g. a local reference to a node that is no longer a sibling, or on the wrong side. Local references (`ParameterLocalReferenceABC`) list their targets in `potential_targets`, global references and frame parameters (`ParameterGlobalReferenceABC`, `ParameterFrameABC`) through `get_potential_targets`.
-
-Used by the crossovers between macro bunches of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`) and by the crossovers of `src/byron/operators/frame_xovers.py` (`swap_frame_*`), through `_repair_references`.
+Tells whether a structural parameter points to a legal target: false if it has none or the target is not in the graph; a local reference must point to one of its `potential_targets`; a global reference or a frame parameter to one of its `get_potential_targets`; any other structural parameter is always legal. It branches on the ABCs (22-dec-2026). Used by [`_repair_references`](_repair_references.md).
 
 ## Pseudocode
 
 ```text
-t ← param.value                                                            # (1)
-if t is None or t is not in the graph: return false                        # (1)
-if param is a ParameterLocalReferenceABC:                                  # (2)
-    return t in potential_targets                                          # (2)
-if param is a ParameterGlobalReferenceABC or a ParameterFrameABC:          # (3)
-    return t in get_potential_targets(get_structure(G))                    # (3)
-return true                                                                # (4)
+target ← param.value; if none or not in the graph: return ⊥    # [1]
+if local reference: return target ∈ potential_targets          # [2]
+if global reference or frame parameter: return target ∈ get_potential_targets   # [3]
+return ⊤                                                       # [4]
 ```
 
-## Steps
+## Implementation
 
-1. A reference without a target, or with a missing one, is not legal.
-2. A local reference must point to one of its potential targets.
-3. So must a global reference or a frame parameter, whose potential targets depend on the structure tree. Until 22-Dec-2026 the kinds were told by the methods of their classes, `potential_targets` and `get_potential_targets`, rather than by their ABCs.
-4. Any other structural parameter only needs an existing target.
+```python
+def _has_legal_target(param: ParameterStructuralABC) -> bool:
+    # [step 1]
+    target = param.value
+    if target is None or target not in param.graph:
+        return False
+    # NOTE[CC]: branch on the ABCs, not on the attributes (22-dec-2026)
+    # [step 2]
+    if isinstance(param, ParameterLocalReferenceABC):
+        return target in param.potential_targets
+    # [step 3]
+    if isinstance(param, (ParameterGlobalReferenceABC, ParameterFrameABC)):
+        return target in param.get_potential_targets(get_structure(param.graph))
+    # [step 4]
+    return True
+```

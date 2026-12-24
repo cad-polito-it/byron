@@ -1,21 +1,21 @@
 # runtime_warning
 
-> **OUTDATED:** the code changed after this note was written. Run `/describe-function runtime_warning` to update it.
+Function.
 
-Function, defined in `src/byron/user_messages/messaging.py`.
+| | |
+| --- | --- |
+| Source | `user_messages/messaging.py` |
+| Code last changed | `d2db873`, 2026-12-20, version 0.8a2.dev0 (style: ruff format) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Emits a `RuntimeWarning` through the `warnings` module, about a problem at run time, e.g., a checkpoint that could not be saved. The message is indented; the warning is attributed to the caller of the function that called it, or further up with `stacklevel_offset`. It returns `True`, so it can be used inside `assert`.
+Issues a `RuntimeWarning` with the message, indented by [`_indent_msg`](_indent_msg.md), and returns `True`, so that it can be called inside an `assert` and disappears with `-O`. The stack level is `BASE_STACKLEVEL` (3) plus `stacklevel_offset`, so that the warning points at the caller of the function that called this one; a function that wraps it adds 1 to the offset.
 
-## Pseudocode
+## Implementation
 
-```text
-warnings.warn(_indent_msg(message), RuntimeWarning, stacklevel = 3 + stacklevel_offset)  # (1)
-return True                                                                  # (2)
+```python
+def runtime_warning(message: str, stacklevel_offset: int = 0) -> bool:
+    warnings.warn(f"{_indent_msg(message)}", RuntimeWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
+    return True
 ```
-
-## Steps
-
-1. Emit the warning, with a stack level of 3 plus the offset, so that it points to the user's code rather than to Byron's.
-2. Return `True`.

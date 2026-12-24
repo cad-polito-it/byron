@@ -1,42 +1,77 @@
 # _replace_subtree
 
-Private function, defined in `src/byron/operators/frame_xovers.py`.
+.
+
+| | |
+| --- | --- |
+| Source | `operators/frame_xovers.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Replaces, in place, the subtree of a node with a copy of a subtree of the donor. The copy takes the place of the old subtree among the siblings, and the phenotype follows the order of the edges, so the following siblings are not renumbered. The copy carries the packed trees of its frame parameters (`_copy_subtrees`) and the trees that its global references need (`_copy_global_targets`), such as the procedures it calls. The local references of the new root point to the sibling at the same offset they had in the donor (`_root_offsets`), if there is one. A reference from outside into the old subtree reaches the node in the same preorder position of the new one, if it is of the same class: the references to the old root reach the new root, and a call to the first macro of a swapped procedure reaches the first macro of the new one. Finally, every reference without a legal target gets a new one (`_repair_references`), which aborts if there is none. Used by the genetic operators `swap_frame_*`, through `_swap_frame`.
+Replaces the subtree of a node with a copy of a subtree of the donor, in place. The copy takes the place of the old subtree among the siblings, with the packed trees of its frame parameters ([`_copy_subtrees`](../xover_tools/_copy_subtrees.md)) and the trees that its global references need ([`_copy_global_targets`](../xover_tools/_copy_global_targets.md)). The local references of the new root point to the sibling at the same offset they had in the donor, if there is one. A reference from outside into the old subtree reaches the node in the same preorder position of the new one, if it is of the same class (so the references to the old root reach the new root, or a call the first macro of the new procedure). Every reference without a legal target then gets a new one ([`_repair_references`](../xover_tools/_repair_references.md)), which raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if it cannot.
 
 ## Pseudocode
 
 ```text
-parent ← predecessor(node); siblings ← _children(G, parent)             # (1)
-position ← index of node in siblings                                    # (1)
-old ← _subtree(G, node)                                                 # (2)
-referrers ← [(u, k, index of v in old, type of v)                       # (2)
-             for v in old for LINK edges u → v (key k) if u ∉ old]      # (2)
-remove_nodes(G, old)                                                    # (3)
-root ← _copy_subtrees(donor, [donor_node], G)                           # (4)
-new ← _subtree(G, root)                                                 # (4)
-_copy_global_targets(donor, _subtree(donor, donor_node), G, new)        # (4)
-add the FRAMEWORK edge parent → root                                    # (5)
-siblings[position] ← root                                               # (5)
-siblings += the children of parent not in siblings                      # (5)
-set_successors_order(parent, siblings)                                  # (5)
-for (k, offset) in offsets:                                             # (6)
-    t ← position + offset                                               # (6)
-    root.k ← siblings[t] if 0 ≤ t < |siblings| else None                # (6)
-for (u, k, i, cls) in referrers:                                        # (7)
-    if u ∈ G and i < |new| and type of new[i] is cls: u.k ← new[i]      # (7)
-_repair_references(G)                                                   # (8)
+parent, siblings, position ← of node                                     # [1]
+referrers ← LINK edges from outside into the old subtree                 # [2]
+remove the old subtree                                                   # [3]
+root ← copy of the donor subtree (with its packed trees); new ← its preorder   # [4]
+copy the trees needed by its global references                           # [4]
+link parent → root; siblings[position] ← root; keep the other new trees last   # [5]
+set the order of the successors of the parent                            # [5]
+for each offset: the local reference of root ← sibling at position+offset      # [6]
+for each referrer: if the node in the same position has the same class: retarget   # [7]
+_repair_references(G)                                                    # [8]
 ```
 
-## Steps
+## Implementation
 
-1. Find the parent of the node, its siblings in order, and its position among them.
-2. Record the references from outside into the old subtree: the referring node, the key of its parameter, the preorder position of the target in the old subtree, and the class of the target.
-3. Remove the old subtree.
-4. Copy the subtree of the donor into `G`, with the packed trees of its frame parameters, then the trees hung from node zero that its global references need. The copy is made in preorder, so the copied nodes correspond to those of the donor by position.
-5. Hang the copy from the parent and put it in the place of the old subtree. If the parent is node zero, the trees copied in step 4 hang from it too, and stay last, in the order of their creation.
-6. Point each local reference of the new root to the sibling at the offset it had in the donor; without such a sibling, leave it unset, for step 8.
-7. Point each recorded reference whose node is still in `G` to the node in the same position of the new subtree, if there is one of the same class.
-8. Give a new target to every reference left without a legal one, or abort.
+```python
+def _replace_subtree(G, node, donor, donor_node, offsets) -> None:
+    # [step 1]
+    parent = get_predecessor(NodeReference(G, node))
+    siblings = _children(G, parent)
+    position = siblings.index(node)
+    # [step 2]
+    # the references from outside into the old subtree, with the preorder
+    # position of their target in it
+    old = _subtree(G, node)
+    position_of = {n: i for i, n in enumerate(old)}
+    referrers = [
+        (u, k, position_of[v], type(G.nodes[v]['_selement']))
+        for v in old
+        for u, _, k, t in G.in_edges(v, keys=True, data='_type')
+        if t == LINK and u not in position_of
+    ]
+    # [step 3]
+    remove_nodes(G, old)
+    # [step 4]
+    copies: dict[int, int] = dict()
+    (root,) = _copy_subtrees(donor, [donor_node], G, copies=copies)
+    # the copy is made in preorder, so the nodes correspond by position
+    new = _subtree(G, root)
+    _copy_global_targets(donor, _subtree(donor, donor_node), G, new, copies)
+    # [step 5]
+    # the phenotype follows the order of the edges; if the parent is node zero,
+    # the trees copied above hang from it too, and stay last, in the order of their creation
+    G.add_edge(parent, root, _type=FRAMEWORK)
+    siblings[position] = root
+    placed = set(siblings)
+    siblings += [c for c in _children(G, parent) if c not in placed]
+    set_successors_order(NodeReference(G, parent), siblings)
+    # [step 6]
+    for key, offset in offsets.items():
+        target = position + offset
+        G.nodes[root][key].value = siblings[target] if 0 <= target < len(siblings) else None
+    # [step 7]
+    for u, k, index, element in referrers:
+        if u in G and index < len(new) and type(G.nodes[new[index]]['_selement']) is element:
+            (param,) = [p for p in G.nodes[u].values() if isinstance(p, ParameterStructuralABC) and p.key == k]
+            param.value = new[index]
+    # [step 8]
+    _repair_references(G)
+```

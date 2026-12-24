@@ -1,41 +1,61 @@
 # add_macro_to_bunch
 
-> **OUTDATED:** the code changed after this note was written. Run `/describe-function add_macro_to_bunch` to update it.
+Mutation.
 
-Mutation (`num_parents=1`), defined in `src/byron/operators/mutations.py`.
+| | |
+| --- | --- |
+| Source | `operators/mutations.py` |
+| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Grows the individual by inserting one new, randomly initialized macro into a bunch of macros, such as a new instruction in a block of code. It changes the structure of the genome, not just parameter values. The bunch keeps respecting its maximum size, and `strength` is ignored.
+Mutation (`num_parents=1`): adds a random macro to a randomly chosen bunch of a clone of the parent. The bunch is chosen among the [`MacroBunch`](../../classes/frame/MacroBunch.md) nodes that can still grow; the macro type is drawn from the `POOL` of the bunch, its parameters are initialized, and it is inserted at a random position among the successors of the bunch. The `strength` is unused. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if no bunch can grow. The wrapper records the lineage, and drops the offspring if it is not valid.
 
 ## Pseudocode
 
-`fail` raises `ByronOperatorFailure`.
-
 ```text
-offspring ← clone(parent);  G ← offspring.genome                            # (1)
-candidates ← select_nodes(G, element=MacroBunch, growable=True)           # (2)
-if candidates = ∅: fail                                                     # (2)
-b ← choice(candidates)                                                      # (3)
-children ← successors(b)                                                    # (3)
-m ← unroll(choice(b.POOL), G)                                               # (4, 5) detached MACRO node
-add FRAMEWORK edge b → m                                                    # (6)
-if children ≠ ∅:                                                            # (7)
-    i ← random_int(0, len(children) + 1)                                    # (7) i ∈ [0, len]
-    successors(b) ← children[:i] + [m] + children[i:]                       # (7)
-initialize(m)                                                               # (8) mutate(1) on every parameter
-return [offspring]                                                          # (9)
+offspring ← clone of parent                                              # [1]
+candidates ← macro bunches that can grow                                 # [2]
+if none: fail                                                            # [2]
+node ← random candidate; macros ← its successors                         # [3]
+type ← random element of its POOL; new ← unroll_selement(type)           # [4]
+link node → new                                                          # [5]
+if the bunch has macros: put new at a random position                    # [6]
+initialize_subtree(new)                                                  # [7]
+return [offspring]                                                       # [8]
 ```
 
-## Steps
+## Implementation
 
-1. Clone the parent into the offspring; the parent is never modified.
-2. Collect, with `select_nodes` in the order of `G.nodes`, the `MacroBunch` nodes that can still grow, that is, whose number of children is below the largest allowed size, `SIZE[1] - 1` (`SIZE` is a half-open range). If there are none, abort with `ByronOperatorFailure`.
-3. Pick one of these bunches uniformly at random, and record the current ordered list of its children.
-4. Draw the type of the new macro uniformly at random from the bunch's `POOL`, the macro types that the bunch may contain.
-5. Unroll that macro type into a new, detached node of the genome (`unroll_selement`): a `MACRO` node with one fresh, uninitialized instance of each of its parameter types, whose structural parameters are fastened to it.
-6. Link the new macro to the bunch with a `FRAMEWORK` edge, which makes it the last child of the bunch.
-7. If the bunch already had children, draw an index `i` in `[0, len(children)]` and reorder the children of the bunch so that the new macro sits at position `i`, before the old child that was there, or last if `i = len(children)` (before 17-Dec-2026 the range excluded the last position, known bug L13); if the bunch was empty, it simply stays as the only child. The phenotype follows this order; before 18-Dec-2026 it listed the children by node id, so the new macro was always written last (H5).
-8. Give every parameter of the new macro a random initial value by calling `mutate(1)` on it; references choose their targets now, so they can point to the existing nodes of the individual. Since the macro is already in its place, a local reference sees its true siblings. Before 18-Dec-2026 the macro was initialized while it was still the last child, so a forward-only local reference never had a target, and the operator aborted.
-9. Return the offspring as a one-element list.
-10. The `@genetic_operator` wrapper removes any genome component not connected to `NODE_ZERO`, drops the offspring if it is not valid, and records its lineage.
+```python
+@genetic_operator(num_parents=1)
+def add_macro_to_bunch(parent: Individual, strength: float = 1.0) -> list[Individual]:
+    # [step 1]
+    offspring = parent.clone
+    G = offspring.genome
+    # [step 2]
+    candidates = list(select_nodes(G, element=MacroBunch, growable=True, order='genome'))
+    if not candidates:
+        raise ByronOperatorFailure
+    # [step 3]
+    node = rrandom.choice(candidates)
+    macros_in_bunch = list(get_successors(NodeReference(G, node)))
+    # [step 4]
+    new_macro_type = rrandom.choice(G.nodes[node]['_selement'].POOL)
+    new_macro = unroll_selement(new_macro_type, G)
+    # [step 5]
+    G.add_edge(node, new_macro.node, _type=FRAMEWORK)
+    # [step 6]
+    # NOTE[CC]: move the new macro to its place before initializing it, so that
+    # its local
+    # references see their true siblings (18-dec-2026)
+    if len(macros_in_bunch) > 0:
+        i = rrandom.random_int(0, len(macros_in_bunch) + 1)
+        set_successors_order(NodeReference(G, node), macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:])
+    # [step 7]
+    initialize_subtree(new_macro)
+    # [step 8]
+    return [offspring]
+```

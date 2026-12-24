@@ -1,19 +1,23 @@
 # _is_within
 
-Function, defined in `src/byron/tools/selector.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/selector.py` |
+| Code last changed | `8394282`, 2026-12-21, version 0.8a2.dev0 (feat(tools)!: add a generic selector of genome nodes) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Tells whether a path holds an element instance, compared by identity, or an element of a class, or of a class with a given name. The path includes the node itself, so an instance of the class is within itself. Used by `select_nodes` for the filter `within`, when it is not a node.
+Tells whether a path holds an element instance (compared by identity) or an element of a class or with a name (`type(e) == within`, a class equals its name, see [`SElementMeta`](../../classes/selement/SElementMeta.md)). Used by [`select_nodes`](select_nodes.md).
 
-## Pseudocode
+## Implementation
 
-```text
-if within is an SElement: return any(e is within for e ∈ path)  # (1)
-return any(type(e) = within for e ∈ path)                         # (2)
+```python
+def _is_within(path: tuple[SElement, ...], within: Any) -> bool:
+    if isinstance(within, SElement):
+        return any(e is within for e in path)
+    # `==`, not `is`: a class equals its name (see SElementMeta)
+    return any(type(e) == within for e in path)  # noqa: E721
 ```
-
-## Steps
-
-1. An element instance is looked for by identity, e.g., the enclosing frame that bounds the scope of a global reference.
-2. A class, or a name, is compared with `==` to the class of each element (see `SElementMeta`).

@@ -1,28 +1,45 @@
 # _choose_pair
 
-Private function, defined in `src/byron/operators/macro_bunch_xovers.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/macro_bunch_xovers.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Draws a pair of compatible macro bunches, one in each genome. Two bunches are compatible if they have the same context (`_context`), and if `accept` takes their numbers of macros and their legal range of sizes (`_size`); since the context ends with the class of the bunch, the two bunches have the same range. The bunches are listed with `select_nodes(G, element=MacroBunch)`, in preorder, and the pairs are drawn uniformly, so the draw does not depend on the order of a set. Aborts if no pair is compatible. Used by all the genetic operators of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`), through `_crossover`.
+Draws a pair of compatible macro bunches, one in each genome. Two bunches are compatible if they have the same context ([`_context`](../xover_tools/_context.md)) and `accept` takes their numbers of macros and their legal range of sizes (the context ends with the class of the bunch, so the two bunches have the same range). The pairs are listed in the preorder of the two genomes and one is drawn uniformly. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) ("No compatible pair of macro bunches") if there is none. Used by [`_crossover`](_crossover.md).
 
 ## Pseudocode
 
-`fail` raises `ByronOperatorFailure`.
-
 ```text
-describe(G) ← [(b, _context(G, b), |_children(G, b)|)              # (1)
-               for b in select_nodes(G, element=MacroBunch)]       # (1)
-pairs ← [(b1, b2) for (b1, c1, n1) in describe(G1)                 # (2)
-                  for (b2, c2, n2) in describe(G2)                 # (2)
-                  if c1 = c2 and accept(n1, n2, _size(G1, b1))]    # (2)
-if pairs = ∅: fail                                                 # (3)
-return choice(pairs)                                               # (4)
+describe(G) ← [(bunch, context, number of children)] for each macro bunch in preorder   # [1]
+pairs ← [(b1, b2) | contexts equal and accept(n1, n2, size of b1)]                      # [2]
+if none: fail                                                                           # [3]
+return a uniformly random pair                                                          # [4]
 ```
 
-## Steps
+## Implementation
 
-1. List the macro bunches of each genome, in preorder, with their context and their number of macros. Frame bunches are never listed.
-2. Pair the bunches with the same context whose sizes `accept` takes.
-3. Abort if no pair is left.
-4. Draw a pair uniformly.
+```python
+def _choose_pair(G1, G2, limit_context, accept) -> tuple[int, int]:
+    # [step 1]
+    def describe(G):
+        return [(b, _context(G, b, limit_context), len(_children(G, b))) for b in select_nodes(G, element=MacroBunch)]
+
+    # [step 2]
+    pairs = [
+        (b1, b2)
+        for b1, c1, n1 in describe(G1)
+        for b2, c2, n2 in describe(G2)
+        if c1 == c2 and accept(n1, n2, _size(G1, b1))
+    ]
+    # [step 3]
+    if not pairs:
+        raise ByronOperatorFailure("No compatible pair of macro bunches")
+    # [step 4]
+    return rrandom.choice(pairs)
+```

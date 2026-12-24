@@ -1,32 +1,126 @@
 # select_nodes
 
-Function, defined in `src/byron/tools/selector.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/selector.py` |
+| Code last changed | `8394282`, 2026-12-21, version 0.8a2.dev0 (feat(tools)!: add a generic selector of genome nodes) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-The generic selector of Byron: it yields, lazily, the nodes of a genome that pass all the given filters, in the requested order. The filters are on the node itself (`kind`, the `_type` of the node; `element`, the class of its element or its name; `parameter`, the types of its parameters; `referenced`, whether a `LINK` edge enters it; `min_children`, `max_children`, `growable` and `shrinkable`, the number of its children in the structure tree, compared with the `SIZE` of a bunch), on its path (`typepath`, a partial TypePath that its ancestors match, see `docs/terminology.md`; `within`, a node, an element instance or a class that its path holds; `depth`), and any other predicate on its `NodeView` (`where`, called last). Node zero is skipped unless `include_zero` is true. The order is `'preorder'` (the structure tree visited depth-first, children in phenotype order, as in `Individual.nodes`), `'genome'` (the order of `G.nodes`) or `'id'` (increasing ids); the operators draw random choices from these lists, so each caller keeps the order it used before the selector, and the seeded runs do not change. The filters on the path and the order `'preorder'` visit the structure tree, from `within` if it is a node and from node zero otherwise, so they see only the nodes reachable from there; the other filters examine every node of `G`, unreachable ones included. Only `kind` and the structural filters work on a plain genome without elements, such as the one the command line rebuilds from a checkpoint. Used by the genetic operators `add_macro_to_bunch`, `remove_macro_from_bunch`, `shuffle_macrobunch`, `shuffle_frame`, the crossovers between macro bunches (`macro_bunch_*`) and the swap of subtrees (`swap_frame_*`), by the global references and the frame parameters, by `Individual.select`, `Individual.nodes`, `macros`, `frames` and `parameters`, by `get_node_parameters` and by the drawings of individuals.
+Yields the nodes of a genome that pass all the given filters; every filter left to `None` is ignored, so with no filter all the nodes are yielded but node zero (unless `include_zero`). The structure tree (`FRAMEWORK` edges) gives the path, the depth and the children of a node; the references (`LINK` edges) tell whether it is referenced. The filters are: `kind` (`MACRO` or `FRAME`, read from `_type`, so it works on a plain genome without elements), `element` (an instance of a class, or a class with a name), `typepath` (a partial TypePath of the ancestors, see [`docs/terminology.md`](../../../terminology.md)), `within` (a node, an element or a class in the path; with a node, only its subtree is visited), `parameter` (holds a parameter of the types), `min_children` and `max_children`, `growable` and `shrinkable` (bunches that can take one more child or lose one), `referenced`, `depth`, and `where` (a predicate on a [`NodeView`](../../classes/node_view/NodeView.md), called last).
+
+The filters on the path, the depth, `within` and the order `'preorder'` visit the structure tree, so they only see the nodes reachable from node zero, or from the node given as `within`; otherwise all the nodes of `G` are examined. `order` is `'preorder'` (children in phenotype order), `'genome'` (the order of `G.nodes`) or `'id'`; the operators draw random choices from these lists, so the order is part of the reproducibility of a run. The nodes are yielded lazily: the genome must not change while the iteration goes on, so callers that modify it should build a list first. Used by most of the operators and the tools of `byron.tools.graph`.
 
 ## Pseudocode
 
 ```text
-check order ∈ {preorder, genome, id} and kind ∈ {None, MACRO, FRAME}      # (1)
-normalize element, parameter and typepath to tuples                     # (2)
-if no filter needs a visit and order ≠ preorder:                        # (3)
-    yield every n ∈ G (in order) such that selected(n) and where(n)      # (3)
-    return                                                              # (3)
-root ← within if within is a node else NODE_ZERO                        # (4)
-for n, path ∈ preorder(G, root):                                        # (5)
-    if selected(n) and on_path(path): keep n                            # (6, 7)
-yield the kept n, in order, such that where(n)                          # (8)
+assert order, kind, element, within are valid                                          # [1]
+elements, parameters, pattern ← the filters as tuples                                  # [2]
+is_selected(n): tests on the node alone, cheapest first                                # [3]
+is_on_path(path): depth, typepath and within tests on the path                         # [4]
+passes_where(n): where(NodeView(n)), or True                                           # [5]
+if no visit is needed: yield the selected nodes in the order asked; return             # [6]
+root ← within if it is a node, else NODE_ZERO                                          # [7]
+visit ← nodes of the preorder visit with is_selected ∧ is_on_path                      # [8]
+if order = preorder: yield those that pass where; return                               # [9]
+found ← set(visit); yield the nodes of the genome, or sorted, that are in found and pass where   # [10]
 ```
 
-## Steps
+## Implementation
 
-1. Check the order and the kind with asserts, which vanish under `-O`; check too that `element` is a class, a name or a tuple of them, and that `within` is not a `bool`.
-2. Turn a single class or name into a tuple, so that one test covers both, and the TypePath into a tuple.
-3. Without `typepath`, `within`, `depth` and the order `'preorder'`, no visit is needed: the nodes of `G` are examined in the order of `G.nodes`, or sorted by id, and yielded at once.
-4. Otherwise, the visit starts from the node given as `within`, or from node zero.
-5. `_preorder` visits the subtree depth-first, with an explicit stack, following only the `FRAMEWORK` edges; with a filter on the path, it also gives the elements from node zero down to each node.
-6. `selected` runs the tests on the node alone, cheapest first, and reads the element only when a test needs it: node zero, `kind`, `element` (`_is_element`), `parameter`, `referenced` (`_is_referenced`), then the number of children with `min_children`, `max_children`, and, for `growable` and `shrinkable`, the `SIZE` of the element, a half-open range: a bunch can grow if one more child stays below `SIZE[1]`, and shrink if it has more than `SIZE[0]` children; a node without `SIZE` can do neither.
-7. `on_path` runs the tests on the path: the depth (the length of the path minus one), the TypePath (`_matches_typepath`) and an element or a class held by the path (`_is_within`).
-8. With the order `'preorder'`, the nodes are yielded as the visit finds them; otherwise, they are collected and yielded in the order of `G.nodes` or of their ids. The predicate `where` gets a `NodeView` (imported inside the function, as `node_view` imports `tools.graph`, which imports the selector) and is called only on the nodes that passed all the other filters. The genome must not change while the iteration goes on: callers that change it first build a list.
+```python
+def select_nodes(G, *, kind=None, element=None, typepath=None, within=None, parameter=None, min_children=None,
+                 max_children=None, growable=None, shrinkable=None, referenced=None, depth=None, where=None,
+                 include_zero=False, order='preorder') -> Iterator[int]:
+    # [step 1]
+    # paranoia only
+    assert order in _ORDERS, f"{PARANOIA_VALUE_ERROR}: invalid order {order!r}: expected one of {_ORDERS}"
+    assert kind in (None, MACRO, FRAME), f"{PARANOIA_VALUE_ERROR}: invalid kind {kind!r}: expected MACRO or FRAME"
+    assert element is None or isinstance(element, (type, str, tuple)), (...)
+    # [step 2]
+    elements = element if isinstance(element, tuple) else (element,) if element is not None else None
+    parameters = parameter if parameter is None or isinstance(parameter, tuple) else (parameter,)
+    pattern = tuple(typepath) if typepath is not None else None
+
+    # [step 3]
+    # the tests on the node alone, cheapest first; the element is read only
+    # when a test needs it
+    def is_selected(node: int) -> bool:
+        if node == NODE_ZERO and not include_zero:
+            return False
+        attributes = G.nodes[node]
+        if kind is not None and attributes['_type'] != kind:
+            return False
+        if elements is not None and not any(_is_element(attributes['_selement'], e) for e in elements):
+            return False
+        if parameters is not None and not any(isinstance(p, parameters) for p in attributes.values()):
+            return False
+        if referenced is not None and referenced != _is_referenced(G, node):
+            return False
+        if min_children is not None or max_children is not None or growable is not None or shrinkable is not None:
+            children = sum(1 for _, _, t in G.out_edges(node, data='_type') if t == FRAMEWORK)
+            if min_children is not None and children < min_children:
+                return False
+            if max_children is not None and children > max_children:
+                return False
+            size = (
+                getattr(attributes['_selement'], 'SIZE', None)
+                if growable is not None or shrinkable is not None
+                else None
+            )
+            # the sizes of a bunch are a half-open range
+            if growable is not None and growable != (size is not None and children + 1 < size[1]):
+                return False
+            if shrinkable is not None and shrinkable != (size is not None and children > size[0]):
+                return False
+        return True
+
+    # [step 4]
+    # the tests on the path, which only a visit of the structure tree gives
+    def is_on_path(path: tuple[SElement, ...]) -> bool:
+        if depth is not None and len(path) - 1 != depth:
+            return False
+        if pattern is not None and not _matches_typepath(path, pattern):
+            return False
+        if within is not None and not isinstance(within, int) and not _is_within(path, within):
+            return False
+        return True
+
+    # [step 5]
+    def passes_where(node: int) -> bool:
+        if where is None:
+            return True
+        # imported here, as `node_view` imports `tools.graph`, which imports this module
+        from byron.classes.node_view import NodeView
+
+        return bool(where(NodeView(NodeReference(G, node))))
+
+    # [step 6]
+    # `bool` is an `int`, but not a node
+    assert not isinstance(within, bool), f"{PARANOIA_TYPE_ERROR}: invalid within {within!r}: expected a node"
+    needs_visit = order == 'preorder' or within is not None or pattern is not None or depth is not None
+    if not needs_visit:
+        nodes = G.nodes if order == 'genome' else sorted(G.nodes)
+        yield from (n for n in nodes if is_selected(n) and passes_where(n))
+        return
+
+    # [step 7]
+    root = within if isinstance(within, int) else NODE_ZERO
+    assert root in G, f"{PARANOIA_VALUE_ERROR}: node {root} is not in the genome"
+    # [step 8]
+    # the path is built only if a filter needs it
+    keeps_path = pattern is not None or depth is not None or (within is not None and not isinstance(within, int))
+    visit = (n for n, path in _preorder(G, root, keeps_path) if is_selected(n) and is_on_path(path))
+    # [step 9]
+    if order == 'preorder':
+        yield from (n for n in visit if passes_where(n))
+        return
+    # [step 10]
+    # the other orders filter the whole genome by what the visit found
+    found = set(visit)
+    nodes = G.nodes if order == 'genome' else sorted(G.nodes)
+    yield from (n for n in nodes if n in found and passes_where(n))
+```

@@ -1,19 +1,21 @@
 # info
 
-Function, exported as `byron.logging.info`, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `a20d522`, 2026-12-16, version 0.8a1.dev68 (feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Logs `message % args` at level INFO on the logger `'byron'`, as the function `info` of the standard `logging`. The formatting is deferred: pass the values as arguments, not in an f-string.
+Logs `message % args` at level INFO on the logger `byron`. The stack level is set to report the caller, not this function. The arguments are formatted only if the message is shown, so costly ones are guarded with [`is_enabled_for`](is_enabled_for.md).
 
-## Pseudocode
+## Implementation
 
-```text
-kwargs.stacklevel ← kwargs.stacklevel or 2   # (1)
-logger.info(message, *args, **kwargs)  # (2)
+```python
+def info(message: str, *args: object, **kwargs: Any) -> None:
+    kwargs.setdefault('stacklevel', 2)
+    logger.info(message, *args, **kwargs)
 ```
-
-## Steps
-
-1. Unless the caller sets it, set `stacklevel` to 2, so that the record names the caller and not this function.
-2. Pass the message to the logger; while a progress bar is shown, Rich prints it above the bars.

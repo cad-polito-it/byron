@@ -1,27 +1,46 @@
 # cook_selement_list
 
-Function, defined in `src/byron/framework/utilities.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/utilities.py` |
+| Code last changed | `cba49b4`, 2026-12-20, version 0.8a2.dev0 (feat(framework)!: cast strings to Auto# macros, default first_macro by target) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Normalizes the list of elements given to a frame factory: frames and macros are kept, a string becomes a fixed macro named `Auto#n` (`as_macro`), and a parameter class becomes a macro that prints just that parameter (`'{p}'`).
+Turns a sequence of elements into a list of classes that a frame can hold: a string becomes a fixed macro ([`as_macro`](../macro/as_macro.md)), a parameter class becomes a macro `{p}` that just writes it, and frames and macros are kept. Anything else fails a paranoia check. Used by [`alternative`](../framework/alternative.md) and [`sequence`](../framework/sequence.md).
 
 ## Pseudocode
 
 ```text
-assert raw is a Sequence                                                   # (1)
-for e in raw:                                                              # (2)
-    assert e is a str or a frame, macro or parameter class                 # (2)
-    if e is a str: e ← as_macro(e)                                         # (3)
-    else if e is a parameter class: e ← macro('{p}', p = e)                # (4)
-    cooked += [e]                                                          # (5)
-return cooked                                                              # (5)
+assert raw_se_list is a Sequence                               # [1]
+for e in raw_se_list:                                          # [2]
+    assert e is a string or a frame, macro or parameter class  # [2]
+    string → as_macro(e); parameter class → macro("{p}", p=e)  # [3]
+    append e                                                   # [4]
+return the list                                                # [5]
 ```
 
-## Steps
+## Implementation
 
-1. In paranoia mode, check that the argument is a sequence; a set would fail here.
-2. For each element, check its type in paranoia mode.
-3. Turn a string into a macro with `as_macro`: a fixed macro with that text, named `Auto#n`, which can be a reference target like any other macro. Equal strings give the same class, because `_macro` is cached.
-4. Turn a parameter class into a macro whose text is the parameter alone.
-5. Keep frames and macros as they are, and return the new list.
+```python
+def cook_selement_list(raw_se_list):
+    # [step 1]
+    assert check_valid_type(raw_se_list, abc.Sequence)
+    cooked_se_list = list()
+    for e in raw_se_list:
+        # [step 2]
+        assert isinstance(e, str) or check_valid_types(e, FrameABC, Macro, ParameterABC, subclass=True)
+        # [step 3]
+        if isinstance(e, str):
+            e = as_macro(e)  # NOTE[CC]: a fixed macro named Auto#n (20-dec-2026)
+        elif issubclass(e, ParameterABC):
+            e = macro("{p}", p=e)
+        # [step 4]
+        cooked_se_list.append(e)
+    # [step 5]
+    return cooked_se_list
+```

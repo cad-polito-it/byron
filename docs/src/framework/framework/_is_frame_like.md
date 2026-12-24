@@ -1,20 +1,27 @@
 # _is_frame_like
 
-Function, defined in `src/byron/framework/framework.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/framework.py` |
+| Code last changed | `7a7e540`, 2026-12-20, version 0.8a2.dev0 (feat(framework): math-like notation for frames) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Tells whether an object can be an operand of `|` and `-` in the notation for frames (`combine_elements`): a string, a list, a tuple, a set, or a class of a macro or a frame. The abstract classes `SElement`, `Macro`, `FrameABC`, `MacroZero` and `SELF` are excluded, so that annotations such as `SElement | None` are still union types. Added on 20-Dec-2026.
+Tells whether an element can be an operand of `|` and `-`: a string, list, tuple, set or frozenset, or a macro or frame class that is not one of the abstract classes ([`SElement`](../../classes/selement/SElement.md), [`Macro`](../../classes/macro/Macro.md), [`FrameABC`](../../classes/frame/FrameABC.md), [`MacroZero`](../../classes/readymade_macros/MacroZero.md), [`SELF`](../../classes/readymade_frames/SELF.md)). The exclusion keeps `SElement | None` in annotations a plain union type. Used by [`combine_elements`](combine_elements.md).
 
-## Pseudocode
+## Implementation
 
-```text
-if element is a str, list, tuple, set or frozenset: return True  # (1)
-return element is a subclass of Macro or FrameABC                # (2)
-       and element ∉ _ABSTRACT_ELEMENTS                          # (2)
+```python
+def _is_frame_like(element: object) -> bool:
+    if isinstance(element, (str, list, tuple, set, frozenset)):
+        return True
+    return (
+        isinstance(element, type)
+        and issubclass(element, (Macro, FrameABC))
+        and not any(element is a for a in _ABSTRACT_ELEMENTS)
+    )
 ```
-
-## Steps
-
-1. Accept strings and containers, which the factories cast.
-2. Accept a class of a macro or a frame, unless it is one of the abstract classes in `_ABSTRACT_ELEMENTS`, compared by identity.

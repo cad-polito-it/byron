@@ -1,32 +1,47 @@
 # _parameter_mutation
 
-Private function, defined in `src/byron/operators/mutations.py`.
+.
+
+| | |
+| --- | --- |
+| Source | `operators/mutations.py` |
+| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Changes the value of a single parameter of a given type in a clone of the parent, leaving the structure of the genome untouched. The candidates are the instances of `parameter` in the clone; the parameter drawn decides how to change its value according to `strength`. It is the core of every `parameter_mutation_<kind>` operator, each of which calls it with its own type (see `_parameter_kinds`): `parameter_mutation_any`, with `ParameterABC`, is the basic fine-grained, local mutation of Byron. It aborts if the clone has no parameter of the type, and the wrapper of the operator drops the offspring if the value did not change. Before 22-Dec-2026 the same work was done by `generic_parameter_mutation` and by `array_parameter_mutation`, the latter limited to array parameters.
+The core of all the parameter mutations: mutates one random parameter of a given type of a clone of the parent. It picks a parameter uniformly among the instances of `parameter` in the clone and calls its `mutate` once with the given strength. If the value does not change, the offspring equals the parent and the `@genetic_operator` wrapper drops it: the call aborts. With the default [`ParameterABC`](../../classes/parameter/ParameterABC.md) the candidates are those of [`Individual.parameters`](../../classes/individual/Individual.md), in the same order. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) ("No <Name> parameter") if there is none; a `mutate` that cannot change (e.g., a reference with no legal target) raises it too.
 
 ## Pseudocode
 
-`fail` raises `ByronOperatorFailure`.
-
 ```text
-offspring ← clone(parent)                                       # (1)
-candidates ← [p of n | n ∈ select_nodes(G, parameter=parameter, # (2)
-                                         include_zero, 'genome'),
-              p is a parameter]                                 # (2)
-if candidates = ∅: fail("No <parameter> parameter")             # (3)
-p ← choice(candidates)                                          # (4)
-p.mutate(strength)                                              # (5)
-return [offspring]                                              # (6)
+offspring ← clone of parent                                             # [1]
+candidates ← parameters of type `parameter`, in genome order            # [2]
+if none: fail "No <name> parameter"                                     # [3]
+random choice of the candidates .mutate(strength)                       # [4]
+return [offspring]                                                      # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Clone the parent into the offspring; the parent is never modified.
-2. Collect the parameters of the offspring that are instances of `parameter`, from the nodes that `select_nodes` finds with `parameter=parameter`, node zero included, in the order of the genome. With `ParameterABC`, the default, these are the parameters of `Individual.parameters`, in the same order, so `parameter_mutation_any` draws what `generic_parameter_mutation` drew.
-3. If there are none, abort with `ByronOperatorFailure`, naming the type: e.g., "No ParameterFrameABC parameter". The `@genetic_operator` wrapper counts the message in the `abort_reasons` of the operator.
-4. Pick one candidate uniformly at random; every candidate has the same probability, regardless of its class or of the macro holding it.
-5. Call `mutate(strength)` on it: the parameter class draws a new value, where `strength` controls how far it can move from the current one (1 means a completely new random value). The wrapper has already checked, in paranoia mode, that `strength` is positive. A reference that cannot change raises `ByronOperatorFailure` here, which also aborts the call.
-6. Return the offspring as a one-element list, without checking whether the value changed.
-7. The `@genetic_operator` wrapper removes any genome component not connected to `NODE_ZERO`, drops the offspring if it is not valid or if it equals the parent, and records its lineage. An unchanged value makes the offspring equal to the parent, so the call aborts. There is no retry with another parameter.
+```python
+def _parameter_mutation(parent, strength=1.0, *, parameter=ParameterABC) -> list[Individual]:
+    # [step 1]
+    offspring = parent.clone
+    G = offspring.genome
+    # [step 2]
+    candidates = [
+        p
+        for n in select_nodes(G, parameter=parameter, include_zero=True, order='genome')
+        for p in G.nodes[n].values()
+        if isinstance(p, parameter)
+    ]
+    # [step 3]
+    if not candidates:
+        raise ByronOperatorFailure(f"No {parameter.__name__} parameter")
+    # [step 4]
+    rrandom.choice(candidates).mutate(strength=strength)
+    # [step 5]
+    return [offspring]
+```

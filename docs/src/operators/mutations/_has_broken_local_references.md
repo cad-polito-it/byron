@@ -1,22 +1,26 @@
 # _has_broken_local_references
 
-Private function, defined in `src/byron/operators/mutations.py`.
+.
+
+| | |
+| --- | --- |
+| Source | `operators/mutations.py` |
+| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Tells whether a local reference held by some nodes now points to a target that it would not be allowed to choose, for example a backward-only jump that points forward after its macro was moved. Reordering operators need it because a reference keeps its target when its node moves, and the validity checks only require that a target exists.
+Checks whether a local reference of the given nodes has a forbidden target. A local reference keeps its target when its node moves, so a backward-only reference can end up pointing forward; the validity checks do not notice it, as they only require a target. The local references are told by their ABC (22-dec-2026). Used by [`shuffle_macrobunch`](shuffle_macrobunch.md) and [`shuffle_frame`](shuffle_frame.md).
 
-Used by the genetic operators `shuffle_macrobunch` and `shuffle_frame`, directly or through other helpers.
+## Implementation
 
-## Pseudocode
-
-```text
-return any(p.value ∉ p.potential_targets                  # (2)
-           for n in nodes for p in values(G.nodes[n])     # (1)
-           if p is a ParameterLocalReferenceABC)          # (1)
+```python
+def _has_broken_local_references(G, nodes) -> bool:
+    return any(
+        p.value not in p.potential_targets
+        for n in nodes
+        for p in G.nodes[n].values()
+        if isinstance(p, ParameterLocalReferenceABC)  # NOTE[CC]: by its ABC (22-dec-2026)
+    )
 ```
-
-## Steps
-
-1. Scan the attributes of the given nodes and keep the local references, the instances of `ParameterLocalReferenceABC`. Until 22-Dec-2026 they were told by their class defining `potential_targets`, which global references lack.
-2. Return `True` as soon as one of them has a value outside its current `potential_targets`, recomputed from the current position of its node; `False` otherwise.

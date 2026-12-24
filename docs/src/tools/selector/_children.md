@@ -1,17 +1,20 @@
 # _children
 
-Function, defined in `src/byron/tools/selector.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/selector.py` |
+| Code last changed | `8394282`, 2026-12-21, version 0.8a2.dev0 (feat(tools)!: add a generic selector of genome nodes) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-The children of a node in the structure tree, in phenotype order, i.e., the targets of its `FRAMEWORK` out-edges in the order of the adjacency. Used by `_preorder`, hence by `select_nodes`; it is the same as `get_successors`, which the selector does not import, as `tools.graph` imports the selector.
+Returns the children of a node in the structure tree (the targets of its `FRAMEWORK` out-edges), in phenotype order. Used by [`_preorder`](_preorder.md).
 
-## Pseudocode
+## Implementation
 
-```text
-return [v for (node, v, type) ∈ out_edges(node) if type = FRAMEWORK]  # (1)
+```python
+def _children(G: nx.MultiDiGraph, node: int) -> list[int]:
+    return [v for _, v, t in G.out_edges(node, data='_type') if t == FRAMEWORK]
 ```
-
-## Steps
-
-1. Return, as a list, the targets of the out-edges of the node whose `_type` is `FRAMEWORK`, skipping the `LINK` edges of its references.

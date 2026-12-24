@@ -1,21 +1,37 @@
 # _default_level
 
-Function, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `9eeb930`, 2026-12-19, version 0.8a1.dev68 (feat(profiles): add profiles for notebook, debug and production) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the level that `setup_logger` gives to the logger `'byron'` when it has none. It is the level of the profile that `'auto'` picks (see `byron.profiles`). Added on 18-Dec-2026, when the level moved from the import into `setup_logger`.
+Returns the level of the logger `byron` when Byron sets it up: the level of the profile that `auto` picks (see `byron.profiles`). WARNING under pytest, INFO in a notebook, and otherwise INFO if asserts are enabled (`__debug__`), WARNING under `-O`. Used by [`setup_logger`](setup_logger.md).
 
 ## Pseudocode
 
 ```text
-if test_mode: return WARNING      # (1)
-if notebook_mode: return INFO     # (2)
-return INFO if __debug__ else WARNING  # (3)
+if test_mode: return WARNING            # [1]
+if notebook_mode: return INFO           # [2]
+return INFO if __debug__ else WARNING   # [3]
 ```
 
-## Steps
+## Implementation
 
-1. Under pytest, only warnings and errors are shown.
-2. In a notebook, INFO.
-3. Otherwise INFO in paranoia mode, i.e., without `-O` (the profile `'debug'`), and WARNING with it (the profile `'production'`). Until 19-Dec-2026, they were DEBUG and INFO.
+```python
+def _default_level() -> int:
+    # [step 1]
+    if test_mode:
+        return WARNING
+    # [step 2]
+    if notebook_mode:
+        return INFO
+    # [step 3]
+    # NOTE[CC]: the levels of the profiles 'debug' and 'production'; it was
+    # DEBUG with the paranoia checks, INFO without (19-dec-2026)
+    return INFO if __debug__ else WARNING
+```

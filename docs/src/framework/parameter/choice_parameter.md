@@ -1,28 +1,46 @@
 # choice_parameter
 
-> **OUTDATED:** the code changed after this note was written. Run `/describe-function choice_parameter` to update it.
+Function.
 
-Factory function, defined in `src/byron/framework/parameter.py`.
+| | |
+| --- | --- |
+| Source | `framework/parameter.py` |
+| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the class of a parameter whose value is one of `alternatives`, a collection of distinct hashable values of the same type. The alternatives are sorted (by their string if they cannot be compared), so that equal sets of alternatives give the same class, and so that small mutations move to neighboring values. More than 999 alternatives trigger a hint suggesting an integer parameter.
+Class factory: a choice parameter, whose value is one of a fixed collection of alternatives. Paranoia checks require a non-empty collection of hashable, distinct values of the same type as the first, and a hint warns if there are more than 999 alternatives (an integer parameter is better). The alternatives are sorted (by text if they cannot be compared), so the class does not depend on the order given, and equal sets give the same class ([`_choice_parameter`](_choice_parameter.md) is cached).
 
 ## Pseudocode
 
 ```text
-assert alternatives is a non-empty Collection of distinct Hashables   # (1)
-assert all alternatives have the type of alternatives[0]             # (2)
-assert hints()                                                       # (3)
-try: S ← sorted(alternatives)                                        # (4)
-on TypeError: S ← sorted(alternatives, key = str)                    # (4)
-return _choice_parameter(tuple(S), types of the items of S)         # (5)
+assert alternatives is a non-empty collection of distinct, hashable, same-type values   # [1]
+assert check_size() (hint above 999)                                                    # [1]
+sort the alternatives; by str if not comparable                                         # [2]
+return _choice_parameter(sorted, their types)                                           # [3]
 ```
 
-## Steps
+## Implementation
 
-1. In paranoia mode, check that the alternatives are a non-empty collection of hashable values without duplicates. Then convert them to a tuple, so that any collection works, e.g., a `set` (known bug L11 was the indexing of the first alternative).
-2. In paranoia mode, check that they all have the type of the first one.
-3. In paranoia mode, emit a hint if there are more than 999 alternatives.
-4. Sort the alternatives, or sort them by their string representation if they are not comparable.
-5. Return the cached class for the sorted tuple and the types of its items, so that equal alternatives of different types (`1` and `1.0`) give different classes.
+```python
+def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterChoiceABC]:
+    def check_size() -> bool: ...  # hint if len(alternatives) > 999
+    # [step 1]
+    assert check_valid_type(alternatives, Collection)
+    alternatives = tuple(alternatives)
+    assert check_valid_length(alternatives, 1)
+    assert all(check_valid_type(e, Hashable) for e in alternatives)
+    assert check_no_duplicates(alternatives)
+    assert all(check_valid_type(e, type(alternatives[0])) for e in alternatives)
+    assert check_size()
+    # [step 2]
+    try:
+        alternatives_sorted = sorted(alternatives)
+    except TypeError:
+        # Yeuch, can't sort it directly
+        alternatives_sorted = sorted(alternatives, key=lambda e: str(e))
+    # [step 3]
+    return _choice_parameter(tuple(alternatives_sorted), tuple(type(a) for a in alternatives_sorted))
+```

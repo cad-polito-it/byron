@@ -1,19 +1,24 @@
 # reset
 
-Function, exported as `byron.logging.reset`, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `41f160a`, 2026-12-22, version 0.8a2.dev0 (feat(logging): log levels by name and transient progress bars) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Removes all the progress bars, shown or hidden, and stops their display, which disappears from the screen. Use it after a run interrupted before stopping its bars, e.g., by an exception or by the user in a notebook.
+Removes all the progress bars and their display. It cleans up after a run that was interrupted before stopping its bars, e.g., by an exception or by the user.
 
-## Pseudocode
+## Implementation
 
-```text
-clear the stack of bars                   # (1)
-if display: stop it and drop it           # (2)
+```python
+def reset() -> None:
+    global _progress
+    _bars.clear()
+    if _progress is not None:
+        _progress.stop()
+        _progress = None
 ```
-
-## Steps
-
-1. Forget all the bars.
-2. Stop the Rich display, if any, so the next bar shown starts a new one.

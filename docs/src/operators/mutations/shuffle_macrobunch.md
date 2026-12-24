@@ -1,41 +1,50 @@
 # shuffle_macrobunch
 
-Mutation (`num_parents=1`), defined in `src/byron/operators/mutations.py`.
+Mutation.
+
+| | |
+| --- | --- |
+| Source | `operators/mutations.py` |
+| Code last changed | `c9cb92a`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: abort no-op offspring and count outcomes per call) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Reorders the macros of a bunch, such as the instructions of a block of code, by swapping random pairs of them. The macros themselves, their parameters and their references are left untouched: only their order changes. At least one swap is always done; `strength` is the probability of each further swap, up to `len(bunch) − 1` swaps in all. The operator aborts if no `MacroBunch` holds at least two macros, or if the new order leaves a local reference outside its allowed targets, such as a backward-only jump now pointing forward.
+Mutation (`num_parents=1`): swaps macros inside a randomly chosen bunch of a clone of the parent. The bunch is chosen among the [`MacroBunch`](../../classes/frame/MacroBunch.md) nodes with at least two macros. [`_swap_random_pairs`](_swap_random_pairs.md) swaps two distinct macros, then more pairs while the order equals the original one or while fewer than `len(bunch) − 1` swaps were done and a random draw is below `strength`. Only the order changes: macros, parameters and references stay as they are. If a local reference ends up outside its allowed targets (e.g., a backward-only jump now pointing forward), the operator aborts. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if no bunch has two macros or the new order breaks a local reference.
 
 ## Pseudocode
 
-`fail` raises `ByronOperatorFailure`.
-
 ```text
-offspring ← clone(parent);  G ← offspring.genome                               # (1)
-candidates ← select_nodes(G, element=MacroBunch, min_children=2)              # (2)
-if candidates = ∅: fail                                                        # (2)
-b ← choice(candidates)                                                         # (3)
-original ← successors(b);  macros ← copy(original);  n ← len(macros)           # (3)
-swaps ← 0                                                                      # (4)
-while macros = original or (swaps < n − 1 and random_float() < strength):      # (4, 5)
-    i ← random_int(0, n);  j ← random_int(0, n − 1)                            # (6)
-    if j ≥ i: j ← j + 1                                                        # (6) j ≠ i
-    swap macros[i] and macros[j];  swaps ← swaps + 1                           # (6)
-successors(b) ← macros                                                         # (7) references unchanged
-for each local reference r of the macros:                                      # (8)
-    if r.value ∉ r.potential_targets: fail                                     # (8)
-return [offspring]                                                             # (9)
+offspring ← clone of parent                                       # [1]
+candidates ← macro bunches with ≥ 2 children; if none: fail      # [2]
+node ← random candidate                                           # [3]
+macros ← _swap_random_pairs(successors of node, strength)         # [4]
+set the order of the successors of node to macros                 # [4]
+if a local reference of macros is broken: fail                    # [5]
+return [offspring]                                                # [6]
 ```
 
-## Steps
+## Implementation
 
-1. Clone the parent into the offspring; the parent is never modified.
-2. Collect, with `select_nodes` in the order of `G.nodes`, the `MacroBunch` nodes with at least two children along `FRAMEWORK` edges. `FrameBunch` nodes are not considered. If there are none, abort with `ByronOperatorFailure`.
-3. Pick one of these bunches uniformly at random, and record the original order of its macros.
-4. Swap until the order of the macros differs from the original one. Steps 4 to 6 are implemented by `_swap_random_pairs`, which `shuffle_frame` shares. The comparison is on the node order, not on the content: swapping two macros of the same type with equal parameter values counts as a change here, even though the phenotype stays the same; the `@genetic_operator` wrapper then drops the offspring, equal to its parent, and the call aborts. The first check always succeeds, so at least one swap is done; later checks matter only when a swap undoes the previous ones and brings back the original order.
-5. Once the order differs, do one more swap while fewer than `n − 1` swaps have been done and `rrandom.random_float()` is below `strength`. With a low `strength` one swap is done, most of the time; with `strength == 1`, `n − 1` swaps are done, enough to reach any permutation, but the result is not a uniformly random shuffle. The cap keeps the loop finite at `strength == 1`, the value most EAs pass. The random draw is skipped when the order equals the original one or the cap has been reached, so the number of random numbers drawn depends on both.
-6. Each swap exchanges two distinct positions, drawn uniformly among the ordered pairs: `i` in `[0, n)`, then `j` among the `n − 1` other positions.
-7. Reorder the children of the bunch (`set_successors_order`), which puts its `FRAMEWORK` edges in the new order, the order in which the phenotype writes the children (before 18-Dec-2026 the phenotype ignored it, so the operator never changed the text, H5). Macros keep their nodes, parameters and `LINK` edges, so every reference still points to the same macro, which may now be on the other side of it.
-8. Check every local reference of the macros in the bunch (`_has_broken_local_references`, also shared with `shuffle_frame`), that is, the structural parameters with `potential_targets`: if its target is no longer among its potential targets, for instance a reference restricted to `backward` targets that now points forward, abort with `ByronOperatorFailure`. The check is needed because the validity checks of structural parameters only require a target, not an allowed one, so the wrapper would accept such an offspring. Global references are not checked: their targets depend on the frame type, not on the position.
-9. Return the offspring as a one-element list.
-10. The `@genetic_operator` wrapper removes any genome component not connected to `NODE_ZERO`, drops the offspring if it is not valid, and records its lineage.
+```python
+@genetic_operator(num_parents=1)
+def shuffle_macrobunch(parent, strength=1.0) -> list[Individual]:
+    # [step 1]
+    offspring = parent.clone
+    G = offspring.genome
+    # [step 2]
+    candidates = list(select_nodes(G, element=MacroBunch, min_children=2, order='genome'))
+    if not candidates:
+        raise ByronOperatorFailure
+    # [step 3]
+    node = rrandom.choice(candidates)
+    # [step 4]
+    macros = _swap_random_pairs(get_successors(NodeReference(G, node)), strength)
+    set_successors_order(NodeReference(G, node), macros)
+    # [step 5]
+    if _has_broken_local_references(G, macros):
+        raise ByronOperatorFailure
+    # [step 6]
+    return [offspring]
+```

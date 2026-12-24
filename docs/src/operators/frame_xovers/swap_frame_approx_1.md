@@ -1,18 +1,29 @@
 # swap_frame_approx_1
 
-Crossover (`num_parents=2`), defined in `src/byron/operators/frame_xovers.py`.
+Crossover.
+
+| | |
+| --- | --- |
+| Source | `operators/frame_xovers.py` |
+| Code last changed | `7778310`, 2026-12-22, version 0.8a2.dev0 (feat(operators)!: drop the unused strength argument from crossovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-The `approx_1` variant of the swap of subtrees, which exchanges a frame, a bunch or a single macro between the two parents. It calls `_swap_frame` with its two parents and `limit_context=2`: the two roots must be of the same class, and their parents too. It returns the two offspring of `_swap_frame`, or none if it aborts; see the note of `_swap_frame` for what it does and when it fails.
+Crossover (`num_parents=2`) that swaps two subtrees whose roots have the same class and the same parent class. It calls [`_swap_frame`](_swap_frame.md) with `limit_context=2`; see there for the choice of the nodes, the handling of references, and the failures. It returns the two offspring; one that equals a parent is dropped by the `@genetic_operator` wrapper. The four variants differ only in `limit_context`: [`swap_frame_exact`](swap_frame_exact.md) (`None`), `swap_frame_approx_1` (2), [`swap_frame_approx_2`](swap_frame_approx_2.md) (3) and [`swap_frame_any`](swap_frame_any.md) (1).
 
 ## Pseudocode
 
 ```text
-return _swap_frame(parent1, parent2, limit_context=2)   # (1, 2)
+return _swap_frame(parent1, parent2, limit_context=2)    # [1]
 ```
 
-## Steps
+## Implementation
 
-1. Call `_swap_frame` with the two parents and `limit_context=2`. The operator takes no `strength`: `simple_ea` passes it only to the operators whose signature names it.
-2. Return its result. The `@genetic_operator` wrapper then removes the components of each offspring that are no longer reachable, sorts the children of every node by `_order`, drops the offspring that are not valid, and records their lineage; a `ByronOperatorFailure` counts as an abort.
+```python
+@genetic_operator(num_parents=2)
+def swap_frame_approx_1(parent1: Individual, parent2: Individual) -> list[Individual]:
+    # [step 1]
+    return _swap_frame(parent1, parent2, limit_context=2)
+```

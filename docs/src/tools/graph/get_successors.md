@@ -1,19 +1,21 @@
 # get_successors
 
-Function, defined in `src/byron/tools/graph.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/graph.py` |
+| Code last changed | `e378dc9`, 2024-08-11, version 0.8a1.dev54 (feat: Rewrite global_reference) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the children of a node in the structure tree, i.e., the targets of its outgoing `FRAMEWORK` edges, in the order of the adjacency of the genome. `LINK` edges (references) are ignored.
+Returns the children of a node in the structure tree: the targets of its out-edges of type `FRAMEWORK`, in the order of the adjacency of the genome. Used by most of the tools of this module.
 
-Used by the genetic operators `macro_bunch_*`, `swap_frame_*`, `add_macro_to_bunch`, `remove_macro_from_bunch`, `shuffle_macrobunch` and `shuffle_frame`, directly or through other helpers.
+## Implementation
 
-## Pseudocode
-
-```text
-return tuple(v for (u, v, t) in out_edges(G, ref.node) if t = FRAMEWORK)  # (1)
+```python
+def get_successors(ref: NodeReference) -> tuple[int]:
+    G = ref.graph
+    return tuple(v for u, v, d in G.out_edges(ref.node, data='_type') if d == FRAMEWORK)
 ```
-
-## Steps
-
-1. Scan the outgoing edges of `ref.node` in `ref.graph` and return, as a tuple, the targets of those whose `_type` is `FRAMEWORK`. The order is the insertion order of the edges, which `set_successors_order` can change, and it is the order of the children in the structure tree and in the phenotype.

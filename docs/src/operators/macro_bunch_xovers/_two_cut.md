@@ -1,29 +1,52 @@
 # _two_cut
 
-Private function, defined in `src/byron/operators/macro_bunch_xovers.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/macro_bunch_xovers.py` |
+| Code last changed | `7778310`, 2026-12-22, version 0.8a2.dev0 (feat(operators)!: drop the unused strength argument from crossovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Two-cut crossover of two compatible bunches of any size, which exchanges a middle segment of each: with cuts `P11 < P12` in the first bunch and `P21 < P22` in the second, the first offspring takes `B1[:P11] + B2[P21:P22] + B1[P12:]`, and the second `B2[:P21] + B1[P11:P12] + B2[P22:]`. Both segments are non-empty. The cuts are drawn uniformly among those that give two bunches of legal size, except those that exchange the whole bunches; only pairs of bunches with at least one such cut are considered. Aborts if the parents have no compatible pair of bunches with a legal cut, or if a reference cannot get a new target; an offspring equal to one of the parents is dropped by the `@genetic_operator` wrapper, which aborts the call if none is left. Used by the genetic operators `macro_bunch_two_cut_exact`, `_approx_1`, `_approx_2` and `_any`, which set `limit_context`.
+Two-cut crossover of two bunches: the middle segments are exchanged. Two cuts `P11 < P12` in the first bunch and `P21 < P22` in the second are drawn: the first offspring takes the macros of the first bunch before `P11`, those of the second bunch from `P21` to `P22`, and those of the first from `P12` on; the second offspring takes the macros of the second bunch before `P21`, those of the first from `P11` to `P12`, and those of the second from `P22` on. The cuts are drawn uniformly among those that give two bunches of legal size, except those that just exchange the bunches: first the lengths of the segments, weighted by the number of ways to place them ([`_two_cut_lengths`](_two_cut_lengths.md)), then the places. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if no pair of bunches has a legal cut, if the offspring equal their parents, or if a reference cannot get a new target. Used by `macro_bunch_two_cut_*`.
 
 ## Pseudocode
 
 ```text
-accept(n1, n2, size) ← _two_cut_lengths(n1, n2, size) ≠ ∅           # (1)
-draw(n1, n2, size):                                                 # (2)
-    lengths ← _two_cut_lengths(n1, n2, size)                        # (2)
-    L1, L2 ← draw an item of lengths, with its weight               # (2)
-    P11 ← random_int(0, n1 − L1 + 1);  P12 ← P11 + L1               # (3)
-    P21 ← random_int(0, n2 − L2 + 1);  P22 ← P21 + L2               # (3)
-    return B1[:P11] + B2[P21:P22] + B1[P12:],                       # (4)  as plans, with _join
-           B2[:P21] + B1[P11:P12] + B2[P22:]                        # (4)
-return _crossover(parent1, parent2, limit_context, accept, draw)    # (5)
+lengths ← _two_cut_lengths(n1, n2, size); total ← Σ weights              # [1]
+k ← random int in [0, total); walk the weights → (length1, length2)      # [2]
+start1 ← random in [0, n1 − length1]; start2 ← random in [0, n2 − length2]   # [3]
+plan1 ← parent1[:start1] + parent2[start2:end2] + parent1[end1:]         # [4]
+plan2 ← parent2[:start2] + parent1[start1:end1] + parent2[end2:]         # [4]
+return _crossover(…, accept: some legal cut exists, draw)                # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Accept only pairs of bunches with at least one legal pair of segments.
-2. Draw the lengths of the two segments, each pair of lengths with a weight equal to the number of ways the segments can be placed (see `_two_cut_lengths`). The draw is an integer in `[0, total)`, walked down the list, so no floating-point weights are involved.
-3. Place each segment uniformly in its bunch: all the legal quadruples of cuts are equally likely, and the draw takes `O(n1 · n2)` steps instead of enumerating `O(n1² · n2²)` quadruples.
-4. Build the two plans with `_join`. The specification of the user wrote "the macros from B1 from P22" for the end of the second offspring; it is read as `B2[P22:]`, the only reading that keeps every macro once.
-5. Let `_crossover` choose the pair, build the two offspring, and check that they differ from the parents.
+```python
+def _two_cut(parent1, parent2, *, limit_context) -> list[Individual]:
+    def draw(n1, n2, size):
+        # [step 1]
+        lengths = _two_cut_lengths(n1, n2, size)
+        total = sum(w for _, _, w in lengths)
+        # [step 2]
+        k = rrandom.random_int(0, total)
+        for length1, length2, weight in lengths:
+            if k < weight:
+                break
+            k -= weight
+        # [step 3]
+        start1 = rrandom.random_int(0, n1 - length1 + 1)
+        start2 = rrandom.random_int(0, n2 - length2 + 1)
+        end1, end2 = start1 + length1, start2 + length2
+        # [step 4]
+        plan1 = _join((0, 0, start1), (1, start2, end2), (0, end1, n1))
+        plan2 = _join((1, 0, start2), (0, start1, end1), (1, end2, n2))
+        return plan1, plan2
+
+    # [step 5]
+    return _crossover(parent1, parent2, limit_context, lambda n1, n2, size: bool(_two_cut_lengths(n1, n2, size)), draw)
+```

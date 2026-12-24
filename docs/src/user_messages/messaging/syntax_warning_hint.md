@@ -1,23 +1,44 @@
 # syntax_warning_hint
 
-Function, defined in `src/byron/user_messages/messaging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `user_messages/messaging.py` |
+| Code last changed | `6a2f294`, 2026-12-17, version 0.8a1.dev68 (feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Emits a friendly suggestion (`ByronFriendlyWarning`) about a likely mistake in the grammar, such as a half-open range of one value, followed by a note on how to silence the suggestions with a warnings filter: `warnings.filterwarnings('ignore', category=byron.ByronFriendlyWarning)`. Suggestions are shown whenever the code is not running under a test, whatever the level of the logger. Each hint is shown once per location, and the note once. It returns `True`, so it can be used inside `assert`, i.e., only in paranoia mode.
+Shows a friendly suggestion about a likely mistake in the grammar. Suggestions are [`ByronFriendlyWarning`](ByronFriendlyWarning.md)s, shown once per location and never under test; they are meant to be called inside an `assert`, so they are never shown with `-O`. The first one is followed by a note on how to silence them with a warnings filter (not in notebooks). Always returns `True`, for the `assert`.
 
 ## Pseudocode
 
 ```text
-if not test_mode:                                                               # (1)
-    warnings.warn(_indent_msg(message), ByronFriendlyWarning, stacklevel = 3 + offset)  # (2)
-    if not notebook_mode: warnings.warn(how to silence the suggestions, ByronFriendlyWarning)  # (3)
-return True                                                                     # (4)
+if ¬test_mode:                                                             # [1]
+    warn(message, ByronFriendlyWarning)                                    # [2]
+    if ¬notebook_mode: warn how to silence the suggestions                 # [3]
+return True                                                                # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Do nothing under a test.
-2. Emit the hint, attributed to the user's code.
-3. Outside a notebook, add the note on how to silence the suggestions with a warnings filter.
-4. Return `True`.
+```python
+def syntax_warning_hint(message: str, stacklevel_offset: int = 0) -> bool:
+    # [step 1]
+    # NOTE[CC]: shown whatever the level of the logger, silenced with a warnings
+    # filter; the note says how (15-dec-2026)
+    if not test_mode:
+        # [step 2]
+        warnings.warn(f"{_indent_msg(message)}", ByronFriendlyWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
+        # [step 3]
+        # shown once, because of the "once" filter
+        silence_hint = (
+            "\n  To silence the friendly suggestions:"
+            + " warnings.filterwarnings('ignore', category=byron.ByronFriendlyWarning)"
+        )
+        if not notebook_mode:
+            warnings.warn(silence_hint, ByronFriendlyWarning)
+    # [step 4]
+    return True
+```

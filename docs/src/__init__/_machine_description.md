@@ -1,28 +1,82 @@
 # _machine_description
 
-Function, defined in `src/byron/__init__.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `__init__.py` |
+| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Describes the machine in one line, for the third line of `welcome`: the version of Python, the operating system and its release, then the processor, the cores and the memory, e.g., `Python 3.15.3 on Darwin 27.3.0 · Apple M5, 10 cores, 32 GiB RAM`. It never fails: what cannot be found is left out. Added on 22-Dec-2026.
+Returns one line on the machine, for the third line of the welcome: Python version, OS and release, processor, cores (physical and threads) and memory. Every source is optional and never an error: `psutil` if available, else `os` and, on Linux, `/proc`; whatever is missing is skipped. Used by `welcome`.
 
 ## Pseudocode
 
 ```text
-head ← 'Python ' + version + ' on ' + system + ' ' + release                # (1)
-cpu ← sysctl machdep.cpu.brand_string (Darwin) or 'model name' in /proc/cpuinfo (Linux)   # (2)
-hw ← [cpu or platform.processor() or platform.machine()]                    # (2)
-try: physical, logical, memory ← psutil cores, threads and total memory     # (3)
-except: logical ← os.cpu_count();  memory ← os.sysconf pages × size, or MemTotal in /proc/meminfo   # (3)
-hw += ['P cores (L threads)' or 'L cores']  if logical                       # (4)
-hw += ['M GiB RAM']  if memory                                              # (4)
-return head + ' · ' + ', '.join(hw)                                         # (5)
+cpu ← brand string (sysctl on macOS, /proc/cpuinfo on Linux), '' on failure         # [1]
+hardware ← [cpu or platform.processor() or platform.machine()]                       # [2]
+try: physical, logical, memory ← psutil                                              # [3]
+else: logical ← os.cpu_count(); memory ← sysconf, or /proc/meminfo on Linux           # [4]
+if logical: hardware += cores (and threads)                                          # [5]
+if memory: hardware += GiB of RAM                                                    # [6]
+return 'Python … on OS release · ' + join(hardware)                                  # [7]
 ```
 
-## Steps
+## Implementation
 
-1. Start with the version of Python and the name and release of the operating system.
-2. Get the name of the processor from `sysctl` on macOS and from `/proc/cpuinfo` on Linux; if that fails, `platform.processor()`, then the architecture.
-3. Read the cores and the memory from `psutil`, if it is installed; otherwise from `os.cpu_count()` and, for the memory, `os.sysconf` or `/proc/meminfo`.
-4. Add the cores (with the threads, if they differ) and the memory in GiB, if known.
-5. Join the hardware with commas and append it to the head after a middle dot.
+```python
+def _machine_description() -> str:
+    import os
+    import platform
+    import re
+    import subprocess
+    from pathlib import Path
+
+    # [step 1]
+    # the processor: platform.processor() is empty or just 'arm' on many systems
+    cpu = ''
+    try:
+        if platform.system() == 'Darwin':
+            cpu = subprocess.run(
+                ['sysctl', '-n', 'machdep.cpu.brand_string'], capture_output=True, text=True, timeout=2
+            ).stdout.strip()
+        elif platform.system() == 'Linux':
+            cpu = re.search(r'^model name\s*:\s*(.+)$', Path('/proc/cpuinfo').read_text(), re.M)[1].strip()
+    except Exception:
+        pass
+    # [step 2]
+    # the architecture is the fallback when the name of the processor is unknown
+    hardware = [cpu or platform.processor() or platform.machine()]
+
+    # [step 3]
+    # cores and memory
+    physical = logical = memory = None
+    try:
+        import psutil
+
+        physical, logical = psutil.cpu_count(logical=False), psutil.cpu_count(logical=True)
+        memory = psutil.virtual_memory().total
+    except Exception:
+        # [step 4]
+        # without psutil
+        logical = os.cpu_count()
+        try:
+            memory = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES')
+        except Exception:
+            try:
+                memory = int(re.search(r'^MemTotal:\s*(\d+) kB', Path('/proc/meminfo').read_text(), re.M)[1]) * 1024
+            except Exception:
+                pass
+    # [step 5]
+    if logical:
+        hardware.append(
+            f'{physical} cores ({logical} threads)' if physical and physical != logical else f'{logical} cores'
+        )
+    # [step 6]
+    if memory:
+        hardware.append(f'{memory / 2**30:,.0f} GiB RAM')
+    # [step 7]
+    return f'Python {platform.python_version()} on {platform.system()} {platform.release()} · ' + ', '.join(hardware)
+```

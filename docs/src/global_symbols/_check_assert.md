@@ -1,19 +1,37 @@
 # _check_assert
 
-Private function, defined in `src/byron/global_symbols.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `global_symbols.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Detects paranoia mode: it sets the global `paranoia_mode` to `True`, and is called inside an `assert` at import time, so it runs only when assertions are enabled, i.e., when Python is not run with `-O`.
+Sets the global `paranoia_mode` to true and returns `True`. It is only called inside an `assert` at import time (`assert _check_assert()`), so that `paranoia_mode` is true when asserts are enabled and false under `python -O`. The flag lets the code know whether its consistency checks run.
 
 ## Pseudocode
 
 ```text
-global paranoia_mode ← True  # (1)
-return None                  # (2)
+paranoia_mode ← True       # [1]
+return True                # [2]
 ```
 
-## Steps
+## Implementation
 
-1. Set the global flag. The module first sets it to `False`, then runs `assert _check_assert() or True`.
-2. Return `None`; the `or True` keeps the assertion from failing.
+```python
+def _check_assert() -> bool:
+    # [step 1]
+    # runs only if asserts are enabled
+    global paranoia_mode
+    paranoia_mode = True
+    # [step 2]
+    # always true, so that the assert passes
+    return True
+
+
+paranoia_mode = False
+assert _check_assert()
+```

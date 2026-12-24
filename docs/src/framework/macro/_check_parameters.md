@@ -1,17 +1,25 @@
 # _check_parameters
 
-Private function, defined in `src/byron/framework/macro.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/macro.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-The node check added to every macro: a macro node is valid if each of its parameters accepts its current value, according to the parameter's `is_correct`.
+Node check of every macro: true if each parameter stored in the node, skipping the attributes that start with `_` or `%` (the type, the element and the like), holds a correct value (`is_correct` on its own value). Added to the macros by [`_macro`](_macro.md).
 
-## Pseudocode
+## Implementation
 
-```text
-return all(A[p].is_correct(A[p].value) for p in A if p does not start with '_' or '%')  # (1)
+```python
+def _check_parameters(node_view: NodeView) -> bool:
+    return all(
+        node_view.node_attributes[p].is_correct(node_view.node_attributes[p].value)
+        for p in node_view.node_attributes
+        if p[0] != '_' and p[0] != '%'
+    )
 ```
-
-## Steps
-
-1. Read the attributes of the node (`NodeView.node_attributes`, cached in the view), skip the internal ones (starting with `_`, such as `_type` and `_selement`, or with `%`, such as `%old_label`), and check the value of every other one, i.e., the parameters.

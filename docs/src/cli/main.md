@@ -1,17 +1,20 @@
 # main
 
-Function, the entry point of the command `byron`, defined in `src/byron/cli.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `cli.py` |
+| Code last changed | `dc9183f`, 2026-12-20, version 0.8a2.dev0 (feat(cli): add the byron command to list, show and export checkpoints) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Runs the Typer app; `[project.scripts]` in `pyproject.toml` installs it as `byron`. Importing `byron.cli` without Typer (the extra `cli`) leaves at once with a message that says to install it, rather than a traceback.
+The entry point of the command `byron`: runs the Typer application `app`.
 
-## Pseudocode
+## Implementation
 
-```text
-app()   # (1)
+```python
+def main() -> None:
+    app()
 ```
-
-## Steps
-
-1. Run the command line.

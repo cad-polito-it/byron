@@ -1,17 +1,22 @@
 # default
 
-Function, the callback of the Typer app, defined in `src/byron/cli.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `cli.py` |
+| Code last changed | `dc9183f`, 2026-12-20, version 0.8a2.dev0 (feat(cli): add the byron command to list, show and export checkpoints) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Runs before every command; when the command line names none (`byron` alone), it lists the checkpoints in the current directory, as `byron list .`.
+The callback of the command line (`byron` with no command): lists the checkpoints in the current directory, not recursively, with [`list_checkpoints`](list_checkpoints.md).
 
-## Pseudocode
+## Implementation
 
-```text
-if no command was given: list_checkpoints('.', recursive=False)   # (1)
+```python
+@app.callback(invoke_without_command=True)
+def default(ctx: typer.Context) -> None:
+    if ctx.invoked_subcommand is None:
+        list_checkpoints(Path('.'), recursive=False)
 ```
-
-## Steps
-
-1. Without a command, list the checkpoints of the current directory.

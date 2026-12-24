@@ -1,23 +1,38 @@
 # remove_nodes
 
-Function, defined in `src/byron/tools/graph.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/graph.py` |
+| Code last changed | `a2e29f8`, 2026-12-18, version 0.8a1.dev68 (fix: harden SymPy strip, shared values, Randy, references and names) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Removes some nodes from a genome, with their edges, and passes on the shared values that the removed nodes own. In a genome only the owner of a shared value, an instance of a shared parameter, can change it: if the owner left with its node, the value could never change again (M21, fixed on 18-Dec-2026). The ownership is checked only here, after a removal, and only for the owners among the removed nodes, never on a plain access to a parameter. The operators and the methods that remove nodes from an individual use it: `remove_macro_from_bunch`, `macro_bunch_*`, `swap_frame_*`, the mutation of a global reference, `_mutate_packed_tree` and `Individual.discard_useless_components`.
+Removes nodes from a genome, and passes on the shared values they own. A removed node may hold the owner of a shared value, the only instance that can change it; after the removal, the owner gives the value to another instance left in the genome (`pass_ownership`). The check is done only for the owners among the removed nodes; nodes not in the genome are ignored.
 
 ## Pseudocode
 
 ```text
-N ← [n ∈ nodes | n ∈ G]                                                  # (1)
-O ← [p | p a shared parameter of a node of N, p.is_owner]                # (2)
-remove N from G                                                          # (3)
-for p in O: p.pass_ownership(G)                                          # (4)
+nodes ← those of `nodes` that are in G                                             # [1]
+owners ← the shared parameters that own their value, among those of the nodes       # [2]
+remove the nodes from G                                                            # [3]
+for owner ∈ owners: owner.pass_ownership(G)                                        # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Keep the nodes that are in the genome.
-2. Collect the shared parameters of those nodes that own their value, before removing them.
-3. Remove the nodes, with their edges.
-4. Let each removed owner give its value to another instance left in the genome, or to none if no instance is left, so that the next one bound to the genome takes it (see `make_shared_parameter`).
+```python
+def remove_nodes(G: nx.MultiDiGraph, nodes: Iterable[int]) -> None:
+    # [step 1]
+    nodes = [n for n in nodes if n in G]
+    # [step 2]
+    # collected before the removal, which would lose the parameters
+    owners = [p for n in nodes for p in G.nodes[n].values() if isinstance(p, ParameterSharedABC) and p.is_owner]
+    # [step 3]
+    G.remove_nodes_from(nodes)
+    # [step 4]
+    for owner in owners:
+        owner.pass_ownership(G)
+```

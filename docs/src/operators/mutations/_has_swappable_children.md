@@ -1,17 +1,21 @@
 # _has_swappable_children
 
-Private function, defined in `src/byron/operators/mutations.py`.
+.
+
+| | |
+| --- | --- |
+| Source | `operators/mutations.py` |
+| Code last changed | `c9cb92a`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: abort no-op offspring and count outcomes per call) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Tells whether a node has two children that may trade places, that is, whether `_swappable_groups` returns at least one group. It takes a `NodeView`, so that it can be the `where` predicate of `select_nodes`. Used by the genetic operator `shuffle_frame`.
+Tells whether a frame has two children that may trade places: the node filter (`where`) of [`shuffle_frame`](shuffle_frame.md).
 
-## Pseudocode
+## Implementation
 
-```text
-return _swappable_groups(view.graph, view.node) ≠ []   # (1)
+```python
+def _has_swappable_children(view: NodeView) -> bool:
+    return bool(_swappable_groups(view.graph, view.node))
 ```
-
-## Steps
-
-1. Ask `_swappable_groups` for the groups of the node, and tell whether there is any.

@@ -1,21 +1,35 @@
 # calculate_paths
 
-Function, defined in `src/byron/tools/providers.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/providers.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Annotates every node of a genome with its path from `NODE_ZERO` in the structure tree: `_path` is the tuple of the selement instances along the path, `_typepath` the tuple of their classes. It is the provider of both tags in `provide_tags`.
+The provider of the tags `_path` and `_typepath`: for each node of a genome it stores, in its attributes, the tuple of the elements (`_path`) and of the classes of the elements (`_typepath`) from `NODE_ZERO` to the node, following the structure tree. It changes the graph in place; the paths are computed with Dijkstra on the structure, which is a tree. Registered in `KNOWN_PROVIDERS`, and called by [`provide_tags`](provide_tags.md).
 
 ## Pseudocode
 
 ```text
-T ← get_structure(G)                                                # (1)
-for (n, path) in shortest paths from NODE_ZERO in T:                # (2)
-    G.nodes[n]._path ← tuple(G.nodes[m]._selement for m in path)    # (2)
-    G.nodes[n]._typepath ← tuple(class of each of them)             # (2)
+T ← get_structure(G)                                                       # [1]
+for node, path ∈ shortest paths from NODE_ZERO in T:                       # [2]
+    G.nodes[node]._path ← the elements along the path                      # [3]
+    G.nodes[node]._typepath ← their classes                                # [3]
 ```
 
-## Steps
+## Implementation
 
-1. Get the structure tree of the genome (`FRAMEWORK` edges only).
-2. For every node reachable from `NODE_ZERO`, store in the node the tuple of selements along its path, `NODE_ZERO` and the node included, and the tuple of their classes.
+```python
+def calculate_paths(G: nx.MultiDiGraph) -> None:
+    # [step 1]
+    T = get_structure(G)
+    # [step 2]
+    for node, path in nx.single_source_dijkstra_path(T, NODE_ZERO).items():
+        # [step 3]
+        G.nodes[node]['_path'] = tuple(G.nodes[n]['_selement'] for n in path)
+        G.nodes[node]['_typepath'] = tuple(G.nodes[n]['_selement'].__class__ for n in path)
+```

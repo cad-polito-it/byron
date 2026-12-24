@@ -1,28 +1,47 @@
 # calculate_delta_entropy
 
-Function, defined in `src/byron/tools/entropy.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/entropy.py` |
+| Code last changed | `27bb2a6`, 2023-08-21, version 0.8a1.dev7 (Add entropy) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-A debugging helper: for each message, it computes how much the entropy of the whole set of messages would drop if that message were removed, and prints the values. Despite the annotation, it returns `None` (known bug L12). Nothing in Byron calls it.
+A debugging aid: for each message, prints the entropy of the messages with and without it, and the difference. It returns nothing, and the entropies of the reduced set are computed with the total number of symbols of the full set, as the denominator. Nothing in `src/byron` calls it.
 
 ## Pseudocode
 
 ```text
-messages ← [Counter(m) for m in messages]                         # (1)
-big ← Counter();  for m in messages: big += {k: 1 for k in m}     # (2)
-tot ← total(big)                                                  # (2)
-H ← −Σ_{c ∈ big} (c / tot) · ln(c / tot)                          # (3)
-for m in messages:                                                # (4)
-    big −= m                                                      # (4)
-    H' ← −Σ_{c ∈ big} (c / tot) · ln(c / tot)                     # (4)
-    print H, '->', H', 'D=', H − H'                               # (4)
-    big += m                                                      # (4)
+big ← symbols of all the messages, once per message                          # [1]
+total_entropy ← entropy of big                                               # [2]
+for m ∈ messages: big ← big − m; entropy ← entropy of big; print; big ← big + m   # [3]
 ```
 
-## Steps
+## Known bugs
 
-1. Turn each message into a counter of its symbols.
-2. Count, for each symbol, the number of messages containing it, and the total.
-3. Compute the entropy of the whole set.
-4. For each message, subtract its counter (with repetitions, unlike step 2, and dropping symbols whose count falls to zero or below), compute the entropy of the rest with the original total as denominator, print the old value, the new one and their difference, and add the message back. The add-back is with repetitions, so a message with repeated symbols leaves the counter changed for the following messages.
+- **L12** (Low): it prints its results and returns `None`.
+
+## Implementation
+
+```python
+def calculate_delta_entropy(messages: Sequence[Sequence[int]]) -> float:
+    # [step 1]
+    messages = [Counter(m) for m in messages]
+    big_message = Counter()
+    for m in messages:
+        big_message.update({k: 1 for k in m})
+    total_symbols = big_message.total()
+
+    # [step 2]
+    total_entropy = -sum(c / total_symbols * math.log(c / total_symbols) for c in big_message.values())
+    # [step 3]
+    # Counter subtraction drops the non-positive counts
+    for m in messages:
+        big_message -= m
+        entropy = -sum(c / total_symbols * math.log(c / total_symbols) for c in big_message.values())
+        print(total_entropy, '->', entropy, 'D=', total_entropy - entropy)
+        big_message += m
+```

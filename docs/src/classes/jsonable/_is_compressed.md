@@ -1,17 +1,20 @@
 # _is_compressed
 
-Private function, defined in `src/byron/classes/jsonable.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/jsonable.py` |
+| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Tells whether a file is compressed with gzip, from its name: whether it ends with `.gz`.
+Checks whether a file is compressed, from its name: it ends with `.gz`. Used by [`Jsonable.save_status`](Jsonable.md) and `load_status`.
 
-## Pseudocode
+## Implementation
 
-```text
-return filepath.name ends with '.gz'  # (1)
+```python
+def _is_compressed(filepath: Path) -> bool:
+    return filepath.name.endswith('.gz')
 ```
-
-## Steps
-
-1. Check the suffix of the file name only; the content is not inspected.

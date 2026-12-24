@@ -1,18 +1,29 @@
 # macro_bunch_one_cut_different_any
 
-Crossover (`num_parents=2`), defined in `src/byron/operators/macro_bunch_xovers.py`.
+Crossover.
+
+| | |
+| --- | --- |
+| Source | `operators/macro_bunch_xovers.py` |
+| Code last changed | `7778310`, 2026-12-22, version 0.8a2.dev0 (feat(operators)!: drop the unused strength argument from crossovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-The `any` variant of the one-cut crossover of bunches of any size between macro bunches, which cuts each bunch at its own point, and exchanges their tails. It calls `_one_cut_different` with its two parents and `limit_context=1`: the two bunches must only be of the same class, wherever they are. It returns the two offspring of `_one_cut_different`, or none if it aborts; see the note of `_one_cut_different` for what it does and when it fails.
+Crossover (`num_parents=2`): one-cut crossover, with a cut in each bunch, between two macro bunches that are of the same class (`limit_context=1`), one in each parent. The work is done by [`_one_cut_different`](_one_cut_different.md); see there for the pairs of bunches that qualify, the plans of the offspring, the handling of references and the failures. It returns the two offspring; one that equals a parent is dropped by the `@genetic_operator` wrapper. The four variants of each crossover differ only in `limit_context`: `_exact` (`None`, the whole TypePath), `_approx_1` (2), `_approx_2` (3) and `_any` (1). The TypePath always ends with the class of the bunch, so bunches of different classes are never mixed.
 
 ## Pseudocode
 
 ```text
-return _one_cut_different(parent1, parent2, limit_context=1)   # (1, 2)
+return _one_cut_different(parent1, parent2, [strength,] limit_context=1)    # [1]
 ```
 
-## Steps
+## Implementation
 
-1. Call `_one_cut_different` with the two parents and `limit_context=1`. The operator takes no `strength`: `simple_ea` passes it only to the operators whose signature names it.
-2. Return its result. The `@genetic_operator` wrapper then removes the components of each offspring that are no longer reachable, sorts the children of every node by `_order`, drops the offspring that are not valid, and records their lineage; a `ByronOperatorFailure` counts as an abort.
+```python
+@genetic_operator(num_parents=2)
+def macro_bunch_one_cut_different_any(parent1: Individual, parent2: Individual) -> list[Individual]:
+    # [step 1]
+    return _one_cut_different(parent1, parent2, limit_context=1)
+```

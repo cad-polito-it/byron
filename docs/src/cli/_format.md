@@ -1,21 +1,23 @@
 # _format
 
-Function, the callback of `--format`, defined in `src/byron/cli.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `cli.py` |
+| Code last changed | `d4a1383`, 2026-12-20, version 0.8a2.dev0 (feat(cli)!: export sources, forests or LGP figures with -f, normalizing ids) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the format of `export` named by a prefix of `src`, `forest` or `lgp`, case ignored, so that `-ff` is `--format forest` and `-fl` is `--format lgp`. Fails, as a bad parameter, if the prefix is empty, matches none or is ambiguous.
+The callback of the option `--format` of [`export`](export.md): returns the format named by a prefix, in any case, of `src`, `forest` or `lgp` (e.g., `f` for `forest`). It raises `typer.BadParameter` if the prefix is empty or ambiguous.
 
-## Pseudocode
+## Implementation
 
-```text
-matches ← [f in FORMATS that start with value.lower()] if value     # (1)
-if len(matches) ≠ 1: raise typer.BadParameter                       # (2)
-return matches[0]                                                   # (3)
+```python
+def _format(value: str) -> str:
+    matches = [f for f in FORMATS if value and f.startswith(value.lower())]
+    if len(matches) != 1:
+        raise typer.BadParameter(f"{value!r}: expected one of {', '.join(FORMATS)}, or a prefix of one, e.g. 'f'")
+    return matches[0]
 ```
-
-## Steps
-
-1. Find the formats that start with the value.
-2. Refuse an empty, unknown or ambiguous value, listing the formats.
-3. Return the only match.

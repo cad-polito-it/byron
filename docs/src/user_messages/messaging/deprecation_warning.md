@@ -1,21 +1,21 @@
 # deprecation_warning
 
-> **OUTDATED:** the code changed after this note was written. Run `/describe-function deprecation_warning` to update it.
+Function.
 
-Function, defined in `src/byron/user_messages/messaging.py`.
+| | |
+| --- | --- |
+| Source | `user_messages/messaging.py` |
+| Code last changed | `cba49b4`, 2026-12-20, version 0.8a2.dev0 (feat(framework)!: cast strings to Auto# macros, default first_macro by target) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Emits a `DeprecationWarning` through the `warnings` module, about the use of a deprecated function; Python hides this category by default outside `__main__`. The message is indented; the warning is attributed to the caller of the function that called it, or further up with `stacklevel_offset`. It returns `True`, so it can be used inside `assert`.
+Issues a `DeprecationWarning` with the message, indented by [`_indent_msg`](_indent_msg.md), and returns `True`, so that it can be called inside an `assert` and disappears with `-O`. The stack level is `BASE_STACKLEVEL` (3) plus `stacklevel_offset`, so that the warning points at the caller of the function that called this one; a function that wraps it adds 1 to the offset.
 
-## Pseudocode
+## Implementation
 
-```text
-warnings.warn(_indent_msg(message), DeprecationWarning, stacklevel = 3 + stacklevel_offset)  # (1)
-return True                                                                  # (2)
+```python
+def deprecation_warning(message: str, stacklevel_offset: int = 0) -> bool:
+    warnings.warn(f"{_indent_msg(message)}", DeprecationWarning, stacklevel=BASE_STACKLEVEL + stacklevel_offset)
+    return True
 ```
-
-## Steps
-
-1. Emit the warning, with a stack level of 3 plus the offset, so that it points to the user's code rather than to Byron's.
-2. Return `True`.

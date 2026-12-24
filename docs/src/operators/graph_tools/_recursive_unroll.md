@@ -1,32 +1,49 @@
 # _recursive_unroll
 
-Private function, defined in `src/byron/operators/graph_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/graph_tools.py` |
+| Code last changed | `6a2f294`, 2026-12-17, version 0.8a1.dev68 (feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Dispatches the unrolling of a syntactic element: frames go to `_unroll_frame`, macros to `_unroll_macro`. It accepts the name of an element as well, which it resolves through `SE_DIRECTORY`. It returns the root node of the new subtree. `depths` counts, for each frame with a `DEPTH_LIMIT` (a `bnf` rule), how many instances of it enclose `top`: unrolling a frame nested in itself more than its limit fails with `ByronOperatorFailure`, so a recursive rule never overflows the Python stack. Before 17-Dec-2026 there was no limit (known bug H1).
-
-Used by the genetic operators `random_individual` and `add_macro_to_bunch`, directly or through other helpers.
+Unrolls a frame or macro type over a graph and returns its root. A string is first resolved by name in `SE_DIRECTORY`. `depths` counts, for each frame with a `DEPTH_LIMIT` (e.g., a [`bnf`](../../framework/bnf/bnf.md)), how many instances of it enclose `top`; the count is copied, then increased, and [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) is raised if a frame would be nested in itself more than its limit. The work is done by [`_unroll_frame`](_unroll_frame.md) or [`_unroll_macro`](_unroll_macro.md); any other element raises `NotImplementedError`. A note in the code explains that `singledispatch` cannot be used because the dispatch is on the value of `top`, which is a type.
 
 ## Pseudocode
 
 ```text
-if top is a str: top ← first element of SE_DIRECTORY equal to top  # (1)
-depths ← copy of depths (empty if None)                              # (2)
-if top has a DEPTH_LIMIT:                                            # (2)
-    depths[top] ← depths[top] + 1                                    # (2)
-    if depths[top] > top.DEPTH_LIMIT: fail                           # (2)
-if top is a frame type: n ← _unroll_frame(top, G, depths)            # (3)
-else if top is a macro type: n ← _unroll_macro(top, G)               # (3)
-else: raise NotImplementedError                                      # (3)
-return n                                                             # (4)
+if top is a name: top ← the element of that name in SE_DIRECTORY         # [1]
+depths ← copy of depths; limit ← top.DEPTH_LIMIT                         # [2]
+if limit: depths[top] += 1; if depths[top] > limit: fail                 # [2]
+if top is a frame: _unroll_frame; elif a macro: _unroll_macro; else raise   # [3]
+return the new node                                                      # [4]
 ```
 
-`fail` raises `ByronOperatorFailure`.
+## Implementation
 
-## Steps
-
-1. If `top` is a string, replace it with the element of `SE_DIRECTORY` that compares equal to it. The lookup is a linear scan; if no element matches, `StopIteration` is raised.
-2. Copy the counts, so that siblings do not see each other's: each path from the root has its own. If `top` has a `DEPTH_LIMIT` that is not `None`, count it, and fail if it is now nested more times than its limit. The nodes already added stay in the graph, detached: `random_individual` retries with a new individual, and the operators that unroll new targets abort, so the partial genome is dropped.
-3. Unroll a `FrameABC` subclass with `_unroll_frame`, passing the counts down, a `Macro` subclass with `_unroll_macro`; anything else raises `NotImplementedError`.
-4. Return the root node of the new subtree.
+```python
+def _recursive_unroll(top, G, depths=None) -> int:
+    # [step 1]
+    if isinstance(top, str):
+        top = next(se for se in SE_DIRECTORY if se == top)
+    # [step 2]
+    depths = dict(depths or dict())
+    limit = getattr(top, 'DEPTH_LIMIT', None)
+    if limit is not None:
+        depths[top] = depths.get(top, 0) + 1
+        if depths[top] > limit:
+            raise ByronOperatorFailure(f"{top!r} is nested more than {limit} times")
+    # [step 3]
+    if issubclass(top, FrameABC):
+        new_node = _unroll_frame(top, G, depths)
+    elif issubclass(top, Macro):
+        new_node = _unroll_macro(top, G)
+    else:
+        raise NotImplementedError(f"{top!r}")
+    # [step 4]
+    return new_node
+```

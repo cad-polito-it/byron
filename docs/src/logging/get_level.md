@@ -1,17 +1,20 @@
 # get_level
 
-Function, exported as `byron.logging.get_level`, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `a20d522`, 2026-12-16, version 0.8a1.dev68 (feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the threshold of the logger `'byron'`.
+Returns the threshold of the logger `byron`.
 
-## Pseudocode
+## Implementation
 
-```text
-return logger.level  # (1)
+```python
+def get_level() -> int:
+    return logger.level
 ```
-
-## Steps
-
-1. Return the level set on the logger.

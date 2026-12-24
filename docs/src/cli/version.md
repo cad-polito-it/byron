@@ -1,20 +1,23 @@
 # version
 
-Function, the command `byron version`, defined in `src/byron/cli.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `cli.py` |
+| Code last changed | `dc9183f`, 2026-12-20, version 0.8a2.dev0 (feat(cli): add the byron command to list, show and export checkpoints) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Prints the version, codename and date of Byron, and its copyright, as `python -m byron` does.
+The command `byron version`: shows the version of Byron, with the codename and the date, and the copyright.
 
-## Pseudocode
+## Implementation
 
-```text
-v, d ← __version__ split at its last '.'       # (1)
-{% raw %}print "Byron v{v} \"{codename}\" ({d} @ {date})"   # (2){% endraw %}
-print __copyright__                             # (2)
+```python
+@app.command('version')
+def version() -> None:
+    v, d = byron.__version__.rsplit('.', maxsplit=1)
+    byron_logging._console.print(f'Byron v{v} "{byron.__codename__}" ({d} @ {byron.__date__})')
+    byron_logging._console.print(byron.__copyright__)
 ```
-
-## Steps
-
-1. Split the development tag from the version.
-2. Print the version line and the copyright.

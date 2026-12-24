@@ -1,27 +1,81 @@
 # start_progress
 
-Function, exported as `byron.logging.start_progress`, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `41f160a`, 2026-12-22, version 0.8a2.dev0 (feat(logging): log levels by name and transient progress bars) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Starts a new progress bar. If another bar is running, the new one is nested inside it and becomes the target of `progress` and `stop_progress` until it is stopped; so a function can start a bar without knowing whether its caller did. The bar has a verbosity, `level` (INFO by default): it is shown only if a message at that level would be, when it starts; a hidden bar still takes `progress` and `stop_progress`. In a terminal, all the bars shown share one Rich display and the console of the logger, so messages, warnings and prints scroll above them. The display fills the width of the terminal, follows its resizing, and is also redrawn at once whenever a bar changes. In a notebook, the bars are not drawn: their state is logged at `level` when they start and stop, and by `progress` (since 17-Dec-2026). Returns a `ProgressBar`, which is also a context manager that stops it.
+Starts a new progress bar, nested in the innermost one if any; [`progress`](progress.md) and [`stop_progress`](stop_progress.md) then work on the new bar until it is stopped. Without a usable total (`None`, 0, or less than `completed`) the bar pulses and shows only the amount completed. The bar is shown only if a message at `level` would be, when it starts; a hidden bar still takes `progress` and `stop_progress`, so the caller does not need to know. A bar nested in hidden ones is indented only by the bars shown. In a notebook the bar is not drawn: its state is logged when it starts and when it stops, and by `progress` after 10% of the total or 60 seconds since the last message. The result is also a context manager that stops the bar. [`simple_ea`](../ea/simple_ea/simple_ea.md) shows the generations with it.
 
 ## Pseudocode
 
 ```text
-bar ← ProgressBar(description, total, completed, level);  push it  # (1)
-if not logger.isEnabledFor(level): return bar                          # (2)
-bar._shown ← True                                                      # (2)
-if notebook_mode: _log_progress(bar, 'started');  return bar           # (2)
-if no display: create a Rich Progress on the console and start it      # (3)
-bar.task_id ← add a hidden task, indented by the other bars shown      # (4)
-_update_display(bar);  show the task;  refresh;  return bar            # (5)
+bar ← ProgressBar(...); push it on the stack                                       # [1]
+if level is not enabled: return bar (hidden)                                       # [2]
+mark it shown                                                                      # [3]
+if notebook: log "started"; return bar                                             # [4]
+if there is no display: create and start a transient Rich Progress                 # [5]
+indent ← two spaces for each bar shown below                                       # [6]
+task ← hidden task of the display; update the display; make it visible; refresh    # [7]
+return bar                                                                         # [8]
 ```
 
-## Steps
+## Implementation
 
-1. Create the bar, still hidden, and push it on the stack of bars.
-2. If a message at `level` would be dropped, return the bar hidden. Otherwise mark it shown; in a notebook, log its state, as 'started', and return it.
-3. Without a display, create a new Rich `Progress` (spinner, description, bar, count, percentage, elapsed time) on the shared console, as wide as the terminal (`expand=True`, a bar without a fixed width), transient (the bars disappear when it stops, since 21-Dec-2026), with a refresh thread four times a second, which follows the resizing of the terminal and animates the spinner and the elapsed time (since 17-Dec-2026; the bars are not drawn in a notebook, where the thread misbehaved), and start it. A new display each time, because a stopped display cannot be restarted.
-4. Add a Rich task for the bar, indenting the description by two spaces for each other bar shown; hidden bars do not count. The task is invisible at first, so that no refresh can show Rich's default total, 100.
-5. Set the total, or a pulsing bar without a usable total (see `_update_display`), make the task visible, redraw the display, and return the bar.
+```python
+def start_progress(description: str = '', total: float | None = None, completed: float = 0, level: int = INFO) -> ProgressBar:
+    global _progress
+    # [step 1]
+    bar = ProgressBar(description, total, completed, level)
+    _bars.append(bar)
+    # [step 2]
+    if not logger.isEnabledFor(level):
+        return bar
+    # [step 3]
+    bar._shown = True
+    # [step 4]
+    # NOTE[CC]: in a notebook, the state of a bar is logged instead of
+    # drawn (17-dec-2026)
+    if notebook_mode:
+        _log_progress(bar, "started")
+        return bar
+    # [step 5]
+    # a new display for each run: a stopped one cannot be reused
+    if _progress is None:
+        # NOTE[CC]: only in a terminal ... the bar fills the width of the terminal,
+        # and a refresh thread follows its resizing and animates the spinner and
+        # the time (17-dec-2026)
+        # NOTE[CC]: transient, the bars disappear when the display stops, so
+        # that the messages logged after a run are not printed below a stale
+        # bar (21-dec-2026)
+        _progress = Progress(
+            SpinnerColumn(),
+            TextColumn('{task.description}'),
+            BarColumn(bar_width=None),
+            _CountColumn(),
+            TaskProgressColumn(),
+            TimeElapsedColumn(),
+            console=_console,
+            refresh_per_second=4,
+            expand=True,
+            transient=True,
+        )
+        _progress.start()
+    # [step 6]
+    # without the new one
+    indent = '  ' * sum(b.is_shown for b in _bars[:-1])
+    # [step 7]
+    # NOTE[CC]: fix, Rich's default total (100) showed for a frame; the task
+    # stays hidden until its values are set (16-dec-2026)
+    bar.task_id = _progress.add_task(indent + description, visible=False)
+    _update_display(bar)
+    _progress.update(bar.task_id, visible=True)
+    _progress.refresh()
+    # [step 8]
+    return bar
+```

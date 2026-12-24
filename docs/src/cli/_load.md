@@ -1,24 +1,27 @@
 # _load
 
-Function, defined in `src/byron/cli.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `cli.py` |
+| Code last changed | `dc9183f`, 2026-12-20, version 0.8a2.dev0 (feat(cli): add the byron command to list, show and export checkpoints) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the file and the data of the checkpoint given on the command line, after `_resolve`; fails if the file does not exist or is not a checkpoint (`_read`). Used by `show` and `export`.
+Returns the file and the data of a checkpoint, or fails: it resolves the name with `_resolve`, checks that the file exists and that it is a Byron checkpoint ([`_read`](_read.md)). Used by the commands that read a checkpoint.
 
-## Pseudocode
+## Implementation
 
-```text
-path ← _resolve(checkpoint)                          # (1)
-if path does not exist: _fail("No such file")        # (2)
-data ← _read(path)                                   # (3)
-if data is None: _fail("Not a Byron checkpoint")     # (3)
-return path, data                                    # (4)
+```python
+def _load(checkpoint: str | None) -> tuple[Path, dict]:
+    path = _resolve(checkpoint)
+    if not path.exists():
+        _fail(f"No such file {path}: expected a checkpoint")
+    data = _read(path)
+    if data is None:
+        _fail(f"Not a Byron checkpoint: {path}: expected format {POPULATION_FORMAT!r}")
+    assert data is not None
+    return path, data
 ```
-
-## Steps
-
-1. Find the file.
-2. Fail if it does not exist.
-3. Read it, and fail if it is not a checkpoint.
-4. Return the file and its data.

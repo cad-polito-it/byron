@@ -1,21 +1,34 @@
 # _timed_call
 
-Private function, defined in `src/byron/classes/evaluator.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/evaluator.py` |
+| Code last changed | `9cb168e`, 2026-12-22, version 0.8a2.dev0 (feat(evaluator): add evaluation statistics with a fitness and a time table) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Calls a fitness function on a phenotype and returns its fitness together with the wall-clock seconds the call took, so that `PythonEvaluator` records the time of each evaluation wherever it runs: in the main thread, in a pool thread, or in a `joblib` process. It is defined at module level so that `joblib` can pickle it. An exception of the function is not caught: it reaches the caller and the evaluation is not recorded. Added on 21-Dec-2026.
+Calls a fitness function on a phenotype and measures its wall-clock time, returning the fitness and the seconds. It is module-level so that `joblib` can pickle it; each call is timed in its own worker, for the statistics of [`PythonEvaluator`](PythonEvaluator.md).
 
 ## Pseudocode
 
 ```text
-start ← perf_counter()                 # (1)
-fitness ← function(phenotype)          # (2)
-return (fitness, perf_counter() − start)  # (3)
+start ← now                       # [1]
+fitness ← function(phenotype)     # [2]
+return fitness, now − start       # [3]
 ```
 
-## Steps
+## Implementation
 
-1. Start the clock (`time.perf_counter`).
-2. Call the fitness function on the phenotype.
-3. Return the fitness and the seconds elapsed since step 1.
+```python
+def _timed_call(function, phenotype):
+    # [step 1]
+    start = time.perf_counter()
+    # [step 2]
+    fitness = function(phenotype)
+    # [step 3]
+    return fitness, time.perf_counter() - start
+```

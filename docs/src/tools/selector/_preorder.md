@@ -1,28 +1,51 @@
 # _preorder
 
-Function, defined in `src/byron/tools/selector.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/selector.py` |
+| Code last changed | `8394282`, 2026-12-21, version 0.8a2.dev0 (feat(tools)!: add a generic selector of genome nodes) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Visits the subtree of a node depth-first, in preorder, with the children in phenotype order, and yields each node with its path: the elements from node zero, or from the root of a tree not linked to it, down to the node, both included. Without `keeps_path`, the path is empty, so that no tuple is built. Used by `select_nodes`.
+Visits the subtree of a node in preorder, yielding each node with its path: the elements from the root of the whole tree down to the node, both included. Without `keeps_path` the path is empty, to save time. The visit uses an explicit stack, so that deep trees do not reach the recursion limit; the children are pushed reversed, so they are visited in phenotype order. Used by [`select_nodes`](select_nodes.md).
 
 ## Pseudocode
 
 ```text
-above ← ()                                                     # (1)
-if keeps_path:                                                 # (1)
-    above ← elements of the ancestors of root, from the top    # (1)
-stack ← [(root, above)]                                        # (2)
-while stack ≠ ∅:                                               # (2)
-    node, above ← pop(stack)                                   # (3)
-    path ← above + (element of node,) if keeps_path else above # (3)
-    yield node, path                                           # (3)
-    push (c, path) for c ∈ reversed(_children(node))           # (4)
+above ← ()                                                                    # [1]
+if keeps_path: above ← the elements of the ancestors of root, from the top    # [2]
+stack ← [(root, above)]                                                       # [3]
+while stack ≠ ∅:                                                              # [4]
+    node, above ← pop; path ← above + (its element) if keeps_path else above   # [4]
+    yield node, path                                                          # [5]
+    push the children, reversed, with path                                    # [6]
 ```
 
-## Steps
+## Implementation
 
-1. With `keeps_path`, climb from the root to the top of its tree with `_parent`, and keep the elements of the ancestors, from the top down.
-2. Visit with an explicit stack, so that deep trees do not reach the recursion limit.
-3. Pop a node, extend the path with its element, and yield both.
-4. Push the children in reverse order, so that the first child is visited first.
+```python
+def _preorder(G: nx.MultiDiGraph, root: int, keeps_path: bool) -> Iterator[tuple[int, tuple[SElement, ...]]]:
+    # [step 1]
+    above: tuple[SElement, ...] = tuple()
+    # [step 2]
+    if keeps_path:
+        ancestors = list()
+        node = _parent(G, root)
+        while node is not None:
+            ancestors.append(G.nodes[node]['_selement'])
+            node = _parent(G, node)
+        above = tuple(reversed(ancestors))
+    # [step 3]
+    stack: list[tuple[int, tuple[SElement, ...]]] = [(root, above)]
+    # [step 4]
+    while stack:
+        node, above = stack.pop()
+        path = above + (G.nodes[node]['_selement'],) if keeps_path else above
+        # [step 5]
+        yield node, path
+        # [step 6]
+        stack.extend((c, path) for c in reversed(_children(G, node)))
+```

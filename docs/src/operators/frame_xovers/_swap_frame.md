@@ -1,28 +1,56 @@
 # _swap_frame
 
-Private function, defined in `src/byron/operators/frame_xovers.py`.
+.
+
+| | |
+| --- | --- |
+| Source | `operators/frame_xovers.py` |
+| Code last changed | `7778310`, 2026-12-22, version 0.8a2.dev0 (feat(operators)!: drop the unused strength argument from crossovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-The swap of subtrees behind the four variants `swap_frame_exact`, `swap_frame_approx_1`, `swap_frame_approx_2` and `swap_frame_any`, which differ only in `limit_context`. It draws a node in each parent, two nodes with the same context (`_choose_pair`): a frame, a bunch, or a macro with parameters, never node zero nor the root of the body. Each offspring is a clone of one parent in which the subtree of its node is replaced, in the same position, by a copy of the subtree of the other node (`_replace_subtree`). Swapping two single macros exchanges their parameters; swapping two bunches exchanges them whole, unlike the crossovers of `src/byron/operators/macro_bunch_xovers.py`, which work inside a bunch. It aborts if no pair of nodes is compatible, or if a reference cannot get a new target. An offspring equal to one of the parents, e.g., when the two subtrees are identical, or when the swap rebuilds the other parent, is dropped by the `@genetic_operator` wrapper, which aborts the call if none is left.
+Swaps two subtrees with the same context between two individuals. A node of each parent is drawn among the pairs with the same context (`_choose_pair`): a frame, a bunch or a macro with parameters, never `NODE_ZERO` nor the root of the body. Each offspring is a clone of a parent in which the subtree of the node is replaced, in the same position, by a copy of the subtree of the other node ([`_replace_subtree`](_replace_subtree.md)). The *context* is the last `limit_context` classes of the TypePath (the ClassPath): 1 is the class of the node only, 2 adds the frame above it, 3 the two frames above, and `None` or 0 the whole TypePath. As the TypePath ends with the class of the node, the two nodes are always of the same class, so a bunch is never swapped with a bunch of another class, whose `POOL` and `SIZE` might differ. Swapping two macros exchanges their parameters, so the references to a macro reach the content of the other.
+
+The references follow the subtree. Those inside it keep their targets; a local reference of its root keeps the offset of its target among the siblings; a global reference whose target is in a tree hung from `NODE_ZERO` other than the body (a procedure) takes a copy of that tree, and a frame parameter a copy of its packed tree. A reference from outside into the old subtree reaches the node in the same position of the new one, if it is of the same class. Any other reference, and any without a legal target afterward, gets a new one. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if no pair is compatible or a reference cannot get a target. There is no check that the subtrees differ: the wrapper drops an offspring equal to a parent (22-dec-2026).
 
 ## Pseudocode
 
-`fail` raises `ByronOperatorFailure`.
-
 ```text
-(n1, n2) ← _choose_pair(G1, G2, limit_context)                          # (1)
-o1 ← _root_offsets(G1, n1); o2 ← _root_offsets(G2, n2)                  # (2)
-C1 ← clone(parent1); C2 ← clone(parent2)                                # (3)
-_replace_subtree(C1, _clone_ids(G1, C1)[n1], G2, n2, o2)                # (4)
-_replace_subtree(C2, _clone_ids(G2, C2)[n2], G1, n1, o1)                # (4)
-return [C1, C2]                                                         # (5)
+assert limit_context is ∅ or ≥ 0                                    # [1]
+nodes ← _choose_pair(G1, G2, limit_context)                         # [2]
+offsets ← _root_offsets(G_i, node_i) for both                       # [3]
+offspring ← [clone of parent1, clone of parent2]                    # [4]
+for receiver in (0, 1):                                             # [5]
+    node ← the clone's id of nodes[receiver]                        # [5]
+    _replace_subtree(G, node, donor genome, donor node, donor offsets)   # [6]
+return offspring                                                    # [7]
 ```
 
-## Steps
+## Implementation
 
-1. Draw a pair of nodes with the same context, one in each parent; abort if there is none. In paranoia mode, first check that `limit_context` is `None` or a non-negative integer.
-2. Take the offsets of the targets of the local references of each root among its siblings.
-3. Clone both parents. Until 22-Dec-2026 the function first aborted when the two subtrees held the same (`_describe`); now the wrapper drops any offspring equal to a parent.
-4. In each clone, map the chosen node to its new id (`_clone_ids`, since a clone renumbers its nodes in the same order), and replace its subtree with a copy of the subtree of the other parent, which keeps the offsets of the donor.
-5. Return the two offspring.
+```python
+def _swap_frame(parent1, parent2, *, limit_context) -> list[Individual]:
+    # [step 1]
+    assert limit_context is None or limit_context >= 0, (...)
+    genomes = parent1.genome, parent2.genome
+    # [step 2]
+    nodes = _choose_pair(*genomes, limit_context)
+    # [step 3]
+    offsets = _root_offsets(genomes[0], nodes[0]), _root_offsets(genomes[1], nodes[1])
+    # [step 4]
+    # NOTE[CC]: no check that the two subtrees differ: the wrapper drops any
+    # offspring equal to a parent (22-dec-2026)
+    offspring = [parent1.clone, parent2.clone]
+    for receiver in (0, 1):
+        # [step 5]
+        # a clone has new node ids, in the same order (see `_clone_ids`)
+        G = offspring[receiver].genome
+        node = _clone_ids(genomes[receiver], G)[nodes[receiver]]
+        donor = 1 - receiver
+        # [step 6]
+        _replace_subtree(G, node, genomes[donor], nodes[donor], offsets[donor])
+    # [step 7]
+    return offspring
+```

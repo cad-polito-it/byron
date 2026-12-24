@@ -1,25 +1,47 @@
 # signature
 
-Function, defined in `src/byron/framework/signature.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/signature.py` |
+| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Computes the signature of the grammar of a top frame: a canonical description of every element reachable from it (frames, macros, parameter classes, targets of global references, forced parents), numbered in the order of a depth-first visit and referring to each other by number, plus the global extra parameters; and the SHA-256 digest of that description. The same grammar built again, even in another process or in a different order, has the same signature. Individuals record the digest at creation; checkpoints save the description, and use the numbers to rebuild nodes.
+Computes the signature of the grammar of a top frame (or of any other element). The grammar must be complete: changes made after creating individuals, such as `force_parent` or `add_node_check`, change the signature. Used by [`Individual`](../../classes/individual/Individual.md) (to record the grammar), [`Population.to_json`](../../classes/population/Population.md) and `Population.from_json`.
 
 ## Pseudocode
 
 ```text
-E ← _visit(top_frame)                                                   # (1)
-index ← {id(e): i for (i, e) in enumerate(E)}                           # (2)
-ref(e): e ← _resolve(e);  return index[id(e)] if known else str(e)      # (2)
-D ← {format: 1, globals: _jsonable(DEFAULT_EXTRA_PARAMETERS),           # (3)
-     elements: [_describe(e, ref) for e in E]}                          # (3)
-return GrammarSignature(_digest(D), D, tuple(E))                        # (4)
+elements ← _visit(top_frame)                                    # [1]
+index ← {id(e): i}                                              # [2]
+ref(e) ← index of the resolved e, or its name if unresolved     # [2]
+description ← {format, globals, elements described by _describe}   # [3]
+return GrammarSignature(_digest(description), description, elements)   # [4]
 ```
 
-## Steps
+## Implementation
 
-1. List the elements reachable from the top frame, depth first.
-2. Number them, and define `ref`, which turns an element, or the name of one, into its number; an element that cannot be resolved is described by its string.
-3. Build the description: the format version, the current global extra parameters, and the description of each element.
-4. Return the signature with its digest, its description and the element classes. Changes made to the grammar after creating individuals, such as `force_parent` or `add_node_check`, change the signature, and so does changing the global defaults.
+```python
+def signature(top_frame: type[SElement]) -> GrammarSignature:
+    # [step 1]
+    elements = _visit(top_frame)
+    # [step 2]
+    index = {id(e): i for i, e in enumerate(elements)}
+
+    def ref(element: Any) -> int | str:
+        element = _resolve(element)
+        return index[id(element)] if id(element) in index else str(element)
+
+    # [step 3]
+    description = {
+        'format': SIGNATURE_FORMAT,
+        'globals': _jsonable(DEFAULT_EXTRA_PARAMETERS),
+        'elements': [_describe(e, ref) for e in elements],
+    }
+    # [step 4]
+    return GrammarSignature(_digest(description), description, tuple(elements))
+```

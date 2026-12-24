@@ -1,23 +1,43 @@
 # as_forest
 
-Function, defined in `src/byron/classes/_individual_as.py`, and bound as a method of `Individual`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/_individual_as.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Draws the structure tree of an individual with Matplotlib, as a layered tree: frames as squares, macros as circles, colored by class, with the references drawn as colored arrows. Without `filename` the figure is only built (and shown by Jupyter); with `filename` it is saved with `savefig`, whose format follows the extension, and closed. The drawing uses the canonic representation, so nodes are numbered from 0.
+Draws an individual as a forest: the structure tree (frames and macros, with `NODE_ZERO` left out) laid out in layers with NetworkX's `multipartite_layout`, and the references drawn as colored arrows. If `filename` is given the figure is saved with pyplot's `savefig` (format from the extension) and closed; otherwise it is left for pyplot to display.
+
+The function is attached to [`Individual`](../individual/Individual.md) as a method. It always draws the canonical representation of the individual, so equivalent genomes give the same figure.
 
 ## Pseudocode
 
 ```text
-if filename:                                                  # (1)
-    fig ← self.canonic_representation._draw_forest(zoom)      # (1)
-    fig.savefig(filename, bbox_inches = 'tight', **kwargs)    # (1)
-    plt.close()                                               # (1)
-else:
-    self.canonic_representation._draw_forest(zoom)            # (2)
+if filename ≠ ∅:                                   # [1]
+    fig ← draw_forest(canonic(self), zoom)         # [1]
+    fig.savefig(filename, tight, kwargs)           # [1]
+    close the figure                               # [1]
+else:                                              # [2]
+    draw_forest(canonic(self), zoom)               # [2]
 ```
 
-## Steps
+## Implementation
 
-1. With a file name, build the figure from the canonic representation (a relabeled clone), save it with a tight bounding box and the extra keyword arguments, and close the current figure.
-2. Otherwise, just build the figure; it is displayed by the notebook or by a later `plt.show()`. Nothing is returned. The docstring mentions a `figsize` argument that does not exist: the size is computed from `zoom`.
+```python
+def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs) -> None:
+    if filename:
+        # [step 1]
+        # save to file; the border is trimmed
+        fig = self.canonic_representation._draw_forest(zoom)
+        fig.savefig(filename, bbox_inches='tight', **kwargs)
+        plt.close()
+    else:
+        # [step 2]
+        # leave the figure to pyplot's display
+        self.canonic_representation._draw_forest(zoom)
+```

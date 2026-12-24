@@ -1,30 +1,57 @@
 # global_reference
 
-> **OUTDATED:** the code changed after this note was written. Run `/describe-function global_reference` to update it.
+Function.
 
-Factory function, defined in `src/byron/framework/parameter_structural_global.py`.
+| | |
+| --- | --- |
+| Source | `framework/parameter_structural_global.py` |
+| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the class of a global reference, a parameter that points to a macro inside an instance of `target_frame` anywhere in the genome, such as a subroutine call. `target_frame` is a frame class or its name, or a macro class: then a new target is created only in a bunch of the individual whose pool contains the macro, and `first_macro` must not be true. `first_macro=True` restricts the targets to the first macro of each instance of the frame, `first_macro=False` allows any macro inside it, and the default, `None`, means the default of the kind of target: true for a frame, meaningless for a macro (since 20-Dec-2026; before, the default was false). Every macro is a valid target, those cast from strings too; `creative_zeal` controls how eagerly new targets are created: an integer adds that many creation slots to the candidates, a float in `[0, 1]` is the probability of forcing a creation. `scope` (since 20-Dec-2026) restricts the targets, and the bunches where new ones are created, to the subtree of an enclosing frame: an integer counts the frames that enclose the macro of the reference, from the nearest, which is 0, and stops at the outermost; a name or a frame class picks the nearest enclosing frame of that class, and without one the reference fails. A class can never enclose the reference, since a frame class is created after the elements it contains: in practice, a scope is a level or a name. `None`, the default, means no restriction.
+Creates a structural parameter that references an element anywhere in the genome: a macro, or the first macro of an instance of a frame, of the given class (or the class with the given name). With `creative_zeal`, new targets are created: new macros in the bunches that can hold them, new frames as trees hung from `NODE_ZERO`. An integer zeal adds that many chances to create to the existing targets; a float in `[0, 1]` is the probability of creating.
+
+`first_macro` tells whether only the first macro of each instance of a frame is a target (by default true for a frame, meaningless for a macro: asking for it with a macro fails a paranoia check). `scope` restricts the targets, and the bunches where new ones are created, to the subtree of an enclosing frame: an integer counts the enclosing frames from the nearest (0) and stops at the outermost; a name or a class picks the nearest frame of that class, and without one the reference fails. A hint suggests defining a bunch that can hold new macros of a macro target. The work is done by [`_global_reference`](_global_reference.md).
 
 ## Pseudocode
 
 ```text
-assert creative_zeal is an int or 0 ≤ creative_zeal ≤ 1                                      # (1)
-M ← _macro_target(target_frame)                                                               # (2)
-assert M is None or not first_macro                                                           # (2)
-if M ≠ None and no macro bunch of SE_DIRECTORY has M in its pool: hint                       # (3)
-F ← None if first_macro is None else bool(first_macro)                                       # (4)
-assert scope is None, an int ≥ 0 (not a bool), a str or a frame class                       # (5)
-return _global_reference(target_frame, first_macro = F, creative_zeal, scope)                 # (6)
+assert zeal is an int or a float in [0, 1]                           # [1]
+macro ← _macro_target(target_frame); assert not (macro and first_macro)   # [2]
+assert the hint about a bunch for new macros                         # [3]
+first_macro ← ∅ or bool(first_macro)                                 # [4]
+assert scope is ∅, an int ≥ 0, a name or a frame class              # [5]
+return _global_reference(target_frame, first_macro, zeal, scope)     # [6]
 ```
 
-## Steps
+## Implementation
 
-1. Check, with an `assert`, that the zeal is an integer or a probability.
-2. In paranoia mode, if the target is a macro (`_macro_target`), check that `first_macro` is not true: every macro is an instance of its own, so the option means nothing. A name that does not name a macro yet is checked again by `mutate`.
-3. In paranoia mode, if the target is a macro that no macro bunch defined so far holds in its pool, show a friendly hint (`syntax_warning_hint`, a `ByronFriendlyWarning`): new targets are created only in such a bunch. The bunch may be defined later, and then everything works: the hint is only a suggestion.
-4. `first_macro=None` is passed on as it is, and the class resolves it when used (`_first_macro`), since a name may name an element defined later; any other value is cast to `bool`.
-5. In paranoia mode, check the type of `scope`.
-6. Return the cached class: the scope is part of the key of the cache, and of the name of the class (e.g., `GlobalReference[Macro❬User#1❭ @1]`).
+```python
+def global_reference(target_frame, *, creative_zeal=1, first_macro=None, scope=None):
+    def _debug_hints() -> bool:
+        # a bunch defined later is fine: this is just a suggestion
+        if macro is not None and not any(issubclass(b, MacroBunch) and macro in b.POOL for b in SE_DIRECTORY):
+            syntax_warning_hint(f"New targets are created in macro bunches that can contain a {macro!r} — define one with 'size=(0, 42, 0)'", stacklevel_offset=1)
+        return True
+
+    # [step 1]
+    assert isinstance(creative_zeal, int) or 0.0 <= creative_zeal <= 1.0, (...)
+    # [step 2]
+    # NOTE[CC]: a name is checked here only if it already names a macro
+    # (19-dec-2026)
+    macro = _macro_target(target_frame)
+    assert macro is None or not first_macro, (...)
+    # [step 3]
+    assert _debug_hints()
+    # [step 4]
+    # NOTE[CC]: `None` is resolved by the class at use (20-dec-2026)
+    first_macro = None if first_macro is None else bool(first_macro)
+    # [step 5]
+    # NOTE[CC]: a scope, by level, by name or by class (20-dec-2026)
+    assert (scope is None or (isinstance(scope, int) and not isinstance(scope, bool) and scope >= 0)
+            or isinstance(scope, str) or (isinstance(scope, type) and issubclass(scope, FrameABC))), (...)
+    # [step 6]
+    return _global_reference(target_frame=target_frame, first_macro=first_macro, creative_zeal=creative_zeal, scope=scope)
+```

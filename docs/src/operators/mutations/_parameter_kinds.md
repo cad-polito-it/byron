@@ -1,24 +1,33 @@
 # _parameter_kinds
 
-Private function, defined in `src/byron/operators/mutations.py`.
+.
+
+| | |
+| --- | --- |
+| Source | `operators/mutations.py` |
+| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Lists the kinds of parameters that get a mutation of their own: each class `Parameter<Name>ABC` defined in `src/byron/classes/parameter.py`, but `ParameterABC`, named by `<Name>` in snake case, in the order of definition; then `any`, for `ParameterABC`. Today they are `integer`, `float`, `array`, `float_array`, `choice`, `shared`, `structural`, `local_reference`, `global_reference`, `frame` and `any`. Used by `_register_parameter_mutations`, at the import of the module, and by the tests. A new ABC in that module becomes a new kind, and so a new operator, with no list to update; its note must be written, as `test/test_docs_pages.py` checks.
+Lists the kinds of parameters that get a mutation of their own: the classes `Parameter<Name>ABC` defined in `byron.classes.parameter` ([`ParameterABC`](../../classes/parameter/ParameterABC.md) excluded), in the order of their definition, each named by `<Name>` in snake case (e.g., [`local_reference`](../../framework/parameter_structural_local/local_reference.md) for [`ParameterLocalReferenceABC`](../../classes/parameter/ParameterLocalReferenceABC.md)); then `('any', ParameterABC)`. Only that module is read: the subclasses of `ParameterABC` also include the classes the framework creates while a script runs, in an order that depends on the script. The order of the result drives the order of registration of the operators, and so the random choices of the EAs. Used by [`_register_parameter_mutations`](_register_parameter_mutations.md).
 
-## Pseudocode
+## Implementation
 
-```text
-kinds ← [(snake_case(m[1]), c)                                  # (2)
-         | (name, c) ∈ vars(byron.classes.parameter),            # (1)
-           c is a class, subclass of ParameterABC,               # (1)
-           c ≠ ParameterABC, defined in that module,             # (1)
-           m ← fullmatch('Parameter(\w+)ABC', name)]             # (1)
-return kinds + [('any', ParameterABC)]                           # (3)
+```python
+def _parameter_kinds() -> list[tuple[str, type[ParameterABC]]]:
+    from byron.classes import parameter as module
+
+    # the namespace of a module keeps the order of the definitions
+    kinds = [
+        (re.sub(r'(?<!^)(?=[A-Z])', '_', match[1]).lower(), obj)
+        for name, obj in vars(module).items()
+        if isinstance(obj, type)
+        and issubclass(obj, ParameterABC)
+        and obj is not ParameterABC
+        and obj.__module__ == module.__name__
+        and (match := re.fullmatch(r'Parameter(\w+)ABC', name))
+    ]
+    return [*kinds, ('any', ParameterABC)]
 ```
-
-## Steps
-
-1. Read the namespace of `byron.classes.parameter`, which keeps the order of the definitions, and keep the classes that subclass `ParameterABC`, other than `ParameterABC` itself, defined in that module (not imported into it), and named `Parameter<Name>ABC`. Only that module is read, never `ParameterABC.__subclasses__()`: the subclasses also include the classes the framework creates while a script runs, in an order that depends on the script, and the order of the operators drives the random choices of the EAs.
-2. Name each kind by `<Name>` in snake case: an underscore goes before each capital letter but the first, and the result is lowercased, e.g., `LocalReference` → `local_reference`.
-3. Append `('any', ParameterABC)`, the kind of all the parameters, and return the list.

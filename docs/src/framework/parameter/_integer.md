@@ -1,36 +1,83 @@
 # _integer
 
-Private function decorated with `@functools.cache`, defined in `src/byron/framework/parameter.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter.py` |
+| Code last changed | `a9b88ab`, 2026-12-22, version 0.8a2.dev0 (feat(parameters)!: split numeric parameters into integer and float) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Creates the class of an integer parameter in the half-open range `[min_, max_)`, a subclass of `ParameterIntegerABC`. Thanks to the cache, equal ranges return the same class. `mutate(1)` draws a uniform value, and is how a parameter is initialized; a smaller `strength` creeps from the current value by steps of ±1, all in the same direction, so that the expected distance grows with the strength. Used by `integer_parameter`; it replaced the integer branch of `_numeric` on 22-Dec-2026.
+Creates, and caches, the class of an integer parameter in the half-open range `[min_, max_)`, deriving from [`ParameterIntegerABC`](../../classes/parameter/ParameterIntegerABC.md). The class is named `Int[Nbit]` if the range is `[0, 2**N)` with N from 4 to 128, otherwise `Int[min..max-1]`. Used by [`integer_parameter`](integer_parameter.md).
+
+A mutation at full strength, or of a parameter without a value, draws a new value uniformly. Otherwise it is a *creep*: a push of ±1 (at a bound the push points inward; a range of one value changes nothing), repeated while a random draw is below the strength and the next step stays in the range. `is_correct` accepts an `int` in the range.
 
 ## Pseudocode
 
 ```text
-class T(ParameterIntegerABC):                                                   # (1)
-    TYPE, MIN, MAX ← int, min_, max_                                            # (1)
-    is_correct(obj): return obj is an int and min_ ≤ obj < max_                 # (2)
-    run_paranoia_checks(): assert is_correct(value);  chain to parent           # (2)
-    mutate(s):
-        if s = 1 or _value is None: value ← random_int(min_, max_);  return     # (3)
-        up ← _value + 1 < max_;  down ← _value − 1 ≥ min_                       # (4)
-        if not (up or down): return                                             # (4)
-        push ← ±1 by boolean() if up and down, else the one that is possible    # (4)
-        v ← _value + push                                                       # (5)
-        while min_ ≤ v + push < max_ and random_float() < s: v ← v + push       # (5)
-        value ← v                                                               # (5)
-if min_ = 0 and max_ = 2^p (4 ≤ p ≤ 128): name 'Int[pbit]'                      # (6)
-else: name 'Int[min_..max_−1]'                                                  # (6)
-return T                                                                        # (6)
+T ← new ParameterIntegerABC subclass with TYPE, MIN, MAX             # [1]
+mutate(strength):                                                    # [2]
+    if strength = 1 or no value: value ← random int in [min, max); return   # [2]
+    up ← value+1 < max; down ← value−1 ≥ min                         # [3]
+    if neither: return                                               # [3]
+    push ← ±1 at random if both, else the possible one               # [4]
+    value ← value + push                                             # [5]
+    while value+push in range and random < strength: value += push   # [5]
+name T                                                               # [6]
 ```
 
-## Steps
+## Implementation
 
-1. Create a subclass of `ParameterIntegerABC` that records its type and range; the type is kept for the signature of the grammar (`_describe`).
-2. A value is correct if it is an `int` (a `bool` passes) in the range; the paranoia check asserts that the current value is correct.
-3. At full strength, or before the first value, draw a uniform value with `rrandom.random_int`, through the checked setter.
-4. Otherwise choose the direction of the creep: up or down with equal probability (`rrandom.boolean()`), but inward at a bound. In a range of a single value nothing can change, the value is left as it is, and the parameter mutation that called it aborts.
-5. Push once, then push again while the next value is in the range and a draw of `rrandom.random_float()` is below the strength: the number of pushes is geometric, 1 with strength 0, about `1 / (1 − s)` on average without bounds. The creep stops at a bound. The strength of `simple_ea` stays below 1 (at most 0.999), so the loop always ends.
-6. Name the class after its range (`Int[8bit]` for `[0, 256)`, `Int[1..9]` for `[1, 10)`) and return it.
+```python
+@cache
+def _integer(min_: int, max_: int) -> type[ParameterIntegerABC]:
+    # [step 1]
+    class T(ParameterIntegerABC):
+        __slots__ = []  # Preventing the automatic creation of __dict__
+        TYPE = int
+        MIN = min_
+        MAX = max_
+
+        def __init__(self) -> None:
+            super().__init__()
+
+        def run_paranoia_checks(self) -> bool:
+            assert self.is_correct(self.value), f"{PARANOIA_TYPE_ERROR}: not an int in range {min_}-{max_}"
+            return super().run_paranoia_checks()
+
+        def is_correct(self, obj: Any) -> bool:
+            return isinstance(obj, int) and min_ <= obj < max_
+
+        def mutate(self, strength: float = 1.0) -> None:
+            # [step 2]
+            if strength == 1.0 or self._value is None:
+                self.value = rrandom.random_int(min_, max_)
+                return
+            # NOTE[CC]: creep mutation, a push of ±1, repeated while a draw is below the strength;
+            # at a bound, the push points inward, and the creep stops at the bound (22-dec-2026)
+            # [step 3]
+            can_go_up, can_go_down = self._value + 1 < max_, self._value - 1 >= min_
+            if not (can_go_up or can_go_down):
+                return  # a range of a single value: nothing to change
+            # [step 4]
+            if can_go_up and can_go_down:
+                push = 1 if rrandom.boolean() else -1
+            else:
+                push = 1 if can_go_up else -1
+            # [step 5]
+            value = self._value + push
+            while min_ <= value + push < max_ and rrandom.random_float() < strength:
+                value += push
+            self.value = value
+
+    # [step 6]
+    if min_ == 0 and any(max_ == 2**n for n in range(4, 128 + 1)):
+        p = next(n for n in range(4, 128 + 1) if max_ == 2**n)
+        T._patch_info(name=f'Int[{p}bit]')
+    else:
+        T._patch_info(name=f'Int[{min_}..{max_ - 1}]')
+    return T
+```

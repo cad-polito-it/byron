@@ -1,27 +1,55 @@
 # macro
 
-Factory function, defined in `src/byron/framework/macro.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/macro.py` |
+| Code last changed | `6a2f294`, 2026-12-17, version 0.8a1.dev68 (feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Creates the class of a macro: a fragment of text with placeholders in braces, e.g. `'add {r1}, {r2}'`. Keyword arguments whose name does not start with `_` are the parameters, given as parameter classes (`integer_parameter(…)`, `local_reference(…)`, …); those starting with `_` are extra parameters (e.g., `_label`) for this macro. The text is rendered with `str.format`, so format specifications such as `{v:#x}` work; with `safe_format=True`, unknown placeholders are left verbatim instead of raising, which allows literal braces. Equal arguments return the same class.
+Class factory: returns the class of a macro, a fragment of text with variable elements, the parameters, written in curly brackets, e.g., `"My name is {surname}, {name} {surname}"`. Parameters are keyword arguments that are classes of parameters ([`integer_parameter`](../parameter/integer_parameter.md), [`choice_parameter`](../parameter/choice_parameter.md), …); names starting with `_` are extra parameters of the macro instead. Text and parameters are eventually parsed by `str.format()`, so the Format Specification Mini-Language may be used.
+
+With `safe_format=True` unknown placeholders in the text are ignored, which helps when the text holds literal braces (e.g., JSON). The same arguments give the same class ([`_macro`](_macro.md) is cached). Paranoia checks reject a text that is not a string, an invalid parameter name, and a parameter that is not a parameter class.
 
 ## Pseudocode
 
 ```text
-assert text is a str                                               # (1)
-for (n, p) in parameters:                                          # (2)
-    if n does not start with '_':                                  # (2)
-        assert Macro.is_name_valid(n) and p is a ParameterABC class # (2)
-        macro_parameters += [(n, p)]                               # (2)
-    else: extra_parameters += [(n, p)]                             # (3)
-E ← sorted(extra_parameters)                                                          # (4)
-return _macro(text, sorted(macro_parameters), E, types of the values of E, safe_format)  # (4)
+assert text is a string                                           # [1]
+for (name, value) in parameters:                                  # [2]
+    if name does not start with '_': assert valid name and parameter class; macro parameter   # [2]
+    else: extra parameter                                         # [2]
+sort both lists; types ← types of the extra parameter values      # [3]
+return _macro(text, macro_parameters, extra, types, safe_format)  # [4]
 ```
 
-## Steps
+## Known bugs
 
-1. In paranoia mode, check that the text is a string.
-2. Collect the parameters, checking in paranoia mode that their names are valid identifiers starting with a letter and that their values are parameter classes.
-3. Collect the extra parameters, whose names start with `_`.
-4. Sort both lists by name, turn them into tuples, and get the class from the cached `_macro`, together with the types of the values of the extra parameters, so that equal values of different types (`1` and `1.0`) give different classes. Placeholders are not checked against the parameters: a missing one raises `KeyError` only when the macro is dumped.
+- **L22** (Low): an unhashable extra parameter, e.g. `_foo=[1]`, raises `TypeError` from `lru_cache` instead of a message about the parameter.
+
+## Implementation
+
+```python
+def macro(text: str, *, safe_format: bool = False, **parameters) -> type[Macro]:
+    # [step 1]
+    assert check_valid_type(text, str)
+    macro_parameters = list()
+    extra_parameters = list()
+    # [step 2]
+    for n, p in parameters.items():
+        if n[0] != "_":
+            assert Macro.is_name_valid(n), f"{PARANOIA_VALUE_ERROR}: invalid parameter name: {n!r}"
+            assert check_valid_type(p, ParameterABC, subclass=True)
+            macro_parameters.append((n, p))
+        else:
+            extra_parameters.append((n, p))
+    # [step 3]
+    # sorted, hashable: the arguments of the cache
+    extra_parameters = tuple(sorted(extra_parameters))
+    types = tuple(type(v) for _, v in extra_parameters)
+    # [step 4]
+    return _macro(text, tuple(sorted(macro_parameters)), extra_parameters, types, safe_format)
+```

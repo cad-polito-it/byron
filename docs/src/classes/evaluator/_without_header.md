@@ -1,20 +1,32 @@
 # _without_header
 
-Function, defined in `src/byron/classes/evaluator.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `classes/evaluator.py` |
+| Code last changed | `a20d522`, 2026-12-16, version 0.8a1.dev68 (feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns a dump without its first line, if that line is the header written by `MacroZero`; otherwise, returns the dump as it is. The header is recognized by the module constant `_HEADER`, a regular expression of the line `MacroZero` writes, whatever the comment token, the version and the date. Used by `EvaluatorABC.strip_phenotypes` and `EvaluatorABC.tokenize`, which can then take a dump with or without the header.
+Returns a dump without its first line if that line is the header written by [`MacroZero`](../readymade_macros/MacroZero.md); otherwise returns the dump unchanged. Used by [`EvaluatorABC.strip_phenotypes`](EvaluatorABC.md) and `EvaluatorABC.tokenize`.
 
 ## Pseudocode
 
 ```text
-first, rest ← raw_dump split at the first '\n'      # (1)
-return rest if _HEADER matches the whole first      # (2)
-       else raw_dump                                # (2)
+first, rest ← split raw_dump at the first newline   # [1]
+return rest if first matches the header else raw_dump   # [2]
 ```
 
-## Steps
+## Implementation
 
-1. Split the first line from the rest of the dump.
-2. If the whole first line matches the header, return the rest; otherwise, return the dump unchanged.
+```python
+def _without_header(raw_dump: str) -> str:
+    # [step 1]
+    first, _, rest = raw_dump.partition('\n')
+    # [step 2]
+    # the header may be omitted ($dump_header), so test it
+    return rest if _HEADER.fullmatch(first) else raw_dump
+```

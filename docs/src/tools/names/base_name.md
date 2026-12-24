@@ -1,25 +1,45 @@
 # base_name
 
-Function, defined in `src/byron/tools/names.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/names.py` |
+| Code last changed | `cff9424`, 2023-08-22, version 0.8a1.dev9 (Rewrite all 'patch_class_info' routines. General cleanup) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Extracts the base name of a syntactic element from its decorated name: the text between the first pair of brackets `❰…❱`, `❬…❭` or `<…>`, tried in this order, without the `#n` instance counter unless `keep_number` is true. For example, `Frame❬Body#3❭` gives `Body`. `bnf` uses it to name the frames it builds.
+Returns the base name of a node name written as `❰name#n❱`, `❬name#n❭` or `<name#n>`: the text between the brackets, without the `#number` suffix unless `keep_number` is true. It raises `ValueError` with the name if no pair of brackets is found.
 
 ## Pseudocode
 
 ```text
-if name contains ❰ and ❱: base ← text between them          # (1)
-else if name contains ❬ and ❭: base ← text between them     # (1)
-else if name contains < and >: base ← text between them     # (1)
-else: raise ValueError(name)                                # (2)
-if base contains # and not keep_number: base ← text before # # (3)
-return base                                                 # (4)
+if '❰' and '❱' ∈ name: base ← text between them                          # [1]
+elif '❬' and '❭' ∈ name: base ← text between them                        # [1]
+elif '<' and '>' ∈ name: base ← text between them                        # [1]
+else: fail ValueError(name)                                              # [2]
+if '#' ∈ base ∧ ¬keep_number: base ← base up to the '#'                  # [3]
+return base                                                              # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Look for the first matching pair of brackets, in the order `❰❱`, `❬❭`, `<>`, and take the text between the first opening and the first closing one.
-2. If no pair is present, raise `ValueError` with the name.
-3. Unless `keep_number` is true, cut the base at the first `#`, removing the instance counter.
-4. Return the base. The module-level `_name_counter` and `_used_names` are not used.
+```python
+def base_name(name: str, keep_number: bool = False) -> str:
+    # [step 1]
+    if '❰' in name and '❱' in name:
+        base = name[name.index('❰') + 1 : name.index('❱')]
+    elif '❬' in name and '❭' in name:
+        base = name[name.index('❬') + 1 : name.index('❭')]
+    elif '<' in name and '>' in name:
+        base = name[name.index('<') + 1 : name.index('>')]
+    else:
+        # [step 2]
+        raise ValueError(name)
+    # [step 3]
+    if '#' in base and not keep_number:
+        base = base[: base.index('#')]
+    # [step 4]
+    return base
+```

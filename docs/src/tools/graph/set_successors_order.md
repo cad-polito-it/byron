@@ -1,31 +1,51 @@
 # set_successors_order
 
-Function, defined in `src/byron/tools/graph.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/graph.py` |
+| Code last changed | `f7298b6`, 2026-12-18, version 0.8a1.dev68 (fix(graph): honor the order of the children everywhere (H5)) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Reorders the children of a node in the structure tree. The order of the `FRAMEWORK` edges in the adjacency of the genome is the order of the children everywhere: `get_structure` keeps it, so the dump writes the children in that order, and cloning, the canonic form and checkpoints preserve it. `new_order` must contain exactly the current children. The function removes all the out-edges of the node and adds them back, the children first, in the new order, then the other edges.
-
-Used by the genetic operators `macro_bunch_*`, `swap_frame_*`, `add_macro_to_bunch`, `shuffle_macrobunch` and `shuffle_frame`, directly or through other helpers.
+Reorders the children of a node in the structure tree. The order of the `FRAMEWORK` edges in the adjacency of the genome is the order of the children everywhere: in the structure tree, in the dump, in clones and in checkpoints. `new_order` must hold the current children, in the new order; in paranoia mode it asserts that the edges have key 0 and that the new order is a permutation of the current one. Used by `reorder`.
 
 ## Pseudocode
 
 ```text
-assert new_order is a Sequence                                                 # (1)
-E ← [(u, v, k, d) | edges out of ref.node]                                     # (2)
-assert all FRAMEWORK edges of E have k = 0                                     # (2)
-assert sorted(FRAMEWORK targets of E) = sorted(new_order)                      # (2)
-A ← {v: d | (u, v, k, d) ∈ E, d is FRAMEWORK}                                  # (3)
-remove all the edges of E                                                      # (4)
-for v in new_order: add edge ref.node → v, key 0, with A[v]                    # (5)
-for (u, v, k, d) ∈ E if d is not FRAMEWORK: add edge u → v, key k, with d       # (6)
+edges ← out-edges of the node; current ← its FRAMEWORK children                # [1]
+assert keys of FRAMEWORK edges = 0; assert sorted(current) = sorted(new_order)  # [2]
+attributes ← attributes of the FRAMEWORK edges, by child                       # [3]
+remove all the out-edges                                                       # [4]
+add back the FRAMEWORK edges in the new order                                  # [5]
+add back the other edges (LINK)                                                # [6]
 ```
 
-## Steps
+## Implementation
 
-1. In paranoia mode, check that `new_order` is a `Sequence`.
-2. Collect all the outgoing edges of the node, with keys and attributes. In paranoia mode, check that the `FRAMEWORK` ones have key 0 (no node has two framework edges to the same child; `run_paranoia_checks` checks it for every edge) and that their targets are exactly the nodes in `new_order`, each once.
-3. Save the attributes of the `FRAMEWORK` edges by child.
-4. Remove all the outgoing edges, the `LINK` ones too. A multigraph keeps a target in the adjacency of the node while any edge to it is left: had a `LINK` edge to a child survived, the child would have kept its old place.
-5. Add a `FRAMEWORK` edge to each child, in the new order, with its old attributes.
-6. Add back the other edges (the references), in their old order and with their keys, which the structural parameters use to find their edge.
+```python
+def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
+    # [step 1]
+    assert check_valid_type(new_order, Sequence)
+    G = ref.graph
+    edges = list(G.out_edges(ref.node, keys=True, data=True))
+    current = [v for _, v, k, d in edges if d['_type'] == FRAMEWORK]
+    # [step 2]
+    # paranoia only
+    assert all(k == 0 for _, _, k, d in edges if d['_type'] == FRAMEWORK), (...)
+    assert sorted(current) == sorted(new_order), (...)
+
+    # [step 3]
+    # NOTE[CC]: remove and add back all the out-edges, the LINK ones too: a
+    # target keeps its place in the adjacency while any edge to it is left,
+    # so removing only the FRAMEWORK edges might not move it (18-dec-2026)
+    attributes = {v: d for _, v, _, d in edges if d['_type'] == FRAMEWORK}
+    # [step 4]
+    G.remove_edges_from([(u, v, k) for u, v, k, _ in edges])
+    # [step 5]
+    G.add_edges_from((ref.node, v, 0, attributes[v]) for v in new_order)
+    # [step 6]
+    G.add_edges_from((u, v, k, d) for u, v, k, d in edges if d['_type'] != FRAMEWORK)
+```

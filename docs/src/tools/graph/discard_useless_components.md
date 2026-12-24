@@ -1,28 +1,84 @@
 # discard_useless_components
 
-Function, defined in `src/byron/tools/graph.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/graph.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Removes from a genome the nodes that are neither in the body of the individual (the first subtree of `NODE_ZERO`) nor in a subtree that the body reaches, directly or indirectly, through references. It is a second implementation of `Individual.discard_useless_components`, which is the one actually used; this one is exported but unused (L12).
+Removes the unconnected and the unreached components of a genome: the nodes that are not descendants of the first tree, nor part of the subroutines (the trees called through references) that the first tree reaches. The subtrees that are reached are attached to `NODE_ZERO`, so that the tree structure stays valid. It changes the graph in place, and is called on every offspring by the `@genetic_operator` wrapper.
 
 ## Pseudocode
 
 ```text
-H  ← graph of all edges of G, where NODE_ZERO keeps only its first edge          # (1)
-HF ← graph of the FRAMEWORK edges of G, where NODE_ZERO keeps only its first edge  # (1)
-remove from G the nodes not in H                                                 # (2)
-while D ← descendants(H, 0) − descendants(HF, 0) is not empty:                   # (3)
-    for n in sorted(D):                                                          # (3)
-        t ← the root of n's framework tree, if n ∈ HF, else n                   # (4)
-        add edge 0 → t to H and HF                                               # (4)
-remove from G the nodes of H not reachable from 0 in H                           # (5)
+H ← the genome's edges, with NODE_ZERO connected only to the first tree               # [1]
+H_framework ← the same, with the FRAMEWORK edges only                                 # [1]
+remove from G the nodes that are not in H                                             # [2]
+while some node is reachable in H but not in H_framework:                             # [3]
+    for n ∈ sorted(those nodes):                                                      # [4]
+        tree_parent ← the root of its framework tree, or n if it has none             # [4]
+        connect NODE_ZERO to tree_parent in H and in H_framework                      # [5]
+remove from G the nodes that NODE_ZERO does not reach in H                            # [6]
 ```
 
-## Steps
+## Known bugs
 
-1. Build two auxiliary multigraphs from the edges of `G`, one with all the edges and one with the `FRAMEWORK` edges only. In both, `NODE_ZERO` keeps only the edge to its first successor in `G`, i.e., the body; the subtrees hung from `NODE_ZERO` by global references are detached.
-2. Remove from `G` the nodes that are not in `H`, i.e., that have no edge at all.
-3. Find the nodes reachable from `NODE_ZERO` through any edge but not through `FRAMEWORK` edges: these are reached only through references.
-4. For each of them, in sorted order, pick a "tree parent": the root of its framework tree, i.e., the only element of its framework ancestors and itself with no framework parent other than `NODE_ZERO`, or the node itself if it has no framework edge. Connect it to `NODE_ZERO` in both auxiliary graphs, and repeat until every node reachable from `NODE_ZERO` is also reachable through the framework. Before 18-Dec-2026 the tree parent was an arbitrary element of a set, so the order of the subtrees depended on how the sets were built (known bug L12).
-5. Remove from `G` the nodes of `H` that are not reachable from `NODE_ZERO`. The edges of `G` are not changed, so the subtrees that survive keep their original `FRAMEWORK` edges from `NODE_ZERO`.
+- **L12** (Low): a second, unused implementation of [`Individual.discard_useless_components`](../../classes/individual/Individual.md).
+
+## Implementation
+
+```python
+def discard_useless_components(G: nx.MultiDiGraph) -> None:
+    # [step 1]
+    # generate a MultiDiGraph with the provided edges and unconnect all the
+    # tree except the first
+    def multi_di_graph_with_unconnected_zero(edges: Iterable[tuple]) -> nx.MultiDiGraph:
+        h = nx.MultiDiGraph()
+        h.add_edges_from(edges)
+        h.remove_node(NODE_ZERO)
+        node_zero, first_tree = next((u, v) for u, v in G.edges(NODE_ZERO))
+        h.add_edge(node_zero, first_tree)
+        return h
+
+    H = multi_di_graph_with_unconnected_zero(G.out_edges(keys=False))
+    H_framework = multi_di_graph_with_unconnected_zero(
+        (u, v) for u, v, d in G.out_edges(keys=False, data='_type') if d == FRAMEWORK
+    )
+
+    # [step 2]
+    # remove unconnected nodes
+    G.remove_nodes_from(G.nodes - H.nodes)
+
+    # [step 3]
+    # add recursively the connections to the subroutine subtrees
+    while len(nodes_to_connect := nx.descendants(H, NODE_ZERO) - nx.descendants(H_framework, NODE_ZERO)) != 0:
+        # [step 4]
+        # NOTE[CC]: fix, the nodes were visited in the order of a set, and the
+        # tree parent was an arbitrary ancestor, so the order of the subtrees
+        # depended on how the sets were built; now the nodes are sorted, and
+        # the tree parent is the root of the framework tree (18-dec-2026)
+        for n in sorted(nodes_to_connect):
+            if n in H_framework.nodes:
+                # the ancestors form a chain, with a single root with no
+                # framework parent, but NODE_ZERO, once it is connected
+                (tree_parent,) = [
+                    a
+                    for a in nx.ancestors(H_framework, n) | {n}
+                    if a != NODE_ZERO and not set(H_framework.predecessors(a)) - {NODE_ZERO}
+                ]
+            else:
+                tree_parent = n
+            # [step 5]
+            H.add_edge(NODE_ZERO, tree_parent)
+            H_framework.add_edge(NODE_ZERO, tree_parent)
+
+    # [step 6]
+    # removes the nodes not useful (not descendants of the first tree, nor
+    # part of subroutines called by it)
+    nodes_to_remove = H.nodes - (nx.descendants(H, NODE_ZERO) | {NODE_ZERO})
+    G.remove_nodes_from(sorted(nodes_to_remove))
+```

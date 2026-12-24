@@ -1,27 +1,44 @@
 # _visit
 
-Private function, defined in `src/byron/framework/signature.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/signature.py` |
+| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Lists all the elements reachable from the top frame, each once, in depth-first preorder with neighbors visited in the order of `_neighbors`. Elements are tracked by identity, so recursive grammars terminate.
+Lists the elements reachable from the top frame, depth first and in the order of [`_neighbors`](_neighbors.md); each element appears once. The position in the list is the number of the element in the signature.
 
 ## Pseudocode
 
 ```text
-E ← [];  seen ← ∅;  stack ← [top_frame]                 # (1)
-while stack ≠ ∅:                                        # (2)
-    e ← pop(stack)                                      # (2)
-    if id(e) ∈ seen: continue                           # (2)
-    seen += {id(e)};  E += [e]                          # (3)
-    push reversed(_neighbors(e)) onto stack             # (4)
-return E                                                # (5)
+stack ← [top_frame]; seen ← ∅; elements ← []            # [1]
+while stack: pop element; skip if seen                  # [2]
+    mark seen; append to elements                       # [3]
+    push its neighbors, reversed (so the first is popped first)   # [4]
+return elements                                         # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Start from the top frame with an explicit stack.
-2. Pop an element and skip it if it was already visited.
-3. Record it.
-4. Push its neighbors in reverse order, so that they are popped in their natural order.
-5. Return the elements in visit order; their positions are their numbers in the signature.
+```python
+def _visit(top_frame) -> list:
+    # [step 1]
+    elements, seen, stack = list(), set(), [top_frame]
+    while stack:
+        # [step 2]
+        element = stack.pop()
+        if id(element) in seen:
+            continue
+        # [step 3]
+        seen.add(id(element))
+        elements.append(element)
+        # [step 4]
+        stack.extend(reversed(_neighbors(element)))
+    # [step 5]
+    return elements
+```

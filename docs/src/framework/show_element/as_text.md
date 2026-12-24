@@ -1,35 +1,78 @@
 # as_text
 
-Function, defined in `src/byron/framework/show_element.py`, exported as `byron.f.as_text`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/show_element.py` |
+| Code last changed | `9c5fa57`, 2026-12-20, version 0.8a2.dev0 (feat(classes): as_lgp draws columns with colored links) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Shows what an element of a grammar produces, as text: for a frame or a macro, a random individual generated from it with a fixed seed; for a parameter class, eight random values of it; for an individual, its phenotype. Each node is followed by a debug comment with its path and type if `$dump_node_info` is set, globally (`set_global_option`) or in `extra_parameters`, unless `node_info` is given, which wins; the option is off by default (before 20-Dec-2026, `node_info` defaulted to true and always overrode it). In a notebook it prints the text and returns `None`; elsewhere it returns the text. The notebook detection is fragile (M18).
+Shows the text (phenotype) of an individual, of a random individual made from an element of the framework, or of a parameter class. For a macro or frame class, a random individual is generated with a fixed `seed` (42 by default, the random state is saved and restored, so the run is not disturbed). For a parameter class, a macro that prints eight random values of it is built, with its class name as title. The individual is dumped in canonical form, as `as_forest` and the evaluators do, so the text does not depend on the global counter of ids.
+
+`$dump_node_info` follows the global options unless `node_info` is given. The header of node 0 is omitted. In a notebook the text is printed and `None` is returned; otherwise the text is returned. Any other kind of element raises `NotImplementedError`. A `TODO` in the module asks to give up after some 1,000 failures instead of warning about performance.
 
 ## Pseudocode
 
 ```text
-if element is a parameter class:                                          # (1)
-    F ← macro(name of element + '\n• {p1}\n … • {p8}\n', p1 … p8 = element)  # (1)
-    node_info ← False;  I ← _generate_random_individual(F, seed)          # (1)
-else if element is an SElement class: I ← _generate_random_individual(element, seed)  # (2)
-else if element is an Individual: I ← element                             # (3)
-else: raise NotImplementedError                                           # (3)
-P ← DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | (extra_parameters or {})  # (4)
-if node_info ≠ None: P.$dump_node_info ← node_info                       # (4)
-I ← I.canonic_representation                                              # (5)
-G.nodes[NODE_ZERO].$omit_from_dump ← True                                 # (5)
-text ← I.dump(P)                                                          # (5)
-delete G.nodes[NODE_ZERO].$omit_from_dump                                 # (5)
-if notebook_mode: print text;  return None                                # (6)
-return text                                                               # (6)
+if a ParameterABC class: macro printing 8 values; node_info ← ⊥; individual ← random(macro)   # [1]
+elif an SElement class: individual ← random(element)                                         # [2]
+elif an Individual: individual ← element                                                     # [3]
+else raise NotImplementedError                                                               # [4]
+individual ← canonic representation                                                          # [5]
+parameters ← defaults | options | extra_parameters; $dump_node_info ← node_info if given     # [6]
+omit node 0; dump; restore                                                                   # [7]
+if notebook: print, return ∅ else return the text                                            # [8]
 ```
 
-## Steps
+## Implementation
 
-1. For a parameter class, build a macro that prints the name of the class and eight independent instances of the parameter, and generate it; node information is turned off. The name is written in the text, with its braces doubled, rather than through `{p1.__class__}`: in a dump, a frame parameter is the text of its tree, a `str`.
-2. For a frame or macro class, generate a random individual from it, with seed 42 by default, without changing the state of `rrandom`.
-3. Use an individual as it is; reject anything else with `NotImplementedError`.
-4. Merge the current global defaults and options with `extra_parameters`, and, if `node_info` is given, set `$dump_node_info` to it; otherwise the merged value of the option is used.
-5. Take the canonical representation of the individual, a copy whose nodes are renumbered from `n0` in the order of the phenotype, as `as_forest` and the evaluators do: the numbers are the same at every call, whereas the raw ids come from a global counter and grew (before 20-Dec-2026 they were dumped as they were; the individual of the caller is not changed). Mark `NODE_ZERO` so that its header is not printed, dump the individual, and remove the mark. Since node attributes override the defaults in `dump`, the mark applies only to `NODE_ZERO`.
-6. In a notebook, print the text and return `None`; otherwise return it.
+{% raw %}
+```python
+def as_text(element, *, seed=42, node_info=None, extra_parameters=None):
+    if isinstance(element, type) and issubclass(element, ParameterABC):
+        # [step 1]
+        # the name comes from the class; braces are doubled so that the text is
+        # literal
+        frame = macro(
+            str(element).replace('{', '{{').replace('}', '}}')
+            + '\n' + '• {p1}\n' + ... + '• {p8}\n',  # one line per p1 … p8
+            p1=element, ..., p8=element,
+        )
+        node_info = False
+        individual = _generate_random_individual(frame, seed=seed)
+    elif isinstance(element, type) and issubclass(element, SElement):
+        # [step 2]
+        individual = _generate_random_individual(element, seed=seed)
+    elif isinstance(element, Individual):
+        # [step 3]
+        individual = element
+    else:
+        # [step 4]
+        raise NotImplementedError(f"{__name__}.as_text({element!r})")
+    # [step 5]
+    # NOTE[CC]: dump the canonical form: the raw ids come from a global counter
+    # (20-dec-2026)
+    individual = individual.canonic_representation
+    # [step 6]
+    if extra_parameters is None:
+        extra_parameters = dict()
+    parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | extra_parameters
+    # NOTE[CC]: follow $dump_node_info unless node_info is given (20-dec-2026)
+    if node_info is not None:
+        parameters['$dump_node_info'] = node_info
+    # [step 7]
+    individual.genome.nodes[NODE_ZERO]['$omit_from_dump'] = True
+    dump = individual.dump(parameters)
+    del individual.genome.nodes[NODE_ZERO]['$omit_from_dump']
+    # [step 8]
+    if notebook_mode:
+        print(dump)
+        return None
+    else:
+        return dump
+```
+{% endraw %}

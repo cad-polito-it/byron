@@ -1,0 +1,894 @@
+# Individual
+
+Class.
+
+| | |
+| --- | --- |
+| Source | `classes/individual.py` |
+| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports), plus uncommitted changes |
+| Page written | 2026-12-24 |
+
+
+## Overview
+
+An individual: a genotype and its fitness. The genotype is a forest stored in a NetworkX `MultiDiGraph`, each tree a chunk of code, plus the grammar needed to check its structural correctness. All the roots hang from `NODE_ZERO`, so technically it is a single tree. Edges of `_type=FRAMEWORK` store the structure; edges of `_type=LINK` store the structural parameters (references), so the genome is a weakly connected multigraph that may contain loops. Frames are classes; their instances live as the `_selement` attribute of the nodes.
+
+An individual is created from the top frame, and managed by a [`Population`](../population/Population.md). Its fitness is set once (the setter also updates the statistics of the operator that created it, through its [`Lineage`](Lineage.md) and [`Brood`](Brood.md)); `genome` replaces the graph and resets the fitness. The part of the drawing methods lives in `src/byron/classes/_individual_as.py` (`as_forest`, `as_lgp`, [`_draw_forest`](../_individual_as/_draw_forest.md), [`_draw_lgp`](../_individual_as/_draw_lgp.md), [`_lgp_columns`](../_individual_as/_lgp_columns.md)) and is imported into the class body. Deleting an individual clears its genome (`__del__`), so tests must keep it referenced while they use its genome.
+
+## `__init__`
+
+Creates the individual: a new id, and either the given genome or a new graph that holds only `NODE_ZERO` (with a [`MacroZero`](../readymade_macros/MacroZero.md)). The signature of the grammar is recorded in the genome if absent, so individuals of a different grammar can be detected.
+
+### Pseudocode
+
+```text
+id ← next individual id                                   # [1]
+if genome given: use it                                   # [2]
+else: new graph, NODE_ZERO ← MacroZero, no providers      # [2]
+if no signature: record signature(top_frame).digest       # [3]
+fitness, lineage ← ∅; text cache ← ''; age ← Age()        # [4]
+```
+
+### Implementation
+
+```python
+def __init__(self, top_frame, genome=None):
+    # [step 1]
+    self._id = IDS.next('individual')
+    # [step 2]
+    if genome:
+        self._genome = genome
+    else:
+        self._genome = nx.MultiDiGraph(top_frame=top_frame)
+        self._genome.add_node(NODE_ZERO, _selement=MacroZero(), _type=MACRO)
+        self._genome.graph[ATTRIBUTE_PROVIDERS] = set()
+    # [step 3]
+    # imported here to avoid a circular import
+    if ATTRIBUTE_SIGNATURE not in self._genome.graph:
+        from byron.framework.signature import signature
+        self._genome.graph[ATTRIBUTE_SIGNATURE] = signature(top_frame).digest
+    # [step 4]
+    self._fitness = None
+    self._str = ''
+    self._lineage = None
+    self._age = Age()
+```
+
+## `__del__`
+
+Clears the genome when the individual is deleted.
+
+```python
+def __del__(self) -> None:
+    self._genome.clear()
+```
+
+### Known bugs
+
+- **L27** (Low): the genome is emptied when the individual is garbage collected, so a [`NodeReference`](../node_reference/NodeReference.md), [`NodeView`](../node_view/NodeView.md) or genome kept by the caller becomes an empty graph.
+
+## `__str__`
+
+Writes the id (bold `𝐢` if finalized, else `𝕚`), the fitness (read from `_fitness`, as the getter asserts it is set) and the age.
+
+## `__eq__`
+
+Magic method: two individuals are equal if they have the same type and fitness and their genomes are isomorphic, matching nodes and edges by equality.
+
+### Known bugs
+
+- **L5** (Low): the graph isomorphism test runs against every preceding individual with equal fitness, which makes `list.remove()` ([`Population.__isub__`](../population/Population.md)) slow.
+
+## `__hash__`
+
+Magic method: hash of the id.
+
+## `size`
+
+Property: approximate memory of the individual in bytes: the shallow sizes (`sys.getsizeof`) of the object, lineage and fitness, of the nodes and edges, and of the values stored in the nodes. Objects shared with other individuals, such as the classes of the grammar, are not counted.
+
+```python
+@property
+def size(self) -> int:
+    s = sys.getsizeof(self) + sys.getsizeof(self._lineage) + sys.getsizeof(self._fitness)
+    s += sum(sys.getsizeof(n) for n in self._genome.nodes) + sum(sys.getsizeof(e) for e in self._genome.edges)
+    s += sum(sys.getsizeof(v) for _, data in self._genome.nodes(data=True) for v in data.values())
+    return s
+```
+
+## `id`
+
+Property: the id of the individual.
+
+## `finalized`
+
+Property: `True` if the fitness has been set.
+
+## `valid`
+
+Property: `True` if every node's element says it is valid (`is_valid`) for its [`NodeView`](../node_view/NodeView.md). The final `return True` of the code is unreachable.
+
+```python
+@property
+def valid(self) -> bool:
+    return all(
+        self.genome.nodes[n]['_selement'].is_valid(NodeView(NodeReference(self._genome, n))) for n in self._genome
+    )
+    return True
+```
+
+### Known bugs
+
+- **L29** (Low): the `return True` after the `return` is unreachable.
+
+## `clone`
+
+Property: a deep copy with a new id, a fresh age and no fitness, whose lineage has no operator and the original as the only parent. The fitness and the lineage of the original are put aside during the copy, so they are not copied, and the labels of the nodes are reset.
+
+### Pseudocode
+
+```text
+put aside fitness and lineage of self; clear them        # [1]
+new ← deepcopy(self)                                     # [2]
+restore fitness and lineage of self                      # [3]
+new.id ← next id; new.age ← Age()                        # [4]
+new.lineage ← Lineage(None, (self,))                     # [4]
+reset the labels of the genome of new; return new        # [5]
+```
+
+### Known bugs
+
+- **W1** (Weird): every clone consumes an individual id, including the temporary `canonic_representation` built for each dump, and carries an operator-less lineage with a strong reference to the parent.
+
+### Implementation
+
+```python
+@property
+def clone(self) -> Individual:
+    # [step 1]
+    scratch = self._fitness, self._lineage
+    self._fitness, self._lineage = None, None
+    # [step 2]
+    new = deepcopy(self)
+    # [step 3]
+    self._fitness, self._lineage = scratch
+    # [step 4]
+    new._id = IDS.next('individual')
+    new._age = Age()
+    new._lineage = Lineage(None, (self,))
+    # [step 5]
+    Node.reset_labels(new.genome)
+    return new
+```
+
+## `canonic_representation`
+
+Property: a clone whose nodes are relabeled in canonical form, so that equivalent genomes give the same drawing and dump. Used by `as_forest` and `as_lgp`.
+
+```python
+@property
+def canonic_representation(self) -> Individual:
+    new = self.clone
+    new._genome = Node.relabel_to_canonic_form(new._genome)
+    return new
+```
+
+### Known bugs
+
+- **L30** (Low): every dump clones and relabels the individual, a performance hot spot.
+- **W1** (Weird): the clone consumes an individual id.
+
+## `nodes`
+
+Property: all the node indexes, `NODE_ZERO` included, in reliable order ([`select_nodes`](../../tools/selector/select_nodes.md)); asserts first that the structure tree is a tree.
+
+## `nx_nodes`
+
+Property: the NetworkX node view of the genome.
+
+## `top_frame`
+
+Property: the top frame class, stored in the graph.
+
+## `signature`
+
+Property: the digest of the signature of the grammar, stored in the genome.
+
+## `G`
+
+Property: the underlying `MultiDiGraph`, same as `genome` (kept for compatibility; a `TODO` asks for a deprecation warning).
+
+## `genome`
+
+Property and setter: the genome. The setter replaces the graph and resets the fitness, so the individual is no longer finalized.
+
+```python
+@genome.setter
+def genome(self, new_genome) -> None:
+    self._genome = new_genome
+    self._fitness = None
+```
+
+## `lineage`
+
+Property: the [`Lineage`](Lineage.md), or `None`.
+
+## `fingerprint`
+
+Property: what the genome holds regardless of the ids of its nodes. For each node, in preorder of the trees hung from `NODE_ZERO`, it is the class of the element, the number of children, and the parameters sorted by key: a plain value by its `repr`, a reference by the preorder position of its target. Two individuals with the same fingerprint encode the same program, so an operator whose offspring has the fingerprint of a parent made a no-op.
+
+### Pseudocode
+
+```text
+nodes ← select_nodes(G, include_zero)                    # [1]
+position ← {n: preorder index}                           # [1]
+children ← number of FRAMEWORK edges out of each node    # [2]
+for node in nodes:                                       # [3]
+    parameters ← sorted (key, position(target) | repr(value))   # [3]
+    append (class of element, children, parameters)      # [3]
+return tuple                                             # [4]
+```
+
+### Implementation
+
+```python
+@property
+def fingerprint(self) -> tuple:
+    # [step 1]
+    G = self._genome
+    nodes = list(select_nodes(G, include_zero=True))
+    position = {n: i for i, n in enumerate(nodes)}
+    # [step 2]
+    children = Counter(u for u, _, t in G.edges(data='_type') if t == FRAMEWORK)
+    fingerprint = list()
+    # [step 3]
+    for node in nodes:
+        parameters = tuple(
+            (k, position.get(p.value)) if isinstance(p, ParameterStructuralABC) else (k, repr(p.value))
+            for k, p in sorted(G.nodes[node].items())
+            if isinstance(p, ParameterABC)
+        )
+        fingerprint.append((type(G.nodes[node]['_selement']), children[node], parameters))
+    # [step 4]
+    return tuple(fingerprint)
+```
+
+## `age`
+
+Property and setter: the [`Age`](Age.md); the setter asserts that it is not `None`.
+
+## `fitness`
+
+Property: the fitness; asserts that the individual is finalized.
+
+## `_check_fitness`
+
+Paranoia helper of the setter: checks that the value is a [`FitnessABC`](../fitness/FitnessABC.md) and that the fitness has not been set yet. Always returns `True`.
+
+```python
+def _check_fitness(self, value) -> bool:
+    check_valid_types(value, FitnessABC)
+    assert not self.finalized, (...)
+    return True
+```
+
+## `fitness` (setter)
+
+Sets the fitness (once) and updates the statistics of the operator that created the individual. The success and the failure of an operator are counted once per call, not per offspring, through the [`Brood`](Brood.md) shared by the offspring.
+
+### Pseudocode
+
+```text
+assert the value is a valid fitness, not set yet          # [1]
+fitness ← value                                           # [1]
+if no lineage or no operator: log DEBUG; return           # [2]
+parents ← fitness of the finalized parents still alive    # [3]
+if parents and brood:                                     # [4]
+    better ← value ≻ every parent                         # [4]
+    brood.all_worse ← brood.all_worse ∧ value ≺ every parent   # [4]
+    brood.evaluated += 1                                  # [4]
+    if better and no success yet: brood.succeeded ← ⊤; operator.successes += 1   # [5]
+    elif brood.evaluated = brood.size and brood.all_worse: operator.failures += 1   # [6]
+log DEBUG                                                 # [7]
+```
+
+### Implementation
+
+```python
+@fitness.setter
+def fitness(self, value) -> None:
+    # [step 1]
+    assert self._check_fitness(value)
+    self._fitness = value
+    # [step 2]
+    if self._lineage is None or self._lineage.operator is None:
+        byron_logging.debug("Individual: Fitness of %s is %s", self, value)
+        return
+    # [step 3]
+    # a parent may be gone (weak reference)
+    parents = list()
+    for parent in self._lineage.parents:
+        try:
+            if parent.finalized:
+                parents.append(parent.fitness)
+        except ReferenceError:
+            pass
+    # NOTE[CC]: success and failure are counted once per call, not per
+    # offspring: a success when an offspring is better than every parent,
+    # a failure when all the offspring are worse than every parent; the
+    # offspring of a call share their brood (22-dec-2026)
+    brood = self._lineage.brood
+    # [step 4]
+    if parents and brood is not None:
+        better = all(value >> f for f in parents)
+        brood.all_worse &= all(value << f for f in parents)
+        brood.evaluated += 1
+        if better and not brood.succeeded:
+            # [step 5]
+            brood.succeeded = True
+            self._lineage.operator.stats.successes += 1
+        elif brood.evaluated == brood.size and brood.all_worse:
+            # [step 6]
+            self._lineage.operator.stats.failures += 1
+    # [step 7]
+    byron_logging.debug("Individual: Fitness of %s/%s is %s", self, self.lineage, value)
+```
+
+## `as_message`
+
+Property: the genome as a list of integers (Shannon symbols of each element, and a hash of every alphanumeric parameter with its node), for the entropy tools.
+
+```python
+@property
+def as_message(self) -> list[int]:
+    message = list()
+    for node, data in [(n, e) for n, e in self._genome.nodes(data=True)]:
+        message.extend(data['_selement'].shannon)
+        for k in filter(lambda k: k.isalnum(), data):
+            message.extend([hash((node, data[k].value))])
+    return message
+```
+
+### Known bugs
+
+- **M3** (Medium): each parameter contributes `hash((node, value))` and node ids are unique across individuals, so identical individuals never share symbols and the entropy does not measure diversity; parameters whose names contain `_` are skipped.
+
+## `macros`
+
+Property: the macro instances (`NODE_ZERO` included), in genome order, which is not reliable.
+
+## `frames`
+
+Property: the frame instances, in genome order.
+
+## `parameters`
+
+Property: all the parameter instances of the nodes, in genome order.
+
+## `structure_tree`
+
+Property: the structure tree (only `FRAMEWORK` edges), after asserting that it is an arborescence.
+
+## `select`
+
+Yields the [`NodeView`](../node_view/NodeView.md) of the nodes that pass the filters, which are the keyword arguments of [`select_nodes`](../../tools/selector/select_nodes.md) (`src/byron/tools/selector.py`).
+
+```python
+def select(self, **filters) -> Iterator[NodeView]:
+    G = self._genome
+    return (NodeView(NodeReference(G, n)) for n in select_nodes(G, **filters))
+```
+
+## `to_json`
+
+Returns the individual as JSON-able data: id, signature, fitness, age, lineage (operator name and the ids of the parents, those still alive), and the nodes. Each node names its element by its number in the signature of the grammar (`'zero'` for `NODE_ZERO`), its children and its parameters; the order of all of them is kept, as the operators draw from lists in that order. Raises [`SerializationError`](../jsonable/SerializationError.md) if an element is not reachable from the top frame.
+
+### Pseudocode
+
+```text
+numbers ← {id(element): index in signature(top_frame)}       # [1]
+for node n of G:                                             # [2]
+    element number ← 'zero' | numbers[...] | raise SerializationError   # [2]
+    record id, element, children (successors), parameters   # [3]
+parents ← ids of the parents alive                           # [4]
+return {id, signature, fitness, age, lineage, nodes}         # [5]
+```
+
+### Implementation
+
+```python
+def to_json(self) -> dict:
+    from byron.framework.signature import signature
+    G = self._genome
+    # [step 1]
+    numbers = {id(e): i for i, e in enumerate(signature(self.top_frame).elements)}
+    nodes = list()
+    # [step 2]
+    for n in G:
+        element = type(G.nodes[n]['_selement'])
+        if element is MacroZero:
+            number = 'zero'
+        elif id(element) in numbers:
+            number = numbers[id(element)]
+        else:
+            raise SerializationError(...)
+        # [step 3]
+        node = {'id': int(n), 'element': number, 'children': [int(c) for c in get_successors(NodeReference(G, n))]}
+        parameters = {k: p.to_json() for k, p in G.nodes[n].items() if isinstance(p, ParameterABC)}
+        if parameters:
+            node['parameters'] = parameters
+        nodes.append(node)
+    # [step 4]
+    parents = list()
+    for parent in self._lineage.parents if self._lineage else ():
+        try:
+            parents.append(parent.id)
+        except ReferenceError:
+            pass  # the parent is gone
+    operator = getattr(self._lineage.operator, '__name__', None) if self._lineage else None
+    # [step 5]
+    return {
+        'id': self._id,
+        'signature': self.signature,
+        'fitness': None if self._fitness is None else self._fitness.to_json(),
+        'age': self._age.to_json(),
+        'lineage': {'operator': operator, 'parents': parents},
+        'nodes': nodes,
+    }
+```
+
+## `from_json`
+
+Rebuilds the genome of a new individual (only `NODE_ZERO`) from the data of `to_json`, with the elements of the current grammar. The lineage keeps the operator but not the parents, which only a population can find. Raises [`SerializationError`](../jsonable/SerializationError.md) if an element, a node, a child or a parameter is missing.
+
+### Pseudocode
+
+```text
+assert the genome holds only NODE_ZERO                        # [1]
+elements ← signature(top_frame).elements                      # [1]
+for each saved node (not zero):                               # [2]
+    element ← elements[number]; must be a macro or a frame    # [2]
+    add the node with a new element instance                  # [2]
+    for each declared parameter: create it; bind shared ones; # [3]
+        defer structural ones, load the others                # [3]
+add FRAMEWORK edges for the saved children                    # [4]
+fasten the subtree parameters                                 # [5]
+load the deferred structural parameters                       # [5]
+id, fitness, age ← saved                                      # [6]
+lineage ← Lineage(operator found by name, ())                 # [7]
+```
+
+### Implementation
+
+```python
+def from_json(self, data: dict) -> None:
+    # NOTE[CC]: elements are matched by number in the signature (13-dec-2026)
+    ...  # imports of fitness_from_json, signature, get_operators
+    # [step 1]
+    assert list(self._genome) == [NODE_ZERO], f"{PARANOIA_VALUE_ERROR}: Can't deserialize into a non-empty genome"
+    G = self._genome
+    elements = signature(self.top_frame).elements
+    structural = list()
+    # [step 2]
+    for d in data['nodes']:
+        if d['element'] == 'zero':
+            continue
+        if not isinstance(d['element'], int) or not 0 <= d['element'] < len(elements):
+            raise SerializationError(f"element #{d['element']} is not in the current grammar")
+        element = elements[d['element']]
+        if not issubclass(element, (Macro, FrameABC)):
+            raise SerializationError(f"element #{d['element']} is not a macro nor a frame")
+        node = Node(d['id'])
+        G.add_node(node, _type=MACRO if issubclass(element, Macro) else FRAME, _selement=element())
+        # [step 3]
+        saved = d.get('parameters', dict())
+        for name, parameter_type in getattr(element, 'PARAMETERS', dict()).items():
+            if name not in saved:
+                raise SerializationError(f"node {d['id']} has no value for parameter {name!r}")
+            G.nodes[node][name] = parameter_type()
+            if issubclass(parameter_type, ParameterSharedABC):
+                G.nodes[node][name].bind(G)
+            if issubclass(parameter_type, ParameterStructuralABC):
+                structural.append((G.nodes[node][name], saved[name]))
+            else:
+                G.nodes[node][name].from_json(saved[name])
+    # [step 4]
+    for d in data['nodes']:
+        for child in d['children']:
+            if Node(child) not in G:
+                raise SerializationError(f"node {d['id']} has a missing child {child}")
+            G.add_edge(Node(d['id']), Node(child), _type=FRAMEWORK)
+    # [step 5]
+    # references need their own node, fastened, and their targets in place
+    fasten_subtree_parameters(NodeReference(G, NODE_ZERO))
+    for parameter, saved in structural:
+        parameter.from_json(saved)
+    # [step 6]
+    self._id = data['id']
+    self._fitness = fitness_from_json(data['fitness'])
+    self._age = Age()
+    self._age.from_json(data['age'])
+    # [step 7]
+    operator = next((op for op in get_operators() if op.__name__ == data['lineage']['operator']), None)
+    self._lineage = Lineage(operator, ())
+```
+
+## `aging`
+
+Increases the apparent age of the individual by `step` generations.
+
+```python
+def aging(self, step: int = 1) -> None:
+    self.age += step
+```
+
+## `run_paranoia_checks`
+
+Checks the consistency of the individual with `assert`s (they vanish under `-O`), and returns `True`. The checks are in four groups: the structure of the genome (nodes are [`Node`](../node/Node.md)s, the graph is weakly connected also without `NODE_ZERO`, the structure tree is a tree spanning all the nodes); the agreement of the fitness and `finalized`; the edges (every edge has a `_type`, a `FRAMEWORK` edge has no other attribute, no duplicates, key 0; a `LINK` edge has an integer key of at least 1, so the two never collide); the nodes (each has an `_selement` of the kind of its `_type`, node 0 is a [`MacroZero`](../readymade_macros/MacroZero.md)); and the structural parameters (each has exactly one outgoing edge with its key, no `LINK` edge has an unknown key, each parameter points to its own node, keys are unique, and edges and parameters correspond one to one).
+
+### Implementation
+
+The code is a long run of `assert`s; the ones of each group are shown in short.
+
+```python
+def run_paranoia_checks(self) -> bool:
+    # ==[check genome (structural)]==
+    assert all(isinstance(n, Node) for n in self._genome.nodes), (...)
+    assert nx.is_weakly_connected(self._genome), (...)
+    G = nx.MultiDiGraph()
+    G.add_edges_from(self.G.edges)
+    G.remove_node(NODE_ZERO)
+    assert sum(1 for _ in nx.weakly_connected_components(G)) == 1, (...)
+    assert nx.is_branching(self.structure_tree) and nx.is_weakly_connected(self.structure_tree), (...)
+    assert set(self.genome.nodes) == set(self.structure_tree.nodes), (...)
+    # ==[check genome (fitness)]==
+    assert (self._fitness is None and not self.finalized) or (self._fitness is not None and self.finalized), (...)
+    # ==[check edges (semantic)]==
+    edges = self._genome.edges(keys=True, data=True)
+    assert all('_type' in d for u, v, k, d in edges), (...)
+    assert all(d['_type'] != FRAMEWORK or len(d) == 1 for u, v, k, d in edges), (...)
+    tree_edges = [(u, v) for u, v, k, d in edges if d['_type'] == FRAMEWORK]
+    assert len(tree_edges) == len(set(tree_edges)), (...)
+    # NOTE[CC]: the key of a FRAMEWORK edge is 0, the first key networkx
+    # gives; the keys of the LINK edges are parameter ids, which start at 1,
+    # so they never collide with it (20-dec-2026)
+    assert all(k == 0 for u, v, k, d in edges if d['_type'] == FRAMEWORK), (...)
+    assert all(isinstance(k, int) and k >= 1 for u, v, k, d in edges if d['_type'] == LINK), (...)
+    # ==[check nodes (semantic)]==
+    assert all('_selement' in d for n, d in self._genome.nodes(data=True)), (...)
+    assert all(... isinstance(d['_selement'], Macro) and d['_type'] == 'macro' or ... FrameABC ... 'frame' ...), (...)
+    assert isinstance(self._genome.nodes[0]['_selement'], MacroZero), (...)
+    # ==[check structural parameter]==
+    for node in (n for n, t in self._genome.nodes(data='_type') if t == MACRO):
+        ...  # one outgoing edge per structural parameter, with its key; no LINK edge with an unknown key
+    assert all(p._node_reference == NodeReference(self._genome, n) ...), (...)
+    ...  # keys of the structural edges are unique and match those of the structural parameters
+    return True
+```
+
+## `describe`
+
+Returns a one-line description of the individual: its id, and, as selected by the `include_*` flags, the fitness, a summary of the structure (frames, macros, parameters, structural links), the age and the lineage. With `max_recursion` above 0 (or `None`, unlimited) it also describes the parents, indented, skipping those that are gone. An individual without lineage has no parents to describe.
+
+### Pseudocode
+
+```text
+desc ← id (bold if finalized)                                  # [1]
+delem ← selected: fitness, structure summary, age, lineage     # [2]
+descr ← indent + desc + ' ⇨ ' + join(delem, ' / ')            # [3]
+if recursion left: for each parent: descr += '\n' + parent.describe(...)   # [4]
+return descr                                                   # [5]
+```
+
+### Implementation
+
+```python
+def describe(self, *, include_fitness=True, include_structure=True, include_age=True, include_lineage=True,
+             max_recursion=0, _indent_level=''):
+    # [step 1]
+    # NOTE[CC]: fix, str(self) already holds fitness and age (23-dec-2026)
+    desc = f"{'𝐢' if self.finalized else '𝕚'}{self._id}"
+    # [step 2]
+    delem = list()
+    if include_fitness:
+        delem.append(f"fitness: {self.fitness}")
+    if include_structure:
+        node_types = list(t for n, t in self.G.nodes(data='_type'))
+        n_nodes = len(self.G)
+        n_macros = node_types.count(MACRO) - 1
+        n_frames = node_types.count(FRAME)
+        n_links = sum(True for _, _, k in self.G.edges(data='_type') if k != FRAMEWORK)
+        n_params = sum(True for p in chain.from_iterable(
+            self.G.nodes[n]['_selement'].parameter_types.items() for n in self.G if self.G.nodes[n]['_type'] == MACRO))
+        delem.append(f"{n_frames} frame(s) and {n_macros} macro(s) ({n_params:,} parameter(s) total, {n_links:,} structural)")
+    if include_age:
+        delem.append(str(self.age))
+    if include_lineage:
+        delem.append(str(self.lineage))
+    # [step 3]
+    descr = f"""{_indent_level}{desc} ⇨ {' / '.join(delem)}"""
+    # [step 4]
+    if max_recursion is None or max_recursion > 0:
+        if max_recursion is not None:
+            max_recursion -= 1
+        # NOTE[CC]: an individual built directly has no lineage (19-dec-2026)
+        for p in self.lineage.parents if self.lineage else ():
+            try:
+                descr += '\n' + p.describe(..., max_recursion=max_recursion, _indent_level=_indent_level + '  ')
+            except ReferenceError:
+                pass
+    # [step 5]
+    return descr
+```
+
+## `discard_useless_components`
+
+Removes the nodes that the body of the individual does not reach. The body is the first tree under `NODE_ZERO`; following `FRAMEWORK` and `LINK` edges forward, reaching a node keeps the whole tree under `NODE_ZERO` that holds it (e.g., a subroutine reached through a reference to its first macro, or the tree of a frame parameter). A tree that only references a kept tree is not kept.
+
+### Pseudocode
+
+```text
+tree ← structure tree; roots[n] ← the root under NODE_ZERO of the tree holding n   # [1]
+reached ← {NODE_ZERO}; stack ← [first child of NODE_ZERO]                         # [2]
+while stack:                                                                       # [3]
+    nodes ← DFS of the popped tree; reached ∪= nodes                               # [3]
+    push the sorted roots of the trees pointed by out-edges of nodes, not reached  # [4]
+remove the nodes not in reached                                                    # [5]
+```
+
+### Implementation
+
+```python
+def discard_useless_components(self) -> None:
+    G = self._genome
+    # [step 1]
+    tree = get_structure(G)
+    roots = {n: r for r in tree.successors(NODE_ZERO) for n in nx.dfs_preorder_nodes(tree, r)}
+    # [step 2]
+    reached = {NODE_ZERO}
+    stack = [next(v for _, v in G.edges(NODE_ZERO))]
+    # [step 3]
+    while stack:
+        nodes = set(nx.dfs_preorder_nodes(tree, stack.pop()))
+        reached |= nodes
+        # [step 4]
+        # NOTE[CC]: fix, the roots were pushed in set order (18-dec-2026)
+        stack.extend(sorted({roots[v] for u in nodes for _, v in G.out_edges(u) if v in roots} - reached))
+    # [step 5]
+    remove_nodes(G, [n for n in G if n not in reached])
+```
+
+## `dump`
+
+Returns the text (phenotype) of the individual. The extra parameters are the defaults, `DEFAULT_OPTIONS`, and the given ones, which override them; `$stripped` adds `STRIPPED_PARAMETERS`. The tree of a frame parameter is written inside its macro, not on its own; an element with a `FORCED_PARENT` is moved under the node of that frame. Node 0 (the header) is skipped unless `$dump_header` is true in the extra parameters at the top frame.
+
+### Pseudocode
+
+```text
+extra ← defaults | options | given; if $stripped: extra |= STRIPPED   # [1]
+tree ← copy of the structure tree                                    # [2]
+packed ← roots of the trees of frame parameters; detach them         # [2]
+move the elements with FORCED_PARENT under that frame                # [3]
+frame_list ← flatten the tree from NODE_ZERO, depth first            # [4]
+if not $dump_header at the top frame: drop NODE_ZERO                 # [5]
+return _dump_frame_list(frame_list, tree, extra, packed)             # [6]
+```
+
+### Implementation
+
+```python
+def dump(self, extra_parameters=None) -> str:
+    # [step 1]
+    # NOTE[CC]: fix, a partial dict replaced the defaults and the dump raised
+    # KeyError (16-dec-2026)
+    extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | (extra_parameters or dict())
+    if extra_parameters['$stripped']:
+        extra_parameters |= STRIPPED_PARAMETERS
+    # [step 2]
+    tree = get_structure(self._genome).copy()
+    packed = Individual._packed_roots(self._genome)
+    tree.remove_edges_from(list(tree.in_edges(packed)))
+    # [step 3]
+    for node in list(v for _, v in tree.edges(NODE_ZERO) if self.genome.nodes[v]['_selement'].FORCED_PARENT):
+        target = self.genome.nodes[node]['_selement'].FORCED_PARENT
+        tree.remove_edge(NODE_ZERO, node)
+        parent = next(n for n, f in self.genome.nodes(data='_selement') if f.__class__ == target)
+        tree.add_edge(parent, node)
+    # [step 4]
+    frame_list = Individual._recursive_flatten_frames(
+        NodeReference(self.genome, NODE_ZERO), tree, extra_parameters, tuple(), list()
+    )
+    # [step 5]
+    # NOTE[CC]: the top frame may declare $stripped or $dump_header too
+    # (16-dec-2026)
+    top_path = frame_list[1][1] if len(frame_list) > 1 else frame_list[0][1]
+    if not Individual._path_parameters(extra_parameters, top_path)['$dump_header']:
+        # node 0 holds the header, a MacroZero; skipping the node also skips the text after it
+        frame_list = [(nr, path) for nr, path in frame_list if nr.node != NODE_ZERO]
+    # [step 6]
+    return Individual._dump_frame_list(frame_list, tree, extra_parameters, packed)
+```
+
+## `_dump_frame_list`
+
+Static method: writes the text of a flattened list of `(NodeReference, path)` pairs, in the order of the phenotype. For each node it merges the extra parameters along the path, the node's own parameters, and the text of the packed trees of its frame parameters; adds the separator of the parent bunch before every child but the first; and writes `_text_before_node`, the label if the node has more than one incoming edge (never for the root of a packed tree), the macro or frame text (a macro's `dump`, a frame comment if `$dump_node_info`), and `_text_after_node`. Nodes with `$omit_from_dump` write nothing.
+
+### Pseudocode
+
+```text
+bunch_children ← for each parent with SEPARATOR: its children, in order    # [1]
+for (nr, path) in frame_list:                                              # [2]
+    local ← extra of the path | node info | packed trees of frame params   # [3]
+    if nr is a bunch child, not the first: phenotype += SEPARATOR          # [4]
+    bag ← ValueBag(local)                                                  # [5]
+    node_str ← before_node, label if shared, macro or frame text, after_node   # [5]
+    if not $omit_from_dump: phenotype += node_str                          # [6]
+return phenotype                                                           # [7]
+```
+
+### Implementation
+
+```python
+@staticmethod
+def _dump_frame_list(frame_list, tree, extra_parameters, packed) -> str:
+    # [step 1]
+    # map the bunch parents to their children, for the separator
+    bunch_children: dict[int, list[int]] = {}
+    for nr, path in frame_list:
+        if len(path) >= 2:
+            parent_selement = path[-2]
+            if hasattr(parent_selement, 'SEPARATOR') and parent_selement.SEPARATOR is not None:
+                parent_node = None
+                for edge in tree.in_edges(nr.node):
+                    parent_node = edge[0]
+                    break
+                if parent_node is not None:
+                    bunch_children.setdefault(parent_node, []).append(nr.node)
+    phenotype = ''
+    # [step 2]
+    for nr, path in frame_list:
+        # [step 3]
+        # a frame parameter writes its packed tree (NOTE[CC], 17-dec-2026)
+        local_parameters = Individual._path_parameters(extra_parameters, path)
+        local_parameters |= {'_node': NodeView(nr)}
+        local_parameters |= {'_byron': Individual.BYRON}
+        local_parameters |= nr.graph.nodes[nr.node]
+        local_parameters |= {
+            k: Individual._dump_packed(nr.graph, tree, p, Individual._path_parameters(extra_parameters, path[:-1]), packed)
+            for k, p in nr.graph.nodes[nr.node].items()
+            if isinstance(p, ParameterFrameABC)
+        }
+        # [step 4]
+        # separator for bunch children
+        if len(path) >= 2:
+            parent_selement = path[-2]
+            if hasattr(parent_selement, 'SEPARATOR') and parent_selement.SEPARATOR is not None:
+                ...  # find the parent node; if this is not its first child:
+                phenotype += parent_selement.SEPARATOR
+        # [step 5]
+        bag = ValueBag(local_parameters)
+        node_str = '{_text_before_node}'.format(**bag)
+        if nr.graph.in_degree(nr.node) > 1 and nr.node not in packed:
+            node_str += bag['_label'].format(**bag)
+        if nr.graph.nodes[nr.node]['_type'] == MACRO:
+            node_str += '{_text_before_macro}'.format(**bag)
+            node_str += nr.graph.nodes[nr.node]['_selement'].dump(bag)
+            if bag['$dump_node_info'] and nr.node != NODE_ZERO:
+                if node_str:
+                    node_str += '  '
+                node_str += '{_comment} 🖋 {_node.path_string} ➜ {_node.type_}'.format(**bag)
+            node_str += '{_text_after_macro}'.format(**bag)
+        elif nr.graph.nodes[nr.node]['_type'] == FRAME:
+            node_str += '{_text_before_frame}'.format(**bag)
+            if bag['$dump_node_info']:
+                node_str += '{_comment} 🖋 {_node.path_string} ➜ {_node.type_}{_text_after_macro}'.format(**bag)
+            node_str += '{_text_after_frame}'.format(**bag)
+        node_str += '{_text_after_node}'.format(**bag)
+        # [step 6]
+        if not bag['$omit_from_dump']:
+            phenotype += node_str
+    # [step 7]
+    return phenotype
+```
+
+## `_dump_packed`
+
+Static method: writes the text of the tree of a frame parameter, starting from `context` (the extra parameters of the frames around the macro). If its `STRIP` is `'strip'` or `'sympy'`, `$stripped` is forced over them; then the text is simplified by SymPy (`'sympy'`) or passed to the callable `STRIP`.
+
+### Implementation
+
+```python
+@staticmethod
+def _dump_packed(G, tree, parameter, context, packed) -> str:
+    strip = parameter.STRIP
+    parameters = copy(context)
+    if strip in ('strip', 'sympy'):
+        parameters |= {'$stripped': True} | STRIPPED_PARAMETERS
+    frame_list = Individual._recursive_flatten_frames(NodeReference(G, parameter.value), tree, parameters, tuple(), list())
+    text = Individual._dump_frame_list(frame_list, tree, parameters, packed)
+    # NOTE[CC]: post-process the text as `frame_parameter(strip=...)` asks (18-dec-2026)
+    if strip == 'sympy':
+        text = Individual._simplify_with_sympy(text)
+    elif callable(strip):
+        text = strip(text)
+    return text
+```
+
+## `_simplify_with_sympy`
+
+Static method: simplifies the text of a packed tree as an expression with SymPy's `parse_expr`. Every name of the text becomes a symbol, so SymPy's own names (`I`, `E`, `S`, `N`) keep the meaning of the grammar, and `^` is a power, not an exclusive or. If the text is not an expression, a user warning is issued and the text is returned as it is. SymPy evaluates constant arithmetic exactly, so huge constant powers such as `9**8**9` may take very long.
+
+### Implementation
+
+```python
+@staticmethod
+def _simplify_with_sympy(text: str) -> str:
+    import io, keyword, tokenize
+    from sympy import Symbol
+    from sympy.parsing.sympy_parser import convert_xor, parse_expr, standard_transformations
+    try:
+        tokens = tokenize.generate_tokens(io.StringIO(text).readline)
+        names = {t.string for t in tokens if t.type == tokenize.NAME and not keyword.iskeyword(t.string)}
+        local_dict = {name: Symbol(name) for name in names}
+        parsed = parse_expr(text, local_dict=local_dict, transformations=standard_transformations + (convert_xor,))
+        return str(parsed)
+    except Exception as error:  # SymPy and tokenize raise many kinds of errors
+        user_warning(f"SymPy can't simplify the text {text!r}: {error} — the tree is not simplified", stacklevel_offset=1)
+        return text
+```
+
+## `_packed_roots`
+
+Static method: the set of the roots of the trees that frame parameters write inside macros.
+
+```python
+@staticmethod
+def _packed_roots(G) -> set:
+    return {p.value for _, p in get_node_parameters(G) if isinstance(p, ParameterFrameABC)} - {None}
+```
+
+## `_path_parameters`
+
+Static method: merges the extra parameters of the elements along a path, later elements winning. An element that declares `$stripped` forces `STRIPPED_PARAMETERS` before its own extra parameters, so values that it, or a later element, sets explicitly still win.
+
+```python
+@staticmethod
+def _path_parameters(extra_parameters, path) -> dict:
+    parameters = copy(extra_parameters)
+    for element in path:
+        if element.EXTRA_PARAMETERS.get('$stripped'):
+            parameters |= STRIPPED_PARAMETERS
+        parameters |= element.EXTRA_PARAMETERS
+    return parameters
+```
+
+## `_recursive_flatten_frames`
+
+Static method: flattens the tree below a node into a list of `(NodeReference, path)` pairs, depth first, where `path` is the tuple of the elements from the top to the node. Appends to and returns `dump`.
+
+```python
+@staticmethod
+def _recursive_flatten_frames(nr, T, extra_parameters, path, dump) -> list:
+    local_parameters = copy(extra_parameters)
+    local_parameters |= nr.graph.nodes[nr.node]['_selement'].EXTRA_PARAMETERS
+    path = tuple(list(path) + [nr.graph.nodes[nr.node]['_selement']])
+    dump.append((NodeReference(nr.graph, nr.node), path))
+    for n in [v for u, v in T.out_edges(nr.node)]:
+        Individual._recursive_flatten_frames(NodeReference(nr.graph, n), T, local_parameters, path, dump)
+    return dump
+```
+
+## `_dump_node_recursive`
+
+Static method: an older recursive writer of the text of a subtree. Nothing calls it except itself (`_dump_frame_list` replaced it), and it lacks the separators, the packed trees and `$omit_from_dump`; it is dead code.
+
+```python
+@staticmethod
+def _dump_node_recursive(nr, T, extra_parameters, dump) -> str:
+    ...  # as the body of _dump_frame_list, for one node, then recurses on the children
+```
+
+### Known bugs
+
+- **L35** (Low): dead code: nothing calls it except itself.
+

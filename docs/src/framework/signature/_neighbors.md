@@ -1,26 +1,31 @@
 # _neighbors
 
-Private function, defined in `src/byron/framework/signature.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/signature.py` |
+| Code last changed | `e44a049`, 2026-12-13, version 0.8a1.dev67 (feat(checkpoint)!: save every run as resumable JSON checkpoints) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the elements an element refers to, in a fixed order: the children of a sequence, the alternatives of an alternative, the distinct elements of a bunch's pool, the parameter classes of a macro sorted by name, and the target frame of a global reference, the wrapped class of a shared parameter, and the forced parent. Names are resolved to classes, and anything that is not an element is dropped.
+Returns the elements an element refers to, in a fixed order, resolved and without what is not an element: the children of a sequence, the alternatives of an alternative, the unique elements of the pool of a bunch (in order), the parameters of a macro (sorted by name), and, for any element, its target frame, its wrapped parameter (shared parameters) and its forced parent. Used by [`_visit`](_visit.md).
 
-## Pseudocode
+## Implementation
 
-```text
-N ← []
-if element is a FrameSequence: N += SEQUENCE                                  # (1)
-else if element is a FrameAlternative: N += ALTERNATIVES                      # (1)
-else if element is a MacroBunch or FrameBunch: N += distinct POOL, in order   # (1)
-if element is a Macro: N += [PARAMETERS[k] for k in sorted(PARAMETERS)]       # (2)
-N += [TARGET_FRAME, WRAPPED, FORCED_PARENT] (None if missing)                 # (3)
-return [n ∈ map(_resolve, N) | _is_element(n)]                                # (4)
+```python
+def _neighbors(element) -> list:
+    neighbors = list()
+    if issubclass(element, FrameSequence):
+        neighbors += element.SEQUENCE
+    elif issubclass(element, FrameAlternative):
+        neighbors += element.ALTERNATIVES
+    elif issubclass(element, (MacroBunch, FrameBunch)):
+        neighbors += dict.fromkeys(element.POOL)  # unique, in order
+    if issubclass(element, Macro):
+        neighbors += [element.PARAMETERS[k] for k in sorted(element.PARAMETERS)]
+    neighbors += [getattr(element, 'TARGET_FRAME', None), getattr(element, 'WRAPPED', None), element.FORCED_PARENT]
+    return [n for n in map(_resolve, neighbors) if _is_element(n)]
 ```
-
-## Steps
-
-1. Add the children of the frame, according to its kind; a pool expanded by weights is reduced to its distinct elements, keeping their first order.
-2. Add the parameter classes of a macro, ordered by parameter name.
-3. Add the target frame of a global reference, the class wrapped by a shared parameter and the forced parent, when they exist.
-4. Resolve names to classes and keep only element classes.

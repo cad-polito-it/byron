@@ -1,25 +1,53 @@
 # stop_progress
 
-Function, exported as `byron.logging.stop_progress`, defined in `src/byron/logging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `41f160a`, 2026-12-22, version 0.8a2.dev0 (feat(logging): log levels by name and transient progress bars) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Removes the innermost progress bar, or the given bar together with the bars nested in it, e.g., those a callee left running. The bars disappear from the screen, since the display is transient (since 21-Dec-2026), and the display stops, so the messages logged afterwards follow the last ones. In a notebook, the last state of each bar shown is logged as 'ended', the innermost first (since 17-Dec-2026). Does nothing without bars, or if the given bar was already stopped.
+Removes the innermost progress bar, or the given one and the bars nested in it. The bars disappear from the screen, since the display is transient: the messages logged afterwards follow the last ones. Nothing happens without bars, or if the bar was already stopped. In a notebook, the last state of each bar shown is logged instead, the innermost first. When no bar is shown any more, the display is stopped.
 
 ## Pseudocode
 
 ```text
-stopped ← [innermost] if bar is None else bar and the bars after it  # (1)
-if bar given and not running: return                                 # (1)
-for b in reversed(stopped):                                          # (2)
-    pop b                                                            # (2)
-    if notebook_mode and b shown: _log_progress(b, 'ended')          # (2)
-    if b shown and other bars shown: remove its task, refresh       # (2)
-if display and no bar shown: stop the display, drop it              # (3)
+stopped ← the innermost bar, or the given bar and those after it; return if none       # [1]
+for b ∈ reversed(stopped):                                                              # [2]
+    remove it from the stack                                                            # [2]
+    if notebook ∧ shown: log "ended"                                                    # [3]
+    if it has a task and other bars are shown: remove its task; refresh                 # [4]
+if the display exists and no bar is shown: stop it                                      # [5]
 ```
 
-## Steps
+## Implementation
 
-1. Pick the bars to stop: the innermost one, or the given bar and all the bars nested in it; return if the given bar is not running.
-2. Stop them from the innermost: drop each one from the stack; in a notebook, log its state if it is shown; in a terminal, if it is shown while another bar is shown, remove its task and refresh at once, or it would linger until the next refresh.
-3. When no bar shown remains, stop the Rich display, which erases the last bar, and forget it, so the next bar shown starts a new one.
+```python
+def stop_progress(bar: ProgressBar | None = None) -> None:
+    global _progress
+    # [step 1]
+    if bar is None:
+        stopped = _bars[-1:]
+    elif bar in _bars:
+        stopped = _bars[_bars.index(bar) :]
+    else:
+        return
+    # [step 2]
+    for b in reversed(stopped):
+        _bars.remove(b)
+        # [step 3]
+        if notebook_mode and b.is_shown:
+            _log_progress(b, "ended")
+        # [step 4]
+        if b.task_id is not None and any(o.is_shown for o in _bars):
+            assert _progress is not None, f"{PARANOIA_SYSTEM_ERROR}: a progress bar is shown, but there is no display"
+            _progress.remove_task(b.task_id)
+            _progress.refresh()  # without it, the bar lingers until the next tick
+    # [step 5]
+    if _progress is not None and not any(o.is_shown for o in _bars):
+        _progress.stop()
+        _progress = None
+```

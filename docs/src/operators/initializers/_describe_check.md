@@ -1,21 +1,24 @@
 # _describe_check
 
-Function, defined in `src/byron/operators/initializers.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/initializers.py` |
+| Code last changed | `94158eb`, 2026-12-18, version 0.8a1.dev68 (fix: keep packed trees in crossovers, and fix M23, L7, L9, L18, L32-L34) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Gives the name of a node check for an error message. The framework registers its checks as `functools.partial` objects, such as `partial(_check_instances_number, max_instances=2)`, whose own name would say nothing; their name is the one of the function, followed by the keyword arguments. Added on 18-Dec-2026, for known bug L33.
+Gives the name of a node check, with its keyword arguments if it is a `functools.partial` (e.g., `_check_instances_number(max_instances=3)`). Used by [`_failed_check`](_failed_check.md).
 
-Used by the genetic operator `random_individual`, directly or through other helpers, hence by `generate_individual`.
+## Implementation
 
-## Pseudocode
-
-```text
-if check is a partial: return name of check.func + '(' + its keyword arguments + ')'  # (1)
-return the qualified name of check, or its repr                                       # (2)
+```python
+def _describe_check(check: Callable) -> str:
+    if isinstance(check, partial):
+        arguments = ', '.join(f'{k}={v!r}' for k, v in check.keywords.items())
+        return f"{getattr(check.func, '__qualname__', check.func)}({arguments})"
+    return getattr(check, '__qualname__', repr(check))
 ```
-
-## Steps
-
-1. For a partial, join its keyword arguments as `key=value`, e.g., `_check_instances_number(max_instances=2)`.
-2. Otherwise use the qualified name of the function, or its `repr` if it has none.

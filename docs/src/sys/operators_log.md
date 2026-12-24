@@ -1,22 +1,44 @@
 # operators_log
 
-Function, defined in `src/byron/sys.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `sys.py` |
+| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Logs, at INFO level, the built-in genetic operators with their kind and statistics, sorted by number of parents (initializers first) and then by name. Operators with 0 or more than 2 parents have no kind label and raise `KeyError`. It was `log_operators` until 22-Dec-2026, renamed to go with `operators_stats`.
+Logs the genetic operators and their statistics, one line each, at INFO level: sorted by number of parents (initializers first) and name, with the kind (`init`, `mut`, `xover`). It is the plain-text alternative to [`operators_stats`](operators_stats.md). The kind is looked up in a dict with keys `None`, 1 and 2, so an operator with 0 or 3 or more parents raises `KeyError` (not reported in `extras/known-bugs.md`).
 
 ## Pseudocode
 
 ```text
-ops ← sorted(get_operators(), key = (num_parents or −1, name))      # (1)
-kind ← {None: 'init', 1: 'mut', 2: 'xover'}                         # (2)
-log info 'GENETIC OPERATORS'                                        # (3)
-for op in ops: log info name + ' (' + kind[op.num_parents] + ')', padded with dots, + stats  # (3)
+all_ops ← operators sorted by (num_parents, name), initializers first        # [1]
+log the title                                                                # [2]
+for op ∈ all_ops: log "* name (kind) ..... stats"                            # [3]
 ```
 
-## Steps
+## Known bugs
 
-1. Sort the operators, treating initializers as having −1 parents.
-2. Map the number of parents to a short label.
-3. Log a title, then one line per operator with its name and kind padded with dots to 50 characters, and its statistics.
+- **M24** (Medium): `descr[op.num_parents]` raises `KeyError` for an operator with 0, or 3 or more, parents.
+
+## Implementation
+
+```python
+def operators_log() -> None:
+    # [step 1]
+    all_ops = sorted(
+        get_operators(),
+        key=lambda o: (o.num_parents if o.num_parents is not None else -1, o.__name__),
+    )
+    descr = {None: 'init', 1: 'mut', 2: 'xover'}
+
+    # [step 2]
+    byron_logging.info("[b]GENETIC OPERATORS[/b]")
+    # [step 3]
+    for op in all_ops:
+        name = f'{op.__name__} ({descr[op.num_parents]})'
+        byron_logging.info("[blue]*[/blue] %s: %s", format(name, '.<50s'), op.stats)
+```

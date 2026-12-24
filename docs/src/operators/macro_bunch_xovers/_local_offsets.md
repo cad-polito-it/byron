@@ -1,22 +1,25 @@
 # _local_offsets
 
-Private function, defined in `src/byron/operators/macro_bunch_xovers.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/macro_bunch_xovers.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-For each child of a bunch, maps the key of each of its local references that points to a sibling to the offset of the target: its position among the children minus the position of the child, so that -1 is the previous macro, -2 the one before it, and 0 the macro itself. References without a target are left out. The offsets are read on the parents, before the crossover changes anything, and `_assemble` applies them again in the new bunch. Used by all the genetic operators of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`), through `_crossover`.
+Gives the offsets of the targets of the local references of some siblings. For each child of a bunch it maps the key of each local reference that has a target among the children to the position of the target minus the position of the child: −1 is the previous macro, 0 the macro itself. The offsets are applied again in the new bunch by [`_assemble`](_assemble.md).
 
-## Pseudocode
+## Implementation
 
-```text
-position[c] ← index of c, for each c in children              # (1)
-return [{k: position[p.value] − i                             # (2)
-         for (k, p) in the attributes of c                    # (2)
-         if _is_local_reference(p) and p.value ∈ position}    # (2)
-        for (i, c) in enumerate(children)]                    # (2)
+```python
+def _local_offsets(G, children) -> list[dict[str, int]]:
+    position = {c: i for i, c in enumerate(children)}
+    return [
+        {k: position[p.value] - i for k, p in G.nodes[c].items() if _is_local_reference(p) and p.value in position}
+        for i, c in enumerate(children)
+    ]
 ```
-
-## Steps
-
-1. Index the children by their position.
-2. For each child, record the offset of every local reference that points to one of them.

@@ -1,25 +1,37 @@
 # counter_parameter
 
-Factory function decorated with `@functools.cache`, defined in `src/byron/framework/parameter.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `framework/parameter.py` |
+| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the class of a counter: each mutation of any instance sets its value to the next number of a counter shared by all the instances, starting from 1. Any value is correct. Since the function is cached, every call returns the same class, and thus the same counter. It is not listed in the module's `__all__`.
+Class factory: a simple counter, cached so that there is only one class. The class counter (`COUNTER`) is shared by all the instances; a mutation increments it and takes the new value, so every mutation gives a different value, whatever the strength. Any value is correct. Unlike the other parameters it does not derive from one of the ABCs of `src/byron/classes/parameter.py` other than [`ParameterABC`](../../classes/parameter/ParameterABC.md), so `byron.operators.mutations` makes no mutation for it.
 
-## Pseudocode
+## Implementation
 
-```text
-class T(ParameterABC):                                  # (1)
-    COUNTER ← 0                                         # (1)
-    is_correct(obj): return True                        # (2)
-    mutate(s): T.COUNTER += 1;  value ← T.COUNTER       # (3)
-name T 'Counter[]'                                      # (4)
-return T                                                # (4)
+```python
+@cache
+def counter_parameter() -> type[ParameterABC]:
+    class T(ParameterABC):
+        __slots__ = []  # Preventing the automatic creation of __dict__
+        COUNTER = 0
+
+        def __init__(self) -> None:
+            super().__init__()
+
+        def is_correct(self, obj: Any) -> bool:
+            return True
+
+        def mutate(self, strength: float = 1.0) -> None:
+            T.COUNTER += 1
+            self.value = T.COUNTER
+
+    T._patch_info(name='Counter[]')
+    return T
 ```
-
-## Steps
-
-1. Create a subclass of `ParameterABC` with a class-wide counter at 0.
-2. Accept any value.
-3. On every mutation, whatever the strength, increment the class counter and use it as the value. The counter is not saved in checkpoints.
-4. Name the class `Counter[]` and return it.

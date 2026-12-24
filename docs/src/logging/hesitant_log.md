@@ -1,21 +1,37 @@
 # hesitant_log
 
-Function, defined in `src/byron/logging.py`, exported as `byron.logging.hesitant_log` and also installed as `logger.hesitant_log` by `src/byron/user_messages/messaging.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `logging.py` |
+| Code last changed | `6a2f294`, 2026-12-17, version 0.8a1.dev68 (feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Logs a message only if at least `lapse` seconds passed since the last message logged this way at the same level; otherwise drops it. The EAs use it for the "end of generation" messages, to avoid flooding the log.
+Logs `message % args` at `level`, unless it comes too soon: the message is dropped if another one was logged this way at the same level less than `lapse` seconds before. The time of the last message of each level is kept in `LOG_LAPSES`. It is also installed as `logger.hesitant_log` by `user_messages`. [`simple_ea`](../ea/simple_ea/simple_ea.md) uses it for the line of each generation.
 
 ## Pseudocode
 
 ```text
-now ← time()                                       # (1)
-if now − LOG_LAPSES[level] ≥ lapse:                # (2)
-    logger.log(level, message, *args, stacklevel=2) # (2)
-    LOG_LAPSES[level] ← now                        # (2)
+now ← time()                                                      # [1]
+if now − LOG_LAPSES[level] ≥ lapse:                               # [2]
+    log the message; LOG_LAPSES[level] ← now                      # [3]
 ```
 
-## Steps
+## Implementation
 
-1. Read the current time.
-2. If enough time passed since the last such message at this level (tracked in the global `LOG_LAPSES`), log the message, naming the caller in the record, and record the time; otherwise drop it.
+```python
+def hesitant_log(lapse: float, level: int, message: str, *args: object, **kwargs: Any) -> None:
+    # NOTE[CC]: moved from user_messages/messaging.py, where it is still
+    # installed as logger.hesitant_log (16-dec-2026)
+    # [step 1]
+    now = time.time()
+    # [step 2]
+    if now - LOG_LAPSES[level] >= lapse:
+        # [step 3]
+        kwargs.setdefault('stacklevel', 2)
+        logger.log(level, message, *args, **kwargs)
+        LOG_LAPSES[level] = now
+```

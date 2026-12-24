@@ -1,22 +1,38 @@
 # calculate_entropy
 
-Function, defined in `src/byron/tools/entropy.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/entropy.py` |
+| Code last changed | `27bb2a6`, 2023-08-21, version 0.8a1.dev7 (Add entropy) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Computes the Shannon entropy, in nats, of the symbols of a set of messages, counting each symbol at most once per message. `Population.entropy` applies it to the `as_message` of the individuals. Since the symbols include node ids, which are unique across individuals, the value does not measure diversity (known bug M3).
+Returns the Shannon entropy (natural logarithm) of the symbols in a set of messages, where each message is a sequence of integers and a symbol counts once per message, however many times it occurs in it. The more the messages differ, the higher the entropy; identical messages give the entropy of a single one. [`Population.entropy`](../../classes/population/Population.md) uses it for the entropy shown in the logs (see the known bug about it in `extras/known-bugs.md`).
 
 ## Pseudocode
 
 ```text
-cnt ← Counter()                                         # (1)
-for m in messages: cnt += {k: 1 for k in m}             # (1)
-tot ← total(cnt)                                        # (2)
-return −Σ_{c ∈ cnt} (c / tot) · ln(c / tot)             # (3)
+cnt ← Counter()                                         # [1]
+for m ∈ messages: cnt[k] += 1 for each distinct k ∈ m  # [2]
+tot ← Σ cnt                                             # [3]
+return −Σ (c / tot) · ln(c / tot) for c ∈ cnt           # [4]
 ```
 
-## Steps
+## Implementation
 
-1. Count, for each symbol, the number of messages that contain it; repetitions within a message are counted once.
-2. Sum the counts.
-3. Return the entropy of the resulting distribution, with the natural logarithm. With no messages the total is 0 and the sum is empty, so the result is `-0.0`.
+```python
+def calculate_entropy(messages: Sequence[Sequence[int]]) -> float:
+    # [step 1]
+    cnt = Counter()
+    # [step 2]
+    # {k: 1 ...} counts each symbol once per message
+    for m in messages:
+        cnt.update({k: 1 for k in m})
+    # [step 3]
+    tot = cnt.total()
+    # [step 4]
+    return -sum(c / tot * math.log(c / tot) for c in cnt.values())
+```

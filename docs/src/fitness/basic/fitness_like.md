@@ -1,28 +1,62 @@
 # fitness_like
 
-Function, defined in `src/byron/fitness/basic.py`, exported as `byron.fit.fitness_like`.
+Function
+
+| | |
+| --- | --- |
+| Source | `fitness/basic.py` |
+| Code last changed | `6a2f294`, 2026-12-17, version 0.8a1.dev68 (feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Converts a value into a fitness of the same type as a sample, so that the two can be compared: a `Scalar` keeps the tolerances of the sample, a reversed fitness stays reversed, and the items of a `Vector` are converted like the items of the sample. `simple_ea` uses it to turn `max_fitness` into the type the fitness function returns; until 21-Dec-2026, the `Estimator` also used it to build its `_near` mark. Added on 17-Dec-2026, with the fix of known bug M2.
+Converts a value into a fitness of the same type as a sample, so that it can be compared with it: a [`Scalar`](Scalar.md) keeps its tolerances, a reversed fitness stays reversed, and the items of a [`Vector`](Vector.md) are converted like the items of the sample. [`simple_ea`](../../ea/simple_ea/simple_ea.md) uses it to turn `max_fitness` into the type that the fitness function returns (known bug M2). It raises `TypeError` if the value cannot be converted; in paranoia mode it asserts that the result is comparable with the sample.
 
 ## Pseudocode
 
 ```text
-C ← type(sample)                                                              # (1)
-try:                                                                          # (2)
-    if sample is a Scalar: r ← C(value, rel_tol = sample's, abs_tol = sample's)  # (2)
-    else if a Lexicographic: r ← C(list(value), type_ = type of sample's first item)  # (2)
-    else if a Vector: r ← C([fitness_like(v, s) for (v, s) in zip(value, sample's items, strict)])  # (2)
-    else: r ← C(value)                                                        # (2)
-on TypeError or ValueError: raise TypeError, with a hint                      # (3)
-assert r.check_comparable(sample)                                             # (4)
-return r                                                                      # (4)
+cls ← type(sample)                                                                   # [1]
+if sample is a Scalar: result ← cls(value, its rel_tol, its abs_tol)                  # [2]
+elif sample is a Lexicographic: result ← cls(list(value), type of its first value)    # [3]
+elif sample is a Vector: result ← cls([fitness_like(v, s) for pairs])                 # [4]
+else: result ← cls(value)                                                            # [5]
+on TypeError or ValueError: fail "can't convert"                                      # [6]
+assert result is comparable with sample                                              # [7]
+return result                                                                        # [8]
 ```
 
-## Steps
+## Implementation
 
-1. Take the class of the sample, which may be a reversed class made by `reverse_fitness`: its constructor is that of the class it reverses.
-2. Build the new fitness: a `Scalar` (or a subclass, such as its reversed version) with the tolerances of the sample; a `Lexicographic` with the type of the items of the sample; a plain `Vector` item by item, which requires as many values as items; any other class from the value alone (`Integer`, `Float`).
-3. If the value cannot be converted, raise `TypeError`, naming the value and the type, and suggesting to give a fitness of that type.
-4. In paranoia mode, check that the result can be compared with the sample, then return it. Converting a fractional value into an `Integer` truncates it.
+```python
+def fitness_like(value: Any, sample: FitnessABC) -> FitnessABC:
+    # [step 1]
+    # a subclass, whose constructor takes the arguments
+    cls: Any = type(sample)
+    try:
+        # [step 2]
+        # the order matters: Lexicographic is a Vector, a reversed Scalar is a
+        # Scalar
+        if isinstance(sample, Scalar):
+            result = cls(value, rel_tol=sample._rel_tol, abs_tol=sample._abs_tol)
+        # [step 3]
+        elif isinstance(sample, Lexicographic):
+            result = cls(list(value), type_=type(sample._values[0]))
+        # [step 4]
+        # strict: the lengths must agree
+        elif isinstance(sample, Vector):
+            result = cls([fitness_like(v, s) for v, s in zip(value, sample._values, strict=True)])
+        # [step 5]
+        else:
+            result = cls(value)
+    except (TypeError, ValueError) as problem:
+        # [step 6]
+        raise TypeError(
+            f"Can't convert {value!r} to a fitness like {sample!r} ({cls.__name__}): {problem}"
+            + " — give a fitness of that type, or a value it can be built from"
+        ) from problem
+    # [step 7]
+    # paranoia only
+    assert result.check_comparable(sample)
+    # [step 8]
+    return result
+```

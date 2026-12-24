@@ -1,17 +1,21 @@
 # _is_global_reference
 
-Private function, defined in `src/byron/operators/xover_tools.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/xover_tools.py` |
+| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Tells whether a node attribute is a global reference: an instance of `ParameterGlobalReferenceABC`, the base of the classes made by `byron.f.global_reference`. Frame parameters and local references are not global references. Used by the crossovers of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`) and of `src/byron/operators/frame_xovers.py` (`swap_frame_*`), through `_copy_global_targets`.
+Tells whether a node attribute is a global reference (a [`ParameterGlobalReferenceABC`](../../classes/parameter/ParameterGlobalReferenceABC.md)).
 
-## Pseudocode
+## Implementation
 
-```text
-return p is a ParameterGlobalReferenceABC                                 # (1)
+```python
+def _is_global_reference(param: Any) -> bool:
+    return isinstance(param, ParameterGlobalReferenceABC)
 ```
-
-## Steps
-
-1. Check the class of the parameter. Frame parameters, whose packed trees `_copy_subtrees` copies, and local references, which `_assemble` handles by their offsets, derive from `ParameterFrameABC` and `ParameterLocalReferenceABC`, siblings of `ParameterGlobalReferenceABC` under `ParameterStructuralABC`. Until 22-Dec-2026, a global reference was any structural parameter that was neither a frame parameter nor a local reference.

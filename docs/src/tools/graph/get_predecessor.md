@@ -1,19 +1,20 @@
 # get_predecessor
 
-Function, defined in `src/byron/tools/graph.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `tools/graph.py` |
+| Code last changed | `e378dc9`, 2024-08-11, version 0.8a1.dev54 (feat: Rewrite global_reference) |
+| Page written | 2026-12-24 |
 
 ## Overview
 
-Returns the parent of a node in the structure tree, i.e., the source of its incoming `FRAMEWORK` edge, or `0` (`NODE_ZERO`) if there is none.
+Returns the parent of a node in the structure tree: the source of its in-edge of type `FRAMEWORK`, or 0 (`NODE_ZERO`) if it has none, as for `NODE_ZERO` itself.
 
-Used by the genetic operators `macro_bunch_*` and `swap_frame_*`, directly or through other helpers.
+## Implementation
 
-## Pseudocode
-
-```text
-return first u of (u, v, t) in in_edges(G, ref.node) with t = FRAMEWORK, else 0  # (1)
+```python
+def get_predecessor(ref: NodeReference) -> int:
+    return next((u for u, v, k in ref.graph.in_edges(ref.node, data='_type') if k == FRAMEWORK), 0)
 ```
-
-## Steps
-
-1. Scan the incoming edges of `ref.node` and return the source of the first one whose `_type` is `FRAMEWORK`. Every node but `NODE_ZERO` has exactly one, so the default `0` is returned for `NODE_ZERO` itself and for detached nodes.

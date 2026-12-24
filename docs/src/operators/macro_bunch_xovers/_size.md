@@ -1,17 +1,22 @@
 # _size
 
-Private function, defined in `src/byron/operators/macro_bunch_xovers.py`.
+Function.
+
+| | |
+| --- | --- |
+| Source | `operators/macro_bunch_xovers.py` |
+| Code last changed | `7766d17`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: replace the crossovers with macro-bunch and frame xovers) |
+| Page written | 2026-12-24 |
+
 
 ## Overview
 
-Returns the least and the greatest number of macros that a bunch may hold, both legal. `SIZE` is a half-open range, so the greatest is `SIZE[1] − 1`. Used by all the genetic operators of `src/byron/operators/macro_bunch_xovers.py` (`macro_bunch_*`), through `_crossover` and `_choose_pair`.
+Gives the least and the greatest number of macros of a bunch, both legal (inclusive): the `SIZE` of the bunch is a half-open range, so the second bound is lowered by one.
 
-## Pseudocode
+## Implementation
 
-```text
-return SIZE[0], SIZE[1] − 1   (the SIZE of the element of the bunch)    # (1)
+```python
+def _size(G, bunch) -> tuple[int, int]:
+    size = G.nodes[bunch]['_selement'].SIZE
+    return size[0], size[1] - 1
 ```
-
-## Steps
-
-1. Read the `SIZE` of the class of the bunch, and close the range.
