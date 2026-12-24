@@ -12,5 +12,7 @@ from .riscv_operation import RiscvOperation
 
 @dataclass
 class RiscvIsaOperationSetData:
+    """Data of a RISC-V operation set: name and operations."""
+
     set_name: str
     operations: Sequence[RiscvOperation]

@@ -14,6 +14,7 @@ SCRIPT_NAME = {"Linux": "./evaluate_all.sh", "Darwin": "./evaluate_all.sh"}
 
 
 def main() -> None:
+    """Runs the OneMax example on the MIPS library."""
     top_frame = library.define_frame()
 
     # evaluator = byron.evaluator.MakefileEvaluator(

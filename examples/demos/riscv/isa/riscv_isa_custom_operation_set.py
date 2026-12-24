@@ -8,6 +8,8 @@ from .riscv_isa_operation_set import RiscvIsaOperationSet, RiscvOperation
 
 
 class RiscvIsaCustomOperationSet(RiscvIsaOperationSet):
+    """Custom RISC-V operation sets, outside the base ISA."""
+
     BasicOp32 = (
         "Custom set, basic operations 32bit, no jump or branch",
         [

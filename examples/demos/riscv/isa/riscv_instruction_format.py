@@ -14,6 +14,8 @@ from .riscv_instruction_format_data import RiscvInstructionFormatData
 
 
 class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
+    """RISC-V instruction formats: builder, syntax, and width."""
+
     R = (
         lambda representation, operands, registers, immediate, label: byron.f.macro(
             representation, op=operands, r1=registers, r2=registers, r3=registers
@@ -140,6 +142,7 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         registers: Collection[str] | None = None,
         sub_bunch: type[FrameABC] | None = None,
     ) -> type[Macro]:
+        """Creates the macro types of the operations of this format."""
         return self._macro_lambda(
             self._representation,
             byron.f.choice_parameter(operands),

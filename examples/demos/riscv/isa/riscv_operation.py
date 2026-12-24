@@ -10,6 +10,8 @@ from .riscv_operation_data import RiscvInstructionFormat, RiscvOperationData
 
 
 class RiscvOperation(RiscvOperationData, Enum):
+    """A RISC-V operation: its mnemonic and instruction format."""
+
     ADDI = ("ADDI", RiscvInstructionFormat.I)
     SLTI = ("SLTI", RiscvInstructionFormat.I)
     SLTIU = ("SLTIU", RiscvInstructionFormat.I)
@@ -73,8 +75,10 @@ class RiscvOperation(RiscvOperationData, Enum):
 
     @property
     def op_name(self) -> str:
+        """Returns the mnemonic of the operation."""
         return self._op_name
 
     @property
     def op_format(self) -> RiscvInstructionFormat:
+        """Returns the instruction format of the operation."""
         return self._op_format

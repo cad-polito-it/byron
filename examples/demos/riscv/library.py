@@ -12,6 +12,7 @@ COMMENT = '#'
 
 
 def define_frame() -> type[byron.classes.FrameABC]:
+    """Defines the grammar of the RISC-V assembly programs."""
     prologue_main = byron.f.macro(
         r"""# [prologue_main]
 .global asm_call
@@ -106,7 +107,7 @@ asm_call:
 # [end-epilogue_main]"""
     )
 
-    prologue_sub = byron.f.macro(
+    _prologue_sub = byron.f.macro(
         r"""
 ; [prologue_sub]
 .globl	{_node}             ; -- Begin function {_node}
@@ -116,7 +117,7 @@ push ra
         _label='',  # No automatic creation of the label -- it's embedded as "{_node}:"
     )
 
-    epilogue_sub = byron.f.macro(
+    _epilogue_sub = byron.f.macro(
         r"""; [epilogue_sub]
 pull ra
 jr ra

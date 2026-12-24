@@ -8,6 +8,8 @@ from .riscv_isa_operation_set import RiscvIsaOperationSet, RiscvOperation
 
 
 class RiscvIsaBase(RiscvIsaOperationSet):
+    """The operation sets of the RV32I base instruction set."""
+
     RV32I = (
         "RV32I",
         [

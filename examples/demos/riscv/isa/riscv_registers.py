@@ -11,6 +11,8 @@ from .riscv_registers_data import RiscvRegistersData
 
 
 class RiscvRegisters(RiscvRegistersData, Enum):
+    """RISC-V registers, as a named enumeration."""
+
     ZERO = "zero"
     RETURN_ADDRESS = "ra"
     STACK_POINTER = "sp"
@@ -26,6 +28,7 @@ class RiscvRegisters(RiscvRegistersData, Enum):
 
     @property
     def register_set(self) -> Set[str]:
+        """Returns the names of the registers of this set."""
         if self._count == 1:
             return {self._type}
         else:

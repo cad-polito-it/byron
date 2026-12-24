@@ -10,6 +10,7 @@ COMMENT = '#'
 
 
 def define_frame() -> type[byron.classes.FrameABC]:
+    """Defines the grammar of the x86-64 assembly programs."""
     prologue = byron.f.macro(
         """
     .text

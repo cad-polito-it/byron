@@ -12,6 +12,8 @@ from byron.classes import Macro, ParameterABC, ParameterStructuralABC
 
 @dataclass
 class RiscvInstructionFormatData:
+    """Data of a RISC-V instruction format."""
+
     macro_lambda: Callable[
         [
             str,

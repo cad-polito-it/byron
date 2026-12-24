@@ -8,6 +8,8 @@ from .riscv_isa_operation_set import RiscvIsaOperationSet, RiscvOperation
 
 
 class RiscvIsaExtension(RiscvIsaOperationSet):
+    """A RISC-V extension, e.g., M for multiplication."""
+
     pass
     M = (
         "Extension for Integer Multiplication and Division",

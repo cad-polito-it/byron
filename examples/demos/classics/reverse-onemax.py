@@ -20,15 +20,19 @@ def fitness(genotype: str) -> int:
 
 
 class Stopper(byron.classes.StopperABC):
+    """Stops the EA once its flag is set."""
+
     def __init__(self) -> None:
         self._stop = False
 
     def stop(self, population: byron.classes.Population) -> bool:
+        """Prints the population and returns whether to stop."""
         print(population)
         return self._stop
 
 
 def main() -> None:
+    """Runs the reverse OneMax example with the simple EA."""
     byron.welcome()
 
     macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS + 1))
@@ -55,7 +59,7 @@ def main() -> None:
     # )
 
     byron_logging.info("main: Using %s", evaluator)
-    population = byron.ea.simple_ea(
+    byron.ea.simple_ea(
         top_frame,
         evaluator,
         parameters={'lambda_': 20, 'mu': 30, 'max_generation': 5_000},

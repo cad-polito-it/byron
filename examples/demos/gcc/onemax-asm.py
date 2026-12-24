@@ -19,6 +19,7 @@ SCRIPT_NAME = {"Linux": "./evaluate-all.sh", "Darwin": "./evaluate-all.sh", "Win
 
 
 def main() -> None:
+    """Runs the OneMax example on the assembly library."""
     top_frame = library.define_frame()
 
     evaluator = byron.evaluator.ScriptEvaluator(SCRIPT_NAME[platform.system()], filename_format="individual{i:06}.s")

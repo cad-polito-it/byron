@@ -9,5 +9,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class RiscvRegistersData:
+    """Data of a set of RISC-V registers: type and count."""
+
     type: str
     count: int = field(default=1)

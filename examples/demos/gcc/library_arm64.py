@@ -11,9 +11,10 @@ COMMENT = ';'
 
 
 def define_frame() -> type[byron.classes.FrameABC]:
+    """Defines the grammar of the ARM64 assembly programs."""
     register = byron.f.choice_parameter([f"x{n}" for n in range(4)])
     int8 = byron.f.integer_parameter(0, 2**8)
-    int16 = byron.f.integer_parameter(0, 2**16)
+    _int16 = byron.f.integer_parameter(0, 2**16)
 
     # operations_rrr = byron.f.choice_parameter(
     #     ['add', 'sub', 'and', 'eon', 'eor']

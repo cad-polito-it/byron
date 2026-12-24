@@ -39,6 +39,7 @@ def fitness(genotype: str) -> list[int]:
 
 
 def main() -> None:
+    """Runs the knapsack example with the simple EA."""
     macro1 = byron.f.macro('{v}', v=byron.f.integer_parameter(1, 3))
     macro2 = byron.f.macro('{v}', v=byron.f.integer_parameter(3, 6))
     macro3 = byron.f.macro('{v}', v=byron.f.integer_parameter(6, 8))
@@ -55,7 +56,7 @@ def main() -> None:
 
     byron_logging.info("main: Using %s", evaluator)
 
-    population = byron.ea.simple_ea(
+    byron.ea.simple_ea(
         top_frame,
         evaluator,
         parameters={'lambda_': 20, 'mu': 10, 'max_generation': 500},

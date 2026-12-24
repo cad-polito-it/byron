@@ -18,6 +18,7 @@ def fitness(genotype: str) -> int:
 
 
 def main() -> None:
+    """Runs the OneMax example with the simple EA."""
     byron.welcome(level='WARNING')
 
     macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS))

@@ -11,5 +11,7 @@ from .riscv_instruction_format import RiscvInstructionFormat
 
 @dataclass
 class RiscvOperationData:
+    """Data of a RISC-V operation: mnemonic and format."""
+
     op_name: str
     op_format: RiscvInstructionFormat

@@ -28,6 +28,7 @@ def fitness(genotype: str) -> int:
 
 
 def main() -> None:
+    """Runs the checkpointing example with a fixed seed."""
     byron.logging.set_level(byron.logging.WARNING)
     byron.rrandom.seed(42)
     OUTPUT.mkdir(exist_ok=True)

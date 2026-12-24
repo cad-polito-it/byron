@@ -11,6 +11,7 @@ import byron
 
 
 def main() -> None:
+    """Runs the OneMax example on the RISC-V library."""
     top_frame = library.define_frame()
 
     evaluator = byron.evaluator.MakefileEvaluator(

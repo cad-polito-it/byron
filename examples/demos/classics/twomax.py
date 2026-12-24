@@ -18,13 +18,14 @@ def fitness(genotype: str) -> int:
 
 
 def main() -> None:
+    """Runs the TwoMax example with the simple EA."""
     macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS + 1))
     top_frame = byron.f.sequence([macro])
 
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
 
     byron_logging.info("main: Using %s", evaluator)
-    population = byron.ea.simple_ea(
+    byron.ea.simple_ea(
         top_frame,
         evaluator,
         parameters={'lambda_': 20, 'mu': 10, 'max_generation': 5_000},

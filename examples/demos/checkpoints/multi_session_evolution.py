@@ -92,6 +92,7 @@ def reset() -> None:
 
 
 def main() -> None:
+    """Runs one session of the evolution, or describes the latest checkpoint."""
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0] if __doc__ else None)
     parser.add_argument('-g', '--generations', type=int, default=10, help="generations per session (default: 10)")
     parser.add_argument('--status', action='store_true', help="describe the latest checkpoint")
