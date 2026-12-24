@@ -4,13 +4,13 @@ Class.
 
 | | |
 | --- | --- |
-| Source | `sys.py` |
+| Source | `status.py` |
 | Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
 | Page written | 2026-12-24 |
 
 ## Overview
 
-A read-only, sorted view of a dictionary, used by [`SysInfo`](SysInfo.md) to show the registered operators and fitness functions. The keys are sorted, by their string if they are not comparable. `str` shows the keys, `repr` the whole content.
+A read-only, sorted view of a dictionary, used by [`Registered`](Registered.md) to show the registered operators and fitness functions. The keys are sorted, by their string if they are not comparable. `str` shows the keys, `repr` the whole content.
 
 ## \_\_init\_\_
 

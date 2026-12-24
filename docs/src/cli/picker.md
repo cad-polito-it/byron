@@ -18,7 +18,7 @@ The command `byron picker`: shows the status of the operator picker saved in a c
 @app.command('picker')
 def picker(checkpoint: _CHECKPOINT = None, inactive: bool = False) -> None:
     from byron.ea.operator_picker import OperatorPicker
-    from byron.sys import get_operators
+    from byron.status import get_operators
 
     path, data = _load(checkpoint)
     ea_state = data.get('ea_state', dict())

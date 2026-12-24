@@ -1,16 +1,16 @@
-# SysInfo
+# Registered
 
 Class.
 
 | | |
 | --- | --- |
-| Source | `sys.py` |
+| Source | `status.py` |
 | Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
 | Page written | 2026-12-24 |
 
 ## Overview
 
-The object behind `byron.sys.SYSINFO`: it shows what is registered in Byron. One instance is created when the module is imported, and in paranoia mode the module asserts that it is created once.
+The object behind `byron.status.REGISTERED`: it shows what is registered in Byron. One instance is created when the module is imported, and in paranoia mode the module asserts that it is created once.
 
 ## \_\_init\_\_
 
@@ -43,27 +43,27 @@ Prints some information about a Byron object: for a genetic operator, its name a
 ### Pseudocode
 
 ```text
-if object is a str: object ← the operator or fitness function of that name; fail with KeyError if none   # [1]
-if object is a genetic operator: print it and its stats                                                  # [2]
+if target is a str: target ← the operator or fitness function of that name; fail with KeyError if none   # [1]
+if target is a genetic operator: print it and its stats                                                  # [2]
 else: print its Python type                                                                              # [3]
 ```
 
 ### Implementation
 
 ```python
-def show(self, object: Any) -> None:
+def show(self, target: Any) -> None:
     # [step 1]
-    if isinstance(object, str):
+    if isinstance(target, str):
         known = {o.__name__: o for o in [*get_operators(), *registry.FITNESS_FUNCTIONS.values()]}
-        if object not in known:
-            raise KeyError(object)
-        object = known[object]
+        if target not in known:
+            raise KeyError(target)
+        target = known[target]
 
     # [step 2]
-    if hasattr(object, '_byron_') and object.type == GENETIC_OPERATOR:
-        print(f"Genetic operator: {object}")
-        print(f"  {object.stats}")
+    if hasattr(target, '_byron_') and target.type == GENETIC_OPERATOR:
+        print(f"Genetic operator: {target}")
+        print(f"  {target.stats}")
     # [step 3]
     else:
-        print(f"Python object: {type(object)}")
+        print(f"Python object: {type(target)}")
 ```

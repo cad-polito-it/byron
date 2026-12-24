@@ -36,7 +36,7 @@ None at the moment.
 
 ### M8. Operators are keyed by name in the saved states
 
-**Where:** `state_to_json` and `state_from_json` in [sys.py](src/byron/sys.py), and [operator_picker.py:388](src/byron/ea/operator_picker.py#L388).
+**Where:** `state_to_json` and `state_from_json` in [status.py](src/byron/status.py), and [operator_picker.py:388](src/byron/ea/operator_picker.py#L388).
 
 **What happens:** The statistics of the operators saved in checkpoints, and the state of the `OperatorPicker`, are keyed by the `__name__` of the operators, so two operators with the same name, e.g. a user operator named like a built-in one, collapse into one (by reading the code).
 
@@ -66,7 +66,7 @@ Since 17-Dec-2026 the class ids come from a counter (`IDS`, `src/byron/classes/i
 
 ### M24. `operators_log` fails for operators with 0 or 3 or more parents
 
-[sys.py:194](src/byron/sys.py#L194). The label of each operator is `descr[op.num_parents]`, and `descr` holds only `None` (init), 1 (mut) and 2 (xover), so a registered operator with `num_parents=0` or 3 or more raises `KeyError` while the report is written (by reading the code; `genetic_operator` accepts any number of parents).
+**Where:** `Population.__isub__` ([population.py:364-373](src/byron/classes/population.py#L364-L373)) and `Individual.__eq__` ([individual.py:227-234](src/byron/classes/individual.py#L227-L234)).
 
 **Fix:** use `descr.get(op.num_parents, f'{op.num_parents} parents')`.
 

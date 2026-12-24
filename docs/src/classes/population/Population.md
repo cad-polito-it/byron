@@ -133,7 +133,7 @@ print picker.table(inactive)                                # [4]
 ```python
 def picker_stats(self, console=None, inactive=False) -> None:
     from byron.ea.operator_picker import OperatorPicker
-    from byron.sys import get_operators
+    from byron.status import get_operators
     # [step 1]
     state = self.ea_state.get('operator_picker')
     if not state:
@@ -167,7 +167,7 @@ return {format, version, grammar, generation, scalar extras,   # [3]
 ```python
 def to_json(self) -> dict:
     from byron.framework.signature import signature
-    from byron.sys import state_to_json
+    from byron.status import state_to_json
     # [step 1]
     extra_parameters = self.population_extra_parameters
     unsaved = tuple(sorted(k for k, v in extra_parameters.items() if not _is_json_scalar(v)))
@@ -212,7 +212,7 @@ state_from_json(state, nodes, individuals)                    # [7]
 def from_json(self, data: dict) -> None:
     import weakref
     from byron.framework.signature import GrammarSignature, signature
-    from byron.sys import state_from_json
+    from byron.status import state_from_json
     # [step 1]
     if not isinstance(data, dict) or data.get('format') != POPULATION_FORMAT:
         raise SerializationError(f"Not a serialized Byron population: expected format {POPULATION_FORMAT!r}")

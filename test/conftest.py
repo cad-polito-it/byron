@@ -80,7 +80,7 @@ def reset_operator_statistics() -> None:
     so a run is reproducible only if they are reset first (see known bug M12).
     """
     from byron.registry import Statistics
-    from byron.sys import get_operators
+    from byron.status import get_operators
 
     for operator in get_operators():
         operator.stats = Statistics()

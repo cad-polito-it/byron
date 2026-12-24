@@ -4,7 +4,7 @@ Function.
 
 | | |
 | --- | --- |
-| Source | `sys.py` |
+| Source | `status.py` |
 | Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
 | Page written | 2026-12-24 |
 
@@ -17,12 +17,8 @@ Logs the genetic operators and their statistics, one line each, at INFO level: s
 ```text
 all_ops ← operators sorted by (num_parents, name), initializers first        # [1]
 log the title                                                                # [2]
-for op ∈ all_ops: log "* name (kind) ..... stats"                            # [3]
+for op ∈ all_ops: log "* name (kind or 'n parents') ..... stats"                            # [3]
 ```
-
-## Known bugs
-
-- **M24** (Medium): `descr[op.num_parents]` raises `KeyError` for an operator with 0, or 3 or more, parents.
 
 ## Implementation
 
@@ -39,6 +35,8 @@ def operators_log() -> None:
     byron_logging.info("[b]GENETIC OPERATORS[/b]")
     # [step 3]
     for op in all_ops:
-        name = f'{op.__name__} ({descr[op.num_parents]})'
+        # NOTE[CC]: fix M24, operators with 0 or 3+ parents have no label
+        # (24-dec-2026)
+        name = f'{op.__name__} ({descr.get(op.num_parents, f"{op.num_parents} parents")})'
         byron_logging.info("[blue]*[/blue] %s: %s", format(name, '.<50s'), op.stats)
 ```

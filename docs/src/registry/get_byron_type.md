@@ -10,7 +10,7 @@ Function.
 
 ## Overview
 
-Returns the `type` attribute of an object decorated by Byron (a genetic operator or a fitness function), or `None` for any other object. An object is recognized by the attribute `_byron_` equal to `BYRON_TAG`, plus the attribute `type`. The EAs and `byron.sys` use it to discover the built-in operators.
+Returns the `type` attribute of an object decorated by Byron (a genetic operator or a fitness function), or `None` for any other object. An object is recognized by the attribute `_byron_` equal to `BYRON_TAG`, plus the attribute `type`. The EAs and `byron.status` use it to discover the built-in operators.
 
 ## Pseudocode
 

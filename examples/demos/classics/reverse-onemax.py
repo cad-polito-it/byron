@@ -65,7 +65,7 @@ def main() -> None:
 
     print()
 
-    byron.sys.operators_log()
+    byron.status.operators_log()
 
 
 if __name__ == "__main__":

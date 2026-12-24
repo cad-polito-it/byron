@@ -4,7 +4,7 @@ Function.
 
 | | |
 | --- | --- |
-| Source | `sys.py` |
+| Source | `status.py` |
 | Code last changed | `6a2f294`, 2026-12-17, version 0.8a1.dev68 (feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more) |
 | Page written | 2026-12-24 |
 

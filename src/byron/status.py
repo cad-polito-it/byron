@@ -24,12 +24,13 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-"""Information about the current system.
+"""The status of Byron: registered operators, fitness functions and run state.
+
 Mostly useful in interactive environments such as a Jupyter Notebook.
 """
 
 __all__ = [
-    'SYSINFO',
+    'REGISTERED',
     'get_operators',
     'operators_log',
     'operators_stats',
@@ -58,6 +59,8 @@ from byron.randy import rrandom
 
 
 class View:
+    """A read-only, sorted view of a dictionary."""
+
     def __init__(self, data: dict) -> None:
         try:
             self._data = dict(sorted(data.items()))
@@ -79,16 +82,21 @@ class View:
         return "⟦" + ", ".join(k for k in self._data.keys()) + "⟧"
 
     def items(self) -> tuple[tuple[Any, Any], ...]:
+        """The pairs (key, value) of the view."""
         return tuple(self._data.items())
 
     def keys(self) -> tuple[Any, ...]:
+        """The keys of the view."""
         return tuple(self._data.keys())
 
     def values(self) -> tuple[Any, ...]:
+        """The values of the view."""
         return tuple(self._data.values())
 
 
-class SysInfo:
+class Registered:
+    """The genetic operators and fitness functions registered in Byron."""
+
     def __init__(self) -> None:
         pass
 
@@ -102,24 +110,24 @@ class SysInfo:
         """Shows all the registered fitness functions."""
         return View({f.__name__: f for f in registry.FITNESS_FUNCTIONS.values()})
 
-    def show(self, object: Any) -> None:
+    def show(self, target: Any) -> None:
         """Gives some information about a byron object.
 
         The name (string) of a genetic operator or of a fitness function can
-        be used instead of the object.
+        be used instead of the target.
         """
 
-        if isinstance(object, str):
+        if isinstance(target, str):
             known = {o.__name__: o for o in [*get_operators(), *registry.FITNESS_FUNCTIONS.values()]}
-            if object not in known:
-                raise KeyError(object)
-            object = known[object]
+            if target not in known:
+                raise KeyError(target)
+            target = known[target]
 
-        if hasattr(object, '_byron_') and object.type == GENETIC_OPERATOR:
-            print(f"Genetic operator: {object}")
-            print(f"  {object.stats}")
+        if hasattr(target, '_byron_') and target.type == GENETIC_OPERATOR:
+            print(f"Genetic operator: {target}")
+            print(f"  {target.stats}")
         else:
-            print(f"Python object: {type(object)}")
+            print(f"Python object: {type(target)}")
 
 
 def get_operators() -> list:
@@ -182,6 +190,7 @@ def state_from_json(state: dict, *, nodes: Iterable[int] = (), individuals: Iter
 
 
 def operators_log() -> None:
+    """Logs the statistics of the genetic operators."""
     all_ops = sorted(
         get_operators(),
         key=lambda o: (o.num_parents if o.num_parents is not None else -1, o.__name__),
@@ -239,7 +248,10 @@ def _operators_table() -> Table:
         2: "Crossovers (2+ parents)",
     }
 
-    def percent(part: int, whole: int, red: Callable, yellow: Callable, gray: bool = False) -> str:
+    def percent(
+        part: int, whole: int, red: Callable[[float], bool], yellow: Callable[[float], bool], gray: bool = False
+    ) -> str:
+        """Formats a percentage, colored when it is a problem or a warning."""
         # black unless a problem (red) or a warning (dark yellow); no color
         # on a grayed row, which is dimmed as a whole
         if not whole:
@@ -286,6 +298,6 @@ def _operators_table() -> Table:
     return table
 
 
-assert "SYSINFO" not in globals(), f"{PARANOIA_SYSTEM_ERROR}: SYSINFO already initialized."
-SYSINFO = SysInfo()
-assert "SYSINFO" in globals(), f"{PARANOIA_SYSTEM_ERROR}: SYSINFO not initialized."
+assert "REGISTERED" not in globals(), f"{PARANOIA_SYSTEM_ERROR}: REGISTERED already initialized."
+REGISTERED = Registered()
+assert "REGISTERED" in globals(), f"{PARANOIA_SYSTEM_ERROR}: REGISTERED not initialized."

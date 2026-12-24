@@ -134,7 +134,7 @@ Operators are grouped by responsibility:
 - `graph_tools.py` recursively unrolls frames and macros into graph nodes and initializes their parameters;
 - `ea_tools.py` groups graph elements and parameters across individuals.
 
-The `genetic_operator` decorator in `registry.py` gives operators a common contract. It records parent arity (`None` for initializers), tracks statistics, treats exceptions of type `ByronOperatorFailure` and empty results as aborts, filters invalid offspring, assigns lineage, and discards graph components that are no longer reachable. Operators are recognized through a tag attribute; when no operator list is given, the EAs use `byron.sys.get_operators()`, which only sees the operators imported into `byron.sys`, that is, the built-in ones.
+The `genetic_operator` decorator in `registry.py` gives operators a common contract. It records parent arity (`None` for initializers), tracks statistics, treats exceptions of type `ByronOperatorFailure` and empty results as aborts, filters invalid offspring, assigns lineage, and discards graph components that are no longer reachable. Operators are recognized through a tag attribute; when no operator list is given, the EAs use `byron.status.get_operators()`, which only sees the operators imported into `byron.status`, that is, the built-in ones.
 
 ### 4.4 `byron.ea`: evolutionary algorithms
 
@@ -224,10 +224,10 @@ The graph model is the main architectural decision in Byron. It enables structur
 - `byron.ea` (evolutionary algorithms) and `byron.op` (operators);
 - `byron.evaluator`, and `byron.fit` or `byron.fitness`;
 - the registry decorators `byron.genetic_operator` and `byron.fitness_function`;
-- `byron.rrandom`, `byron.logger`, and `byron.sysinfo`;
+- `byron.rrandom`, `byron.logger`, and `byron.registered`;
 - checkpoint and graph helpers, global symbols, and system information.
 
-The modules `evaluator_.py` and `fitness_.py` act as compatibility/public-name shims around the implementation modules. All implementation modules declare `__all__`, while package `__init__` files and shims re-export them through wildcard imports, so subpackages such as `byron.op`, `byron.ea`, and `byron.C` export only their own names; before commit `8859722` they also re-exported everything they imported. The import surface still depends on chains of wildcard imports: for example, `byron.sys.get_operators()` finds operators by scanning the namespace of `byron.sys`, which is filled by `from byron.operators import *`. Changes to import order or top-level side effects should therefore be made cautiously.
+The modules `evaluator_.py` and `fitness_.py` act as compatibility/public-name shims around the implementation modules. All implementation modules declare `__all__`, while package `__init__` files and shims re-export them through wildcard imports, so subpackages such as `byron.op`, `byron.ea`, and `byron.C` export only their own names; before commit `8859722` they also re-exported everything they imported. The import surface still depends on chains of wildcard imports: for example, `byron.status.get_operators()` finds operators by scanning the namespace of `byron.status`, which is filled by `from byron.operators import *`. Changes to import order or top-level side effects should therefore be made cautiously.
 
 `__main__.py` is a lightweight command-line entry point that prints Byron version and copyright information; the project is primarily a library rather than a command-heavy application.
 
@@ -319,7 +319,7 @@ The documentation is conceptually aligned with the implementation, especially ar
 These are structural observations rather than defects:
 
 - The top-level package initializer imports and re-exports many internal modules. This improves ergonomics but increases import-time coupling and makes circular-import regressions easier to introduce.
-- `classes`, `framework`, `operators`, and `tools` rely heavily on wildcard imports. Every module now declares `__all__`, but module namespaces are still assembled from star-import chains, and some code, such as `byron.sys.get_operators()`, depends on what those chains bring in.
+- `classes`, `framework`, `operators`, and `tools` rely heavily on wildcard imports. Every module now declares `__all__`, but module namespaces are still assembled from star-import chains, and some code, such as `byron.status.get_operators()`, depends on what those chains bring in.
 - The graph representation is powerful but centralizes significant complexity in `classes/individual.py`, `tools/graph.py`, and `operators/graph_tools.py`. Changes involving cloning, relabeling, validation, or variation should be reviewed across all three areas, and graph traversals should state whether they follow the structure tree or the whole multigraph.
 - Node ids, parameter keys, and individual ids come from process-global counters, and several caches (`functools.cache`, `lru_cache`, the global element directory) hold process-wide state. This simplifies the code but complicates serialization, multi-process use, and resumed runs.
 - Paranoia checks are `assert` statements, active unless Python runs with `-O`. They catch many inconsistencies during development but make unoptimized runs significantly slower.

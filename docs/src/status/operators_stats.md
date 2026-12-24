@@ -4,7 +4,7 @@ Function.
 
 | | |
 | --- | --- |
-| Source | `sys.py` |
+| Source | `status.py` |
 | Code last changed | `a4ff348`, 2026-12-20, version 0.8a2.dev0 (refactor(sys)!: rename operators_table to operators_stats) |
 | Page written | 2026-12-24 |
 

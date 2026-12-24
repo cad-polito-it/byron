@@ -56,7 +56,7 @@ def test_builtin_operators_have_their_notes() -> None:
     """Each built-in operator, generated ones included, has its note."""
     missing = [
         f'{op.__module__.rsplit(".", 1)[-1]}/{op.__name__}.md'
-        for op in byron.sys.get_operators()
+        for op in byron.status.get_operators()
         if op.__module__.startswith('byron.operators.')
         and not (NOTES / 'operators' / op.__module__.rsplit('.', 1)[-1] / f'{op.__name__}.md').is_file()
     ]

@@ -507,7 +507,7 @@ def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Pa
 @app.command('operators')
 def operators(checkpoint: _CHECKPOINT = None) -> None:
     """Shows the statistics of the genetic operators saved in a checkpoint."""
-    from byron.sys import get_operators, operators_stats
+    from byron.status import get_operators, operators_stats
 
     _, data = _load(checkpoint)
     saved = data.get('state', dict()).get('operators', dict())
@@ -526,7 +526,7 @@ def picker(
 ) -> None:
     """Shows the status of the operator picker saved in a checkpoint."""
     from byron.ea.operator_picker import OperatorPicker
-    from byron.sys import get_operators
+    from byron.status import get_operators
 
     path, data = _load(checkpoint)
     ea_state = data.get('ea_state', dict())

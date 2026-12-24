@@ -38,7 +38,7 @@ def test_python_version():
     assert byron.python == expected_python_version, "Python version attribute does not match."
 
 
-def test_system_version():
+def test_system_version() -> None:
     byron = Byron()
     import platform
 

@@ -35,7 +35,7 @@ from byron.framework.macro import macro
 from byron.global_symbols import *
 from byron.operators.initializers import *
 from byron.randy import rrandom
-from byron.sys import *
+from byron.status import *
 
 
 # TODO[GX]: remove performance warnings during all as_* and simply giveup after

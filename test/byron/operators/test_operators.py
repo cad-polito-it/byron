@@ -4,7 +4,7 @@
 
 """Contract tests for the built-in genetic operators.
 
-Every operator discovered by `byron.sys.get_operators()` is run on a small
+Every operator discovered by `byron.status.get_operators()` is run on a small
 grammar without structural references (crossovers with references are
 covered by `test/byron/operators/test_macro_bunch_xovers.py` and
 `test/byron/operators/test_frame_xovers.py`). The offspring must be valid
@@ -30,7 +30,7 @@ from byron.user_messages import ByronOperatorFailure
 NUM_PARENTS = 6
 NUM_CALLS = 10
 
-OPERATORS = byron.sys.get_operators()
+OPERATORS = byron.status.get_operators()
 MUTATIONS = [op for op in OPERATORS if op.num_parents == 1]
 CROSSOVERS = [op for op in OPERATORS if op.num_parents == 2]
 # the type of parameter that each parameter mutation changes

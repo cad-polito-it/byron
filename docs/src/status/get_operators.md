@@ -4,7 +4,7 @@ Function.
 
 | | |
 | --- | --- |
-| Source | `sys.py` |
+| Source | `status.py` |
 | Code last changed | `1839ad1`, 2026-12-22, version 0.8a2.dev0 (fix(sys): match the operators table sections by kind) |
 | Page written | 2026-12-24 |
 

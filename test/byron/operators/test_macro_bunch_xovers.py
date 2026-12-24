@@ -104,7 +104,7 @@ def test_only_the_variants_are_exported() -> None:
 
 
 def test_variants_are_built_in_crossovers() -> None:
-    names = [o.__name__ for o in byron.sys.get_operators()]
+    names = [o.__name__ for o in byron.status.get_operators()]
     start = names.index(NAMES[0])  # after the mutations, before swap_frame
     assert names[start : start + len(NAMES)] == NAMES
     for name in NAMES:

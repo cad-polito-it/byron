@@ -110,7 +110,7 @@ def test_kinds_follow_the_abcs() -> None:
 def test_operators_are_registered(kind: str) -> None:
     operator = getattr(mutations, f'parameter_mutation_{kind}')
     assert operator.__name__ in mutations.__all__
-    assert operator in byron.sys.get_operators()
+    assert operator in byron.status.get_operators()
     assert getattr(byron.op, operator.__name__) is operator
     assert operator.num_parents == 1
     assert byron.registry.get_byron_type(operator) == byron.global_symbols.GENETIC_OPERATOR
@@ -128,7 +128,7 @@ def test_parameter_mutations_come_last() -> None:
     ]
     assert mutations.__all__[-len(names) :] == names
     # the order of the operators is the one of definition
-    order = [o.__name__ for o in byron.sys.get_operators() if o.num_parents == 1]
+    order = [o.__name__ for o in byron.status.get_operators() if o.num_parents == 1]
     assert order == [
         'add_macro_to_bunch',
         'remove_macro_from_bunch',

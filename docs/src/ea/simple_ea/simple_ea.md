@@ -339,7 +339,7 @@ def simple_ea(
 
     # [step 24]
     # NOTE[CC]: no statistics of the operators at the end: see
-    # byron.sys.operators_stats (20-dec-2026)
+    # byron.status.operators_stats (20-dec-2026)
     end = process_time_ns()
     byron_logging.info("SimpleEA: 🍦 [b]SimpleEA completed[/] ┈ %s", _elapsed(start, process=True))
     byron_logging.info(

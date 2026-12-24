@@ -33,7 +33,7 @@ def main() -> None:
         checkpoint_file=None,
     )
     # print(population)
-    byron.sys.operators_stats()
+    byron.status.operators_stats()
     # evaluator.fitness_stats()
     # evaluator.time_stats()
     population.picker_stats()

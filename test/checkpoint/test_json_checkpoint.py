@@ -76,7 +76,7 @@ def run() -> tuple[type, Population]:
     """A short run on the grammar with references, with every operator."""
     byron.logger.setLevel(logging.WARNING)
     top_frame = make_grammar()
-    operators = byron.sys.get_operators()
+    operators = byron.status.get_operators()
     reset_operator_statistics()
     byron.rrandom.seed(42)
     population = byron.ea.simple_ea(
@@ -511,7 +511,7 @@ def test_load_needs_a_numbered_checkpoint(run: tuple[type, Population], tmp_path
 def test_picker_states_round_trip(run: tuple[type, Population]) -> None:
     """The states of the pickers survive JSON, and they go on the same way."""
     top_frame, population = run
-    operators = [op for op in byron.sys.get_operators() if op.num_parents is not None]
+    operators = [op for op in byron.status.get_operators() if op.num_parents is not None]
     # the state of the run: every operator tried, after three generations
     original = OperatorPicker(operators)
     original.from_json(json.loads(json.dumps(population.ea_state['operator_picker'])))
@@ -538,10 +538,10 @@ def test_checkpoint_holds_the_pickers(name: str, tmp_path: Path) -> None:
     state = json.loads(path.read_text())['ea_state']
     # two generations of 4 calls that work, plus the aborted ones, which are
     # redrawn, all resolved at the end of the last
-    calls = sum(op.stats.calls for op in byron.sys.get_operators() if op.num_parents is not None)
+    calls = sum(op.stats.calls for op in byron.status.get_operators() if op.num_parents is not None)
     assert state['operator_picker']['t'] == calls >= 2 * 4
     assert all(arm['pending'] == 0 for arm in state['operator_picker']['arms'].values())
-    assert set(state['operator_picker']['arms']) <= {op.__name__ for op in byron.sys.get_operators()}
+    assert set(state['operator_picker']['arms']) <= {op.__name__ for op in byron.status.get_operators()}
     parameters = state['parameter_picker']
     # the strength starts at 0.5, and moves by 1% at each generation
     assert 0.5 / 1.01**2 <= parameters.pop('strength') <= 0.5 * 1.01**2

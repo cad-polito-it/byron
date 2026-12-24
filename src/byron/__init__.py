@@ -39,7 +39,7 @@ from byron.logging import setup_logger  # noqa: F401
 from byron.profiles import current_profile  # noqa: F401
 from byron.randy import rrandom  # noqa: F401
 from byron.registry import *  # noqa: F403
-from byron.sys import SYSINFO as sysinfo  # noqa: F401
+from byron.status import REGISTERED as registered  # noqa: F401
 from byron.tools.graph import fasten_subtree_parameters  # noqa: F401
 from byron.tools.providers import *  # noqa: F403
 from byron.user_messages.messaging import ByronFriendlyWarning, ByronKnownBugWarning, logger  # noqa: F401

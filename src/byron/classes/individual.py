@@ -497,7 +497,7 @@ class Individual(Paranoid, Jsonable):
         # (13-dec-2026)
         from byron.fitness import fitness_from_json
         from byron.framework.signature import signature
-        from byron.sys import get_operators
+        from byron.status import get_operators
 
         assert list(self._genome) == [NODE_ZERO], f"{PARANOIA_VALUE_ERROR}: Can't deserialize into a non-empty genome"
         G = self._genome

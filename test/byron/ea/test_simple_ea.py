@@ -130,7 +130,7 @@ def test_simple_ea_lambda_counts_calls_that_work(top_frame: type, evaluator: byr
     # The genome is one array parameter: most operators abort, and used to
     # leave empty generations. `lambda_` is the number of calls that work, so
     # the aborted ones are redrawn: every generation has exactly `lambda_`
-    from byron.sys import get_operators
+    from byron.status import get_operators
 
     generations = 5
     run(top_frame, evaluator, max_fitness=None, parameters={'max_generation': generations})
@@ -150,7 +150,7 @@ def test_simple_ea_gives_up_without_offspring(
         raise ByronOperatorFailure("nothing to change")
 
     monkeypatch.setattr(importlib.import_module('byron.ea.simple_ea'), 'MAX_ATTEMPTS', 20)
-    initializers = [op for op in byron.sys.get_operators() if op.num_parents is None]
+    initializers = [op for op in byron.status.get_operators() if op.num_parents is None]
     with pytest.raises(ByronError, match='nothing to change'):
         run(top_frame, evaluator, operators=[*initializers, _always_aborts])
 

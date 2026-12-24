@@ -2,10 +2,11 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for `byron.sys`."""
+"""Tests for `byron.status`."""
 
 from collections.abc import Callable
 
+import pytest
 from rich.console import Console
 
 import byron
@@ -14,9 +15,9 @@ import byron
 def test_operators_table() -> None:
     """One section per kind, headed by its label, one row per operator."""
     console = Console(record=True, width=200)
-    assert byron.sys.operators_stats(console) is None  # shown once in notebooks
-    table = byron.sys._operators_table()
-    ops = byron.sys.get_operators()
+    assert byron.status.operators_stats(console) is None  # shown once in notebooks
+    table = byron.status._operators_table()
+    ops = byron.status.get_operators()
     kinds = ('Initializers', 'Mutations', 'Crossovers')
     cells = list(table.columns[0].cells)
     # the text of a label (e.g., the parents) is free: only the kind matters
@@ -28,7 +29,7 @@ def test_operators_table() -> None:
     # each group ends with a section line
     assert sum(r.end_section for r in table.rows) == len(labels)
     text = console.export_text()
-    assert "Genetic Operators" in text
+    assert 'Genetic Operators' in text
     assert all(n in text for n in names)
 
 
@@ -45,7 +46,7 @@ def _row_and_style(
     saved = op.stats.to_json()
     try:
         op.stats.from_json(data)
-        table = byron.sys._operators_table()
+        table = byron.status._operators_table()
     finally:
         op.stats.from_json(saved)
     row = list(table.columns[0].cells).index(op.__name__)
@@ -54,7 +55,7 @@ def _row_and_style(
 
 def test_operators_table_percentages() -> None:
     """Rates in %, black unless a warning (yellow) or a problem (red)."""
-    ops = byron.sys.get_operators()
+    ops = byron.status.get_operators()
     mutation = next(o for o in ops if o.num_parents == 1)
     _, calls, aborts, offspring, successes, failures = _row(mutation, 1_000, 1_000, 0, 0, 0)
     assert (calls, offspring) == ('1,000', '0')
@@ -84,3 +85,26 @@ def test_operators_table_percentages() -> None:
     initializer = next(o for o in ops if o.num_parents is None)
     _, _, _, _, successes, failures = _row(initializer, 10, 0, 10, 0, 0)
     assert successes == failures == ''
+
+
+def test_operators_log_labels_any_number_of_parents(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Known bug M24: operators with 0 or 3+ parents used to raise KeyError."""
+    import byron
+    from byron import status as byron_status
+
+    class FakeOperator:
+        """A stand-in for a genetic operator, with a name and its parents."""
+
+        def __init__(self, name: str, num_parents: int | None) -> None:
+            self.__name__, self.num_parents, self.stats = name, num_parents, 'stats'
+
+    fakes = [FakeOperator('zero', 0), FakeOperator('three', 3), FakeOperator('init', None)]
+    # a stub, not a registered operator: the EAs would draw it in later tests
+    monkeypatch.setattr(byron_status, 'get_operators', lambda: fakes)
+    byron.logging.set_level('INFO')
+    caplog.set_level('INFO', logger='byron')
+    byron_status.operators_log()
+    text = '\n'.join(r.getMessage() for r in caplog.records)
+    assert 'zero (0 parents)' in text and 'three (3 parents)' in text and 'init (init)' in text

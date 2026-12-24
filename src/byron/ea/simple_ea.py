@@ -49,7 +49,7 @@ from byron.global_symbols import PARANOIA_TYPE_ERROR
 from byron.operators import *
 from byron.randy import rrandom
 from byron.registry import Statistics
-from byron.sys import *
+from byron.status import *
 from byron.user_messages import *
 
 from .checkpoint import Checkpointer
@@ -441,5 +441,5 @@ def simple_ea(
         population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=True),
     )
     # NOTE[CC]: no statistics of the operators at the end: see
-    # byron.sys.operators_stats (20-dec-2026)
+    # byron.status.operators_stats (20-dec-2026)
     return population

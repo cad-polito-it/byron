@@ -31,7 +31,7 @@
 __all__ = ['check']
 
 from byron.operators import *
-from byron.sys import *
+from byron.status import *
 
 
 def check() -> None:

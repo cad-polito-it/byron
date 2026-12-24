@@ -92,7 +92,7 @@ def test_only_the_variants_are_exported() -> None:
 
 
 def test_variants_are_the_last_built_in_operators() -> None:
-    names = [o.__name__ for o in byron.sys.get_operators()]
+    names = [o.__name__ for o in byron.status.get_operators()]
     assert names[-len(NAMES) :] == NAMES
     for name in NAMES:
         op = GENETIC_OPERATORS[(fx.__name__, name)]

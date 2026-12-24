@@ -190,15 +190,15 @@ def test_h3_shared_parameters_are_per_individual() -> None:
 
 
 def test_h4_user_operators_are_used(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
-    builtin = byron.sys.get_operators()
+    builtin = byron.status.get_operators()
 
     @byron.genetic_operator(num_parents=1)
     def user_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
         return byron.op.parameter_mutation_array(parent, strength=strength)
 
-    assert byron.sys.get_operators() == [*builtin, user_mutation]  # built-ins keep their order
-    assert 'user_mutation' in byron.sysinfo.genetic_operators.keys()
-    assert 'onemax' in byron.sysinfo.fitness_functions.keys()
+    assert byron.status.get_operators() == [*builtin, user_mutation]  # built-ins keep their order
+    assert 'user_mutation' in byron.registered.genetic_operators.keys()
+    assert 'onemax' in byron.registered.fitness_functions.keys()
     byron.rrandom.seed(42)
     byron.ea.simple_ea(onemax_frame, evaluator, parameters={'mu': 5, 'lambda_': 10, 'max_generation': 5})
     assert user_mutation.stats.calls > 0

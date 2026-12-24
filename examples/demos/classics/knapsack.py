@@ -63,7 +63,7 @@ def main() -> None:
         lifespan=2,
     )
 
-    byron.sys.operators_log()
+    byron.status.operators_log()
 
 
 byron.logger.setLevel(level=logging.INFO)

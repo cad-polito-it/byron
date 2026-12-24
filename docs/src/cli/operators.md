@@ -17,7 +17,7 @@ The command `byron operators`: shows the statistics of the genetic operators sav
 ```python
 @app.command('operators')
 def operators(checkpoint: _CHECKPOINT = None) -> None:
-    from byron.sys import get_operators, operators_stats
+    from byron.status import get_operators, operators_stats
 
     _, data = _load(checkpoint)
     saved = data.get('state', dict()).get('operators', dict())

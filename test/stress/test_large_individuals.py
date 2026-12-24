@@ -10,9 +10,9 @@ import byron
 
 # test_sizes = [10**n for n in range(1, 3)]
 test_sizes = [100, 200, 500, 1000]
-generators = [op for op in byron.sys.get_operators() if op.num_parents is None]
-mutations = [op for op in byron.sys.get_operators() if op.num_parents == 1]
-xovers = [op for op in byron.sys.get_operators() if op.num_parents == 2]
+generators = [op for op in byron.status.get_operators() if op.num_parents is None]
+mutations = [op for op in byron.status.get_operators() if op.num_parents == 1]
+xovers = [op for op in byron.status.get_operators() if op.num_parents == 2]
 
 
 def get_base_macros():
