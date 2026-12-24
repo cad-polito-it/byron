@@ -30,9 +30,8 @@ from collections.abc import MutableSequence, Sequence
 from typing import Any
 
 from byron.classes.jsonable import Jsonable, SerializationError
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_VALUE_ERROR
-from byron.user_messages import *
+from byron.global_symbols import PARANOIA_VALUE_ERROR, notebook_mode
+from byron.user_messages import syntax_warning_hint
 
 __all__ = ["Randy"]
 

@@ -33,7 +33,7 @@ from byron.classes.parameter import ParameterABC
 from byron.classes.paranoid import Paranoid
 from byron.classes.selement import SElement
 from byron.classes.value_bag import USER_PARAMETER, ValueBag
-from byron.user_messages import *
+from byron.user_messages import check_valid_type
 
 
 class Macro(SElement, Paranoid):

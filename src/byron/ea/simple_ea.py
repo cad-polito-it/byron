@@ -36,26 +36,25 @@ from inspect import signature
 from pathlib import Path
 from time import perf_counter_ns, process_time_ns
 
+import byron.classes.frame  # noqa: F401
+import byron.operators  # noqa: F401
 from byron import logging as byron_logging
-from byron.classes.evaluator import *
+from byron.classes.evaluator import EvaluatorABC
 from byron.classes.fitness import FitnessABC
-from byron.classes.frame import *
 from byron.classes.macro import Macro
 from byron.classes.population import Population
 from byron.fitness import fitness_like
 from byron.framework.framework import FrameLike, as_frame
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_TYPE_ERROR
-from byron.operators import *
+from byron.global_symbols import LOGGING_INFO, PARANOIA_TYPE_ERROR, notebook_mode
 from byron.randy import rrandom
 from byron.registry import Statistics
-from byron.status import *
-from byron.user_messages import *
+from byron.status import get_operators
+from byron.user_messages import ByronError, syntax_warning_hint
 
 from .checkpoint import Checkpointer
 from .operator_picker import OperatorPicker
 from .parameter_picker import ParameterPicker
-from .selection import *
+from .selection import tournament_selection
 
 # How many aborts of the initializers in a row make simple_ea give up
 MAX_ATTEMPTS = 10_000
@@ -437,7 +436,8 @@ def simple_ea(
                 _elapsed(start, steps=evaluator.fitness_calls),
             )
 
-    end = process_time_ns()
+    # NOTE[GX]: unused, kept for the unfinished statistics (24-dec-2026)
+    # end = process_time_ns()
 
     byron_logging.info("SimpleEA: 🍦 [b]SimpleEA completed[/] ┈ %s", _elapsed(start, process=True))
     byron_logging.info(

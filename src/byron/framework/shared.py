@@ -30,7 +30,7 @@ from typing import Any
 
 from networkx import MultiDiGraph
 
-from byron.classes.parameter import *
+from byron.classes.parameter import ParameterABC, ParameterSharedABC
 from byron.global_symbols import ATTRIBUTE_SHARED
 
 

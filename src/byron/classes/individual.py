@@ -40,16 +40,15 @@ from typing import Any, Self
 
 import networkx as nx
 
+import byron.classes.dump  # noqa: F401
 from byron import logging as byron_logging
 from byron.classes.byron import Byron
-from byron.classes.dump import *
 from byron.classes.fitness import FitnessABC
 from byron.classes.frame import FrameABC
 from byron.classes.ids import IDS
 from byron.classes.jsonable import Jsonable, SerializationError
 from byron.classes.macro import Macro
-from byron.classes.node import *
-from byron.classes.node import NODE_ZERO
+from byron.classes.node import NODE_ZERO, Node
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
 from byron.classes.parameter import (
@@ -61,11 +60,28 @@ from byron.classes.parameter import (
 from byron.classes.paranoid import Paranoid
 from byron.classes.readymade_macros import MacroZero
 from byron.classes.value_bag import ValueBag
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
-from byron.tools.graph import *
+from byron.global_symbols import (
+    ATTRIBUTE_PROVIDERS,
+    ATTRIBUTE_SIGNATURE,
+    DEFAULT_EXTRA_PARAMETERS,
+    DEFAULT_OPTIONS,
+    FRAME,
+    FRAMEWORK,
+    LINK,
+    MACRO,
+    PARANOIA_TYPE_ERROR,
+    PARANOIA_VALUE_ERROR,
+    STRIPPED_PARAMETERS,
+)
+from byron.tools.graph import (
+    fasten_subtree_parameters,
+    get_node_parameters,
+    get_structure,
+    get_successors,
+    remove_nodes,
+)
 from byron.tools.selector import select_nodes
-from byron.user_messages import *
+from byron.user_messages import check_valid_types, user_warning
 
 
 @dataclass(slots=True)

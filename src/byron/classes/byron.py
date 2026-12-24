@@ -36,7 +36,7 @@ try:
 except ModuleNotFoundError:
     psutil = None
 
-from byron.global_symbols import *
+from byron.global_symbols import __codename__, __version__
 
 
 class Byron:

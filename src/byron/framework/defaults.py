@@ -29,7 +29,7 @@ __all__ = ['set_global_option', 'set_global_parameter']
 import re
 from typing import Any
 
-from byron.global_symbols import *
+import byron.global_symbols  # noqa: F401
 from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, DEFAULT_OPTIONS, PARANOIA_VALUE_ERROR
 
 

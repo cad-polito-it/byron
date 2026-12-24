@@ -30,7 +30,7 @@ from functools import cache
 
 from byron.classes.fitness import FitnessABC
 from byron.global_symbols import PARANOIA_TYPE_ERROR
-from byron.user_messages import *
+from byron.user_messages import check_valid_type
 
 
 @cache

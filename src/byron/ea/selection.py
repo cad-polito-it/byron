@@ -33,7 +33,7 @@ __all__ = ['tournament_selection']
 from byron.classes.individual import Individual
 from byron.classes.population import Population
 from byron.randy import rrandom
-from byron.user_messages.checks import *
+from byron.user_messages.checks import check_value_range
 
 
 def tournament_selection(

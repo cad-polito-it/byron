@@ -26,7 +26,7 @@
 
 from byron.global_symbols import PARANOIA_SYSTEM_ERROR
 
-from .main import *
+from .main import Randy as Randy
 
 assert "rrandom" not in globals(), f"{PARANOIA_SYSTEM_ERROR}: Randy the Random already initialized"
 rrandom = Randy(42)

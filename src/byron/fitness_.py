@@ -24,4 +24,16 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-from byron.fitness import *
+from byron.fitness import (
+    basic as basic,
+    Float as Float,
+    Integer as Integer,
+    Lexicographic as Lexicographic,
+    Scalar as Scalar,
+    Vector as Vector,
+    fitness_from_json as fitness_from_json,
+    fitness_like as fitness_like,
+    make_fitness as make_fitness,
+    reverse as reverse,
+    reverse_fitness as reverse_fitness,
+)

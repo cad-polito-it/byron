@@ -26,7 +26,7 @@
 
 __all__ = ["SELF"]
 
-from byron.global_symbols import *
+import byron.global_symbols  # noqa: F401
 
 from .frame import FrameABC
 

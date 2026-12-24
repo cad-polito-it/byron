@@ -28,11 +28,10 @@
 from functools import cache
 
 from byron.classes.parameter import ParameterLocalReferenceABC
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_VALUE_ERROR
+from byron.global_symbols import PARANOIA_VALUE_ERROR, SE_DIRECTORY
 from byron.randy import rrandom
-from byron.tools.graph import *
-from byron.user_messages import *
+from byron.tools.graph import get_siblings
+from byron.user_messages import ByronOperatorFailure
 
 __all__ = ["local_reference"]
 

@@ -32,7 +32,7 @@ from collections.abc import Sequence
 from functools import partial
 from typing import Any
 
-from byron.classes.frame import *
+from byron.classes.frame import FrameABC, FrameAlternative, FrameBunch, FrameSequence, MacroBunch
 from byron.classes.macro import Macro
 from byron.classes.node_reference import NodeReference
 from byron.classes.readymade_frames import SELF
@@ -40,11 +40,10 @@ from byron.classes.readymade_macros import MacroZero
 from byron.classes.selement import SElement
 from byron.framework.macro import MaybeMacro, as_macro
 from byron.framework.utilities import cook_extra_parameters, cook_selement_list
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
+from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR, SE_DIRECTORY
 from byron.randy import rrandom
 from byron.tools.selector import select_nodes
-from byron.user_messages import *
+from byron.user_messages import ByronError, check_valid_length, check_valid_type, check_valid_types, syntax_warning_hint
 
 # NOTE[CC]: a math-like notation for frames: a list or a tuple is a sequence,
 # a set an alternative, `A - B` a sequence and `A | B` an alternative

@@ -37,15 +37,20 @@ from typing import Any
 
 from byron import fitness
 from byron.classes import monitor
-from byron.classes.fitness import *
+from byron.classes.fitness import FitnessABC
 from byron.classes.frame import FrameABC
 from byron.classes.individual import Brood, Individual, Lineage
 from byron.classes.jsonable import Jsonable
-from byron.fitness_log import *
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
+from byron.fitness_log import FitnessLog
+from byron.global_symbols import (
+    BYRON_TAG,
+    FITNESS_FUNCTION,
+    GENETIC_OPERATOR,
+    PARANOIA_TYPE_ERROR,
+    PARANOIA_VALUE_ERROR,
+)
 from byron.tools.graph import reorder
-from byron.user_messages import *
+from byron.user_messages import ByronOperatorFailure, check_value_range
 
 FAMILYTREE_FILENAME = 'genealogy.db'
 FITNESS_LOG_FILENAME = 'fitness.db'

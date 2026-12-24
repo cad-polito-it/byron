@@ -33,13 +33,12 @@ from byron.classes.frame import FrameABC
 from byron.classes.individual import Individual
 from byron.classes.macro import Macro
 from byron.classes.node import NODE_ZERO, Node
-from byron.classes.node_reference import *
-from byron.classes.parameter import *
+from byron.classes.node_reference import NodeReference
+from byron.classes.parameter import ParameterSharedABC
 from byron.classes.selement import SElement
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_VALUE_ERROR
-from byron.tools.graph import *
-from byron.user_messages.checks import *
+from byron.global_symbols import FRAME, FRAMEWORK, MACRO, PARANOIA_VALUE_ERROR, SE_DIRECTORY
+from byron.tools.graph import fasten_subtree_parameters, get_node_parameters
+from byron.user_messages.checks import check_valid_types
 from byron.user_messages.exception import ByronOperatorFailure
 
 

@@ -28,9 +28,9 @@ __all__ = ["FrameABC", "FrameAlternative", "FrameBunch", "FrameSequence", "Macro
 
 from abc import abstractmethod
 
+import byron.global_symbols  # noqa: F401
 from byron.classes.paranoid import Paranoid
 from byron.classes.selement import SElement
-from byron.global_symbols import *
 
 
 class FrameABC(SElement, Paranoid):

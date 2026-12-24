@@ -28,9 +28,9 @@ __all__ = ["Info", "MacroZero"]
 
 from datetime import datetime
 
+import byron.user_messages  # noqa: F401
 from byron.classes.macro import Macro
-from byron.global_symbols import *
-from byron.user_messages import *
+from byron.global_symbols import __version__
 
 
 class MacroZero(Macro):

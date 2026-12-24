@@ -64,7 +64,7 @@ from string import Formatter
 from byron import logging as byron_logging
 from byron.classes.population import Population
 from byron.global_symbols import DEFAULT_OPTIONS, PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR, __version__
-from byron.user_messages import *
+from byron.user_messages import ByronError, runtime_warning
 
 DEFAULT_CHECKPOINT_FILE = 'checkpoint_{generation}.json'
 

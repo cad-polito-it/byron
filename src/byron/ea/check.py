@@ -30,8 +30,8 @@
 
 __all__ = ['check']
 
-from byron.operators import *
-from byron.status import *
+import byron.operators  # noqa: F401
+from byron.status import get_operators
 
 
 def check() -> None:

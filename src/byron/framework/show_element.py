@@ -27,15 +27,15 @@
 
 __all__ = ['as_forest', 'as_lgp', 'as_text', 'estimate_size']
 
+import byron.status  # noqa: F401
 from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO
 from byron.classes.parameter import ParameterABC
 from byron.classes.selement import SElement
 from byron.framework.macro import macro
-from byron.global_symbols import *
-from byron.operators.initializers import *
+from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, DEFAULT_OPTIONS, notebook_mode
+from byron.operators.initializers import random_individual
 from byron.randy import rrandom
-from byron.status import *
 
 
 # TODO[GX]: remove performance warnings during all as_* and simply giveup after

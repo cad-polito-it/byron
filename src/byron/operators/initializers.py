@@ -33,12 +33,12 @@ from functools import partial
 from typing import Any
 
 from byron.classes.frame import FrameABC
-from byron.classes.individual import *
+from byron.classes.individual import Individual
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
-from byron.operators.graph_tools import *
-from byron.registry import *
-from byron.user_messages import *
+from byron.operators.graph_tools import unroll_individual
+from byron.registry import genetic_operator
+from byron.user_messages import ByronError, ByronOperatorFailure
 
 
 @genetic_operator(num_parents=None)

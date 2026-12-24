@@ -36,7 +36,7 @@ from byron.framework.macro import MaybeMacro
 from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.tools.names import base_name
 
-from .framework import *
+from .framework import alternative, sequence
 
 
 def bnf(

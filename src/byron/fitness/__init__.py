@@ -24,5 +24,12 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-from .basic import *
-from .reverse import *
+from .basic import Float as Float
+from .basic import Integer as Integer
+from .basic import Lexicographic as Lexicographic
+from .basic import Scalar as Scalar
+from .basic import Vector as Vector
+from .basic import fitness_from_json as fitness_from_json
+from .basic import fitness_like as fitness_like
+from .basic import make_fitness as make_fitness
+from .reverse import reverse_fitness as reverse_fitness

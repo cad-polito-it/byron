@@ -28,4 +28,10 @@
 Base name for Evaluator's Classes
 """
 
-from byron.classes.evaluator import *
+from byron.classes.evaluator import (
+    EvaluatorABC as EvaluatorABC,
+    MakefileEvaluator as MakefileEvaluator,
+    ParallelScriptEvaluator as ParallelScriptEvaluator,
+    PythonEvaluator as PythonEvaluator,
+    ScriptEvaluator as ScriptEvaluator,
+)

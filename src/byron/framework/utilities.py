@@ -37,7 +37,7 @@ from byron.classes.parameter import ParameterABC
 from byron.classes.selement import SElement
 from byron.framework.macro import MaybeMacro, as_macro, macro
 from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
-from byron.user_messages import *
+from byron.user_messages import check_valid_type, check_valid_types
 
 
 def cook_selement_list(raw_se_list: Sequence[type[SElement | ParameterABC] | MaybeMacro]) -> list[type[SElement]]:

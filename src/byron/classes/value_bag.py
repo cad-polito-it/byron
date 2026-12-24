@@ -31,7 +31,7 @@ from collections.abc import ItemsView, Iterable, Iterator, KeysView, Mapping, Va
 from typing import Any
 
 from byron.global_symbols import PARANOIA_VALUE_ERROR
-from byron.user_messages import *
+from byron.user_messages import check_valid_type
 
 USER_PARAMETER = re.compile(r"[a-z][a-z_0-9]*", re.IGNORECASE)
 

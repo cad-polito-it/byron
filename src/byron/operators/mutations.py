@@ -63,15 +63,24 @@ from math import floor
 
 from networkx import MultiDiGraph
 
-from byron.classes import *
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_VALUE_ERROR
-from byron.operators.graph_tools import *
+from byron.classes import (
+    FrameBunch,
+    FrameSequence,
+    Individual,
+    Macro,
+    MacroBunch,
+    NodeReference,
+    NodeView,
+    ParameterABC,
+    ParameterLocalReferenceABC,
+)
+from byron.global_symbols import FRAMEWORK, PARANOIA_VALUE_ERROR
+from byron.operators.graph_tools import initialize_subtree, unroll_selement
 from byron.randy import rrandom
-from byron.registry import *
-from byron.tools.graph import *
+from byron.registry import genetic_operator
+from byron.tools.graph import get_successors, remove_nodes, set_successors_order
 from byron.tools.selector import select_nodes
-from byron.user_messages import *
+from byron.user_messages import ByronOperatorFailure
 
 
 @genetic_operator(num_parents=1)

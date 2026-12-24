@@ -46,7 +46,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
-from byron.global_symbols import *
+from byron.global_symbols import joblib_available, scipy_available
 
 if joblib_available:
     import joblib
@@ -62,10 +62,15 @@ from byron import logging as byron_logging
 from byron.classes.fitness import FitnessABC
 from byron.classes.population import Population
 from byron.fitness import make_fitness
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_SYSTEM_ERROR, PARANOIA_TYPE_ERROR
-from byron.registry import *
-from byron.user_messages import *
+from byron.global_symbols import (
+    FITNESS_FUNCTION,
+    PARANOIA_SYSTEM_ERROR,
+    PARANOIA_TYPE_ERROR,
+    joblib_available,
+    scipy_available,
+)
+from byron.registry import get_byron_type
+from byron.user_messages import check_value_range
 
 # the header written by MacroZero (see its TEXT), whatever the comment token,
 # the version and the date

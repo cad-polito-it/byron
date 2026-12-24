@@ -39,20 +39,27 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
 from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterGlobalReferenceABC, ParameterStructuralABC
 from byron.classes.selement import SElement
-from byron.global_symbols import *
 from byron.global_symbols import (
     FRAMEWORK,
+    MACRO,
     PARANOIA_TYPE_ERROR,
     PARANOIA_VALUE_ERROR,
     SE_DIRECTORY,
 )
-from byron.operators.graph_tools import *
+from byron.operators.graph_tools import initialize_subtree, unroll_selement
 from byron.operators.xover_tools import _children, _copy_subtrees, _repair_references, _subtree
 from byron.randy import rrandom
-from byron.tools.graph import *
-from byron.tools.providers import *
+from byron.tools.graph import (
+    get_node_parameters,
+    get_predecessor,
+    get_structure,
+    get_successors,
+    remove_nodes,
+    set_successors_order,
+)
+from byron.tools.providers import provide_tags
 from byron.tools.selector import select_nodes
-from byron.user_messages import *
+from byron.user_messages import ByronOperatorFailure, user_warning
 from byron.user_messages.messaging import syntax_warning_hint
 
 __all__ = ["frame_parameter", "global_reference"]

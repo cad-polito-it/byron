@@ -37,9 +37,8 @@ import networkx as nx
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_SYSTEM_ERROR
-from byron.tools.graph import *
+from byron.global_symbols import FRAME, LINK, MACRO, PARANOIA_SYSTEM_ERROR, matplotlib_available
+from byron.tools.graph import _get_first_macro, get_node_color_dict, get_structure
 from byron.tools.selector import select_nodes
 
 if matplotlib_available:

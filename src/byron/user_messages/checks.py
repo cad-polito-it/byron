@@ -32,7 +32,7 @@ from numbers import Number
 from byron import logging as byron_logging
 from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 
-from .exception import *
+from .exception import ByronError
 
 
 def check_valid_type(obj: object, valid: type, subclass: bool = False) -> bool:

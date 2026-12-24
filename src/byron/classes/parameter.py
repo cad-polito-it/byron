@@ -50,9 +50,8 @@ from byron.classes.jsonable import Jsonable, SerializationError
 from byron.classes.node_reference import NodeReference
 from byron.classes.paranoid import Paranoid
 from byron.classes.selement import SElement
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_VALUE_ERROR
-from byron.user_messages import *
+from byron.global_symbols import LINK, PARANOIA_VALUE_ERROR
+from byron.user_messages import check_valid_type
 
 
 class ParameterABC(SElement, Paranoid, Jsonable):

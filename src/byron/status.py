@@ -47,14 +47,13 @@ from rich import box
 from rich.console import Console
 from rich.table import Table
 
+import byron.operators  # noqa: F401
 from byron import logging as byron_logging
 from byron import registry
 from byron.classes.ids import IDS
 
 # NOTE: get_operators() scans this module globals, star-imports are deliberate
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_SYSTEM_ERROR
-from byron.operators import *
+from byron.global_symbols import GENETIC_OPERATOR, PARANOIA_SYSTEM_ERROR
 from byron.randy import rrandom
 
 

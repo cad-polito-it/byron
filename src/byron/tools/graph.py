@@ -51,14 +51,13 @@ from functools import lru_cache
 
 import networkx as nx
 
-from byron.classes.node import *
+import byron.classes.node  # noqa: F401
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC, ParameterSharedABC, ParameterStructuralABC
-from byron.global_symbols import *
-from byron.global_symbols import PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR
+from byron.global_symbols import FRAMEWORK, LINK, MACRO, PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR
 from byron.tools.selector import select_nodes
-from byron.user_messages import *
+from byron.user_messages import check_valid_type
 
 # =[PUBLIC FUNCTIONS]==========================================================
 
