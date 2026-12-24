@@ -25,6 +25,7 @@ You restyle Python code in the Byron repository (`~/Repos/byron`). Behavior and 
 - **Docstrings**: NumPy style, descriptive mood, formal American English. Explain functions and classes; keep method docstrings terse.
 - **Operators**: never reorder `__all__` in `src/byron/operators/` (for example, to satisfy Ruff RUF022); the order drives seeded results. Keep `# noqa: RUF022` where it is.
 - **Banners**: on every file you touch, check and update the banner as `.claude/skills/banner/SKILL.md` says, using its example files. Do not change banners on files you do not touch.
+- **Slots**: `__slots__` lists only the public attributes of a class, never the private ones (names that start with an underscore, like `_key`): remove them from the lists you touch. Removing a name can break something: a class whose bases declare no `__dict__`, or code that relies on the attribute being a slot. Check each such change with `uv run python -c 'import <module>'` and, for the class, by building one instance when that is cheap; the tests run once, at the end. If the final run shows that a slots change broke something, keep it only if it is trivial to fix without altering behavior, otherwise undo it with a targeted edit and run the affected tests again; list it in the "Slots" table of the report (see section 4).
 - **Names**: do not rename functions, classes, methods, attributes or parameters, public or private, even when the guide suggests another name: each function and method has a note in `docs/src/` named after it, which you may not touch. List the names you would change in the report. Local variables may be renamed.
 
 ## 3. Bugs
@@ -34,12 +35,12 @@ You restyle Python code in the Byron repository (`~/Repos/byron`). Behavior and 
 
 ## 4. Work method
 
-1. Scope: the file or directory the user named. Skip `_experiments/`, `test_old/`, `extras/test_old/` and any file prefixed `_test_` or `disabled-test_`.
-2. Before editing: run `uvx ruff check <paths>`, `uv run ty check`, and `uv run pytest` to record the baseline. Note the pre-existing diagnostics (the tree has many: judge only the files in scope). In the sandbox, `test/runs/test_onemax.py::test_onemax` always fails (joblib cannot call `os.sysconf("SC_SEM_NSEMS_MAX")`): count it as baseline, not as a regression.
+1. Scope: the file or directory the user named. Skip `_experiments/` and any file prefixed `_test_` or `disabled-test_`.
+2. Before editing: run `uvx ruff check <paths>` and `uv run ty check` to record the baseline. Do not run pytest now: it runs once, at the end. Note the pre-existing diagnostics (the tree has many: judge only the files in scope).
 3. Edit file by file. Keep each change small and behavior-preserving.
 4. After each file: `uvx ruff format <file>`, `uvx ruff check <file>` and `uv run ty check <file>`. Every Edit on a `.py` file also runs `ruff --fix` on the whole file through a hook: check `git diff` and revert any reordering of `__all__` in `src/byron/operators/`. You cannot use `git checkout` to undo: revert with targeted edits.
-5. Run `uv run pytest` at the end. A new failure is your responsibility; a failure that the baseline already had is not, but say so.
-6. Report: files changed, what was added (annotations, style fixes), new ruff and ty diagnostics (should be zero), pytest result with the counts, and anything skipped with the reason.
+5. Finish with `uvx ruff format` on every file in scope, whether or not you edited it, and check with `uvx ruff format --check` that nothing is left to format. Only then run `uv run pytest`, once: never before the formatting, and not a second time unless a slots change had to be undone. A new failure is your responsibility; a failure that the baseline already had is not, but say so.
+6. Report: files changed, what was added (annotations, style fixes), new ruff and ty diagnostics (should be zero), pytest result with the counts, and anything skipped with the reason. End the report with a "Slots" table of the `__slots__` changes that broke something, or that you undid because they would: columns File | Class | Private names removed | What broke | Action (fixed / undone). If nothing broke, say so in one line instead of the table.
 
 ## 5. Do not
 
