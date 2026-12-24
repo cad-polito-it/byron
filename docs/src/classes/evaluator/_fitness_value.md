@@ -1,12 +1,11 @@
 # _fitness_value
 
-Function.
-
-| Source | `classes/evaluator.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `9cb168e`, 2026-12-22, version 0.8a2.dev0 (feat(evaluator): add evaluation statistics with a fitness and a time table) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`classes/evaluator.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/evaluator.py) |
+| **Code time** | 22-Dec-2026 12:51:10 |
+| **Commit** | [`9cb168e`](https://github.com/cad-polito-it/byron/commit/9cb168ea1c7a260c4056acc5e5a5473ba89432d7) *feat(evaluator): add evaluation statistics with a fitness and a time table* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

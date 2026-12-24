@@ -1,12 +1,11 @@
 # _normalize_strip
 
-Function.
-
-| Source | `framework/parameter_structural_global.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `3664876`, 2026-12-20, version 0.8a1.dev72 (feat(framework)!: create new global reference targets only in bunches) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/parameter_structural_global.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/parameter_structural_global.py) |
+| **Code time** | 20-Dec-2026 09:21:45 |
+| **Commit** | [`3664876`](https://github.com/cad-polito-it/byron/commit/3664876699d2776f4e4a6012d809fba7ea3e01ff) *feat(framework)!: create new global reference targets only in bunches* |
+| **Doc time** | 24-Dec-2026 13:20:07 |
 
 ## Overview
 

@@ -1,12 +1,11 @@
 # Population
 
-Class.
-
-| Source | `classes/population.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `de4cbf1`, 2026-12-22, version 0.8a2.dev0 (feat(ea): show the operator picker table, inactive operators on request) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`classes/population.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/population.py) |
+| **Code time** | 22-Dec-2026 12:51:02 |
+| **Commit** | [`de4cbf1`](https://github.com/cad-polito-it/byron/commit/de4cbf17145b14c2635315bffbe2353449dbf578) *feat(ea): show the operator picker table, inactive operators on request* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 
@@ -89,7 +88,7 @@ Property: the entropy of the population, calculated on the messages ([`Individua
 
 ### Known bugs
 
-- **M3** (Medium): the entropy does not measure diversity (see `Individual.as_message`).
+- **M3** (Medium): the entropy does not measure diversity (see [`Individual.as_message`](../individual/Individual.md)).
 
 ## `__getitem__`
 
@@ -336,7 +335,7 @@ def __isub__(self, individual) -> Self:
 
 ### Known bugs
 
-- **L5** (Low): removing individuals is slow, as `list.remove()` uses `Individual.__eq__`, which runs a graph isomorphism test.
+- **L5** (Low): removing individuals is slow, as `list.remove()` uses [`Individual.__eq__`](../individual/Individual.md), which runs a graph isomorphism test.
 
 ## `__str__`
 

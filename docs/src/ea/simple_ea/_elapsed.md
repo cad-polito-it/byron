@@ -1,11 +1,11 @@
 # _elapsed
 
-Function.
-
-| Source | `ea/simple_ea.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
-| Page written | 2026-12-24 |
+| **Source** | [`ea/simple_ea.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/ea/simple_ea.py) |
+| **Code time** | 24-Dec-2026 12:56:41 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 

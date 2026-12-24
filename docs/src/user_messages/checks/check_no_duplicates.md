@@ -1,11 +1,11 @@
 # check_no_duplicates
 
-Function.
-
-| Source | `user_messages/checks.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `a20d522`, 2026-12-16, version 0.8a1.dev68 (feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped) |
-| Page written | 2026-12-24 |
+| **Source** | [`user_messages/checks.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/user_messages/checks.py) |
+| **Code time** | 16-Dec-2026 19:20:37 |
+| **Commit** | [`a20d522`](https://github.com/cad-polito-it/byron/commit/a20d522a6ba9ff1dae1489b240f292731f18878f) *feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 
@@ -22,7 +22,7 @@ return True                                                        # [4]
 
 ## Known bugs
 
-- **L40** (Low): the duplicates are collected in a `set` and sorted for the log, so duplicated elements that are unhashable, or that cannot be compared, raise `TypeError` instead of `ByronError`.
+- **L40** (Low): the duplicates are collected in a `set` and sorted for the log, so duplicated elements that are unhashable, or that cannot be compared, raise `TypeError` instead of [`ByronError`](../exception/ByronError.md).
 
 ## Implementation
 

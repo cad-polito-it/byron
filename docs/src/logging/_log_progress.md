@@ -1,11 +1,11 @@
 # _log_progress
 
-Function.
-
-| Source | `logging.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `1539e1b`, 2026-12-17, version 0.8a1.dev68 (feat(logging): log progress in notebooks, full-width bars in terminals) |
-| Page written | 2026-12-24 |
+| **Source** | [`logging.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/logging.py) |
+| **Code time** | 17-Dec-2026 20:58:53 |
+| **Commit** | [`1539e1b`](https://github.com/cad-polito-it/byron/commit/1539e1ba912aa82dcc489a269649a82e48aaf18b) *feat(logging): log progress in notebooks, full-width bars in terminals* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

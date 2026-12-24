@@ -1,11 +1,11 @@
 # NodeContext
 
-Class.
-
-| Source | `tools/graph.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `84735bf`, 2026-12-13, version 0.8a1.dev67 (feat(tools): add get_context, the neighborhood of a node) |
-| Page written | 2026-12-24 |
+| **Source** | [`tools/graph.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/tools/graph.py) |
+| **Code time** | 13-Dec-2026 15:00:14 |
+| **Commit** | [`84735bf`](https://github.com/cad-polito-it/byron/commit/84735bfe1ab781621164b1f9a8a7a372a78fa9aa) *feat(tools): add get_context, the neighborhood of a node* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

@@ -1,16 +1,15 @@
 # ParameterArrayABC
 
-Class.
-
-| Source | `classes/parameter.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`classes/parameter.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/parameter.py) |
+| **Code time** | 24-Dec-2026 12:56:41 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
+| **Doc time** | 24-Dec-2026 13:35:13 |
 
 ## Overview
 
-Base class of the parameters whose value is built from an array of symbols (`_raw_value`, a list, or `None` before the first assignment); the framework classes created by `byron.f.array_parameter` derive from it. The value is the text made of the symbols, so the serialization keeps both.
+Base class of the parameters whose value is built from an array of symbols (`_raw_value`, a list, or `None` before the first assignment); the framework classes created by [`byron.f.array_parameter`](../../framework/parameter/array_parameter.md) derive from it. The value is the text made of the symbols, so the serialization keeps both.
 
 ## `to_json`
 

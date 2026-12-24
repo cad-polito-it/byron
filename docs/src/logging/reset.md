@@ -1,11 +1,11 @@
 # reset
 
-Function.
-
-| Source | `logging.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `41f160a`, 2026-12-22, version 0.8a2.dev0 (feat(logging): log levels by name and transient progress bars) |
-| Page written | 2026-12-24 |
+| **Source** | [`logging.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/logging.py) |
+| **Code time** | 22-Dec-2026 12:51:10 |
+| **Commit** | [`41f160a`](https://github.com/cad-polito-it/byron/commit/41f160a2e1725cbec81fea0b8efc04f7931e21a1) *feat(logging): log levels by name and transient progress bars* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

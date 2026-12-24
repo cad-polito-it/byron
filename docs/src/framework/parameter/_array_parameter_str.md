@@ -1,12 +1,11 @@
 # _array_parameter_str
 
-Function.
-
-| Source | `framework/parameter.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `f2809cb`, 2026-12-19, version 0.8a1.dev68 (style: annotate src and examples with types) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/parameter.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/parameter.py) |
+| **Code time** | 19-Dec-2026 10:07:31 |
+| **Commit** | [`f2809cb`](https://github.com/cad-polito-it/byron/commit/f2809cb94e8c306a05d4d4b1978b82c04d74bbc1) *style: annotate src and examples with types* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 

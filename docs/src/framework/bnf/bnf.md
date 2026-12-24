@@ -1,12 +1,11 @@
 # bnf
 
-Function.
-
-| Source | `framework/bnf.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/bnf.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/bnf.py) |
+| **Code time** | 22-Dec-2026 15:17:33 |
+| **Commit** | [`f79aede`](https://github.com/cad-polito-it/byron/commit/f79aedeabbc4ad7f367037f66e45efd0fe9ec698) *feat(sys)!: rename log_operators to operators_log and polish reports* |
+| **Doc time** | 24-Dec-2026 13:20:07 |
 
 ## Overview
 

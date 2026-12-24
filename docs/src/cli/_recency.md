@@ -1,11 +1,11 @@
 # _recency
 
-Function.
-
-| Source | `cli.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | uncommitted changes |
-| Page written | 2026-12-24 |
+| **Source** | [`cli.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/cli.py) |
+| **Code time** | — |
+| **Commit** | — *not committed* |
+| **Doc time** | 24-Dec-2026 12:55:07 |
 
 ## Overview
 

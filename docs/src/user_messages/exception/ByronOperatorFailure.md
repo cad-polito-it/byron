@@ -1,11 +1,11 @@
 # ByronOperatorFailure
 
-Class.
-
-| Source | `user_messages/exception.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `d918f0e`, 2023-08-14, version 0.1.dev11 (0.1.dev10) |
-| Page written | 2026-12-24 |
+| **Source** | [`user_messages/exception.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/user_messages/exception.py) |
+| **Code time** | 14-Aug-2023 11:30:04 |
+| **Commit** | [`d918f0e`](https://github.com/cad-polito-it/byron/commit/d918f0e809a607b25a1b939ae5455b2fbb2d40fa) *0.1.dev10* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

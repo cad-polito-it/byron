@@ -1,11 +1,11 @@
 # get_siblings
 
-Function.
-
-| Source | `tools/graph.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `6a2f294`, 2026-12-17, version 0.8a1.dev68 (feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more) |
-| Page written | 2026-12-24 |
+| **Source** | [`tools/graph.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/tools/graph.py) |
+| **Code time** | 17-Dec-2026 19:54:59 |
+| **Commit** | [`6a2f294`](https://github.com/cad-polito-it/byron/commit/6a2f29454219c2bb6341560d87148849f2bcde81) *feat!: add frame_parameter, one counter for all the ids, fix H1-H4 and more* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

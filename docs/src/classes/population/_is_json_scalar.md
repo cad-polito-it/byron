@@ -1,12 +1,11 @@
 # _is_json_scalar
 
-Function.
-
-| Source | `classes/population.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `94158eb`, 2026-12-18, version 0.8a1.dev68 (fix: keep packed trees in crossovers, and fix M23, L7, L9, L18, L32-L34) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`classes/population.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/population.py) |
+| **Code time** | 18-Dec-2026 21:36:30 |
+| **Commit** | [`94158eb`](https://github.com/cad-polito-it/byron/commit/94158ebba884031e02a6d0858ce4cb66f57bb170) *fix: keep packed trees in crossovers, and fix M23, L7, L9, L18, L32-L34* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

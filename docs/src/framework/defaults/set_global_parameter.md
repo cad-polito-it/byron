@@ -1,12 +1,11 @@
 # set_global_parameter
 
-Function.
-
-| Source | `framework/defaults.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `cba49b4`, 2026-12-20, version 0.8a2.dev0 (feat(framework)!: cast strings to Auto# macros, default first_macro by target) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/defaults.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/defaults.py) |
+| **Code time** | 20-Dec-2026 11:35:58 |
+| **Commit** | [`cba49b4`](https://github.com/cad-polito-it/byron/commit/cba49b497dced24ed1feae3319ef4f47ddf2f112) *feat(framework)!: cast strings to Auto# macros, default first_macro by target* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

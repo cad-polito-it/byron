@@ -1,11 +1,11 @@
 # simple_ea
 
-Function.
-
-| Source | `ea/simple_ea.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `bb57bc0`, 2026-12-24, version 0.8a2.dev0 (style(src): replace star imports with explicit imports) |
-| Page written | 2026-12-24 |
+| **Source** | [`ea/simple_ea.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/ea/simple_ea.py) |
+| **Code time** | 24-Dec-2026 13:20:01 |
+| **Commit** | [`bb57bc0`](https://github.com/cad-polito-it/byron/commit/bb57bc0715c2bb4b16f425ad1eeec743cacfc3a5) *style(src): replace star imports with explicit imports* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 

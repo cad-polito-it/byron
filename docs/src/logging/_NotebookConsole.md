@@ -1,11 +1,11 @@
 # _NotebookConsole
 
-Class.
-
-| Source | `logging.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `da0abf7`, 2026-12-18, version 0.8a1.dev68 (fix(logging): set up only Byron's loggers, and detect notebooks through get_ipython (M18)) |
-| Page written | 2026-12-24 |
+| **Source** | [`logging.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/logging.py) |
+| **Code time** | 18-Dec-2026 20:44:17 |
+| **Commit** | [`da0abf7`](https://github.com/cad-polito-it/byron/commit/da0abf7e7140f396d762135005d2e250103bfc3a) *fix(logging): set up only Byron's loggers, and detect notebooks through get_ipython (M18)* |
+| **Doc time** | 24-Dec-2026 13:20:07 |
 
 ## Overview
 

@@ -1,11 +1,11 @@
 # get_structure
 
-Function.
-
-| Source | `tools/graph.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `f7298b6`, 2026-12-18, version 0.8a1.dev68 (fix(graph): honor the order of the children everywhere (H5)) |
-| Page written | 2026-12-24 |
+| **Source** | [`tools/graph.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/tools/graph.py) |
+| **Code time** | 18-Dec-2026 18:33:57 |
+| **Commit** | [`f7298b6`](https://github.com/cad-polito-it/byron/commit/f7298b6b7caf7a1d689a4b83dcf1e77c1da2ce71) *fix(graph): honor the order of the children everywhere (H5)* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

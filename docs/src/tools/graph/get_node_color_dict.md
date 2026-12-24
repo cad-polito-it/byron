@@ -1,11 +1,11 @@
 # get_node_color_dict
 
-Function.
-
-| Source | `tools/graph.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `9c5fa57`, 2026-12-20, version 0.8a2.dev0 (feat(classes): as_lgp draws columns with colored links) |
-| Page written | 2026-12-24 |
+| **Source** | [`tools/graph.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/tools/graph.py) |
+| **Code time** | 20-Dec-2026 13:27:19 |
+| **Commit** | [`9c5fa57`](https://github.com/cad-polito-it/byron/commit/9c5fa5746a78188f6ae6e326917d3ed9eee9fcaa) *feat(classes): as_lgp draws columns with colored links* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

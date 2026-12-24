@@ -1,12 +1,11 @@
 # initialize_subtree
 
-Function.
-
-| Source | `operators/graph_tools.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `fa164e9`, 2026-12-12, version 0.8a1.dev67 (style(operators): document and annotate every function) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`operators/graph_tools.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/graph_tools.py) |
+| **Code time** | 12-Dec-2026 18:35:46 |
+| **Commit** | [`fa164e9`](https://github.com/cad-polito-it/byron/commit/fa164e993482b9fe7f5fd28c9074bf04de365379) *style(operators): document and annotate every function* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

@@ -1,12 +1,11 @@
 # _macro
 
-Function.
-
-| Source | `framework/macro.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/macro.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/macro.py) |
+| **Code time** | 24-Dec-2026 12:56:41 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
+| **Doc time** | 24-Dec-2026 13:35:13 |
 
 ## Overview
 
@@ -23,7 +22,7 @@ return M                                                                      # 
 
 ## Known bugs
 
-- **L22** (Low): the cache needs hashable extra parameters, so `macro('x', _foo=[1])` raises `TypeError: unhashable type`.
+- **L22** (Low): the cache needs hashable extra parameters, so [`macro('x', _foo=[1])`](macro.md) raises `TypeError: unhashable type`.
 
 ## Implementation
 

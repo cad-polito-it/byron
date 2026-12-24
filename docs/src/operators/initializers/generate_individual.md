@@ -1,12 +1,11 @@
 # generate_individual
 
-Function.
-
-| Source | `operators/initializers.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `c9cb92a`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: abort no-op offspring and count outcomes per call) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`operators/initializers.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/initializers.py) |
+| **Code time** | 21-Dec-2026 14:21:31 |
+| **Commit** | [`c9cb92a`](https://github.com/cad-polito-it/byron/commit/c9cb92acac92cc7d39938c257b11faf96a9b38e1) *feat(operators)!: abort no-op offspring and count outcomes per call* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 

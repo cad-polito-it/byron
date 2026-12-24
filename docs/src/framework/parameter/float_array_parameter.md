@@ -1,12 +1,11 @@
 # float_array_parameter
 
-Function.
-
-| Source | `framework/parameter.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `a9b88ab`, 2026-12-22, version 0.8a2.dev0 (feat(parameters)!: split numeric parameters into integer and float) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/parameter.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/parameter.py) |
+| **Code time** | 22-Dec-2026 15:10:12 |
+| **Commit** | [`a9b88ab`](https://github.com/cad-polito-it/byron/commit/a9b88ab9e9d4e497750d848bd2bc121c453d2dc6) *feat(parameters)!: split numeric parameters into integer and float* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 

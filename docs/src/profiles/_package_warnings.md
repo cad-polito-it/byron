@@ -1,11 +1,11 @@
 # _package_warnings
 
-Function.
-
-| Source | `profiles.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `566f5a5`, 2026-12-19, version 0.8a1.dev70 (fix(profiles): align the profiles with their user page) |
-| Page written | 2026-12-24 |
+| **Source** | [`profiles.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/profiles.py) |
+| **Code time** | 19-Dec-2026 16:20:35 |
+| **Commit** | [`566f5a5`](https://github.com/cad-polito-it/byron/commit/566f5a5c5f0d7710f53a256643b140c24194377d) *fix(profiles): align the profiles with their user page* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

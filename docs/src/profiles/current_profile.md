@@ -1,11 +1,11 @@
 # current_profile
 
-Function.
-
-| Source | `profiles.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `9eeb930`, 2026-12-19, version 0.8a1.dev68 (feat(profiles): add profiles for notebook, debug and production) |
-| Page written | 2026-12-24 |
+| **Source** | [`profiles.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/profiles.py) |
+| **Code time** | 19-Dec-2026 13:55:10 |
+| **Commit** | [`9eeb930`](https://github.com/cad-polito-it/byron/commit/9eeb930437dd8fd236118c9178e47e8313e7c965) *feat(profiles): add profiles for notebook, debug and production* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

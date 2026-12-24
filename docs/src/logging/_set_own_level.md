@@ -1,11 +1,11 @@
 # _set_own_level
 
-Function.
-
-| Source | `logging.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `2d7f89f`, 2026-12-24, version 0.8a2.dev0 (feat(logging): deprecate byron.logger.setLevel in favor of set_level) |
-| Page written | 2026-12-24 |
+| **Source** | [`logging.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/logging.py) |
+| **Code time** | 24-Dec-2026 12:56:04 |
+| **Commit** | [`2d7f89f`](https://github.com/cad-polito-it/byron/commit/2d7f89f610c7d208de2d68ea89372a35a2415d50) *feat(logging): deprecate byron.logger.setLevel in favor of set_level* |
+| **Doc time** | 24-Dec-2026 13:35:13 |
 
 ## Overview
 

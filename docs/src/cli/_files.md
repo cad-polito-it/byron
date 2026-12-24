@@ -1,11 +1,11 @@
 # _files
 
-Function.
-
-| Source | `cli.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `d4a1383`, 2026-12-20, version 0.8a2.dev0 (feat(cli)!: export sources, forests or LGP figures with -f, normalizing ids) |
-| Page written | 2026-12-24 |
+| **Source** | [`cli.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/cli.py) |
+| **Code time** | 20-Dec-2026 23:57:50 |
+| **Commit** | [`d4a1383`](https://github.com/cad-polito-it/byron/commit/d4a13833d97a77b587bd03c1beca39881e57b571) *feat(cli)!: export sources, forests or LGP figures with -f, normalizing ids* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 

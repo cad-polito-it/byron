@@ -1,11 +1,11 @@
 # OperatorPicker
 
-Class.
-
-| Source | `ea/operator_picker.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `de4cbf1`, 2026-12-22, version 0.8a2.dev0 (feat(ea): show the operator picker table, inactive operators on request) |
-| Page written | 2026-12-24 |
+| **Source** | [`ea/operator_picker.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/ea/operator_picker.py) |
+| **Code time** | 22-Dec-2026 12:51:02 |
+| **Commit** | [`de4cbf1`](https://github.com/cad-polito-it/byron/commit/de4cbf17145b14c2635315bffbe2353449dbf578) *feat(ea): show the operator picker table, inactive operators on request* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 

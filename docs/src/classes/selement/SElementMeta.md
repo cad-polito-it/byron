@@ -1,11 +1,11 @@
 # SElementMeta
 
-Class.
-
-| Source | `classes/selement.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
-| Page written | 2026-12-24 |
+| **Source** | [`classes/selement.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/selement.py) |
+| **Code time** | 24-Dec-2026 12:56:41 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
+| **Doc time** | 24-Dec-2026 13:35:13 |
 
 ## Overview
 
@@ -71,7 +71,7 @@ Magic method: the hash of the id.
 
 ## \_\_or\_\_, \_\_ror\_\_
 
-Build the alternative of the operands (`combine_elements('|', ...)`); if the operands are not elements of a framework, they fall back to Python, e.g., a union.
+Build the alternative of the operands ([`combine_elements('|', ...)`](../../framework/framework/combine_elements.md)); if the operands are not elements of a framework, they fall back to Python, e.g., a union.
 
 ```python
 def __or__(cls, other: Any) -> Any:
@@ -83,7 +83,7 @@ def __or__(cls, other: Any) -> Any:
 
 ## \_\_sub\_\_, \_\_rsub\_\_
 
-Build the sequence of the two operands (`combine_elements('-', ...)`).
+Build the sequence of the two operands ([`combine_elements('-', ...)`](../../framework/framework/combine_elements.md)).
 
 ## \_\_repr\_\_
 
@@ -91,7 +91,7 @@ Magic method: the name of the class.
 
 ## baptize
 
-Gives the class a custom name, which becomes its id as well, so that it can be referenced by that string, e.g., in `global_reference(target='name')`. If the class is in `SE_DIRECTORY` (the set where frames are looked up by name), it is listed again under its new id, since the set hashes the classes by their ids. Giving a class its own name again does nothing. It raises [`ByronError`](../../user_messages/exception/ByronError.md), with or without `-O`, if another element of `SE_DIRECTORY` already has that name.
+Gives the class a custom name, which becomes its id as well, so that it can be referenced by that string, e.g., in [`global_reference(target='name')`](../../framework/parameter_structural_global/global_reference.md). If the class is in `SE_DIRECTORY` (the set where frames are looked up by name), it is listed again under its new id, since the set hashes the classes by their ids. Giving a class its own name again does nothing. It raises [`ByronError`](../../user_messages/exception/ByronError.md), with or without `-O`, if another element of `SE_DIRECTORY` already has that name.
 
 ### Pseudocode
 

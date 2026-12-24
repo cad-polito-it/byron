@@ -1,11 +1,11 @@
 # _genetic_operator_xover_proto
 
-Function.
-
-| Source | `registry.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `efdf811`, 2023-08-24, version 0.8a1.dev13 (Add an (almost) working xover) |
-| Page written | 2026-12-24 |
+| **Source** | [`registry.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/registry.py) |
+| **Code time** | 24-Aug-2023 12:40:45 |
+| **Commit** | [`efdf811`](https://github.com/cad-polito-it/byron/commit/efdf8113dd2d3297ca7a47d44fdadecabfc395b8) *Add an (almost) working xover* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

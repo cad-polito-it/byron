@@ -1,12 +1,11 @@
 # as_macro
 
-Function.
-
-| Source | `framework/macro.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `567324f`, 2026-12-20, version 0.8a2.dev0 (feat(framework): cast strings to macros with safe format) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/macro.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/macro.py) |
+| **Code time** | 20-Dec-2026 13:27:14 |
+| **Commit** | [`567324f`](https://github.com/cad-polito-it/byron/commit/567324fc18f68c0362ff126897557c7f72ed00d2) *feat(framework): cast strings to macros with safe format* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

@@ -1,11 +1,11 @@
 # get_operators
 
-Function.
-
-| Source | `status.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `1839ad1`, 2026-12-22, version 0.8a2.dev0 (fix(sys): match the operators table sections by kind) |
-| Page written | 2026-12-24 |
+| **Source** | [`status.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/status.py) |
+| **Code time** | 22-Dec-2026 12:50:58 |
+| **Commit** | [`1839ad1`](https://github.com/cad-polito-it/byron/commit/1839ad1cda2bc40c2450fcb4bfea3fe3a50a9a6e) *fix(sys): match the operators table sections by kind* |
+| **Doc time** | 24-Dec-2026 12:54:46 |
 
 ## Overview
 

@@ -1,11 +1,11 @@
 # load_checkpoint
 
-Function.
-
-| Source | `ea/checkpoint.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `a20d522`, 2026-12-16, version 0.8a1.dev68 (feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped) |
-| Page written | 2026-12-24 |
+| **Source** | [`ea/checkpoint.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/ea/checkpoint.py) |
+| **Code time** | 16-Dec-2026 19:20:37 |
+| **Commit** | [`a20d522`](https://github.com/cad-polito-it/byron/commit/a20d522a6ba9ff1dae1489b240f292731f18878f) *feat!: rewrite logging on Rich, merge the EAs into simple_ea, add $stripped* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 

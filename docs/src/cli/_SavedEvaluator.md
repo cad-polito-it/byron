@@ -1,11 +1,11 @@
 # _SavedEvaluator
 
-Class.
-
-| Source | `cli.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `12a1bf8`, 2026-12-24, version 0.8a2.dev0 (feat(cli): pick the most recent checkpoint by time, then generation) |
-| Page written | 2026-12-24 |
+| **Source** | [`cli.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/cli.py) |
+| **Code time** | 24-Dec-2026 12:55:07 |
+| **Commit** | [`12a1bf8`](https://github.com/cad-polito-it/byron/commit/12a1bf81ff14415007b703fa8617a1272e9fe748) *feat(cli): pick the most recent checkpoint by time, then generation* |
+| **Doc time** | 24-Dec-2026 13:35:13 |
 
 ## Overview
 

@@ -1,12 +1,11 @@
 # unroll_selement
 
-Function.
-
-| Source | `operators/graph_tools.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `6d842ca`, 2026-12-18, version 0.8a1.dev68 (feat(framework): mutate the tree of a frame parameter by strength) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`operators/graph_tools.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/graph_tools.py) |
+| **Code time** | 18-Dec-2026 10:48:25 |
+| **Commit** | [`6d842ca`](https://github.com/cad-polito-it/byron/commit/6d842cac01edba6d45c2a819e02abf475a050cf3) *feat(framework): mutate the tree of a frame parameter by strength* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

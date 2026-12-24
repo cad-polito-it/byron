@@ -1,16 +1,15 @@
 # _add_to_directory
 
-Function.
-
-| Source | `framework/framework.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `a2e29f8`, 2026-12-18, version 0.8a1.dev68 (fix: harden SymPy strip, shared values, Randy, references and names) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/framework.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/framework.py) |
+| **Code time** | 18-Dec-2026 19:31:01 |
+| **Commit** | [`a2e29f8`](https://github.com/cad-polito-it/byron/commit/a2e29f80e5bd8fdd24dc6badaad6fa0f2ff55ea3) *fix: harden SymPy strip, shared values, Randy, references and names* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 
-Adds a new frame to `SE_DIRECTORY`, unless its name is taken. Frames are looked up by name (e.g., by `global_reference('proc')`), so two frames with the same name cannot coexist, and a frame cannot be defined again. Automatic names are unique, so only the names given by the user can clash. Raises [`ByronError`](../../user_messages/exception/ByronError.md) (also with `-O`) if the name is already there. Used by [`alternative`](alternative.md), [`sequence`](sequence.md) and [`bunch`](bunch.md).
+Adds a new frame to `SE_DIRECTORY`, unless its name is taken. Frames are looked up by name (e.g., by [`global_reference('proc')`](../parameter_structural_global/global_reference.md)), so two frames with the same name cannot coexist, and a frame cannot be defined again. Automatic names are unique, so only the names given by the user can clash. Raises [`ByronError`](../../user_messages/exception/ByronError.md) (also with `-O`) if the name is already there. Used by [`alternative`](alternative.md), [`sequence`](sequence.md) and [`bunch`](bunch.md).
 
 ## Implementation
 

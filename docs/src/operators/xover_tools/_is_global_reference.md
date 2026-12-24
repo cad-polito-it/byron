@@ -1,12 +1,11 @@
 # _is_global_reference
 
-Function.
-
-| Source | `operators/xover_tools.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `c645b63`, 2026-12-22, version 0.8a2.dev0 (refactor(operators)!: build the parameter mutations from the parameter classes) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`operators/xover_tools.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/xover_tools.py) |
+| **Code time** | 22-Dec-2026 12:51:06 |
+| **Commit** | [`c645b63`](https://github.com/cad-polito-it/byron/commit/c645b63a9f57663261f3955f7b4fa4d04bc9993b) *refactor(operators)!: build the parameter mutations from the parameter classes* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

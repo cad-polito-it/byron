@@ -1,12 +1,11 @@
 # _mutate_packed_tree
 
-Function.
-
-| Source | `framework/parameter_structural_global.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `f79aede`, 2026-12-22, version 0.8a2.dev0 (feat(sys)!: rename log_operators to operators_log and polish reports) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/parameter_structural_global.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/parameter_structural_global.py) |
+| **Code time** | 22-Dec-2026 15:17:33 |
+| **Commit** | [`f79aede`](https://github.com/cad-polito-it/byron/commit/f79aedeabbc4ad7f367037f66e45efd0fe9ec698) *feat(sys)!: rename log_operators to operators_log and polish reports* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

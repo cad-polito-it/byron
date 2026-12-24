@@ -1,16 +1,15 @@
 # as_text
 
-Function.
-
-| Source | `framework/show_element.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `ff19574`, 2026-12-24, version 0.8a2.dev0 (style(src): annotate and document the code, and keep the earlier fixes) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/show_element.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/show_element.py) |
+| **Code time** | 24-Dec-2026 12:56:41 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
+| **Doc time** | 24-Dec-2026 13:35:13 |
 
 ## Overview
 
-Shows the text (phenotype) of an individual, of a random individual made from an element of the framework, or of a parameter class. For a macro or frame class, a random individual is generated with a fixed `seed` (42 by default, the random state is saved and restored, so the run is not disturbed). For a parameter class, a macro that prints eight random values of it is built, with its class name as title. The individual is dumped in canonical form, as `as_forest` and the evaluators do, so the text does not depend on the global counter of ids.
+Shows the text (phenotype) of an individual, of a random individual made from an element of the framework, or of a parameter class. For a macro or frame class, a random individual is generated with a fixed `seed` (42 by default, the random state is saved and restored, so the run is not disturbed). For a parameter class, a macro that prints eight random values of it is built, with its class name as title. The individual is dumped in canonical form, as [`as_forest`](as_forest.md) and the evaluators do, so the text does not depend on the global counter of ids.
 
 `$dump_node_info` follows the global options unless `node_info` is given. The header of node 0 is omitted. In a notebook the text is printed and `None` is returned; otherwise the text is returned. Any other kind of element raises `NotImplementedError`. A `TODO` in the module asks to give up after some 1,000 failures instead of warning about performance.
 

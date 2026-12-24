@@ -1,11 +1,11 @@
 # operators_log
 
-Function.
-
-| Source | `status.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `0405fa1`, 2026-12-24, version 0.8a2.dev0 (fix(classes): fix M12 in sort and M24 in operators_log) |
-| Page written | 2026-12-24 |
+| **Source** | [`status.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/status.py) |
+| **Code time** | 24-Dec-2026 12:55:03 |
+| **Commit** | [`0405fa1`](https://github.com/cad-polito-it/byron/commit/0405fa17bcf95b50f4b14fb60d1b69d61c7611e7) *fix(classes): fix M12 in sort and M24 in operators_log* |
+| **Doc time** | 24-Dec-2026 14:00:13 |
 
 ## Overview
 

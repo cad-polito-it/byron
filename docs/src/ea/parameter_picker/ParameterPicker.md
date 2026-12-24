@@ -1,11 +1,11 @@
 # ParameterPicker
 
-Class.
-
-| Source | `ea/parameter_picker.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `46e12cc`, 2026-12-22, version 0.8a2.dev0 (feat(ea)!: rename parameter_picker_init to parameters) |
-| Page written | 2026-12-24 |
+| **Source** | [`ea/parameter_picker.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/ea/parameter_picker.py) |
+| **Code time** | 22-Dec-2026 16:26:30 |
+| **Commit** | [`46e12cc`](https://github.com/cad-polito-it/byron/commit/46e12cc495d005f247c38c08bfeb4619d20ff111) *feat(ea)!: rename parameter_picker_init to parameters* |
+| **Doc time** | 24-Dec-2026 13:20:07 |
 
 ## Overview
 

@@ -1,11 +1,11 @@
 # _requested_profile
 
-Function.
-
-| Source | `profiles.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `dc9183f`, 2026-12-20, version 0.8a2.dev0 (feat(cli): add the byron command to list, show and export checkpoints) |
-| Page written | 2026-12-24 |
+| **Source** | [`profiles.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/profiles.py) |
+| **Code time** | 20-Dec-2026 22:14:30 |
+| **Commit** | [`dc9183f`](https://github.com/cad-polito-it/byron/commit/dc9183f2923569cb46d550cc59f718f90e361961) *feat(cli): add the byron command to list, show and export checkpoints* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

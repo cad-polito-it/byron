@@ -1,12 +1,11 @@
 # frame_parameter
 
-Function.
-
-| Source | `framework/parameter_structural_global.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `87a36b1`, 2026-12-20, version 0.8a2.dev0 (feat(framework): scope global references to an enclosing frame) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/parameter_structural_global.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/parameter_structural_global.py) |
+| **Code time** | 20-Dec-2026 22:14:22 |
+| **Commit** | [`87a36b1`](https://github.com/cad-polito-it/byron/commit/87a36b1aef4cf4210f81d3e1851f0d13f981bb06) *feat(framework): scope global references to an enclosing frame* |
+| **Doc time** | 24-Dec-2026 13:20:07 |
 
 ## Overview
 

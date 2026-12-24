@@ -1,12 +1,11 @@
 # _swap_random_pairs
 
-.
-
-| Source | `operators/mutations.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `a868002`, 2026-12-13, version 0.8a1.dev67 (feat(operators): add shuffle_macrobunch and shuffle_subsections) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`operators/mutations.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/mutations.py) |
+| **Code time** | 13-Dec-2026 12:43:04 |
+| **Commit** | [`a868002`](https://github.com/cad-polito-it/byron/commit/a868002a72af223a53d562fb2466d6349e85985c) *feat(operators): add shuffle_macrobunch and shuffle_subsections* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

@@ -1,15 +1,15 @@
 # _deprecated_set_level
 
-Function.
-
-| Source | `logging.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | uncommitted changes |
-| Page written | 2026-12-24 |
+| **Source** | [`logging.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/logging.py) |
+| **Code time** | — |
+| **Commit** | — *not committed* |
+| **Doc time** | 24-Dec-2026 12:56:04 |
 
 ## Overview
 
-Installed on the logger `byron` as an instance attribute named `setLevel`, so that `byron.logger.setLevel(level)` issues a deprecation warning (see `deprecation_warning`) and then calls [`set_level`](set_level.md) with the same argument. The logger stays a plain `logging.Logger`. Byron itself sets the threshold through the saved original method (`_set_threshold`, `Logger.setLevel`), which neither warns nor recurses. The warning is a `DeprecationWarning`, shown by Python only where the code that calls it is in `__main__` (and by pytest, unless filtered).
+Installed on the logger `byron` as an instance attribute named `setLevel`, so that `byron.logger.setLevel(level)` issues a deprecation warning (see [`deprecation_warning`](../user_messages/messaging/deprecation_warning.md)) and then calls [`set_level`](set_level.md) with the same argument. The logger stays a plain `logging.Logger`. Byron itself sets the threshold through the saved original method (`_set_threshold`, `Logger.setLevel`), which neither warns nor recurses. The warning is a `DeprecationWarning`, shown by Python only where the code that calls it is in `__main__` (and by pytest, unless filtered).
 
 ## Pseudocode
 

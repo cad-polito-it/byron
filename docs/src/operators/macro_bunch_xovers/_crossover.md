@@ -1,16 +1,15 @@
 # _crossover
 
-Function.
-
-| Source | `operators/macro_bunch_xovers.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `c9cb92a`, 2026-12-21, version 0.8a2.dev0 (feat(operators)!: abort no-op offspring and count outcomes per call) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`operators/macro_bunch_xovers.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/macro_bunch_xovers.py) |
+| **Code time** | 21-Dec-2026 14:21:31 |
+| **Commit** | [`c9cb92a`](https://github.com/cad-polito-it/byron/commit/c9cb92acac92cc7d39938c257b11faf96a9b38e1) *feat(operators)!: abort no-op offspring and count outcomes per call* |
+| **Doc time** | 24-Dec-2026 13:20:07 |
 
 ## Overview
 
-Runs a crossover between two bunches: the steps they all share. It picks a pair of compatible bunches whose sizes `accept` takes (`_choose_pair`), asks `draw` for the plans of the two new bunches (each a list of `(parent, index)`: the `index`-th child of the bunch of that parent), and builds the two offspring, each a clone of one parent whose bunch is assembled from its plan ([`_assemble`](_assemble.md)). Both callables get the numbers of macros of the two bunches and their legal range of sizes ([`_size`](_size.md)). Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if no pair is compatible, if `draw` fails, or if a reference cannot get a new target. There is no check that the offspring differ from their parents: the wrapper drops any that equals a parent (22-dec-2026).
+Runs a crossover between two bunches: the steps they all share. It picks a pair of compatible bunches whose sizes `accept` takes ([`_choose_pair`](_choose_pair.md)), asks `draw` for the plans of the two new bunches (each a list of `(parent, index)`: the `index`-th child of the bunch of that parent), and builds the two offspring, each a clone of one parent whose bunch is assembled from its plan ([`_assemble`](_assemble.md)). Both callables get the numbers of macros of the two bunches and their legal range of sizes ([`_size`](_size.md)). Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if no pair is compatible, if `draw` fails, or if a reference cannot get a new target. There is no check that the offspring differ from their parents: the wrapper drops any that equals a parent (22-dec-2026).
 
 ## Pseudocode
 

@@ -1,11 +1,11 @@
 # save_checkpoint
 
-Function.
-
-| Source | `ea/checkpoint.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `c160567`, 2026-12-20, version 0.8a2.dev0 (feat(ea)!: checkpoints always complete, old ones removed on start) |
-| Page written | 2026-12-24 |
+| **Source** | [`ea/checkpoint.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/ea/checkpoint.py) |
+| **Code time** | 20-Dec-2026 22:14:25 |
+| **Commit** | [`c160567`](https://github.com/cad-polito-it/byron/commit/c16056707b3cc6ab66f71409357f38ea57aa4431) *feat(ea)!: checkpoints always complete, old ones removed on start* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

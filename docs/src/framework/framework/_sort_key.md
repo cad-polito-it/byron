@@ -1,12 +1,11 @@
 # _sort_key
 
-Function.
-
-| Source | `framework/framework.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `7a7e540`, 2026-12-20, version 0.8a2.dev0 (feat(framework): math-like notation for frames) |
-| Page written | 2026-12-24 |
-
+| **Source** | [`framework/framework.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/framework.py) |
+| **Code time** | 20-Dec-2026 22:14:19 |
+| **Commit** | [`7a7e540`](https://github.com/cad-polito-it/byron/commit/7a7e540450df4574501b727eed17d599051317f3) *feat(framework): math-like notation for frames* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

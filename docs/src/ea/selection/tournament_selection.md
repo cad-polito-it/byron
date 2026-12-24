@@ -1,11 +1,11 @@
 # tournament_selection
 
-Function.
-
-| Source | `ea/selection.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `fec92d5`, 2026-12-15, version 0.8a1.dev68 (feat(ea)!: select parents by fitness tournaments of two, drop topk EA) |
-| Page written | 2026-12-24 |
+| **Source** | [`ea/selection.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/ea/selection.py) |
+| **Code time** | 15-Dec-2026 10:24:13 |
+| **Commit** | [`fec92d5`](https://github.com/cad-polito-it/byron/commit/fec92d5f7cba5bdeb7770ae9bd42126d5c8d0b40) *feat(ea)!: select parents by fitness tournaments of two, drop topk EA* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 

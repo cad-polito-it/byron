@@ -1,15 +1,15 @@
 # apply_profile
 
-Function.
-
-| Source | `profiles.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `dc9183f`, 2026-12-20, version 0.8a2.dev0 (feat(cli): add the byron command to list, show and export checkpoints) |
-| Page written | 2026-12-24 |
+| **Source** | [`profiles.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/profiles.py) |
+| **Code time** | 20-Dec-2026 22:14:30 |
+| **Commit** | [`dc9183f`](https://github.com/cad-polito-it/byron/commit/dc9183f2923569cb46d550cc59f718f90e361961) *feat(cli): add the byron command to list, show and export checkpoints* |
+| **Doc time** | 24-Dec-2026 13:20:07 |
 
 ## Overview
 
-Applies a profile: the logging level, the filter on the friendly hints and the notebook width. With `auto`, the profile is picked by [`auto_profile`](auto_profile.md), the level of the logger is left as it is ([`setup_logger`](../logging/setup_logger.md) set it, or the application did), and the only warnings are those of [`_paranoia_warning`](_paranoia_warning.md) and [`_package_warnings`](_package_warnings.md). Any other profile sets the level, unless the application did (`byron.logging._set_own_level`), warns once for each way it does not suit the interpreter, and about the missing packages. The filter on the friendly hints is not installed if Python was given warning options (`-W`). A plain `import byron` applies `auto`; `from byron.debug import byron` and the like apply theirs after it. An unknown name fails an `assert`, in paranoia mode only.
+Applies a profile: the logging level, the filter on the friendly hints and the notebook width. With `auto`, the profile is picked by [`auto_profile`](auto_profile.md), the level of the logger is left as it is ([`setup_logger`](../logging/setup_logger.md) set it, or the application did), and the only warnings are those of [`_paranoia_warning`](_paranoia_warning.md) and [`_package_warnings`](_package_warnings.md). Any other profile sets the level, unless the application did ([`byron.logging._set_own_level`](../logging/_set_own_level.md)), warns once for each way it does not suit the interpreter, and about the missing packages. The filter on the friendly hints is not installed if Python was given warning options (`-W`). A plain `import byron` applies `auto`; `from byron.debug import byron` and the like apply theirs after it. An unknown name fails an `assert`, in paranoia mode only.
 
 ## Pseudocode
 

@@ -1,15 +1,15 @@
 # reorder
 
-Function.
-
-| Source | `tools/graph.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `cba49b4`, 2026-12-20, version 0.8a2.dev0 (feat(framework)!: cast strings to Auto# macros, default first_macro by target) |
-| Page written | 2026-12-24 |
+| **Source** | [`tools/graph.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/tools/graph.py) |
+| **Code time** | 20-Dec-2026 11:35:58 |
+| **Commit** | [`cba49b4`](https://github.com/cad-polito-it/byron/commit/cba49b497dced24ed1feae3319ef4f47ddf2f112) *feat(framework)!: cast strings to Auto# macros, default first_macro by target* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 
-Sorts the children of every node of the structure tree by the extra parameter `_order` of their own element (e.g., `byron.f.macro('nop', _order=1)`, or `byron.f.sequence([...], _order=1)` on a frame); the values inherited from the ancestors and the defaults are ignored. The sort is stable: children with an `_order` come first, in increasing order; children without one come after; ties keep their order. The genome is changed in place.
+Sorts the children of every node of the structure tree by the extra parameter `_order` of their own element (e.g., [`byron.f.macro('nop', _order=1)`](../../framework/macro/macro.md), or [`byron.f.sequence([...], _order=1)`](../../framework/framework/sequence.md) on a frame); the values inherited from the ancestors and the defaults are ignored. The sort is stable: children with an `_order` come first, in increasing order; children without one come after; ties keep their order. The genome is changed in place.
 
 The `_order` values are not checked: values that cannot be compared, such as `'A'` and `(2, 3)`, make `sorted` raise `TypeError`. The order of the children of a [`FrameSequence`](../../classes/frame/FrameSequence.md) and the direction of local references are not checked either, so `_order` values on those elements can give individuals the grammar would not generate (the `@genetic_operator` wrapper drops those that are invalid).
 

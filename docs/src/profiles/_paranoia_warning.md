@@ -1,15 +1,15 @@
 # _paranoia_warning
 
-Function.
-
-| Source | `profiles.py` |
+| 🖌️ |  |
 | --- | --- |
-| Code last changed | `9eeb930`, 2026-12-19, version 0.8a1.dev68 (feat(profiles): add profiles for notebook, debug and production) |
-| Page written | 2026-12-24 |
+| **Source** | [`profiles.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/profiles.py) |
+| **Code time** | 19-Dec-2026 13:55:10 |
+| **Commit** | [`9eeb930`](https://github.com/cad-polito-it/byron/commit/9eeb930437dd8fd236118c9178e47e8313e7c965) *feat(profiles): add profiles for notebook, debug and production* |
+| **Doc time** | 24-Dec-2026 10:08:27 |
 
 ## Overview
 
-Warns once that the paranoia checks are on, when no profile was chosen. Called by `apply_profile('auto')`. The warning ([`ByronPerformanceWarning`](../user_messages/messaging/ByronPerformanceWarning.md)) is shown only if the checks are on, the user is importing the package or `byron.auto` and not an explicit profile (`explicit` is false), and never under pytest or outside the main process. It points at the line of the import, and suggests `-O` outside notebooks.
+Warns once that the paranoia checks are on, when no profile was chosen. Called by [`apply_profile('auto')`](apply_profile.md). The warning ([`ByronPerformanceWarning`](../user_messages/messaging/ByronPerformanceWarning.md)) is shown only if the checks are on, the user is importing the package or `byron.auto` and not an explicit profile (`explicit` is false), and never under pytest or outside the main process. It points at the line of the import, and suggests `-O` outside notebooks.
 
 ## Pseudocode
 
