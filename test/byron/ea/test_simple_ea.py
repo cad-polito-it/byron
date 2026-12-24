@@ -15,6 +15,7 @@ from conftest import reset_operator_statistics
 from rich.console import Console
 
 import byron
+from byron.ea.parameter_picker import ParameterPicker
 from byron.classes.individual import Individual
 from byron.classes.population import Population
 from byron.user_messages import ByronError, ByronOperatorFailure
@@ -45,11 +46,13 @@ def run(top_frame: type, evaluator: byron.evaluator.PythonEvaluator, **kwargs) -
     statistics (the statistics leak from one run to the next, see M12)."""
     reset_operator_statistics()
     byron.rrandom.seed(42)
-    kwargs = {
-        'parameters': {'mu': MU, 'lambda_': 10},
-        'max_generation': 5,
-        'max_fitness': float(GENOME_LENGTH),
-    } | kwargs
+    # the parameters of the call are merged into the defaults
+    kwargs = {'max_fitness': float(GENOME_LENGTH)} | kwargs
+    defaults = {'mu': MU, 'lambda_': 10, 'max_generation': 5}
+    given = kwargs.get('parameters', {})
+    # a default is dropped when the call names it by an alias
+    aliased = ParameterPicker.canonical({k: v for k, v in given.items() if k not in ('mu', 'lambda_')})
+    kwargs['parameters'] = {k: v for k, v in defaults.items() if k not in aliased} | given
     return byron.ea.simple_ea(top_frame, evaluator, **kwargs)
 
 
@@ -62,10 +65,8 @@ def test_greek_aliases_of_the_parameters(top_frame: type, evaluator: byron.evalu
 
 
 def test_max_generation_in_the_parameters(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
-    """A constant parameter, which wins over the argument."""
-    population = run(
-        top_frame, evaluator, parameters={'mu': MU, 'max_generation': 2}, max_generation=4, max_fitness=None
-    )
+    """A constant parameter of the picker."""
+    population = run(top_frame, evaluator, parameters={'mu': MU, 'max_generation': 2}, max_fitness=None)
     assert population.generation == 2
     assert population.ea_state['parameter_picker']['max_generation'] == 2
 
@@ -81,14 +82,14 @@ def test_simple_ea_run(top_frame: type, evaluator: byron.evaluator.PythonEvaluat
 
 def test_simple_ea_improves(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     # Same seed, hence same initial population: the best can only improve
-    initial = run(top_frame, evaluator, max_generation=1)
-    final = run(top_frame, evaluator, max_generation=10)
+    initial = run(top_frame, evaluator, parameters={'max_generation': 1})
+    final = run(top_frame, evaluator, parameters={'max_generation': 10})
     assert max(i.fitness for i in final.individuals) >= max(i.fitness for i in initial.individuals)
 
 
 def test_simple_ea_stops_at_target(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     # A target already met by the initial population stops the run at once
-    population = run(top_frame, evaluator, max_generation=50, max_fitness=1.0)
+    population = run(top_frame, evaluator, max_fitness=1.0, parameters={'max_generation': 50})
     assert population.generation == 0
 
 
@@ -109,7 +110,7 @@ def test_simple_ea_progress_bar(
     level = byron_logging.get_level()
     byron_logging.set_level(byron_logging.INFO)
     try:
-        run(top_frame, evaluator, max_generation=3)
+        run(top_frame, evaluator, parameters={'max_generation': 3})
     finally:
         byron_logging.set_level(level)
     assert calls == [(("SimpleEA: Generations",), {'total': 3, 'completed': 0})]
@@ -132,7 +133,7 @@ def test_simple_ea_lambda_counts_calls_that_work(top_frame: type, evaluator: byr
     from byron.sys import get_operators
 
     generations = 5
-    run(top_frame, evaluator, max_generation=generations, max_fitness=None)
+    run(top_frame, evaluator, max_fitness=None, parameters={'max_generation': generations})
     worked = sum(op.stats.calls - op.stats.aborts for op in get_operators() if op.num_parents is not None)
     assert worked == 10 * generations
 
@@ -163,9 +164,9 @@ def test_simple_ea_saves_the_arguments_of_the_operator_picker(
     saved = json.loads(json.dumps(population.ea_state['operator_picker_init']))
     assert saved == {'temperature': 0.5, 'fallback_arm': fallback.__name__}
     # resuming without them keeps the saved ones; the given ones replace them
-    resumed = run(top_frame, evaluator, population=population, max_generation=7)
+    resumed = run(top_frame, evaluator, population=population, parameters={'max_generation': 7})
     assert resumed.ea_state['operator_picker_init'] == population.ea_state['operator_picker_init']
-    resumed = run(top_frame, evaluator, population=resumed, max_generation=9, operator_picker_init={'temperature': 1.0})
+    resumed = run(top_frame, evaluator, population=resumed, operator_picker_init={'temperature': 1.0}, parameters={'max_generation': 9})
     assert resumed.ea_state['operator_picker_init'] == {'temperature': 1.0, 'fallback_arm': fallback.__name__}
 
 
@@ -206,5 +207,5 @@ def test_max_generation_counts_generations(
 
 
 def test_no_max_generation_runs_until_the_fitness(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
-    population = run(top_frame, evaluator, max_generation=None, max_fitness=float(GENOME_LENGTH))
+    population = run(top_frame, evaluator, max_fitness=float(GENOME_LENGTH), parameters={'max_generation': None})
     assert float(population.individuals[0].fitness) == GENOME_LENGTH

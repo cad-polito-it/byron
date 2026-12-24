@@ -43,7 +43,7 @@ def test_evaluators():
         reset_operator_statistics()  # the OperatorPicker reads them (known bug M12)
         byron.rrandom.seed(42)
         byron.logger.info("main: Using %s", e)
-        populations.append(byron.ea.simple_ea(top_frame, e, max_generation=100, parameters={'lambda_': 20, 'mu': 30}))
+        populations.append(byron.ea.simple_ea(top_frame, e, parameters={'lambda_': 20, 'mu': 30, 'max_generation': 100}))
 
     for p1, p2 in itertools.combinations(populations, 2):
         for i1, i2 in zip(populations[0], populations[1]):

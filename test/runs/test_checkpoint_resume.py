@@ -27,13 +27,13 @@ target = {'max_fitness': 999.0}
 ea = getattr(byron.ea, name)
 byron.rrandom.seed(42)
 if mode == 'full':
-    population = ea(top, evaluator, max_generation=10, parameters={'mu': 6, 'lambda_': 4}, checkpoint_file=None, **target)
+    population = ea(top, evaluator, parameters={'max_generation': 10, 'mu': 6, 'lambda_': 4}, checkpoint_file=None, **target)
 elif mode == 'save':
     stopper = lambda p: p.generation >= 5
-    population = ea(top, evaluator, max_generation=10, parameters={'mu': 6, 'lambda_': 4}, stopper=stopper, checkpoint_file=path,
+    population = ea(top, evaluator, parameters={'max_generation': 10, 'mu': 6, 'lambda_': 4}, stopper=stopper, checkpoint_file=path,
                     **target)
 else:
-    population = ea(top, evaluator, max_generation=10, parameters={'mu': 6, 'lambda_': 4}, checkpoint_file=path, resume=True, **target)
+    population = ea(top, evaluator, parameters={'max_generation': 10, 'mu': 6, 'lambda_': 4}, checkpoint_file=path, resume=True, **target)
 texts = ''.join(i.dump().split('\\n', 1)[1] + str(i.fitness) for i in population.individuals)
 print(population.generation, hashlib.sha256(texts.encode()).hexdigest())
 '''

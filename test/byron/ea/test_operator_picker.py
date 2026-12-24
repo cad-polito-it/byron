@@ -344,9 +344,9 @@ def test_simple_ea_leaves_an_operator_that_always_aborts() -> None:
     byron.ea.simple_ea(
         top_frame,
         byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True),
-        max_generation=10,
         operators=[byron.op.random_individual, byron.op.parameter_mutation_array, never],
         checkpoint_file=None,
+        parameters={'max_generation': 10},
     )
     # 200 calls that work (lambda_ does not count the aborts): those of `never`,
     # three in a row, then a probe per release, are redrawn

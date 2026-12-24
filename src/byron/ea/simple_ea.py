@@ -92,7 +92,6 @@ def _new_best(population: Population, evaluator: EvaluatorABC) -> None:
 def simple_ea(
     top_frame: FrameLike,
     evaluator: EvaluatorABC,
-    max_generation: int | None = 100,
     max_fitness: FitnessABC | float | Sequence[float] | None = None,
     num_heroes: int = 0,
     lifespan: int | None = None,
@@ -115,9 +114,6 @@ def simple_ea(
         (a macro or a string, with a hint, a list, a tuple or a set)
     evaluator
         The evaluator used to evaluate individuals
-    max_generation
-        Maximum number of generations allowed; a shorthand of the
-        `max_generation` entry of `parameters`, which takes precedence
     max_fitness
         The fitness that stops the run when the best individual reaches or
         dominates it; a number or a sequence is converted, after the first
@@ -179,7 +175,7 @@ def simple_ea(
     >>> # ...
     >>> population = simple_ea(
     ...     top_frame, evaluator,
-    ...     max_generation=100,
+    ...     parameters={'max_generation': 100},
     ...     checkpoint_file='run_gen{generation}.json'
     ... )
 
@@ -193,7 +189,7 @@ def simple_ea(
 
     >>> # Resume from the latest checkpoint, up to generation 100
     >>> population = simple_ea(
-    ...     top_frame, evaluator, max_generation=100, resume=True
+    ...     top_frame, evaluator, parameters={'max_generation': 100}, resume=True
     ... )
     """
 
@@ -225,6 +221,9 @@ def simple_ea(
         pop.ea_state['operator_picker'] = operator_picker.to_json()
         pop.ea_state['operator_picker_init'] = OperatorPicker.init_to_json(operator_picker_init)
         pop.ea_state['parameter_picker'] = parameter_picker.to_json()
+        # NOTE[CC]: the statistics of the evaluator, for the command line
+        # (23-dec-2026)
+        pop.ea_state['evaluator_stats'] = evaluator.stats_to_json()
         checkpoint.save(pop)
 
     # initialize population or resume from checkpoint
@@ -293,10 +292,9 @@ def simple_ea(
         operator_picker_init = saved_init | (operator_picker_init or dict())
     operator_picker = OperatorPicker(population.operators, **(operator_picker_init or {}))
     # NOTE[CC]: `μ` and `λ` are aliases of `mu` and `lambda_` (22-dec-2026)
-    # NOTE[CC]: `max_generation` is a constant parameter of the picker; the
-    # argument of the call gives its value, unless `parameters` has one
-    # (22-dec-2026)
-    parameters = {'max_generation': max_generation} | ParameterPicker.canonical(parameters or {})
+    # NOTE[CC]: `max_generation` is only a constant parameter of the picker,
+    # no longer an argument of the call; it defaults to 100 (23-dec-2026)
+    parameters = ParameterPicker.canonical(parameters or {})
     parameter_picker = ParameterPicker(**parameters)
     if is_resuming:
         population.ea_state.pop('estimator', None)
@@ -304,6 +302,9 @@ def simple_ea(
             operator_picker.from_json(population.ea_state['operator_picker'])
         # the values given to the call replace the saved ones, see L34
         parameter_picker.from_json(population.ea_state.get('parameter_picker', {}) | parameters)
+        # the evaluator goes on from the saved statistics, unless it has its own
+        if 'evaluator_stats' in population.ea_state and not evaluator._eval_times:
+            evaluator.stats_from_json(population.ea_state['evaluator_stats'])
 
     # NOTE[CC]: a progress bar of the generations, at level INFO; without
     # max_generation it pulses (16-dec-2026)

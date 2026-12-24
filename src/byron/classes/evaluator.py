@@ -283,6 +283,27 @@ class EvaluatorABC(ABC):
             if value is not None:
                 self._eval_fitness.append(value)
 
+    def stats_to_json(self) -> dict:
+        """The statistics of the evaluations, as JSON-able data.
+
+        A checkpoint saves them, so that `byron time` and `byron fitness` can
+        show the tables of a run that is over.
+        """
+        # NOTE[CC]: save the statistics of the evaluator in the checkpoint
+        # (23-dec-2026)
+        return {
+            'name': str(self),
+            'times': list(self._eval_times),
+            'failures': self._eval_failures,
+            'fitness': list(self._eval_fitness),
+        }
+
+    def stats_from_json(self, data: dict) -> None:
+        """Restores the statistics saved by `stats_to_json`."""
+        self._eval_times = list(data.get('times', ()))
+        self._eval_failures = int(data.get('failures', 0))
+        self._eval_fitness = list(data.get('fitness', ()))
+
     def _time_interval(self) -> tuple[float, float, float] | None:
         """The mean evaluation time and its 95% confidence interval.
 

@@ -82,8 +82,7 @@ def run() -> tuple[type, Population]:
     population = byron.ea.simple_ea(
         top_frame,
         byron.evaluator.PythonEvaluator(lexicographic_fitness, strip_phenotypes=True),
-        max_generation=3,
-        parameters={'mu': 8, 'lambda_': 6},
+        parameters={'mu': 8, 'lambda_': 6, 'max_generation': 3},
         max_fitness=[99.0, 0.0],
         operators=operators,
     )
@@ -352,8 +351,7 @@ def run_ea(name: str, top_frame: type, generations: int, *, stop_at: int | None 
     return getattr(byron.ea, name)(
         top_frame,
         evaluator,
-        max_generation=generations,
-        parameters={'mu': 6, 'lambda_': 4},
+        parameters={'mu': 6, 'lambda_': 4, 'max_generation': generations},
         max_fitness=999.0,
         **kwargs,
     )
@@ -560,8 +558,7 @@ def test_resume_replaces_the_parameters(tmp_path: Path) -> None:
     population = byron.ea.simple_ea(
         top_frame,
         byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True),
-        max_generation=3,
-        parameters={'mu': 3},
+        parameters={'mu': 3, 'max_generation': 3},
         checkpoint_file=path,
         resume=True,
     )
@@ -588,6 +585,7 @@ def test_resume_from_an_estimator_checkpoint(tmp_path: Path) -> None:
         'operator_picker',
         'operator_picker_init',
         'parameter_picker',
+        'evaluator_stats',
     }
 
 
