@@ -42,7 +42,8 @@ __all__ = [
 
 from abc import abstractmethod
 from collections.abc import Callable
-from typing import Any
+from copy import deepcopy
+from typing import Any, Self
 
 from networkx.classes import DiGraph, MultiDiGraph
 
@@ -103,6 +104,21 @@ class ParameterABC(SElement, Paranoid, Jsonable):
     def mutate(self, strength: float = 1.0) -> None:
         """Mutates the value of the parameter with the given strength."""
         raise NotImplementedError
+
+    # NOTE[CC]: a reference may be the parameter itself or the form of an
+    # alternative; these three members hide the difference, so the rest of
+    # the code looks at `reference`, not at the class (25-dec-2026)
+    @property
+    def reference(self) -> ParameterStructuralABC | None:
+        """The structural parameter that holds the target, if there is one."""
+        return None
+
+    def fasten(self, node_reference: NodeReference) -> None:
+        """Binds the parameter to a node; only references need it."""
+
+    def unfastened_copy(self) -> Self:
+        """A copy bound to no node, in which a reference has no target."""
+        return deepcopy(self)
 
     def to_json(self) -> dict:
         """The value, as JSON-able data."""
@@ -276,6 +292,16 @@ class ParameterStructuralABC(ParameterABC):
     def __init__(self) -> None:
         super().__init__()
         self._node_reference = None
+
+    @property
+    def reference(self) -> ParameterStructuralABC:
+        """The parameter itself."""
+        return self
+
+    def unfastened_copy(self) -> Self:
+        """A new parameter of the same class, without node and target."""
+        # a deep copy would also copy the whole genome
+        return type(self)()
 
     def fasten(self, node_reference: NodeReference) -> None:
         """Binds the parameter to a node of a genome."""
@@ -459,7 +485,9 @@ class ParameterAlternative(ParameterABC):
     Classes are created by `byron.f.alternative`, or by `P1 | P2`. An
     instance holds its current form, an instance of one of `ALTERNATIVES`,
     whose value is its value; until it is initialized, it has neither. A
-    form may be a `ParameterAlternative` too.
+    form may be a `ParameterAlternative` too, or a local or a global
+    reference: as a reference needs its node, the alternative is fastened to
+    it as well, and fastens each new form.
 
     Attributes
     ----------
@@ -469,17 +497,27 @@ class ParameterAlternative(ParameterABC):
         The current form, `None` until the parameter is initialized.
     levels : list[ParameterAlternative]
         The alternative, its form if it is an alternative too, and so on.
+    reference : ParameterStructuralABC | None
+        The reference that is the current form, at any level, if it is one.
     """
 
-    __slots__ = ['_form']  # Preventing the automatic creation of __dict__
+    __slots__ = ['_form', '_node_reference']  # Preventing the automatic creation of __dict__
 
     ALTERNATIVES: tuple[type[ParameterABC], ...]
 
     _form: ParameterABC | None
+    _node_reference: NodeReference | None
 
     def __init__(self) -> None:
         super().__init__()
         self._form = None
+        self._node_reference = None
+
+    def __str__(self) -> str:
+        return str(self._form)
+
+    def __format__(self, format_spec: str) -> str:
+        return format(self._form, format_spec)
 
     @abstractmethod
     def change_form(self) -> None:
@@ -495,6 +533,24 @@ class ParameterAlternative(ParameterABC):
     def levels(self) -> list[ParameterAlternative]:
         """The alternatives nested in each other, from the outermost."""
         return [self, *(self._form.levels if isinstance(self._form, ParameterAlternative) else ())]
+
+    @property
+    def reference(self) -> ParameterStructuralABC | None:
+        """The current form, at any level, if it is a reference."""
+        return None if self._form is None else self._form.reference
+
+    def fasten(self, node_reference: NodeReference) -> None:
+        """Binds the alternative and its current form to a node."""
+        self._node_reference = node_reference
+        if self._form is not None:
+            self._form.fasten(node_reference)
+
+    def unfastened_copy(self) -> Self:
+        """A copy bound to no node, in the same form."""
+        new = type(self)()
+        new._key = self._key  # as in the copy of a plain parameter
+        new._form = None if self._form is None else self._form.unfastened_copy()
+        return new
 
     @property
     def value(self) -> Any:  # (Any: the value depends on the form)
@@ -530,6 +586,8 @@ class ParameterAlternative(ParameterABC):
         try:
             form = None if data['form'] is None else self.ALTERNATIVES[data['form']]()
             if form is not None:
+                if self._node_reference is not None:  # a target needs the genome
+                    form.fasten(self._node_reference)
                 form.from_json(data['parameter'])
         except (KeyError, IndexError, TypeError) as problem:
             raise SerializationError(f"{type(self)!r}: invalid form: {problem}") from problem

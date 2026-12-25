@@ -4,8 +4,8 @@
 | --- | --- |
 | **Source** | [`operators/frame_xovers.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/frame_xovers.py) |
 | **Code time** | 21-Dec-2026 13:26:57 |
-| **Commit** | [`7766d17`](https://github.com/cad-polito-it/byron/commit/7766d176e4bd287c18941c715d10004530121a4e) *feat(operators)!: replace the crossovers with macro-bunch and frame xovers* |
-| **Doc time** | 24-Dec-2026 14:00:13 |
+| **Commit** | [`7766d17`](https://github.com/cad-polito-it/byron/commit/7766d176e4bd287c18941c715d10004530121a4e) *feat(operators)!: replace the crossovers with macro-bunch and frame xovers (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 16:11:28 |
 
 ## Overview
 
@@ -68,8 +68,9 @@ def _replace_subtree(G, node, donor, donor_node, offsets) -> None:
     # [step 7]
     for u, k, index, element in referrers:
         if u in G and index < len(new) and type(G.nodes[new[index]]['_selement']) is element:
-            (param,) = [p for p in G.nodes[u].values() if isinstance(p, ParameterStructuralABC) and p.key == k]
-            param.value = new[index]
+            references = [p.reference for p in G.nodes[u].values() if isinstance(p, ParameterABC)]
+            (reference,) = [r for r in references if r is not None and r.key == k]
+            reference.value = new[index]
     # [step 8]
     _repair_references(G)
 ```

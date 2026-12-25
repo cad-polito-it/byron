@@ -81,12 +81,12 @@ from byron.classes import (
     NodeView,
     ParameterABC,
     ParameterAlternative,
-    ParameterLocalReferenceABC,
 )
 from byron.global_symbols import FRAMEWORK, PARANOIA_VALUE_ERROR
 from byron.operators.graph_tools import change_macro_form, initialize_subtree, unroll_selement
 from byron.operators.xover_tools import (
     _change_frame_form,
+    _is_local_reference,
     _macro_alternatives,
     _other_frame_forms,
     _repair_references,
@@ -489,10 +489,10 @@ def _has_broken_local_references(G: MultiDiGraph, nodes: Sequence[int]) -> bool:
     """
 
     return any(
-        p.value not in p.potential_targets
+        p.value not in p.reference.potential_targets
         for n in nodes
         for p in G.nodes[n].values()
-        if isinstance(p, ParameterLocalReferenceABC)  # NOTE[CC]: by its ABC (22-dec-2026)
+        if _is_local_reference(p)
     )
 
 

@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`operators/graph_tools.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/graph_tools.py) |
-| **Code time** | — |
-| **Commit** | — *not committed (plus uncommitted changes)* |
-| **Doc time** | 25-Dec-2026 14:29:22 |
+| **Code time** | 25-Dec-2026 14:39:08 |
+| **Commit** | [`f5cb4ca`](https://github.com/cad-polito-it/byron/commit/f5cb4ca7b3dc9e1badb1d80ceface7455c5d0ad5) *feat(framework)!: type alternatives by their members, add the + notation (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 16:11:28 |
 
 ## Overview
 
@@ -41,8 +41,8 @@ def change_macro_form(node_reference: NodeReference, alternative: MacroAlternati
     # [step 3]
     # take away the old parameters, with their edges and their ownerships
     for key in [k for k, p in attributes.items() if isinstance(p, ParameterABC)]:
-        if isinstance(attributes[key], ParameterStructuralABC):
-            attributes[key].value = None
+        if attributes[key].reference is not None:
+            attributes[key].reference.value = None
         parameter = attributes.pop(key)
         if isinstance(parameter, ParameterSharedABC):
             parameter.pass_ownership(G)

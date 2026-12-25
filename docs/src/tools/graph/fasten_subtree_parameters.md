@@ -3,19 +3,18 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`tools/graph.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/tools/graph.py) |
-| **Code time** | 24-Dec-2026 12:56:41 |
-| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Code time** | 19-Dec-2026 10:07:31 |
+| **Commit** | [`f2809cb`](https://github.com/cad-polito-it/byron/commit/f2809cb94e8c306a05d4d4b1978b82c04d74bbc1) *style: annotate src and examples with types (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 16:11:29 |
 
 ## Overview
 
-Fastens all the structural parameters of a subtree: for each parameter in the subtree rooted at the node, if it is structural (a reference), it calls its `fasten` with the node that holds it, so that the reference points at a valid target in the genome.
+Fastens the parameters of a subtree: for each parameter in the subtree rooted at the node, it calls its `fasten` with the node that holds it, so that a reference points at a valid target in the genome. Only the structural parameters, and the alternatives of parameters that may take their form, keep the node; the `fasten` of the others does nothing.
 
 ## Implementation
 
 ```python
 def fasten_subtree_parameters(node_reference: NodeReference) -> None:
     for n, p in get_node_parameters(node_reference.graph, node_reference.node):
-        if isinstance(p, ParameterStructuralABC):
-            p.fasten(NodeReference(node_reference.graph, n))
+        p.fasten(NodeReference(node_reference.graph, n))
 ```

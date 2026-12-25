@@ -34,7 +34,7 @@ class TestGlobalReferenceFactory:
     # ==========================================
     # part1
     # ==========================================
-    @patch(f'{TARGET_MODULE}.ParameterStructuralABC._patch_info')
+    @patch(f'{TARGET_MODULE}.ParameterGlobalReferenceABC._patch_info')
     def test_class_naming_and_caching(self, mock_patch_info: MagicMock) -> None:
         cls1 = _global_reference(target_frame="MyMacro", first_macro=True, creative_zeal=0)
         mock_patch_info.assert_called_with(name="GlobalReference['MyMacro']")

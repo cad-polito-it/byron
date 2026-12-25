@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/parameter.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/parameter.py) |
-| **Code time** | 19-Dec-2026 10:07:31 |
-| **Commit** | [`f2809cb`](https://github.com/cad-polito-it/byron/commit/f2809cb94e8c306a05d4d4b1978b82c04d74bbc1) *style: annotate src and examples with types* |
-| **Doc time** | 24-Dec-2026 13:20:07 |
+| **Code time** | 24-Dec-2026 12:56:41 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 16:11:27 |
 
 ## Overview
 
@@ -20,6 +20,14 @@ def __init__(self) -> None:
     super().__init__()
     self._node_reference = None
 ```
+
+## `reference`
+
+Property: the parameter itself.
+
+## `unfastened_copy`
+
+Returns a new parameter of the same class, neither fastened nor with a target: a deep copy would copy the whole genome.
 
 ## `fasten`
 

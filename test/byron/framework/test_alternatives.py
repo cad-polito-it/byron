@@ -65,11 +65,27 @@ def test_parameters_take_no_options(options: dict) -> None:
 
 
 @pytest.mark.paranoia
-def test_references_and_shared_parameters_are_rejected() -> None:
+def test_frame_and_shared_parameters_are_rejected() -> None:
     integer = f.integer_parameter(0, 10)
-    for other in (f.local_reference(), f.global_reference(f.sequence(['ra'])), f.make_shared_parameter(integer)):
-        with pytest.raises(AssertionError, match='reference or shared parameter'):
+    for other in (f.frame_parameter(f.sequence(['ra'])), f.make_shared_parameter(integer)):
+        with pytest.raises(AssertionError, match='frame or shared parameter'):
             integer | other
+
+
+def test_references_are_accepted() -> None:
+    integer = f.integer_parameter(0, 10)
+    for reference in (f.local_reference(), f.global_reference(f.sequence(['rb']))):
+        assert (integer | reference).ALTERNATIVES == (integer, reference)
+        assert ('end' | reference).ALTERNATIVES[1] is reference
+
+
+@pytest.mark.paranoia
+def test_references_are_not_shared() -> None:
+    reference, integer = f.local_reference(), f.integer_parameter(0, 10)
+    for parameter in (reference, integer | reference, integer | ['a' | reference]):
+        with pytest.raises(AssertionError, match='reference in the shared parameter'):
+            f.make_shared_parameter(parameter)
+    f.make_shared_parameter(integer | ['a' | f.float_parameter(0, 1)])
 
 
 def test_strings_in_a_macro_are_fixed_parameters() -> None:

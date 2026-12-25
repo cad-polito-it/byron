@@ -4,8 +4,8 @@
 | --- | --- |
 | **Source** | [`framework/parameter_structural_global.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/parameter_structural_global.py) |
 | **Code time** | 18-Dec-2026 21:36:30 |
-| **Commit** | [`94158eb`](https://github.com/cad-polito-it/byron/commit/94158ebba884031e02a6d0858ce4cb66f57bb170) *fix: keep packed trees in crossovers, and fix M23, L7, L9, L18, L32-L34* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Commit** | [`94158eb`](https://github.com/cad-polito-it/byron/commit/94158ebba884031e02a6d0858ce4cb66f57bb170) *fix: keep packed trees in crossovers, and fix M23, L7, L9, L18, L32-L34 (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 16:11:27 |
 
 ## Overview
 
@@ -17,7 +17,7 @@ Copies a packed tree inside its graph, and returns the new root, which is not li
 old ← nodes of the subtree of root                                     # [1]
 new_root ← copy of the subtree (without packed trees)                  # [2]
 for (old, new) in the two preorder lists:                              # [3]
-    for each structural parameter of old with no value in new: copy its target   # [3]
+    for each reference of old, also in an alternative, unset in new: copy its target   # [3]
 return new_root                                                        # [4]
 ```
 
@@ -33,7 +33,9 @@ def _copy_packed_tree(G, root) -> int:
     # the new nodes are created in preorder, so the two lists match
     for old, new in zip(old_nodes, _subtree(G, new_root), strict=True):
         for key, param in G.nodes[old].items():
-            if isinstance(param, ParameterStructuralABC) and G.nodes[new][key].value is None:
+            if not isinstance(param, ParameterABC) or param.reference is None:
+                continue
+            if G.nodes[new][key].value is None:
                 G.nodes[new][key].value = param.value
     # [step 4]
     return new_root

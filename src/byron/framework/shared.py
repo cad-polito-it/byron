@@ -30,8 +30,8 @@ from typing import Any
 
 from networkx import MultiDiGraph
 
-from byron.classes.parameter import ParameterABC, ParameterSharedABC
-from byron.global_symbols import ATTRIBUTE_SHARED
+from byron.classes.parameter import ParameterABC, ParameterAlternative, ParameterSharedABC, ParameterStructuralABC
+from byron.global_symbols import ATTRIBUTE_SHARED, PARANOIA_TYPE_ERROR
 
 
 class _SharedValue:
@@ -48,6 +48,13 @@ class _SharedValue:
         self.owner = None
 
 
+def _holds_references(parameter: type[ParameterABC]) -> bool:
+    """Tells whether a parameter is a reference, or may take its form."""
+    return issubclass(parameter, ParameterStructuralABC) or (
+        issubclass(parameter, ParameterAlternative) and any(_holds_references(a) for a in parameter.ALTERNATIVES)
+    )
+
+
 def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
     """Class factory: Returns the class of a parameter shared in a genome.
 
@@ -59,13 +66,19 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
     Parameters
     ----------
     parameter :
-        The class of the wrapped parameter.
+        The class of the wrapped parameter. It cannot be a reference, nor an
+        alternative with a reference among its forms: the target of a
+        reference belongs to its own node.
 
     Returns
     -------
     type[ParameterABC]
         The class of the shared parameter.
     """
+    assert not _holds_references(parameter), (
+        f"{PARANOIA_TYPE_ERROR}: reference in the shared parameter {parameter!r}:"
+        + " expected a parameter that does not depend on its node"
+    )
     unbound = _SharedValue(parameter())
 
     class T(ParameterSharedABC):

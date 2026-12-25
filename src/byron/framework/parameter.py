@@ -49,9 +49,9 @@ from byron.classes.parameter import (
     ParameterChoiceABC,
     ParameterFloatABC,
     ParameterFloatArrayABC,
+    ParameterFrameABC,
     ParameterIntegerABC,
     ParameterSharedABC,
-    ParameterStructuralABC,
 )
 from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
@@ -597,13 +597,15 @@ def as_parameter(element: type[ParameterABC] | str) -> type[ParameterABC]:
 def _parameter_alternative(alternatives: tuple[type[ParameterABC], ...]) -> type[ParameterAlternative]:
     """Returns the class of a parameter that takes one of several forms.
 
-    References and shared parameters are tied to the genome of their node,
-    which looks for them only among the parameters of the macros, so they
-    cannot be a form; a whole alternative can be shared.
+    A form may be a local or a global reference. Frame parameters and shared
+    parameters are looked for only among the parameters of the macros, so
+    they cannot be a form; a whole alternative without references can be
+    shared.
     """
-    assert not any(issubclass(a, (ParameterStructuralABC, ParameterSharedABC)) for a in alternatives), (
-        f"{PARANOIA_TYPE_ERROR}: reference or shared parameter in the alternative {alternatives!r}:"
-        + " expected parameters with a value of their own"
+    # NOTE[CC]: local and global references are accepted (25-dec-2026)
+    assert not any(issubclass(a, (ParameterFrameABC, ParameterSharedABC)) for a in alternatives), (
+        f"{PARANOIA_TYPE_ERROR}: frame or shared parameter in the alternative {alternatives!r}:"
+        + " expected plain parameters, local references or global references"
         + " — write an alternative of macros, each with its parameter"
     )
 
@@ -616,7 +618,11 @@ def _parameter_alternative(alternatives: tuple[type[ParameterABC], ...]) -> type
 
         def _set_random_form(self, form: type[ParameterABC]) -> None:
             """Replaces the form with a new one, with a random value."""
+            if self.reference is not None:
+                self.reference.value = None  # removes the edge to the target
             self._form = form()
+            if self._node_reference is not None:
+                self._form.fasten(self._node_reference)
             self._form.mutate(1.0)
 
         def mutate(self, strength: float = 1.0) -> None:

@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/individual.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/individual.py) |
-| **Code time** | 24-Dec-2026 12:56:41 |
-| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes (plus uncommitted changes)* |
-| **Doc time** | 25-Dec-2026 14:29:52 |
+| **Code time** | 25-Dec-2026 14:39:08 |
+| **Commit** | [`f5cb4ca`](https://github.com/cad-polito-it/byron/commit/f5cb4ca7b3dc9e1badb1d80ceface7455c5d0ad5) *feat(framework)!: type alternatives by their members, add the + notation (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 16:11:26 |
 
 ## Overview
 
@@ -243,7 +243,7 @@ def fingerprint(self) -> tuple:
     # [step 3]
     for node in nodes:
         parameters = tuple(
-            (k, position.get(p.value)) if isinstance(p, ParameterStructuralABC) else (k, repr(p.value))
+            (k, repr(p.value) if p.reference is None else position.get(p.value))
             for k, p in sorted(G.nodes[node].items())
             if isinstance(p, ParameterABC)
         )
@@ -456,10 +456,10 @@ for each saved node (not zero):                               # [2]
     add the node with a new element instance, in its saved form   # [2]
     for each declared parameter (no saved value: raise):      # [3]
         create it; bind shared ones;                          # [3]
-        defer structural ones, load the others                # [3]
+        defer structural ones and alternatives, load the others   # [3]
 add FRAMEWORK edges for the saved children (missing: raise)   # [4]
 fasten the subtree parameters                                 # [5]
-load the deferred structural parameters                       # [5]
+load the deferred parameters                                  # [5]
 id, fitness, age ← saved                                      # [6]
 lineage ← Lineage(operator found by name, ())                 # [7]
 ```
@@ -502,7 +502,9 @@ def from_json(self, data: dict) -> None:
             G.nodes[node][name] = parameter_type()
             if issubclass(parameter_type, ParameterSharedABC):
                 G.nodes[node][name].bind(G)
-            if issubclass(parameter_type, ParameterStructuralABC):
+            # NOTE[CC]: the form of an alternative may be a reference
+            # (25-dec-2026)
+            if issubclass(parameter_type, (ParameterStructuralABC, ParameterAlternative)):
                 structural.append((G.nodes[node][name], saved[name]))
             else:
                 G.nodes[node][name].from_json(saved[name])
@@ -538,7 +540,7 @@ def aging(self, step: int = 1) -> None:
 
 ## `run_paranoia_checks`
 
-Checks the consistency of the individual with `assert`s (they vanish under `-O`), and returns `True`. The checks are in four groups: the structure of the genome (nodes are [`Node`](../node/Node.md)s, the graph is weakly connected also without `NODE_ZERO`, the structure tree is a tree spanning all the nodes); the agreement of the fitness and `finalized`; the edges (every edge has a `_type`, a `FRAMEWORK` edge has no other attribute, no duplicates, key 0; a `LINK` edge has an integer key of at least 1, so the two never collide); the nodes (each has an `_selement` of the kind of its `_type`, node 0 is a [`MacroZero`](../readymade_macros/MacroZero.md)); and the structural parameters (each has exactly one outgoing edge with its key, no `LINK` edge has an unknown key, each parameter points to its own node, keys are unique, and edges and parameters correspond one to one).
+Checks the consistency of the individual with `assert`s (they vanish under `-O`), and returns `True`. The checks are in four groups: the structure of the genome (nodes are [`Node`](../node/Node.md)s, the graph is weakly connected also without `NODE_ZERO`, the structure tree is a tree spanning all the nodes); the agreement of the fitness and `finalized`; the edges (every edge has a `_type`, a `FRAMEWORK` edge has no other attribute, no duplicates, key 0; a `LINK` edge has an integer key of at least 1, so the two never collide); the nodes (each has an `_selement` of the kind of its `_type`, node 0 is a [`MacroZero`](../readymade_macros/MacroZero.md)); and the structural parameters (each has exactly one outgoing edge with its key, no `LINK` edge has an unknown key, each parameter points to its own node, keys are unique, and edges and parameters correspond one to one; the references that are the form of an alternative count too).
 
 ### Implementation
 

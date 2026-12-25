@@ -73,7 +73,7 @@ from byron.classes.individual import Individual
 from byron.classes.macro import Macro, MacroAlternative
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
-from byron.classes.parameter import ParameterABC, ParameterStructuralABC
+from byron.classes.parameter import ParameterABC
 from byron.global_symbols import FRAMEWORK, LINK, PARANOIA_VALUE_ERROR
 from byron.operators.xover_tools import (
     _children,
@@ -331,6 +331,7 @@ def _replace_subtree(
     # the new root, or a call the first macro of the new procedure
     for u, k, index, element in referrers:
         if u in G and index < len(new) and type(G.nodes[new[index]]['_selement']) is element:
-            (param,) = [p for p in G.nodes[u].values() if isinstance(p, ParameterStructuralABC) and p.key == k]
-            param.value = new[index]
+            references = [p.reference for p in G.nodes[u].values() if isinstance(p, ParameterABC)]
+            (reference,) = [r for r in references if r is not None and r.key == k]
+            reference.value = new[index]
     _repair_references(G)

@@ -38,7 +38,7 @@ from byron.classes.macro import Macro, MacroAlternative
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
-from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterGlobalReferenceABC, ParameterStructuralABC
+from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterGlobalReferenceABC
 from byron.classes.selement import SElement
 from byron.global_symbols import (
     FRAMEWORK,
@@ -698,7 +698,9 @@ def _copy_packed_tree(G: nx.MultiDiGraph, root: int) -> int:
     # the new nodes are created in preorder, so the two lists match
     for old, new in zip(old_nodes, _subtree(G, new_root), strict=True):
         for key, param in G.nodes[old].items():
-            if isinstance(param, ParameterStructuralABC) and G.nodes[new][key].value is None:
+            if not isinstance(param, ParameterABC) or param.reference is None:
+                continue
+            if G.nodes[new][key].value is None:
                 G.nodes[new][key].value = param.value
     return new_root
 

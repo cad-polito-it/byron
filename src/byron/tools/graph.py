@@ -54,7 +54,7 @@ import networkx as nx
 import byron.classes.node  # noqa: F401
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
-from byron.classes.parameter import ParameterABC, ParameterSharedABC, ParameterStructuralABC
+from byron.classes.parameter import ParameterABC, ParameterSharedABC
 from byron.global_symbols import FRAMEWORK, LINK, MACRO, PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR
 from byron.tools.selector import select_nodes
 from byron.user_messages import check_valid_type
@@ -305,10 +305,13 @@ def _get_first_macro(root: int, G: nx.MultiDiGraph) -> int | None:
 
 
 def fasten_subtree_parameters(node_reference: NodeReference) -> None:
-    """Fastens the structural parameters of the subtree to their nodes."""
+    """Fastens the parameters of the subtree to their nodes.
+
+    Only the structural parameters, and the alternatives that may take their
+    form, keep the node.
+    """
     for n, p in get_node_parameters(node_reference.graph, node_reference.node):
-        if isinstance(p, ParameterStructuralABC):
-            p.fasten(NodeReference(node_reference.graph, n))
+        p.fasten(NodeReference(node_reference.graph, n))
 
 
 def discard_useless_components(G: nx.MultiDiGraph) -> None:

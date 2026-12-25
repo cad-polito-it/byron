@@ -14,7 +14,7 @@ import byron
 from byron.classes.frame import FrameAlternative
 from byron.classes.individual import Individual
 from byron.classes.macro import MacroAlternative
-from byron.classes.parameter import ParameterAlternative, ParameterStructuralABC
+from byron.classes.parameter import ParameterAlternative
 from byron.operators.initializers import generate_individual
 from byron.operators.mutations import (
     frame_alternative_mutation,
@@ -35,7 +35,7 @@ def body(individual: Individual) -> list[str]:
 def check(individual: Individual) -> None:
     """Asserts that an individual is sound, and its references legal."""
     assert individual.valid and individual.run_paranoia_checks()
-    assert all(_has_legal_target(p) for p in individual.parameters if isinstance(p, ParameterStructuralABC))
+    assert all(_has_legal_target(p.reference) for p in individual.parameters if p.reference is not None)
 
 
 @pytest.mark.parametrize('strength', [0.01, 1.0])

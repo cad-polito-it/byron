@@ -38,7 +38,7 @@ mov = byron.f.macro('mov {dst}, {src}', dst=register, src=register | number)
 ```
 
 - Parameters cannot be mixed with macros or frames: to do so, write the parameter in a macro, `byron.f.macro('{p}', p=number)`.
-- The forms of an alternative of parameters cannot be references nor shared parameters. A choice between references is an alternative of macros, each with its reference; a whole alternative can be shared, `byron.f.make_shared_parameter(register | number)`.
+- A form of an alternative of parameters may be a local or a global reference, as in `byron.f.macro('jmp {t}', t=byron.f.local_reference() | byron.f.global_reference(proc) | 'end')`; it cannot be a frame parameter nor a shared parameter. A choice between those is an alternative of macros, each with its parameter. A whole alternative can be shared, `byron.f.make_shared_parameter(register | number)`, unless one of its forms is a reference.
 - An alternative of parameters has no `name`, `max_instances`, or extra parameters: they belong to the macro, or to the frame, that contains it.
 - A string takes the kind of the elements around it: it is a fixed parameter in `number | 'cx'` and in `byron.f.macro('mov {dst}', dst='cx')`, and a fixed macro anywhere else. Therefore `byron.f.alternative(['ax', 'bx'])` is an alternative of two macros; a friendly hint suggests `choice_parameter`, in case a parameter was meant.
 - During the evolution, each kind has its own mutation, which gives another form to an alternative (see [the operators](operators.md#alternative-mutations)).

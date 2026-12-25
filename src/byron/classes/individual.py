@@ -53,6 +53,7 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
 from byron.classes.parameter import (
     ParameterABC,
+    ParameterAlternative,
     ParameterFrameABC,
     ParameterSharedABC,
     ParameterStructuralABC,
@@ -365,7 +366,7 @@ class Individual(Paranoid, Jsonable):
         fingerprint = list()
         for node in nodes:
             parameters = tuple(
-                (k, position.get(p.value)) if isinstance(p, ParameterStructuralABC) else (k, repr(p.value))
+                (k, repr(p.value) if p.reference is None else position.get(p.value))
                 for k, p in sorted(G.nodes[node].items())
                 if isinstance(p, ParameterABC)
             )
@@ -592,7 +593,9 @@ class Individual(Paranoid, Jsonable):
                 G.nodes[node][name] = parameter_type()
                 if issubclass(parameter_type, ParameterSharedABC):
                     G.nodes[node][name].bind(G)
-                if issubclass(parameter_type, ParameterStructuralABC):
+                # NOTE[CC]: the form of an alternative may be a reference
+                # (25-dec-2026)
+                if issubclass(parameter_type, (ParameterStructuralABC, ParameterAlternative)):
                     structural.append((G.nodes[node][name], saved[name]))
                 else:
                     G.nodes[node][name].from_json(saved[name])
@@ -684,33 +687,29 @@ class Individual(Paranoid, Jsonable):
         assert isinstance(self._genome.nodes[0]['_selement'], MacroZero), f"{PARANOIA_TYPE_ERROR}: Incorrect NodeZero"
 
         # ==[check structural parameter]=====================================
+        # NOTE[CC]: the references are found from the instances, no longer from
+        # the types, as they may be the form of an alternative (25-dec-2026)
         for node in (n for n, t in self._genome.nodes(data='_type') if t == MACRO):
-            for p_name, p_type in (
-                (p, P)
-                for p, P in self._genome.nodes[node]['_selement'].parameter_types.items()
-                if issubclass(P, ParameterStructuralABC)
-            ):
-                assert (
-                    sum(
-                        1
-                        for u, v, k in self._genome.out_edges(node, keys=True)
-                        if k == self._genome.nodes[node][p_name].key
-                    )
-                    == 1
-                ), f"{PARANOIA_VALUE_ERROR}: Problem with parameter '{p_name}' {p_type}"
-            keys = [
-                self._genome.nodes[node][p].key
-                for p, P in self._genome.nodes[node]['_selement'].parameter_types.items()
-                if issubclass(P, ParameterStructuralABC)
-            ]
+            references = {
+                name: reference
+                for name in self._genome.nodes[node]['_selement'].parameter_types
+                if (reference := self._genome.nodes[node][name].reference) is not None
+            }
+            for name, reference in references.items():
+                assert sum(1 for u, v, k in self._genome.out_edges(node, keys=True) if k == reference.key) == 1, (
+                    f"{PARANOIA_VALUE_ERROR}: Problem with parameter '{name}' {type(reference)}"
+                )
+            keys = [reference.key for reference in references.values()]
             for key in (k for u, v, k, t in self._genome.out_edges(node, data='_type', keys=True) if t == LINK):
                 assert key in keys, f"{PARANOIA_VALUE_ERROR}: Unknown key {key} in none {node}"
 
         assert all(
-            p._node_reference == NodeReference(self._genome, n)
+            fastened._node_reference == NodeReference(self._genome, n)
             for n in self._genome
             for p in self._genome.nodes[n].values()
-            if isinstance(p, ParameterStructuralABC)
+            if isinstance(p, ParameterABC)
+            for fastened in (*(p.levels if isinstance(p, ParameterAlternative) else ()), p.reference)
+            if fastened is not None
         ), f"{PARANOIA_VALUE_ERROR}: Incorrect node_reference in structural parameter"
 
         structural_edges = [(u, v, k) for u, v, k, d in self._genome.edges(data='_type', keys=True) if d == LINK]
@@ -718,7 +717,7 @@ class Individual(Paranoid, Jsonable):
             f"{PARANOIA_VALUE_ERROR}: Found duplicated keys in structural edges: "
             + f"{set(k for k, n in Counter(k for u, v, k in structural_edges).items() if n > 1)}"
         )
-        structural_parameters = [p for p in self.parameters if isinstance(p, ParameterStructuralABC)]
+        structural_parameters = [p.reference for p in self.parameters if p.reference is not None]
         assert len(structural_edges) == len(structural_parameters), (
             f"{PARANOIA_VALUE_ERROR}: Inconsistent number of structural edges: "
             + f"found {len(structural_edges)}, expecting {len(structural_parameters)}"

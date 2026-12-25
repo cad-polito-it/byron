@@ -42,7 +42,7 @@ import re
 from datetime import datetime
 from functools import cmp_to_key
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 try:
     import typer
@@ -340,22 +340,39 @@ def _renamed(text: str, ids: dict[int, int]) -> str:
     return re.sub(r'\bn(\d+)\b', lambda m: f'n{ids.get(int(m[1]), m[1])}', text)
 
 
+def _current_form(elements: list[dict], ref: Any, parameter: dict) -> tuple[Any, dict]:
+    """The number in the grammar and the data of the form of a parameter.
+
+    A saved alternative of parameters holds the index of its form and the
+    data of that parameter, which may be an alternative too; any other
+    parameter is returned as it is.
+    """
+    while 'form' in parameter:
+        alternatives = elements[ref].get('alternatives') if isinstance(ref, int) else None
+        ref = alternatives[parameter['form']] if alternatives and parameter['form'] is not None else None
+        parameter = parameter.get('parameter', dict())
+    return ref, parameter
+
+
 def _macro_text(elements: list[dict], node: dict, ids: dict[int, int]) -> str:
     """The text of a macro node, rebuilt from the description of the grammar.
 
     Nodes are named as in the dump, `n` and their id in `ids`; a reference
-    shows the name of its target, a choice its alternative. A placeholder
+    shows the name of its target, a choice its alternative, and an
+    alternative of parameters its current form. A placeholder
     that cannot be filled is left as it is.
     """
     element = elements[node['element']]
     values = _Missing(_node=f"n{ids[node['id']]}")
     for key, parameter in node.get('parameters', dict()).items():
+        # NOTE[CC]: the alternatives of parameters were left as they are
+        # (25-dec-2026)
+        ref, parameter = _current_form(elements, element.get('parameters', dict()).get(key), parameter)
         if 'target' in parameter:
             values[key] = (
                 '?' if parameter['target'] is None else f"n{ids.get(parameter['target'], parameter['target'])}"
             )
         elif 'index' in parameter:
-            ref = element.get('parameters', dict()).get(key)
             alternatives = elements[ref].get('alternatives') if isinstance(ref, int) else None
             values[key] = alternatives[parameter['index']] if alternatives else parameter['index']
         elif 'value' in parameter:
@@ -394,6 +411,7 @@ def _genome(
         for child in node['children']:
             graph.add_edge(ids[node['id']], ids[child], _type=FRAMEWORK)
         for parameter in node.get('parameters', dict()).values():
+            _, parameter = _current_form(elements, None, parameter)
             if parameter.get('target') is not None:
                 graph.add_edge(ids[node['id']], ids[parameter['target']], _type=LINK)
     return graph, colors, texts

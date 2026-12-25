@@ -248,6 +248,33 @@ def test_genome_matches_the_canonic_individual(references: tuple[byron.classes.p
         assert len(set(colors.values())) == len({type(canonic.nodes[n]['_selement']) for n in canonic})
 
 
+def test_genome_reads_the_forms_of_the_alternatives() -> None:
+    """The current form of an alternative of parameters gives the text of the
+    macro and, if it is a reference, an edge."""
+    from byron.classes.node import Node
+    from byron.classes.node_reference import NodeReference
+    from byron.classes.node_view import NodeView
+    from byron.cli import _genome
+    from byron.framework.signature import signature
+    from byron.operators.initializers import generate_individual
+
+    var = byron.f.macro('var {_node}')
+    form = byron.f.global_reference(var) | [byron.f.integer_parameter(0, 100) | byron.f.choice_parameter(['a', 'b'])]
+    top_frame = byron.f.sequence([byron.f.bunch([var], size=(1, 3)), byron.f.macro('use {x}', x=form)])
+    data = {'grammar': signature(top_frame).description}
+    byron.rrandom.seed(42)
+    kinds = set()
+    for _ in range(40):
+        individual = generate_individual(top_frame=top_frame)
+        G = individual.genome
+        graph, _, texts = _genome(data, json.loads(json.dumps(individual.to_json())), {int(n): int(n) for n in G})
+        assert sorted(graph.edges(data='_type')) == sorted(G.edges(data='_type'))
+        assert all(text == NodeView(NodeReference(G, Node(n))).safe_dump for n, text in texts.items())
+        (parameter,) = individual.parameters
+        kinds |= parameter.levels[-1].form.to_json().keys()
+    assert kinds == {'target', 'value', 'index'}
+
+
 def test_export_normalizes_the_ids(references: tuple[byron.classes.population.Population, dict]) -> None:
     """By default, the phenotype of the canonic form; with --no-normalize, as
     saved. The first line, the header, holds the time of the dump."""

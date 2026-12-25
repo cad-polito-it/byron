@@ -3,13 +3,13 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`cli.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/cli.py) |
-| **Code time** | 20-Dec-2026 23:57:50 |
-| **Commit** | [`d4a1383`](https://github.com/cad-polito-it/byron/commit/d4a13833d97a77b587bd03c1beca39881e57b571) *feat(cli)!: export sources, forests or LGP figures with -f, normalizing ids* |
-| **Doc time** | 24-Dec-2026 13:20:07 |
+| **Code time** | 24-Dec-2026 12:55:07 |
+| **Commit** | [`12a1bf8`](https://github.com/cad-polito-it/byron/commit/12a1bf81ff14415007b703fa8617a1272e9fe748) *feat(cli): pick the most recent checkpoint by time, then generation (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 16:11:27 |
 
 ## Overview
 
-Rebuilds, from the checkpoint alone, the genome of a saved individual for the plots: a `MultiDiGraph` that holds only the `_type` of each node (`MACRO` or `FRAME`, from the description of the grammar) and of each edge (`FRAMEWORK` for the children, in order; `LINK` for the references). It also returns the color of each node (each element of the grammar gets its own) and the text of the macros ([`_macro_text`](_macro_text.md)). The nodes are numbered by `ids`, and node zero is a macro, as in an [`Individual`](../classes/individual/Individual.md). Used by `_draw`.
+Rebuilds, from the checkpoint alone, the genome of a saved individual for the plots: a `MultiDiGraph` that holds only the `_type` of each node (`MACRO` or `FRAME`, from the description of the grammar) and of each edge (`FRAMEWORK` for the children, in order; `LINK` for the references, those that are the form of an alternative of parameters included, see [`_current_form`](_current_form.md)). It also returns the color of each node (each element of the grammar gets its own) and the text of the macros ([`_macro_text`](_macro_text.md)). The nodes are numbered by `ids`, and node zero is a macro, as in an [`Individual`](../classes/individual/Individual.md). Used by `_draw`.
 
 ## Pseudocode
 
@@ -52,6 +52,7 @@ def _genome(
         for child in node['children']:
             G.add_edge(ids[node['id']], ids[child], _type=FRAMEWORK)
         for parameter in node.get('parameters', dict()).values():
+            _, parameter = _current_form(elements, None, parameter)
             if parameter.get('target') is not None:
                 G.add_edge(ids[node['id']], ids[parameter['target']], _type=LINK)
     # [step 6]

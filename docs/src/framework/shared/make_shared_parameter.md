@@ -3,19 +3,20 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`framework/shared.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/shared.py) |
-| **Code time** | 22-Dec-2026 15:10:12 |
-| **Commit** | [`a9b88ab`](https://github.com/cad-polito-it/byron/commit/a9b88ab9e9d4e497750d848bd2bc121c453d2dc6) *feat(parameters)!: split numeric parameters into integer and float* |
-| **Doc time** | 24-Dec-2026 13:20:07 |
+| **Code time** | 24-Dec-2026 12:56:41 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 16:11:27 |
 
 ## Overview
 
-Class factory: returns the class of a parameter shared in a genome, wrapping a parameter class. All the instances of the class in a genome have the same value: the first one bound to the genome, the owner, changes it, and the others follow. Each genome has its own value (stored in the graph under `ATTRIBUTE_SHARED`), and a clone gets a copy of it. Instances that are not in a genome share one value too (`unbound`). The class is named `Shared❬Name❭`.
+Class factory: returns the class of a parameter shared in a genome, wrapping a parameter class. All the instances of the class in a genome have the same value: the first one bound to the genome, the owner, changes it, and the others follow. Each genome has its own value (stored in the graph under `ATTRIBUTE_SHARED`), and a clone gets a copy of it. Instances that are not in a genome share one value too (`unbound`). The class is named `Shared❬Name❭`. A paranoia check rejects the references, and the alternatives with a reference among their forms ([`_holds_references`](_holds_references.md)): a target belongs to its own node.
 
 Only the owner mutates, assigns or restores the value; the others ignore those calls. `to_json` and `from_json` delegate to the wrapped parameter, so a checkpoint keeps the sigma of a shared float and the symbols of a shared array (fixed 22-dec-2026). The nested functions and properties are described below, in the order of the class.
 
 ## Pseudocode
 
 ```text
+assert parameter is not, nor may become, a reference         # [1]
 unbound ← _SharedValue(parameter())                          # [1]
 T ← new ParameterSharedABC subclass wrapping parameter       # [2]
     bind(genome): value of T in the genome (create if absent); owner ← self if none   # [3]
@@ -31,6 +32,10 @@ name T "Shared❬parameter❭"; return T                          # [8]
 ```python
 def make_shared_parameter(parameter):
     # [step 1]
+    assert not _holds_references(parameter), (
+        f"{PARANOIA_TYPE_ERROR}: reference in the shared parameter {parameter!r}:"
+        + " expected a parameter that does not depend on its node"
+    )
     # the value of the instances that are not in a genome
     unbound = _SharedValue(parameter())
 

@@ -43,7 +43,7 @@ from byron.classes.individual import Individual
 from byron.classes.macro import Macro, MacroAlternative
 from byron.classes.node import NODE_ZERO, Node
 from byron.classes.node_reference import NodeReference
-from byron.classes.parameter import ParameterABC, ParameterSharedABC, ParameterStructuralABC
+from byron.classes.parameter import ParameterABC, ParameterSharedABC
 from byron.classes.selement import SElement
 from byron.global_symbols import FRAME, FRAMEWORK, MACRO, PARANOIA_VALUE_ERROR, SE_DIRECTORY
 from byron.randy import rrandom
@@ -167,8 +167,8 @@ def change_macro_form(node_reference: NodeReference, alternative: MacroAlternati
 
     # take away the old parameters, with their edges and their ownerships
     for key in [k for k, p in attributes.items() if isinstance(p, ParameterABC)]:
-        if isinstance(attributes[key], ParameterStructuralABC):
-            attributes[key].value = None
+        if attributes[key].reference is not None:
+            attributes[key].reference.value = None
         parameter = attributes.pop(key)
         if isinstance(parameter, ParameterSharedABC):
             parameter.pass_ownership(G)

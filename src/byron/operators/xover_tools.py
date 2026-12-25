@@ -54,6 +54,7 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
 from byron.classes.parameter import (
     ParameterABC,
+    ParameterAlternative,
     ParameterFrameABC,
     ParameterGlobalReferenceABC,
     ParameterLocalReferenceABC,
@@ -133,9 +134,10 @@ def _copy_subtrees(
 
     New nodes are created in preorder, and the children of each node are
     linked in the order of the donor, which is the order of the phenotype.
-    Elements and plain parameters are copied; structural parameters are
-    rebuilt, fastened to the new nodes, and point to the copy of their target
-    if it was copied too, otherwise they are left unset. Derived tags, such
+    Elements and plain parameters are copied; structural parameters, and
+    those that are the form of an alternative, are rebuilt, fastened to the
+    new nodes, and point to the copy of their target if it was copied too,
+    otherwise they are left unset. Derived tags, such
     as `_path`, are not copied. The new roots are not linked to any node.
 
     With `copy_packed`, the packed tree of a frame parameter of the copy is
@@ -171,11 +173,13 @@ def _copy_subtrees(
                 G1.nodes[new][key] = value.__class__()
                 if isinstance(value, MacroAlternative):
                     G1.nodes[new][key].form_path = value.form_path
-            elif isinstance(value, ParameterStructuralABC):
-                # a deep copy would also copy the whole donor genome
-                param = value.__class__()
+            elif isinstance(value, (ParameterStructuralABC, ParameterAlternative)):
+                # NOTE[CC]: an alternative is fastened too, as its form may be
+                # a reference; only a reference has a target, while the value
+                # of another form may equal a node by chance (25-dec-2026)
+                param = value.unfastened_copy()
                 G1.nodes[new][key] = param
-                references.append((new, param, value.value))
+                references.append((new, param, None if value.reference is None else value.value))
             elif isinstance(value, ParameterSharedABC):
                 G1.nodes[new][key] = value.__class__()
                 G1.nodes[new][key].bind(G1)
@@ -256,13 +260,13 @@ def _copy_global_targets(
 # NOTE[CC]: the kinds of references are told by their ABCs, no longer by
 # their attributes (22-dec-2026)
 def _is_local_reference(param: Any) -> bool:
-    """Tells whether a node attribute is a local reference."""
-    return isinstance(param, ParameterLocalReferenceABC)
+    """Tells whether a node attribute is a local reference, or has its form."""
+    return isinstance(param, ParameterABC) and isinstance(param.reference, ParameterLocalReferenceABC)
 
 
 def _is_global_reference(param: Any) -> bool:
-    """Tells whether a node attribute is a global reference."""
-    return isinstance(param, ParameterGlobalReferenceABC)
+    """Tells whether a node attribute is a global reference, or has its form."""
+    return isinstance(param, ParameterABC) and isinstance(param.reference, ParameterGlobalReferenceABC)
 
 
 def _has_legal_target(param: ParameterStructuralABC) -> bool:
@@ -284,7 +288,8 @@ def _repair_references(G: nx.MultiDiGraph) -> None:
     After a splice, a reference may have lost its target (removed, or not
     copied), or point to a node that is no longer legal (e.g., no longer a
     sibling). Such references are mutated, which picks a new legal target;
-    a global reference may create a new frame for it.
+    a global reference may create a new frame for it. A reference that is the
+    form of an alternative is mutated alone, so the form stays.
 
     Raises
     ------
@@ -292,7 +297,7 @@ def _repair_references(G: nx.MultiDiGraph) -> None:
         If a reference has no legal target.
     """
     G.graph[ATTRIBUTE_PROVIDERS] = set()  # the node tags are stale
-    references = [(n, p) for n, p in get_node_parameters(G) if isinstance(p, ParameterStructuralABC)]
+    references = [(n, p.reference) for n, p in get_node_parameters(G) if p.reference is not None]
     for node, param in references:
         # a global reference may have removed a detached component
         if node in G and not _has_legal_target(param):
