@@ -19,17 +19,8 @@ navigation:
     description: The source code of Byron
   - title: Welcome
     url: /welcome
-    description: Terminology, paranoia, evolution, history and credits
+    description: Where to start, history and credits
     children:
-      - title: Terminology
-        url: /terminology
-        description: The terms used in the code, the documentation and the examples
-      - title: Paranoia
-        url: /paranoia
-        description: The consistency checks that run unless Python is started with -O
-      - title: Evolution
-        url: /evolution
-        description: A primer on evolutionary computation and its jargon
       - title: History
         url: /history
         description: From MicroGP1 to Byron
@@ -39,16 +30,32 @@ navigation:
   - title: Invocation
     url: /invocation
     description: How to install and run Byron from the command line or from a notebook
-  - title: Source code
-    url: /source
-    description: The notes of the code of the package
+  - title: Documentation
+    url: /documentation
+    description: Guides to how Byron works
     children:
+      - title: Evolution
+        url: /evolution
+        description: A primer on evolutionary computation and its jargon
+      - title: Terminology
+        url: /terminology
+        description: The terms used in the code, the documentation and the examples
       - title: Data structures
         url: /data
         description: How an individual stores its genome as a typed directed multigraph
       - title: References and Links
         url: /references
         description: Local and global references, LINK edges, labels, and what the dump writes
+      - title: Genetic Operators
+        url: /book/genetic-operators
+        description: What each genetic operator does, with examples of parents and offspring
+      - title: Paranoia
+        url: /paranoia
+        description: The consistency checks that run unless Python is started with -O
+  - title: Source
+    url: /source
+    description: The notes of the code of the package
+    children:
       - title: Classes
         url: /classes
         description: All the classes of the package, in alphabetical order
