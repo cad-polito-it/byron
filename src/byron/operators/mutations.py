@@ -180,9 +180,9 @@ def remove_macro_from_bunch(parent: Individual, strength: float = 1.0) -> list[I
     if not frame_candidates:
         raise ByronOperatorFailure
     frame_node = rrandom.choice(frame_candidates)
-    # NOTE[CC]: fix, the DFS also follows LINK edges, and removed macros outside
+    # NOTE[GX]: fix, the DFS also follows LINK edges, and removed macros outside
     # the bunch, e.g., from the tree of a frame parameter (17-dec-2026)
-    # NOTE[CC]: the macros of the bunch that are not referenced, in phenotype
+    # NOTE[GX]: the macros of the bunch that are not referenced, in phenotype
     # order; the DFS of the genome could reach a later child before an
     # earlier one through a reference. Macros are leaves of the structure
     # tree, so the macros of the subtree are the children (21-dec-2026)
@@ -285,7 +285,7 @@ def shuffle_frame(parent: Individual, strength: float = 1.0) -> list[Individual]
         order breaks the constraints of a local reference among the children.
     """
 
-    # NOTE[CC]: was shuffle_subsections, which swapped only the child frames
+    # NOTE[GX]: was shuffle_subsections, which swapped only the child frames
     # of a frame; now any children that may trade places, macros of a
     # sequence included (22-dec-2026)
     offspring = parent.clone

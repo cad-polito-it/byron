@@ -65,7 +65,7 @@ def as_text(
     if extra_parameters is None:
         extra_parameters = dict()
     parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | extra_parameters
-    # NOTE[CC]: follow $dump_node_info unless node_info is given (20-dec-2026)
+    # NOTE[GX]: follow $dump_node_info unless node_info is given (20-dec-2026)
     if node_info is not None:
         parameters['$dump_node_info'] = node_info
     # [step 7]

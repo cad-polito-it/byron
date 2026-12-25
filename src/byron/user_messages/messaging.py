@@ -38,7 +38,7 @@ __all__ = [
 import sys
 import warnings
 
-# NOTE[CC]: the logger, its handler and hesitant_log moved to byron.logging,
+# NOTE[GX]: the logger, its handler and hesitant_log moved to byron.logging,
 # which shares the console with the progress bars (16-dec-2026)
 from byron.global_symbols import PARANOIA_SYSTEM_ERROR, notebook_mode, test_mode
 from byron.logging import hesitant_log, logger
@@ -132,7 +132,7 @@ def syntax_warning_hint(message: str, stacklevel_offset: int = 0) -> bool:
     bool
         Always True, for the `assert`.
     """
-    # NOTE[CC]: shown whatever the level of the logger, silenced with a warnings
+    # NOTE[GX]: shown whatever the level of the logger, silenced with a warnings
     # filter; the note says how (15-dec-2026)
     if not test_mode:
         warnings.warn(

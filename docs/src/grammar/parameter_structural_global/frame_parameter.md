@@ -32,7 +32,7 @@ def frame_parameter(
     strip: bool | str | Callable[[str], str] | None = True,
 ) -> type[ParameterFrameABC]:
     # [step 1]
-    # NOTE[CC]: an alternative of macros, which was a frame, is still accepted
+    # NOTE[GX]: an alternative of macros, which was a frame, is still accepted
     # (25-dec-2026)
     assert isinstance(target_frame, str) or (
         isinstance(target_frame, type) and issubclass(target_frame, (FrameABC, MacroAlternative))

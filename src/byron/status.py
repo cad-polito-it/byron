@@ -150,7 +150,7 @@ def state_to_json() -> dict:
     statistics of the operators. Nothing in it belongs to a population: a
     checkpoint saves it with the population, under `state`.
     """
-    # NOTE[CC]: the state of the process in one place, not in Population
+    # NOTE[GX]: the state of the process in one place, not in Population
     # (17-dec-2026)
     return {
         'rrandom': rrandom.to_json(),

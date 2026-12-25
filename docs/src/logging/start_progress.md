@@ -71,7 +71,7 @@ def start_progress(
     # without the new one
     indent = '  ' * sum(b.is_shown for b in _bars[:-1])
     # [step 7]
-    # NOTE[CC]: fix, Rich's default total (100) showed for a frame; the task
+    # NOTE[GX]: fix, Rich's default total (100) showed for a frame; the task
     # stays hidden until its values are set (16-dec-2026)
     bar.task_id = _progress.add_task(indent + description, visible=False)
     _update_display(bar)

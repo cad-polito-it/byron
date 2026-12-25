@@ -88,7 +88,7 @@ Two more costs are paid with paranoia checks enabled: `__isub__` runs `all(i.val
 
 ```python
 class Byron:
-    # NOTE[CC]: fix L8, answer only the documented names (24-dec-2026)
+    # NOTE[GX]: fix L8, answer only the documented names (24-dec-2026)
     _FIELDS = ('byron', 'version', 'nx', 'networkx', 'python', 'system', 'os', 'machine')
 
     def __getattr__(self, item: str) -> str:
@@ -121,7 +121,7 @@ Moreover, a negative factor reverses the order of the values (the result is *wor
 ```python
 def __mul__(self, other: float) -> Self:
     assert isinstance(other, (int, float)), f"{PARANOIA_TYPE_ERROR}: Can't multiply Vector by {type(other)}"
-    # NOTE[CC]: fix L10, return a Vector of fitness values (24-dec-2026)
+    # NOTE[GX]: fix L10, return a Vector of fitness values (24-dec-2026)
     scaled = [fitness_like(v * other, v) for v in self._values]
     vector = type(self).__new__(type(self))
     Vector.__init__(vector, scaled)

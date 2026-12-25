@@ -23,7 +23,7 @@ if now − LOG_LAPSES[level] ≥ lapse:                               # [2]
 
 ```python
 def hesitant_log(lapse: float, level: int, message: str, *args: object, **kwargs: Any) -> None:
-    # NOTE[CC]: moved from user_messages/messaging.py, where it is still
+    # NOTE[GX]: moved from user_messages/messaging.py, where it is still
     # installed as logger.hesitant_log (16-dec-2026)
     # [step 1]
     now = time.time()

@@ -63,7 +63,7 @@ class SElementMeta(type):
         # new_cls = super(SElementMeta, cls).__new__(cls, name, *args, **kwargs)
         new_cls = super().__new__(cls, name, *args, **kwargs)
         new_cls.BYRON_CLASS_NAME = name
-        # NOTE[CC]: a counter, not a uuid1, so that the ids are the same from
+        # NOTE[GX]: a counter, not a uuid1, so that the ids are the same from
         # run to run (17-dec-2026)
         new_cls.BYRON_CLASS_ID = f'⎨{name}${IDS.next("selement")}⎬'
         new_cls.BYRON_CLASS_TAGS = tuple()
@@ -90,7 +90,7 @@ class SElementMeta(type):
     def __hash__(cls) -> int:
         return hash(cls.BYRON_CLASS_ID)
 
-    # NOTE[CC]: a math-like notation for the grammar: `A | B` is an
+    # NOTE[GX]: a math-like notation for the grammar: `A | B` is an
     # alternative and `A + B` a sequence (it was `A - B`); operands that are
     # not elements of the grammar fall back to Python, e.g., `SElement | None`
     # is still a union (25-dec-2026)
@@ -184,7 +184,7 @@ class SElementMeta(type):
         if not name:
             name = cls.__name__
         if name[-1] == '#':
-            name += str(IDS.next(f'name:{name}'))  # NOTE[CC]: see ids.py (17-dec-2026)
+            name += str(IDS.next(f'name:{name}'))  # NOTE[GX]: see ids.py (17-dec-2026)
 
         if issubclass(cls, Macro):
             if not kind:

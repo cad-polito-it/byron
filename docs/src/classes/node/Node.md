@@ -19,7 +19,7 @@ Returns the node with the given id, or a new one if none is given.
 def __new__(cls, node_id: int | None = None) -> Self:
     if node_id is not None:
         return int.__new__(cls, node_id)
-    return int.__new__(cls, IDS.next('node'))  # NOTE[CC]: see ids.py (17-dec-2026)
+    return int.__new__(cls, IDS.next('node'))  # NOTE[GX]: see ids.py (17-dec-2026)
 ```
 
 ## \_\_repr\_\_
@@ -82,7 +82,7 @@ def relabel_to_canonic_form(G: nx.MultiDiGraph) -> nx.MultiDiGraph:
     from byron.tools.graph import fasten_subtree_parameters, get_syntactic_tree
 
     # [step 1]
-    # NOTE[CC]: number the nodes in the order of the phenotype, not in
+    # NOTE[GX]: number the nodes in the order of the phenotype, not in
     # graph order, so that the same structure gets the same labels (18-dec-2026)
     order = list(nx.dfs_preorder_nodes(get_syntactic_tree(G), NODE_ZERO)) if NODE_ZERO in G else list()
     # [step 2]

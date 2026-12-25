@@ -85,7 +85,7 @@ __copyright__ = "Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda"
 test_mode = 'pytest' in sys.modules
 main_process = multiprocessing.current_process().name == "MainProcess"
 
-# NOTE[CC]: a notebook is detected through get_ipython alone: a module named
+# NOTE[GX]: a notebook is detected through get_ipython alone: a module named
 # 'jupyter' in sys.modules, e.g., imported by a plain script, no longer turns
 # on the notebook mode (18-dec-2026)
 try:

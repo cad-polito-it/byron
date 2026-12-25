@@ -16,7 +16,7 @@ Gives a random initial value to all the parameters of a subtree, by calling `mut
 ```python
 def initialize_subtree(node_reference: NodeReference) -> None:
     for _, p in get_node_parameters(node_reference.graph, node_reference.node):
-        # NOTE[CC]: fix, the check failed when a macro took over the shared
+        # NOTE[GX]: fix, the check failed when a macro took over the shared
         # value of the last one that had left the genome (25-dec-2026)
         assert p.value is None or isinstance(p, ParameterSharedABC), f"{PARANOIA_VALUE_ERROR}: {p} already initialized"
         p.mutate(1)

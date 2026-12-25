@@ -60,7 +60,7 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
             try:
                 offspring = func(*args, **kwargs)
             except ByronOperatorFailure as failure:
-                # NOTE[CC]: the reasons of the aborts, for the messages of
+                # NOTE[GX]: the reasons of the aborts, for the messages of
                 # the callers that give up, e.g., simple_ea (22-dec-2026)
                 wrapper.abort_reasons[str(failure) or "no reason given"] += 1
                 offspring = list()
@@ -71,7 +71,7 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
             assert all(isinstance(i, Individual) for i in offspring), ...
             for i in offspring:
                 # [step 6]
-                # NOTE[CC]: sort the children of every node by the `_order`
+                # NOTE[GX]: sort the children of every node by the `_order`
                 # of their element, before the checks, so that an order the
                 # grammar forbids is dropped like any other invalid offspring
                 # (19-dec-2026)

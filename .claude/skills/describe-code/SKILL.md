@@ -62,7 +62,7 @@ Copy `template.md` (this skill's folder) to the page's path, replace the placeho
 
    ```python
    # [step 3]
-   # NOTE[CC]: the keywords go to `alternative`, which takes those
+   # NOTE[GX]: the keywords go to `alternative`, which takes those
    # starting with `_` as extra parameters and rejects the others (20-dec-2026)
    ```
 7. **Classes**: after the Overview, one `## method` section per method in source order (`__init__` and the underscore methods included, the class's own `@property`, `@staticmethod` and `@classmethod` too, a property with its setter as one), each with its own `### Pseudocode` and `### Implementation`, built as in 5 and 6 (step numbers restart in each method). Every method opens with a description of one or two sentences (what it does, when it matters), right under its `##` heading. Be terse for the obvious ones: the description of an obvious magic method (`__str__`, `__repr__`, `__len__`, …) is simply "Magic method.", with no Pseudocode; for other trivial methods (properties, delegating wrappers) keep the two sentences short, and skip the Pseudocode if it only repeats the code in one line. Helper classes defined in the same file get their own pages, not sections.

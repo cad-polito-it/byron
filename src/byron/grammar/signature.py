@@ -262,7 +262,7 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
         d['kind'] = 'shared'
         d['wraps'] = ref(element.WRAPPED)
     elif issubclass(element, (ParameterIntegerABC, ParameterFloatABC)):
-        # NOTE[CC]: integers and floats keep the kind 'numeric', so the
+        # NOTE[GX]: integers and floats keep the kind 'numeric', so the
         # signatures of integers do not change; floats add sigma (22-dec-2026)
         d['kind'] = 'numeric'
         d['type'] = element.TYPE.__name__

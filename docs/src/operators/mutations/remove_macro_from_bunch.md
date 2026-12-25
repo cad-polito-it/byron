@@ -40,7 +40,7 @@ def remove_macro_from_bunch(parent, strength=1.0) -> list[Individual]:
     # [step 3]
     frame_node = rrandom.choice(frame_candidates)
     # [step 4]
-    # NOTE[CC]: fix, the DFS also followed LINK edges, and removed macros
+    # NOTE[GX]: fix, the DFS also followed LINK edges, and removed macros
     # outside the bunch (17-dec-2026);
     # the macros are in phenotype order (21-dec-2026)
     candidates = [

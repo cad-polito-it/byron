@@ -138,7 +138,7 @@ def _time_interval(self):
         return mean, mean, mean
     # [step 4]
     if self._stats_rng is None:
-        # NOTE[CC]: numpy.random here, not Randy: the draws only report,
+        # NOTE[GX]: numpy.random here, not Randy: the draws only report,
         # and asking for statistics must not change the run (21-dec-2026)
         self._stats_rng = numpy.random.default_rng(_STATS_SEED)
     # [step 5]
@@ -276,7 +276,7 @@ Static method: transforms a dump into a single-line-like string: removes the [`M
 ```python
 @staticmethod
 def strip_phenotypes(raw_dump: str) -> str:
-    # NOTE[CC]: drop the first line only if it is the header, which
+    # NOTE[GX]: drop the first line only if it is the header, which
     # $dump_header and $stripped may omit (16-dec-2026)
     return '\n'.join(line.strip() for line in _without_header(raw_dump).split('\n') if line.strip())
 ```

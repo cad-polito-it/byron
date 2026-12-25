@@ -75,7 +75,7 @@ def _existing(self) -> list[tuple[int, float, str]]:
         path = Path(self._template.format())
         return [(-1, path.stat().st_mtime, str(path))] if path.exists() else list()
     # [step 3]
-    # NOTE[CC]: match any symbol, not only {generation} (16-dec-2026)
+    # NOTE[GX]: match any symbol, not only {generation} (16-dec-2026)
     pattern, regex = _patterns(self._template)
     found = list()
     # [step 4]

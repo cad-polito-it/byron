@@ -37,7 +37,7 @@ A static method: a count with its noun, e.g., `no calls`, `1 call`, `1,234 calls
 ```python
 @staticmethod
 def nice(number: int, tag: str, plural: str | None = None) -> str:
-    # NOTE[CC]: `plural` for the nouns that do not take an 's', as
+    # NOTE[GX]: `plural` for the nouns that do not take an 's', as
     # 'offspring' (22-dec-2026)
     plural = plural or f"{tag}s"
     if number == 0:

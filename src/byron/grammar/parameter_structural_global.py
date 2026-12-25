@@ -71,7 +71,7 @@ from byron.user_messages.messaging import syntax_warning_hint
 __all__ = ["frame_parameter", "global_reference"]
 
 
-@lru_cache(maxsize=None, typed=True)  # NOTE[CC]: fix, zeal 1 was 1.0 (17-dec-2026)
+@lru_cache(maxsize=None, typed=True)  # NOTE[GX]: fix, zeal 1 was 1.0 (17-dec-2026)
 def _global_reference(
     *,
     target_name: str | None = None,
@@ -144,7 +144,7 @@ def _global_reference(
             return enclosing
 
         # (None: the sentinel for a new target, see mutate)
-        # NOTE[CC]: the argument was `T`, which hid the class (22-dec-2026)
+        # NOTE[GX]: the argument was `T`, which hid the class (22-dec-2026)
         def get_potential_targets(self, tree: nx.DiGraph) -> list[int | None]:
             r"""
             Gets the potential targets for the global reference.
@@ -172,7 +172,7 @@ def _global_reference(
                 nodes = (n for n in nodes if n in inside)
             targets = [(n, G.nodes[n]['_typepath']) for n in nodes]
             if self._first_macro():
-                # NOTE[CC]: fix, the first macro of an instance was the one
+                # NOTE[GX]: fix, the first macro of an instance was the one
                 # with the smallest id, which is no longer the first of the
                 # phenotype once an operator puts a new macro at the head of
                 # the instance; now it is the first in preorder, and the
@@ -245,7 +245,7 @@ def _global_reference(
                 # We need to create a new target
                 # If we don't need the first macro, let's see if we can grow
                 # a pool
-                # NOTE[CC]: fix, growing a bunch ignored first_macro, but a new
+                # NOTE[GX]: fix, growing a bunch ignored first_macro, but a new
                 # macro in a bunch is not the first one of its frame
                 # (13-dec-2026)
                 growable_nodes = list()
@@ -636,7 +636,7 @@ def frame_parameter(
     >>> expr = bnf([[var], [var, op, SELF]], name='expr')
     >>> assignment = macro('y = {e}', e=frame_parameter(expr, strip='sympy'))
     """
-    # NOTE[CC]: an alternative of macros, which was a frame, is still accepted
+    # NOTE[GX]: an alternative of macros, which was a frame, is still accepted
     # (25-dec-2026)
     assert isinstance(target_frame, str) or (
         isinstance(target_frame, type) and issubclass(target_frame, (FrameABC, MacroAlternative))

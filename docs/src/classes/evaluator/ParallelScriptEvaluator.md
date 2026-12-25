@@ -115,7 +115,7 @@ def evaluate_population(self, population):
             reason = _failure(result)
             if reason is not None:
                 # [step 5]
-                # NOTE[CC]: record the evaluation before _fallback, which
+                # NOTE[GX]: record the evaluation before _fallback, which
                 # may raise, so that a fatal failure is counted too
                 # (21-dec-2026)
                 self._record_evaluation(result.elapsed, True)

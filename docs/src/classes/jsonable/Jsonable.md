@@ -55,7 +55,7 @@ def save_json(self, filepath: str | Path | None = None) -> None:
         data = self.to_json()
     except NotImplementedError as problem:
         # [step 3]
-        # NOTE[CC]: trap, then propagate with the context (13-dec-2026)
+        # NOTE[GX]: trap, then propagate with the context (13-dec-2026)
         raise NotImplementedError(f"Can't save {type(self).__qualname__} to {filepath}: {problem}") from problem
     # [step 4]
     self.save_status(filepath, data)

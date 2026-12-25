@@ -100,7 +100,7 @@ class Randy(Jsonable):
             )
         )
         self._generator = random.Random(seed)
-        # NOTE[CC]: restart the counter, as __init__ does (15-dec-2026)
+        # NOTE[GX]: restart the counter, as __init__ does (15-dec-2026)
         self._calls = 0
         # with open(Randy.LOG_FILENAME, 'a') as fout:
         #    fout.write(f"New seed: {self}\n")

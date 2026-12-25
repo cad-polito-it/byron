@@ -211,7 +211,7 @@ def simple_ea(
     byron_logging.info("SimpleEA: 🧬 [b]SimpleEA started[/] ┈ %s", _elapsed(start, process=True))
     byron_logging.info("SimpleEA: runs in different processes may differ, even with the same seed")
 
-    # NOTE[CC]: a checkpoint at each generation, and resuming (13-dec-2026)
+    # NOTE[GX]: a checkpoint at each generation, and resuming (13-dec-2026)
     checkpoint = Checkpointer(checkpoint_file, 'SimpleEA')
     population = checkpoint.start(top_frame, population, resume)
 
@@ -307,7 +307,7 @@ def simple_ea(
         if 'evaluator_stats' in population.ea_state and not evaluator._eval_times:
             evaluator.stats_from_json(population.ea_state['evaluator_stats'])
 
-    # NOTE[CC]: a progress bar of the generations, at level INFO; without
+    # NOTE[GX]: a progress bar of the generations, at level INFO; without
     # max_generation it pulses (16-dec-2026)
     # NOTE[GX]: the bar starts before generation 0, which may take long, so
     # that it shows at once; a new population is at generation -1 until then
@@ -443,6 +443,6 @@ def simple_ea(
         "SimpleEA: 🏆 %s",
         population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=True),
     )
-    # NOTE[CC]: no statistics of the operators at the end: see
+    # NOTE[GX]: no statistics of the operators at the end: see
     # byron.status.operators_stats (20-dec-2026)
     return population

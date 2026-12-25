@@ -247,7 +247,7 @@ class Population(Iterable, Jsonable):
         what the EA keeps in `ea_state`. Each individual also comes with its
         phenotype, for the convenience of the reader.
         """
-        # NOTE[CC]: everything needed to resume a run (13-dec-2026)
+        # NOTE[GX]: everything needed to resume a run (13-dec-2026)
         from byron.grammar.signature import signature
         from byron.status import state_to_json
 
@@ -287,7 +287,7 @@ class Population(Iterable, Jsonable):
         SerializationError
             If `data` is not a serialized population.
         """
-        # NOTE[CC]: warn on a different grammar, drop what fails (13-dec-2026)
+        # NOTE[GX]: warn on a different grammar, drop what fails (13-dec-2026)
         import weakref
 
         from byron.grammar.signature import GrammarSignature, signature
@@ -341,7 +341,7 @@ class Population(Iterable, Jsonable):
 
     def _check_signatures(self, individuals: Sequence[Individual]) -> None:
         """Warns about individuals created from a different grammar."""
-        # NOTE[CC]: compare the grammar recorded in each individual with the
+        # NOTE[GX]: compare the grammar recorded in each individual with the
         # current one; a mismatch is only a warning (13-dec-2026)
         from byron.grammar.signature import signature
 

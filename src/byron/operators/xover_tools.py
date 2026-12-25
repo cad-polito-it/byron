@@ -184,7 +184,7 @@ def _copy_subtrees(
                 G1.nodes[new][key] = value.__class__()
                 G1.nodes[new][key].bind(G1)
                 if G1.nodes[new][key].is_owner:  # the first in G1: the donor's value
-                    # NOTE[CC]: fix, only the value was copied, so the sigma of
+                    # NOTE[GX]: fix, only the value was copied, so the sigma of
                     # a shared float, the symbols of a shared array and the
                     # form of a shared alternative were lost (25-dec-2026)
                     G1.nodes[new][key].from_json(value.to_json())

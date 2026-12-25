@@ -358,7 +358,7 @@ class EvaluatorABC(ABC):
             # degenerate data: scipy warns and returns NaN
             return mean, mean, mean
         if self._stats_rng is None:
-            # NOTE[CC]: numpy.random here, not Randy: the draws only report,
+            # NOTE[GX]: numpy.random here, not Randy: the draws only report,
             # and asking for statistics must not change the run (21-dec-2026)
             self._stats_rng = numpy.random.default_rng(_STATS_SEED)
         for method in ('BCa', 'percentile'):
@@ -494,7 +494,7 @@ class EvaluatorABC(ABC):
 
         is transformed into the string ``'000 XX 111'``
         """
-        # NOTE[CC]: drop the first line only if it is the header, which
+        # NOTE[GX]: drop the first line only if it is the header, which
         # $dump_header and $stripped may omit (16-dec-2026)
         return '\n'.join(line.strip() for line in _without_header(raw_dump).split('\n') if line.strip())
 

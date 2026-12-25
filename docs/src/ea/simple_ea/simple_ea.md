@@ -79,7 +79,7 @@ def simple_ea(
 
     # [step 2]
     # the clocks, the log of the start, and the checkpoint (to resume or to
-    # delete the old ones); NOTE[CC]: a checkpoint at each generation, and resuming
+    # delete the old ones); NOTE[GX]: a checkpoint at each generation, and resuming
     # (13-dec-2026)
     start = perf_counter_ns(), process_time_ns()
     silent_pause = 1
@@ -197,7 +197,7 @@ def simple_ea(
             evaluator.stats_from_json(population.ea_state['evaluator_stats'])
 
     # [step 11]
-    # NOTE[CC]: a progress bar of the generations, at level INFO; without
+    # NOTE[GX]: a progress bar of the generations, at level INFO; without
     # max_generation it pulses (16-dec-2026)
     # NOTE[GX]: the bar starts before generation 0, which may take long, so
     # that it shows at once; a new population is at generation -1 until then
@@ -338,7 +338,7 @@ def simple_ea(
             )
 
     # [step 24]
-    # NOTE[CC]: no statistics of the operators at the end: see
+    # NOTE[GX]: no statistics of the operators at the end: see
     # byron.status.operators_stats (20-dec-2026)
     # NOTE[GX]: unused, kept for the unfinished statistics (24-dec-2026)
     # end = process_time_ns()

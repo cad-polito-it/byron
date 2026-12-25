@@ -391,7 +391,7 @@ def hesitant_log(lapse: float, level: int, message: str, *args: object, **kwargs
     The message is dropped if another one was logged this way at the same
     level less than `lapse` seconds before.
     """
-    # NOTE[CC]: moved from user_messages/messaging.py, where it is still
+    # NOTE[GX]: moved from user_messages/messaging.py, where it is still
     # installed as logger.hesitant_log (16-dec-2026)
     now = time.time()
     if now - LOG_LAPSES[level] >= lapse:

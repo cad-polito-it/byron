@@ -93,7 +93,7 @@ def get_siblings(ref: NodeReference) -> tuple[int]:
     return get_successors(NodeReference(ref.graph, get_predecessor(ref)))
 
 
-# NOTE[CC]: the neighborhood of a node, in the tree and in the graph
+# NOTE[GX]: the neighborhood of a node, in the tree and in the graph
 # (13-dec-2026)
 @dataclass(frozen=True, slots=True)
 class NodeContext:

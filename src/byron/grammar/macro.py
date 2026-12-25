@@ -44,7 +44,7 @@ from byron.user_messages import check_valid_type, check_valid_types
 type MaybeMacro = type[Macro] | str
 
 
-# NOTE[CC]: fix, @cache gave the class of _w=1 for _w=1.0: `types` is in the
+# NOTE[GX]: fix, @cache gave the class of _w=1 for _w=1.0: `types` is in the
 # key, as `typed` does not look inside the tuples (17-dec-2026)
 @lru_cache(maxsize=None, typed=True)
 def _macro(

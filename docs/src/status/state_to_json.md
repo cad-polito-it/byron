@@ -19,7 +19,7 @@ Returns the state of the process as JSON-able data, to resume a run: the random 
 
 ```python
 def state_to_json() -> dict:
-    # NOTE[CC]: the state of the process in one place, not in Population
+    # NOTE[GX]: the state of the process in one place, not in Population
     # (17-dec-2026)
     return {
         'rrandom': rrandom.to_json(),

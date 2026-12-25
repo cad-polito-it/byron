@@ -64,7 +64,7 @@ class ParameterABC(SElement, Paranoid, Jsonable):
     @staticmethod
     def generate_new_key() -> int:
         """Returns a new unique key for a parameter."""
-        return IDS.next('parameter')  # NOTE[CC]: see ids.py (17-dec-2026)
+        return IDS.next('parameter')  # NOTE[GX]: see ids.py (17-dec-2026)
 
     def __init__(self) -> None:
         self._key = ParameterABC.generate_new_key()
@@ -244,7 +244,7 @@ class ParameterFloatArrayABC(ParameterABC):
             raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
 
 
-# NOTE[CC]: the classes of the parameters made by the factories derive from
+# NOTE[GX]: the classes of the parameters made by the factories derive from
 # one of the ABCs of this module, the counter excepted, and
 # `byron.operators.mutations` creates one parameter mutation for each ABC;
 # so, a new ABC here gets its own mutation (22-dec-2026)
@@ -476,7 +476,7 @@ class ParameterFrameABC(ParameterStructuralABC):
         raise NotImplementedError
 
 
-# NOTE[CC]: not named `ParameterAlternativeABC` on purpose, or it would get a
+# NOTE[GX]: not named `ParameterAlternativeABC` on purpose, or it would get a
 # parameter mutation of its own beside `parameter_alternative_mutation`
 # (25-dec-2026)
 class ParameterAlternative(ParameterABC):

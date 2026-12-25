@@ -22,7 +22,7 @@ return Path(template.format_map(_symbols(population)))      # [1]
 ```python
 def _numbered(template: str, population: Population) -> Path:
     # [step 1]
-    # NOTE[CC]: str.format with all the symbols, not only {generation}
+    # NOTE[GX]: str.format with all the symbols, not only {generation}
     # (16-dec-2026)
     return Path(template.format_map(_symbols(population)))
 ```

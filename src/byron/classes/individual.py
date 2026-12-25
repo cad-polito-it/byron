@@ -213,7 +213,7 @@ class Individual(Paranoid, Jsonable):
     )
 
     def __init__(self, top_frame: type[FrameABC], genome: nx.MultiDiGraph | None = None) -> None:
-        self._id = IDS.next('individual')  # NOTE[CC]: see ids.py (17-dec-2026)
+        self._id = IDS.next('individual')  # NOTE[GX]: see ids.py (17-dec-2026)
         if genome:
             self._genome = genome
         else:
@@ -289,7 +289,7 @@ class Individual(Paranoid, Jsonable):
         scratch = self._fitness, self._lineage
         self._fitness, self._lineage = None, None
         new = deepcopy(self)
-        new._id = IDS.next('individual')  # NOTE[CC]: see ids.py (17-dec-2026)
+        new._id = IDS.next('individual')  # NOTE[GX]: see ids.py (17-dec-2026)
         self._fitness, self._lineage = scratch
         new._age = Age()
         new._lineage = Lineage(None, (self,))
@@ -558,7 +558,7 @@ class Individual(Paranoid, Jsonable):
         SerializationError
             If an element, a node or a parameter is missing.
         """
-        # NOTE[CC]: elements are matched by number in the signature
+        # NOTE[GX]: elements are matched by number in the signature
         # (13-dec-2026)
         from byron.fitness import fitness_from_json
         from byron.grammar.signature import signature
@@ -663,7 +663,7 @@ class Individual(Paranoid, Jsonable):
         )
         tree_edges = [(u, v) for u, v, k, d in edges if d['_type'] == SYNTAX]
         assert len(tree_edges) == len(set(tree_edges)), f"{PARANOIA_VALUE_ERROR}: duplicated syntax edge"
-        # NOTE[CC]: the key of a SYNTAX edge is 0, the first key networkx
+        # NOTE[GX]: the key of a SYNTAX edge is 0, the first key networkx
         # gives (it cannot store None, which means "choose one"); the keys of
         # the LINK edges are parameter ids, which start at 1, so they never
         # collide with it (20-dec-2026)
@@ -803,7 +803,7 @@ class Individual(Paranoid, Jsonable):
         zero that holds it, e.g., a subroutine reached through a reference to
         its first macro, or the tree of a frame parameter.
         """
-        # NOTE[CC]: follow the edges forward, not weakly: a tree that only
+        # NOTE[GX]: follow the edges forward, not weakly: a tree that only
         # references a kept tree is not kept any more (17-dec-2026)
         G = self._genome
         tree = get_syntactic_tree(G)
@@ -825,7 +825,7 @@ class Individual(Paranoid, Jsonable):
         extra_parameters
             Parameters that override the default ones used by the dump.
         """
-        # NOTE[CC]: fix, a partial dict replaced the defaults and the dump
+        # NOTE[GX]: fix, a partial dict replaced the defaults and the dump
         # raised KeyError; now it overrides them (16-dec-2026)
         extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | (extra_parameters or dict())
         if extra_parameters['$stripped']:
@@ -833,7 +833,7 @@ class Individual(Paranoid, Jsonable):
 
         # =[Flatten the graph into a list of nodes]==========================
         tree = get_syntactic_tree(self._genome).copy()
-        # NOTE[CC]: the trees of the frame parameters are written inside their
+        # NOTE[GX]: the trees of the frame parameters are written inside their
         # macros, not on their own (17-dec-2026)
         packed = Individual._packed_roots(self._genome)
         tree.remove_edges_from(list(tree.in_edges(packed)))
@@ -847,7 +847,7 @@ class Individual(Paranoid, Jsonable):
         frame_list = Individual._recursive_flatten_frames(
             NodeReference(self.genome, NODE_ZERO), tree, extra_parameters, tuple(), list()
         )
-        # NOTE[CC]: the top frame (the first child of node 0) may declare
+        # NOTE[GX]: the top frame (the first child of node 0) may declare
         # $stripped or $dump_header in its extra parameters too (16-dec-2026)
         top_path = frame_list[1][1] if len(frame_list) > 1 else frame_list[0][1]
         if not Individual._path_parameters(extra_parameters, top_path)['$dump_header']:
@@ -889,7 +889,7 @@ class Individual(Paranoid, Jsonable):
             local_parameters |= {'_node': NodeView(nr)}
             local_parameters |= {'_byron': Individual.BYRON}
             local_parameters |= nr.graph.nodes[nr.node]
-            # NOTE[CC]: a frame parameter writes its packed tree, starting from
+            # NOTE[GX]: a frame parameter writes its packed tree, starting from
             # the extra parameters of the frames around the macro (17-dec-2026)
             local_parameters |= {
                 k: Individual._dump_packed(

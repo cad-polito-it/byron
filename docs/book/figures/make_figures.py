@@ -55,7 +55,7 @@ SVG_SETTINGS = {'svg.fonttype': 'none', 'svg.hashsalt': 'byron'}
 _saved_seeds: dict[str, int] = dict()
 _record: dict[str, dict[str, Any]] = dict()
 
-# NOTE[CC]: larger grammars, so that reorderings and exchanges involve at
+# NOTE[GX]: larger grammars, so that reorderings and exchanges involve at
 # least four elements (25-dec-2026)
 # =[ GRAMMARS ]===============================================================
 

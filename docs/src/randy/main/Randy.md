@@ -113,7 +113,7 @@ def seed(self, seed: Any = None) -> None:
         )
     )
     self._generator = random.Random(seed)
-    # NOTE[CC]: restart the counter, as __init__ does (15-dec-2026)
+    # NOTE[GX]: restart the counter, as __init__ does (15-dec-2026)
     self._calls = 0
     assert self._save_state()
 ```

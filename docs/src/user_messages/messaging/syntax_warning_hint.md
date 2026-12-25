@@ -25,7 +25,7 @@ return True                                                                # [4]
 ```python
 def syntax_warning_hint(message: str, stacklevel_offset: int = 0) -> bool:
     # [step 1]
-    # NOTE[CC]: shown whatever the level of the logger, silenced with a warnings
+    # NOTE[GX]: shown whatever the level of the logger, silenced with a warnings
     # filter; the note says how (15-dec-2026)
     if not test_mode:
         # [step 2]

@@ -167,7 +167,7 @@ def make_shared_parameter(parameter: type[ParameterABC]) -> type[ParameterABC]:
             """Tells whether `obj` is correct for the wrapped parameter."""
             return self._value_holder.parameter.is_correct(obj)
 
-        # NOTE[CC]: fix, only the value was saved, so a checkpoint lost the
+        # NOTE[GX]: fix, only the value was saved, so a checkpoint lost the
         # sigma of a shared float and the symbols of a shared array; now the
         # wrapped parameter saves and restores itself (22-dec-2026)
         def to_json(self) -> dict:

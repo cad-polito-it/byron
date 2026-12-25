@@ -592,7 +592,7 @@ def as_parameter(element: type[ParameterABC] | str) -> type[ParameterABC]:
     return element
 
 
-# NOTE[CC]: not cached, as the frames: the operators `|` mark the class they
+# NOTE[GX]: not cached, as the frames: the operators `|` mark the class they
 # build, and two equal alternatives would share the mark (25-dec-2026)
 def _parameter_alternative(alternatives: tuple[type[ParameterABC], ...]) -> type[ParameterAlternative]:
     """Returns the class of a parameter that takes one of several forms.

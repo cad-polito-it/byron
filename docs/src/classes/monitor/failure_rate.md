@@ -45,7 +45,7 @@ def failure_rate(func: Any) -> Any:
             successes = _STAT[(func, True)]
             total = failures + successes
             # [step 4]
-            # NOTE[CC]: for a genetic operator, a call without a result
+            # NOTE[GX]: for a genetic operator, a call without a result
             # is an abort, not a failure, which is about the fitness of the
             # offspring; the first warning is at 1,000 calls (22-dec-2026)
             if failures / total > 0.9 and any(total == 10**n for n in range(3, 10)):

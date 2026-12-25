@@ -39,7 +39,7 @@ mutate(strength):
 ## Implementation
 
 ```python
-@lru_cache(maxsize=None, typed=True)  # NOTE[CC]: fix, zeal 1 was 1.0 (17-dec-2026)
+@lru_cache(maxsize=None, typed=True)  # NOTE[GX]: fix, zeal 1 was 1.0 (17-dec-2026)
 def _global_reference(*, target_name=None, target_frame=None, first_macro=None, creative_zeal=1, scope=None):
     class T(ParameterGlobalReferenceABC):  # NOTE[GX]: was ParameterStructuralABC (22-dec-2026)
         __slots__ = ["_target_frame"]
@@ -85,7 +85,7 @@ def _global_reference(*, target_name=None, target_frame=None, first_macro=None, 
                 nodes = (n for n in nodes if n in inside)
             targets = [(n, G.nodes[n]['_typepath']) for n in nodes]
             if self._first_macro():
-                # NOTE[CC]: fix, the first macro is the first in preorder, not the smallest id (21-dec-2026)
+                # NOTE[GX]: fix, the first macro is the first in preorder, not the smallest id (21-dec-2026)
                 rank = {n: i for i, n in enumerate(select_nodes(G, element=Macro, within=target_frame))}
                 first = dict()  # the first macro of each instance
                 for n, p in targets:
@@ -134,7 +134,7 @@ def _global_reference(*, target_name=None, target_frame=None, first_macro=None, 
                     target = _add_to_bunch(G, rrandom.choice(hosts), macro).node
             elif target is None:
                 # [step 7]
-                # NOTE[CC]: fix, growing a bunch ignored first_macro
+                # NOTE[GX]: fix, growing a bunch ignored first_macro
                 # (13-dec-2026)
                 growable_nodes = list()
                 if not self._first_macro():

@@ -468,7 +468,7 @@ lineage ← Lineage(operator found by name, ())                 # [7]
 
 ```python
 def from_json(self, data: dict) -> None:
-    # NOTE[CC]: elements are matched by number in the signature (13-dec-2026)
+    # NOTE[GX]: elements are matched by number in the signature (13-dec-2026)
     ...  # imports of fitness_from_json, signature, get_operators
     # [step 1]
     assert list(self._genome) == [NODE_ZERO], f"{PARANOIA_VALUE_ERROR}: Can't deserialize into a non-empty genome"
@@ -565,7 +565,7 @@ def run_paranoia_checks(self) -> bool:
     assert all(d['_type'] != SYNTAX or len(d) == 1 for u, v, k, d in edges), (...)
     tree_edges = [(u, v) for u, v, k, d in edges if d['_type'] == SYNTAX]
     assert len(tree_edges) == len(set(tree_edges)), (...)
-    # NOTE[CC]: the key of a SYNTAX edge is 0, the first key networkx
+    # NOTE[GX]: the key of a SYNTAX edge is 0, the first key networkx
     # gives; the keys of the LINK edges are parameter ids, which start at 1,
     # so they never collide with it (20-dec-2026)
     assert all(k == 0 for u, v, k, d in edges if d['_type'] == SYNTAX), (...)
@@ -716,7 +716,7 @@ return _dump_frame_list(frame_list, tree, extra, packed)             # [6]
 ```python
 def dump(self, extra_parameters=None) -> str:
     # [step 1]
-    # NOTE[CC]: fix, a partial dict replaced the defaults and the dump raised
+    # NOTE[GX]: fix, a partial dict replaced the defaults and the dump raised
     # KeyError (16-dec-2026)
     extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | (extra_parameters or dict())
     if extra_parameters['$stripped']:
@@ -736,7 +736,7 @@ def dump(self, extra_parameters=None) -> str:
         NodeReference(self.genome, NODE_ZERO), tree, extra_parameters, tuple(), list()
     )
     # [step 5]
-    # NOTE[CC]: the top frame may declare $stripped or $dump_header too
+    # NOTE[GX]: the top frame may declare $stripped or $dump_header too
     # (16-dec-2026)
     top_path = frame_list[1][1] if len(frame_list) > 1 else frame_list[0][1]
     if not Individual._path_parameters(extra_parameters, top_path)['$dump_header']:
@@ -789,7 +789,7 @@ def _dump_frame_list(frame_list, tree, extra_parameters, packed) -> str:
     # [step 2]
     for nr, path in frame_list:
         # [step 3]
-        # a frame parameter writes its packed tree (NOTE[CC], 17-dec-2026)
+        # a frame parameter writes its packed tree (NOTE[GX], 17-dec-2026)
         local_parameters = Individual._path_parameters(extra_parameters, path)
         local_parameters |= {'_node': NodeView(nr)}
         local_parameters |= {'_byron': Individual.BYRON}
