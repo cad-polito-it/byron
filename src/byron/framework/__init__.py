@@ -54,6 +54,7 @@ from .macro import MaybeMacro as MaybeMacro
 from .macro import as_macro as as_macro
 from .macro import macro as macro
 from .parameter import array_parameter as array_parameter
+from .parameter import as_parameter as as_parameter
 from .parameter import choice_parameter as choice_parameter
 from .parameter import counter_parameter as counter_parameter
 from .parameter import float_array_parameter as float_array_parameter

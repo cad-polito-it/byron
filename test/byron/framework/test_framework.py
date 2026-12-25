@@ -34,30 +34,25 @@ DummyFrame = type('DummyFrame', (framework.FrameABC,), {})
 class TestAlternative:
     @patch('byron.framework.framework.rrandom')
     def test_successors_returns_random_choice(self, mock_rrandom: MagicMock, mock_se_dir: MagicMock) -> None:
-        Dummy1, Dummy2 = MagicMock(), MagicMock()
-        mock_rrandom.choice.return_value = Dummy2
+        mock_rrandom.choice.return_value = DummyMacro
 
-        FrameClass = framework.alternative(alternatives=[Dummy1, Dummy2])
+        FrameClass = framework.alternative(alternatives=[DummyFrame, DummyMacro])
         instance = FrameClass()
 
-        assert instance.successors == [Dummy2]
-        mock_rrandom.choice.assert_called_once_with((Dummy1, Dummy2))
+        assert instance.successors == [DummyMacro]
+        mock_rrandom.choice.assert_called_once_with((DummyFrame, DummyMacro))
 
     @patch('byron.classes.frame.FrameABC._patch_info')
     def test_naming_logic(self, mock_patch_info: MagicMock, mock_se_dir: MagicMock) -> None:
-        Dummy1 = MagicMock()
-
-        framework.alternative(alternatives=[Dummy1], name="MyCustomAlt")
+        framework.alternative(alternatives=[DummyFrame], name="MyCustomAlt")
         mock_patch_info.assert_called_with(custom_class_id="MyCustomAlt")
 
-        framework.alternative(alternatives=[Dummy1])
+        framework.alternative(alternatives=[DummyFrame])
         mock_patch_info.assert_called_with(name="FrameAlternative#")
 
     @patch('byron.classes.frame.FrameABC.add_node_check')
     def test_max_instances(self, mock_add_check: MagicMock, mock_se_dir: MagicMock) -> None:
-        Dummy1 = MagicMock()
-
-        framework.alternative(alternatives=[Dummy1], max_instances=5)
+        framework.alternative(alternatives=[DummyFrame], max_instances=5)
 
         mock_add_check.assert_called_once()
         args, _ = mock_add_check.call_args

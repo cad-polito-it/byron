@@ -47,7 +47,7 @@ from byron.classes.fitness import FitnessABC
 from byron.classes.frame import FrameABC
 from byron.classes.ids import IDS
 from byron.classes.jsonable import Jsonable, SerializationError
-from byron.classes.macro import Macro
+from byron.classes.macro import Macro, MacroAlternative
 from byron.classes.node import NODE_ZERO, Node
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
@@ -351,9 +351,10 @@ class Individual(Paranoid, Jsonable):
         """What the genome holds, regardless of the ids of its nodes.
 
         For each node, in preorder of the trees hung from node zero: the
-        class of its element, its number of children, and its parameters,
-        sorted by key, a plain value by its `repr` and a reference by the
-        preorder position of its target. Two individuals with the same
+        class of its element, the form it takes if it is an alternative of
+        macros, its number of children, and its parameters, sorted by key, a
+        plain value by its `repr` and a reference by the preorder position of
+        its target. Two individuals with the same
         fingerprint encode the same program, so an operator whose offspring
         has the fingerprint of a parent made a no-op.
         """
@@ -368,7 +369,10 @@ class Individual(Paranoid, Jsonable):
                 for k, p in sorted(G.nodes[node].items())
                 if isinstance(p, ParameterABC)
             )
-            fingerprint.append((type(G.nodes[node]['_selement']), children[node], parameters))
+            selement = G.nodes[node]['_selement']
+            # NOTE[CC]: the form of an alternative of macros too (25-dec-2026)
+            form = tuple(selement.form_path) if isinstance(selement, MacroAlternative) else ()
+            fingerprint.append((type(selement), form, children[node], parameters))
         return tuple(fingerprint)
 
     @property
@@ -520,6 +524,8 @@ class Individual(Paranoid, Jsonable):
                 'element': number,
                 'children': [int(c) for c in get_successors(NodeReference(G, n))],
             }
+            if isinstance(G.nodes[n]['_selement'], MacroAlternative):
+                node['form'] = G.nodes[n]['_selement'].form_path
             parameters = {k: p.to_json() for k, p in G.nodes[n].items() if isinstance(p, ParameterABC)}
             if parameters:
                 node['parameters'] = parameters
@@ -570,9 +576,17 @@ class Individual(Paranoid, Jsonable):
             if not issubclass(element, (Macro, FrameABC)):
                 raise SerializationError(f"element #{d['element']} is not a macro nor a frame")
             node = Node(d['id'])
-            G.add_node(node, _type=MACRO if issubclass(element, Macro) else FRAME, _selement=element())
+            selement = element()
+            if isinstance(selement, MacroAlternative):
+                try:
+                    selement.form_path = d['form']
+                except (KeyError, IndexError, TypeError, ValueError) as problem:
+                    raise SerializationError(f"node {d['id']} has an invalid form: {problem!r}") from problem
+            G.add_node(node, _type=MACRO if issubclass(element, Macro) else FRAME, _selement=selement)
             saved = d.get('parameters', dict())
-            for name, parameter_type in getattr(element, 'PARAMETERS', dict()).items():
+            # from the instance: the parameters of an alternative are those of
+            # its form
+            for name, parameter_type in getattr(selement, 'PARAMETERS', dict()).items():
                 if name not in saved:
                     raise SerializationError(f"node {d['id']} has no value for parameter {name!r}")
                 G.nodes[node][name] = parameter_type()

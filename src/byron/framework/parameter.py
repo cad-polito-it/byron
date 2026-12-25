@@ -27,6 +27,7 @@
 
 __all__ = [
     'array_parameter',
+    'as_parameter',
     'choice_parameter',
     'counter_parameter',
     'float_array_parameter',
@@ -43,15 +44,19 @@ from typing import Any, SupportsInt
 from byron.classes.jsonable import SerializationError
 from byron.classes.parameter import (
     ParameterABC,
+    ParameterAlternative,
     ParameterArrayABC,
     ParameterChoiceABC,
     ParameterFloatABC,
     ParameterFloatArrayABC,
     ParameterIntegerABC,
+    ParameterSharedABC,
+    ParameterStructuralABC,
 )
 from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
 from byron.user_messages import (
+    ByronOperatorFailure,
     check_no_duplicates,
     check_valid_length,
     check_valid_type,
@@ -562,4 +567,76 @@ def counter_parameter() -> type[ParameterABC]:
             self.value = T.COUNTER
 
     T._patch_info(name='Counter[]')
+    return T
+
+
+def as_parameter(element: type[ParameterABC] | str) -> type[ParameterABC]:
+    """Casts a string to a fixed parameter; returns a parameter as it is.
+
+    A string becomes a choice parameter with that string as its only
+    alternative. Equal strings give the same class.
+
+    Parameters
+    ----------
+    element : type[ParameterABC] | str
+        A parameter class or a string.
+
+    Returns
+    -------
+    type[ParameterABC]
+        The parameter class.
+    """
+    if isinstance(element, str):
+        return choice_parameter([element])
+    assert check_valid_type(element, ParameterABC, subclass=True)
+    return element
+
+
+# NOTE[CC]: not cached, as the frames: the operators `|` mark the class they
+# build, and two equal alternatives would share the mark (25-dec-2026)
+def _parameter_alternative(alternatives: tuple[type[ParameterABC], ...]) -> type[ParameterAlternative]:
+    """Returns the class of a parameter that takes one of several forms.
+
+    References and shared parameters are tied to the genome of their node,
+    which looks for them only among the parameters of the macros, so they
+    cannot be a form; a whole alternative can be shared.
+    """
+    assert not any(issubclass(a, (ParameterStructuralABC, ParameterSharedABC)) for a in alternatives), (
+        f"{PARANOIA_TYPE_ERROR}: reference or shared parameter in the alternative {alternatives!r}:"
+        + " expected parameters with a value of their own"
+        + " — write an alternative of macros, each with its parameter"
+    )
+
+    class T(ParameterAlternative):
+        """The alternative of parameters built by `_parameter_alternative`."""
+
+        __slots__ = []  # Preventing the automatic creation of __dict__
+
+        ALTERNATIVES = alternatives
+
+        def _set_random_form(self, form: type[ParameterABC]) -> None:
+            """Replaces the form with a new one, with a random value."""
+            self._form = form()
+            self._form.mutate(1.0)
+
+        def mutate(self, strength: float = 1.0) -> None:
+            """Draws a form with probability `strength`; if it is not a new
+            one, mutates the current form.
+            """
+            current = self._form
+            if current is None or rrandom.boolean(strength):
+                form = rrandom.choice(alternatives)
+                if current is None or form is not type(current):
+                    self._set_random_form(form)
+                    return
+            current.mutate(strength)
+
+        def change_form(self) -> None:
+            """Gives the parameter another form, with a random value."""
+            others = [a for a in alternatives if a is not type(self._form)]
+            if not others:
+                raise ByronOperatorFailure("No other form for an alternative of parameters")
+            self._set_random_form(rrandom.choice(others))
+
+    T._patch_info(name='Alternative[' + ' | '.join(str(a) for a in alternatives) + ']')
     return T

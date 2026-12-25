@@ -2,42 +2,77 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests of the math-like notation for frames: lists, tuples and `-` are
-sequences, sets and `|` are alternatives."""
+"""Tests of the math-like notation: `|` is an alternative, `+` a sequence,
+and a list of one element a nested group."""
 
 import os
 import subprocess
 import sys
+import types
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 import byron
 from byron.classes.frame import FrameAlternative, FrameBunch, FrameSequence, MacroBunch
+from byron.classes.macro import Macro
+from byron.classes.parameter import ParameterABC
 from byron.classes.selement import SElement
 from byron.operators.initializers import random_individual
 
 
 def test_chains_are_flat() -> None:
     a, b, c = byron.f.macro('na'), byron.f.macro('nb'), byron.f.macro('nc')
-    alternative = a | b | c
-    assert issubclass(alternative, FrameAlternative)
-    assert alternative.ALTERNATIVES == (a, b, c)
-    sequence = a - b - c
-    assert issubclass(sequence, FrameSequence)
-    assert sequence.SEQUENCE == (a, b, c)
+    x, y, z = (byron.f.sequence([m]) for m in (a, b, c))
+    for alternative in (x | y | z, x | (y | z), (x | y) | z):
+        assert issubclass(alternative, FrameAlternative)
+        assert alternative.ALTERNATIVES == (x, y, z)
+    for sequence in (a + b + c, a + (b + c), (a + b) + c):
+        assert issubclass(sequence, FrameSequence)
+        assert sequence.SEQUENCE == (a, b, c)
 
 
-def test_minus_binds_tighter_than_bar() -> None:
+def test_plus_binds_tighter_than_bar() -> None:
     a, b, c = byron.f.macro('pa'), byron.f.macro('pb'), byron.f.macro('pc')
-    frame = a - b | c
+    frame = a + b | c
     assert issubclass(frame, FrameAlternative)
     first, second = frame.ALTERNATIVES
     assert issubclass(first, FrameSequence) and first.SEQUENCE == (a, b)
     assert second is c
 
 
-def test_explicit_and_named_frames_are_not_spliced() -> None:
+def test_square_brackets_nest() -> None:
+    a, b, c, d = (byron.f.macro(f'g{x}') for x in 'abcd')
+    ab, bc = a | b, b | c
+    assert (a | [bc]).ALTERNATIVES == (a, bc)
+    assert ([ab] | c).ALTERNATIVES == (ab, c)
+    assert (d | [ab] | [bc] | a).ALTERNATIVES == (d, ab, bc, a)
+    ab, bc = a + b, b + c
+    assert (a + [bc]).SEQUENCE == (a, bc)
+    assert ([ab] + c).SEQUENCE == (ab, c)
+    assert (d + [ab] + d).SEQUENCE == (d, ab, d)
+    # a group in a factory is its element, and groups can be nested
+    assert byron.f.sequence([a, [bc]]).SEQUENCE == (a, bc)
+    assert byron.f.bunch([a, [b]]).POOL == (a, b)
+    assert (a | [[b]]).ALTERNATIVES == (a, b)
+    assert byron.f.as_frame([ab]) is ab
+
+
+def test_brackets_make_no_difference_between_operators() -> None:
+    a, b, c = (byron.f.macro(f'h{x}') for x in 'abc')
+    for frame in (a + (b | c), a + [b | c]):
+        first, second = frame.SEQUENCE
+        assert first is a and second.ALTERNATIVES == (b, c)
+
+
+def test_two_groups_need_a_factory() -> None:
+    a, b = byron.f.macro('ta'), byron.f.macro('tb')
+    with pytest.raises(TypeError):
+        [a | b] | [b | a]
+    assert isinstance([a + b] + [b + a], list)
+
+
+def test_explicit_and_named_elements_are_not_spliced() -> None:
     a, b, c = byron.f.macro('sa'), byron.f.macro('sb'), byron.f.macro('sc')
     explicit = byron.f.alternative([a, b])
     assert (explicit | c).ALTERNATIVES == (explicit, c)
@@ -46,22 +81,39 @@ def test_explicit_and_named_frames_are_not_spliced() -> None:
     assert (named | c).ALTERNATIVES == (named, c)
 
 
-def test_strings_and_containers_are_cast() -> None:
+def test_strings_are_cast() -> None:
     a = byron.f.macro('ca')
-    frame = 'cx' - a - ['cy', {'cz', 'cw'}]
-    first, second, third, fourth = frame.SEQUENCE
+    first, second, third = ('cx' + a + 'cy').SEQUENCE
     assert first.TEXT == 'cx' and second is a and third.TEXT == 'cy'
-    assert issubclass(fourth, FrameAlternative)
-    nested = byron.f.sequence(['ck', ('cl', 'cm'), {'cn', 'co'}])
-    assert issubclass(nested.SEQUENCE[1], FrameSequence)
-    assert issubclass(nested.SEQUENCE[2], FrameAlternative)
+
+
+@pytest.mark.paranoia
+@pytest.mark.parametrize('nested', [['rb', 'rc'], [], ('rb', 'rc'), {'rb', 'rc'}, frozenset(['rb'])], ids=repr)
+def test_nested_containers_are_rejected(nested: object) -> None:
+    for factory in (byron.f.sequence, byron.f.alternative, byron.f.bunch):
+        with pytest.raises(AssertionError, match='inside the grammar'):
+            factory(['ra', nested])
+    with pytest.raises(AssertionError, match='inside the grammar'):
+        byron.f.as_frame(nested)
+
+
+def test_other_operands_are_rejected() -> None:
+    a, b = byron.f.macro('ua'), byron.f.macro('ub')
+    for operation in (
+        lambda: a - b,
+        lambda: a + 1,
+        lambda: a + ('b', 'c'),
+        lambda: a | {'b', 'c'},
+        lambda: 'b' + SElement,
+    ):
+        with pytest.raises(TypeError):
+            operation()
 
 
 def test_unions_are_still_unions() -> None:
     # annotations such as `SElement | None` must keep working
-    assert SElement | None == SElement | None
-    with pytest.raises(TypeError):
-        byron.f.macro('ua') - 1
+    for union in (SElement | None, ParameterABC | None, ParameterABC | Macro, byron.f.integer_parameter(0, 9) | None):
+        assert isinstance(union, types.UnionType)
 
 
 def test_set_order_does_not_depend_on_the_hash_seed() -> None:

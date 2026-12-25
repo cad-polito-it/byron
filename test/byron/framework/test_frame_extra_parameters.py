@@ -17,7 +17,7 @@ def factories() -> list:
     """Returns a function per frame factory, taking keyword arguments."""
     return [
         lambda **kw: byron.f.sequence(['xp_s'], **kw),
-        lambda **kw: byron.f.alternative(['xp_a', 'xp_b'], **kw),
+        lambda **kw: byron.f.alternative(['xp_a', byron.f.sequence(['xp_b'])], **kw),
         lambda **kw: byron.f.bunch(['xp_c'], size=2, **kw),
         lambda **kw: byron.f.bnf([['xp_d'], ['xp_e', byron.f.SELF]], **kw),
     ]

@@ -3,26 +3,27 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`operators/graph_tools.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/graph_tools.py) |
-| **Code time** | 22-Dec-2026 15:17:33 |
-| **Commit** | [`f79aede`](https://github.com/cad-polito-it/byron/commit/f79aedeabbc4ad7f367037f66e45efd0fe9ec698) *feat(sys)!: rename log_operators to operators_log and polish reports* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Code time** | 12-Dec-2026 18:35:46 |
+| **Commit** | [`fa164e9`](https://github.com/cad-polito-it/byron/commit/fa164e993482b9fe7f5fd28c9074bf04de365379) *style(operators): document and annotate every function (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 14:29:22 |
 
 ## Overview
 
-Adds a macro node with a fresh, uninitialized instance of each of its parameters; shared parameters are bound to the genome. Returns the new node. Used by [`_recursive_unroll`](_recursive_unroll.md).
+Adds a macro node with a fresh, uninitialized instance of each of its parameters ([`_add_parameters`](_add_parameters.md)), and returns it. An alternative of macros first gets its form ([`_draw_form`](_draw_form.md)), which decides the parameters. Used by [`_recursive_unroll`](_recursive_unroll.md).
 
 ## Implementation
 
 ```python
-def _unroll_macro(macro_class, G) -> int:
+def _unroll_macro(macro_class: type[Macro], G: nx.classes.MultiDiGraph) -> int:
     node_id = Node()
     G.add_node(node_id)
+
     macro_instance = macro_class()
+    if isinstance(macro_instance, MacroAlternative):
+        _draw_form(macro_instance, macro_instance.ALTERNATIVES)
     G.nodes[node_id]['_type'] = MACRO
     G.nodes[node_id]['_selement'] = macro_instance
-    for k, p in macro_instance.parameter_types.items():
-        G.nodes[node_id][k] = p()
-        if isinstance(G.nodes[node_id][k], ParameterSharedABC):
-            G.nodes[node_id][k].bind(G)
+    _add_parameters(G, node_id)
+
     return node_id
 ```

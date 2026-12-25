@@ -31,9 +31,11 @@
 
 """Mutations: genetic operators that change a clone of a single parent.
 
-Besides the operators on bunches and frames, one parameter mutation is
-created for each `Parameter*ABC` class of `byron.classes.parameter`, plus
-`parameter_mutation_any` for all the parameters: e.g.,
+Besides the operators on bunches and frames, and the three that change the
+form of an alternative, of macros, of frames or of parameters, one parameter
+mutation is created for each `Parameter*ABC` class of
+`byron.classes.parameter`, plus `parameter_mutation_any` for all the
+parameters: e.g.,
 `parameter_mutation_array` mutates only `ParameterArrayABC` parameters (see
 `_parameter_kinds`). A new ABC in that module gets its mutation, without any
 list to update. The names of the generated operators are added to `__all__`
@@ -43,14 +45,18 @@ such as ty or the completion of an IDE, do not see them.
 
 # NOTE: the order of the operators is the order of their definition, not of
 # `__all__`: `shuffle_frame` keeps the place of the old `shuffle_subsections`,
-# and the parameter mutations are appended at the end of the module, since it
-# drives the random choices of the EAs
+# the alternative mutations follow it, and the parameter mutations are
+# appended at the end of the module, since it drives the random choices of the
+# EAs
 # NOTE[CC]: `generic_parameter_mutation` and `array_parameter_mutation` are
 # now `parameter_mutation_any` and `parameter_mutation_array`, created with
 # the other parameter mutations by `_register_parameter_mutations`
 # (22-dec-2026)
 __all__ = [
     'add_macro_to_bunch',
+    'frame_alternative_mutation',
+    'macro_alternative_mutation',
+    'parameter_alternative_mutation',
     'remove_macro_from_bunch',
     'shuffle_frame',
     'shuffle_macrobunch',
@@ -64,18 +70,27 @@ from math import floor
 from networkx import MultiDiGraph
 
 from byron.classes import (
+    FrameAlternative,
     FrameBunch,
     FrameSequence,
     Individual,
     Macro,
+    MacroAlternative,
     MacroBunch,
     NodeReference,
     NodeView,
     ParameterABC,
+    ParameterAlternative,
     ParameterLocalReferenceABC,
 )
 from byron.global_symbols import FRAMEWORK, PARANOIA_VALUE_ERROR
-from byron.operators.graph_tools import initialize_subtree, unroll_selement
+from byron.operators.graph_tools import change_macro_form, initialize_subtree, unroll_selement
+from byron.operators.xover_tools import (
+    _change_frame_form,
+    _macro_alternatives,
+    _other_frame_forms,
+    _repair_references,
+)
 from byron.randy import rrandom
 from byron.registry import genetic_operator
 from byron.tools.graph import get_successors, remove_nodes, set_successors_order
@@ -297,6 +312,135 @@ def shuffle_frame(parent: Individual, strength: float = 1.0) -> list[Individual]
     if _has_broken_local_references(G, children):
         raise ByronOperatorFailure("A local reference lost its allowed target")
     return [offspring]
+
+
+# =[ ALTERNATIVE MUTATIONS ]==================================================
+
+
+# NOTE[CC]: these three change the alternative itself, always, and never pass
+# the mutation down to its current form (25-dec-2026)
+@genetic_operator(num_parents=1)
+def macro_alternative_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
+    """Gives another form to a random alternative of macros of a clone.
+
+    The alternative is drawn uniformly among those with at least two forms,
+    including the ones nested in the current form of another. Its new form is
+    drawn uniformly among the others, and gets new random parameters. The node
+    keeps its place, and the references to it stay, unless they do not accept
+    the new form: those get a new target.
+
+    Parameters
+    ----------
+    parent : Individual
+        The individual to mutate; it is cloned and left untouched.
+    strength : float
+        Unused, kept for API consistency.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If no alternative of macros can change, or if a reference cannot get
+        a new target.
+    """
+
+    offspring = parent.clone
+    G = offspring.genome
+    candidates = [(n, a) for n in select_nodes(G, element=MacroAlternative) for a in _macro_alternatives(G, n)]
+    if not candidates:
+        raise ByronOperatorFailure("No alternative of macros with another form")
+    node, alternative = rrandom.choice(candidates)
+    change_macro_form(NodeReference(G, node), alternative)
+    _repair_references(G)
+    return [offspring]
+
+
+@genetic_operator(num_parents=1)
+def frame_alternative_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
+    """Gives another form to a random alternative of frames of a clone.
+
+    The alternative, which may be a rule built by `bnf`, is drawn uniformly
+    among those with at least two forms. The subtree of its current form is
+    replaced by a new random one, of a form drawn uniformly among the others.
+    The references into the old subtree get a new target.
+
+    Parameters
+    ----------
+    parent : Individual
+        The individual to mutate; it is cloned and left untouched.
+    strength : float
+        Unused, kept for API consistency.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If no alternative of frames can change, if the new subtree would be
+        nested too deep, or if a reference cannot get a new target.
+    """
+
+    offspring = parent.clone
+    G = offspring.genome
+    candidates = [n for n in select_nodes(G, element=FrameAlternative) if _other_frame_forms(G, n)]
+    if not candidates:
+        raise ByronOperatorFailure("No alternative of frames with another form")
+    _change_frame_form(G, rrandom.choice(candidates))
+    _repair_references(G)
+    return [offspring]
+
+
+@genetic_operator(num_parents=1)
+def parameter_alternative_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:
+    """Gives another form to a random alternative of parameters of a clone.
+
+    The alternative is drawn uniformly among those with at least two forms,
+    including the ones nested in the current form of another; those inside a
+    shared parameter are left to `parameter_mutation_shared`. Its new form is
+    drawn uniformly among the others, and gets a random value.
+
+    Parameters
+    ----------
+    parent : Individual
+        The individual to mutate; it is cloned and left untouched.
+    strength : float
+        Unused, kept for API consistency.
+
+    Returns
+    -------
+    list[Individual]
+        A list containing one offspring individual.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If no alternative of parameters can change.
+    """
+
+    offspring = parent.clone
+    G = offspring.genome
+    candidates = [
+        alternative
+        for n in select_nodes(G, parameter=ParameterAlternative)
+        for p in G.nodes[n].values()
+        if isinstance(p, ParameterAlternative)
+        for alternative in p.levels
+        if any(a is not type(alternative.form) for a in alternative.ALTERNATIVES)
+    ]
+    if not candidates:
+        raise ByronOperatorFailure("No alternative of parameters with another form")
+    rrandom.choice(candidates).change_form()
+    return [offspring]
+
+
+# =[ HELPERS ]================================================================
 
 
 def _swap_random_pairs(items: Sequence[int], strength: float) -> list[int]:

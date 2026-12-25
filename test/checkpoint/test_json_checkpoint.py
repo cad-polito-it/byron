@@ -43,7 +43,14 @@ def make_grammar(text: str = 'add {c} {r:.3f} {k}') -> type:
     use = byron.f.macro(
         'use {v} {a}', v=byron.f.global_reference(var, creative_zeal=1), a=byron.f.array_parameter(range(0, 9), 3)
     )
-    return byron.f.sequence([byron.f.bunch([var], size=2), byron.f.bunch([add, jmp, use], size=(3, 8))])
+    either = byron.f.macro('or {v}', v=byron.f.integer_parameter(0, 9) | byron.f.float_parameter(0, 1))
+    return byron.f.sequence(
+        [
+            byron.f.bunch([var], size=2),
+            byron.f.bunch([add, jmp, use, either | 'nop'], size=(3, 8)),
+            either + 'end' | byron.f.sequence(['end']),
+        ]
+    )
 
 
 def make_plain_grammar() -> type:

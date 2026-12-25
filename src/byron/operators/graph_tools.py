@@ -23,20 +23,30 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
-__all__ = ['fasten_subtree_parameters', 'initialize_subtree', 'unroll_individual', 'unroll_selement']
+__all__ = [
+    'change_macro_form',
+    'fasten_subtree_parameters',
+    'initialize_subtree',
+    'unroll_individual',
+    'unroll_selement',
+]
+
+from collections.abc import Sequence
 
 import networkx as nx
 
 from byron.classes import monitor
 from byron.classes.frame import FrameABC
 from byron.classes.individual import Individual
-from byron.classes.macro import Macro
+from byron.classes.macro import Macro, MacroAlternative
 from byron.classes.node import NODE_ZERO, Node
 from byron.classes.node_reference import NodeReference
-from byron.classes.parameter import ParameterSharedABC
+from byron.classes.parameter import ParameterABC, ParameterSharedABC, ParameterStructuralABC
 from byron.classes.selement import SElement
 from byron.global_symbols import FRAME, FRAMEWORK, MACRO, PARANOIA_VALUE_ERROR, SE_DIRECTORY
+from byron.randy import rrandom
 from byron.tools.graph import fasten_subtree_parameters, get_node_parameters
 from byron.user_messages.checks import check_valid_types
 from byron.user_messages.exception import ByronOperatorFailure
@@ -115,14 +125,58 @@ def initialize_subtree(node_reference: NodeReference) -> None:
 
     Calls `mutate(1)` on every parameter in the subtree rooted at
     `node_reference`. Each parameter must still be uninitialized, unless it
-    is a shared parameter that this node does not own.
+    is a shared parameter: its value may come from another instance, even
+    one that is no longer in the genome.
     """
 
     for _, p in get_node_parameters(node_reference.graph, node_reference.node):
-        assert p.value is None or (isinstance(p, ParameterSharedABC) and not p.is_owner), (
-            f"{PARANOIA_VALUE_ERROR}: {p} already initialized"
-        )
+        # NOTE[CC]: fix, the check failed when a macro took over the shared
+        # value of the last one that had left the genome (25-dec-2026)
+        assert p.value is None or isinstance(p, ParameterSharedABC), f"{PARANOIA_VALUE_ERROR}: {p} already initialized"
         p.mutate(1)
+
+
+def change_macro_form(node_reference: NodeReference, alternative: MacroAlternative) -> None:
+    """Gives another form to an alternative of macros, in its node.
+
+    The new form is drawn uniformly among the others, and its parameters
+    replace those of the old one, with random values. The node keeps its id
+    and its place, so the references to it stay, but some may not accept the
+    new form as a target (see `_repair_references` in `xover_tools.py`).
+
+    Parameters
+    ----------
+    node_reference : NodeReference
+        The node of the alternative.
+    alternative : MacroAlternative
+        The element of the node, or an alternative nested in its forms.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If there is no other form, or if a new reference has no target.
+    """
+    G, node = node_reference.graph, node_reference.node
+    attributes = G.nodes[node]
+    assert any(alternative is face for face in attributes['_selement'].faces), (
+        f"{PARANOIA_VALUE_ERROR}: {alternative!r} is not in node {node}"
+    )
+    others = [a for a in alternative.ALTERNATIVES if a is not type(alternative.form)]
+    if not others:
+        raise ByronOperatorFailure("No other form for an alternative of macros")
+
+    # take away the old parameters, with their edges and their ownerships
+    for key in [k for k, p in attributes.items() if isinstance(p, ParameterABC)]:
+        if isinstance(attributes[key], ParameterStructuralABC):
+            attributes[key].value = None
+        parameter = attributes.pop(key)
+        if isinstance(parameter, ParameterSharedABC):
+            parameter.pass_ownership(G)
+
+    _draw_form(alternative, others)
+    _add_parameters(G, node)
+    fasten_subtree_parameters(node_reference)
+    initialize_subtree(node_reference)
 
 
 # =[ PRIVATE FUNCTIONS ]======================================================
@@ -182,11 +236,25 @@ def _unroll_macro(macro_class: type[Macro], G: nx.classes.MultiDiGraph) -> int:
     G.add_node(node_id)
 
     macro_instance = macro_class()
+    if isinstance(macro_instance, MacroAlternative):
+        _draw_form(macro_instance, macro_instance.ALTERNATIVES)
     G.nodes[node_id]['_type'] = MACRO
     G.nodes[node_id]['_selement'] = macro_instance
-    for k, p in macro_instance.parameter_types.items():
-        G.nodes[node_id][k] = p()
-        if isinstance(G.nodes[node_id][k], ParameterSharedABC):
-            G.nodes[node_id][k].bind(G)
+    _add_parameters(G, node_id)
 
     return node_id
+
+
+def _draw_form(alternative: MacroAlternative, forms: Sequence[type[Macro]]) -> None:
+    """Draws the form of an alternative of macros, and of any nested one."""
+    alternative.form = rrandom.choice(forms)()
+    if isinstance(alternative.form, MacroAlternative):
+        _draw_form(alternative.form, alternative.form.ALTERNATIVES)
+
+
+def _add_parameters(G: nx.classes.MultiDiGraph, node: int) -> None:
+    """Adds to a macro node a fresh instance of each of its parameters."""
+    for k, p in G.nodes[node]['_selement'].parameter_types.items():
+        G.nodes[node][k] = p()
+        if isinstance(G.nodes[node][k], ParameterSharedABC):
+            G.nodes[node][k].bind(G)

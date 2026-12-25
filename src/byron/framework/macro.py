@@ -33,6 +33,7 @@ from typing import Any
 from byron.classes.macro import Macro
 from byron.classes.node_view import NodeView
 from byron.classes.parameter import ParameterABC
+from byron.framework.parameter import as_parameter
 from byron.global_symbols import PARANOIA_VALUE_ERROR
 
 # from byron.user_messages import *
@@ -88,7 +89,9 @@ def macro(text: str, *, safe_format: bool = False, **parameters: Any) -> type[Ma
     appearing in curly brackets, e.g.,
     ``"My name is {surname}, {name} {surname}"``.
 
-    Parameters are specified as keyword arguments.
+    Parameters are specified as keyword arguments. A string is a parameter
+    with a fixed value (see `as_parameter`), and ``P1 | P2`` a parameter that
+    is either `P1` or `P2` (see `alternative`).
 
     Note: The text and the parameters are eventually parsed by the
     ``str.format()``, thus the `Format Specification Mini-Language` `[1]`_ may
@@ -138,8 +141,8 @@ def macro(text: str, *, safe_format: bool = False, **parameters: Any) -> type[Ma
     for n, p in parameters.items():
         if n[0] != "_":
             assert Macro.is_name_valid(n), f"{PARANOIA_VALUE_ERROR}: invalid parameter name: {n!r}"
-            assert check_valid_type(p, ParameterABC, subclass=True)
-            macro_parameters.append((n, p))
+            # NOTE[CC]: a string is a fixed parameter (25-dec-2026)
+            macro_parameters.append((n, as_parameter(p)))
         else:
             extra_parameters.append((n, p))
 

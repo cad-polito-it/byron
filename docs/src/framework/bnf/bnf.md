@@ -4,8 +4,8 @@
 | --- | --- |
 | **Source** | [`framework/bnf.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/bnf.py) |
 | **Code time** | 22-Dec-2026 15:17:33 |
-| **Commit** | [`f79aede`](https://github.com/cad-polito-it/byron/commit/f79aedeabbc4ad7f367037f66e45efd0fe9ec698) *feat(sys)!: rename log_operators to operators_log and polish reports* |
-| **Doc time** | 24-Dec-2026 13:20:07 |
+| **Commit** | [`f79aede`](https://github.com/cad-polito-it/byron/commit/f79aedeabbc4ad7f367037f66e45efd0fe9ec698) *feat(sys)!: rename log_operators to operators_log and polish reports (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 14:28:41 |
 
 ## Overview
 
@@ -29,29 +29,39 @@ return root                                                    # [6]
 ## Implementation
 
 ```python
-def bnf(production, name=None, extra_parameters=None, *, depth_limit=20, **kwargs) -> type[FrameABC]:
+def bnf(
+    production: list[list[type[SElement] | MaybeMacro]],
+    name: str | None = None,
+    extra_parameters: dict | None = None,
+    *,
+    depth_limit: int | None = 20,
+    **kwargs: Any,
+) -> type[FrameABC]:
     # [step 1]
-    assert depth_limit is None or (isinstance(depth_limit, int) and depth_limit >= 1), ...
+    assert depth_limit is None or (isinstance(depth_limit, int) and depth_limit >= 1), (
+        f"{PARANOIA_VALUE_ERROR}: invalid depth limit {depth_limit!r}: expected an int >= 1 or None"
+    )
     # [step 2]
-    # each alternative sequence is a frame of its own
     derivations = list()
     for expression in production:
         frame = sequence(expression)
         frame._patch_info(name='BNF:' + base_name(frame.BYRON_CLASS_NAME) + '#')
         derivations.append(frame)
+
     # [step 3]
-    # NOTE[CC]: the keywords go to `alternative`, which takes those
-    # starting with `_` as extra parameters and rejects the others (20-dec-2026)
-    root = alternative(derivations, name=name, extra_parameters=extra_parameters, **kwargs)
+    # (Any: the derivations are frames, so the alternative is a frame)
+    root: Any = alternative(derivations, name=name, extra_parameters=extra_parameters, **kwargs)
     root.DEPTH_LIMIT = depth_limit
     # [step 4]
     if not name:
         root._patch_info(name="BNF#")
+
     # [step 5]
     # patch derivations to include a self reference
     for derivation in root.ALTERNATIVES:
         if SELF in derivation.SEQUENCE:
             derivation.SEQUENCE = tuple(f if f != SELF else root for f in derivation.SEQUENCE)
+
     # [step 6]
     return root
 ```

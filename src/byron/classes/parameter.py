@@ -27,6 +27,7 @@
 
 __all__ = [
     'ParameterABC',
+    'ParameterAlternative',
     'ParameterArrayABC',
     'ParameterChoiceABC',
     'ParameterFloatABC',
@@ -447,6 +448,92 @@ class ParameterFrameABC(ParameterStructuralABC):
     def get_potential_targets(self, tree: DiGraph) -> list[int]:
         """Lists the packed trees the parameter may target."""
         raise NotImplementedError
+
+
+# NOTE[CC]: not named `ParameterAlternativeABC` on purpose, or it would get a
+# parameter mutation of its own beside `parameter_alternative_mutation`
+# (25-dec-2026)
+class ParameterAlternative(ParameterABC):
+    """Parameter that takes the form of one of several parameters.
+
+    Classes are created by `byron.f.alternative`, or by `P1 | P2`. An
+    instance holds its current form, an instance of one of `ALTERNATIVES`,
+    whose value is its value; until it is initialized, it has neither. A
+    form may be a `ParameterAlternative` too.
+
+    Attributes
+    ----------
+    ALTERNATIVES : tuple[type[ParameterABC], ...]
+        The classes of the possible forms.
+    form : ParameterABC | None
+        The current form, `None` until the parameter is initialized.
+    levels : list[ParameterAlternative]
+        The alternative, its form if it is an alternative too, and so on.
+    """
+
+    __slots__ = ['_form']  # Preventing the automatic creation of __dict__
+
+    ALTERNATIVES: tuple[type[ParameterABC], ...]
+
+    _form: ParameterABC | None
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._form = None
+
+    @abstractmethod
+    def change_form(self) -> None:
+        """Gives the parameter another form, with a random value."""
+        raise NotImplementedError
+
+    @property
+    def form(self) -> ParameterABC | None:
+        """The current form."""
+        return self._form
+
+    @property
+    def levels(self) -> list[ParameterAlternative]:
+        """The alternatives nested in each other, from the outermost."""
+        return [self, *(self._form.levels if isinstance(self._form, ParameterAlternative) else ())]
+
+    @property
+    def value(self) -> Any:  # (Any: the value depends on the form)
+        """The value of the current form."""
+        return None if self._form is None else self._form.value
+
+    @value.setter
+    def value(self, new_value: Any) -> None:
+        assert self._form is not None, (
+            f"{PARANOIA_VALUE_ERROR}: {self!r} has no form: expected an initialized parameter"
+        )
+        self._form.value = new_value
+
+    def is_correct(self, obj: Any) -> bool:
+        """Tells whether `obj` is correct for the current form."""
+        return self._form is not None and self._form.is_correct(obj)  # ty: ignore[missing-attribute]
+
+    def run_paranoia_checks(self) -> bool:
+        """Runs the paranoia checks of the current form."""
+        assert self._form is not None, (
+            f"{PARANOIA_VALUE_ERROR}: {self!r} has no form: expected an initialized parameter"
+        )
+        return self._form.run_paranoia_checks() and super().run_paranoia_checks()
+
+    def to_json(self) -> dict:
+        """The index of the form and its data, as JSON-able data."""
+        if self._form is None:
+            return {'form': None}
+        return {'form': self.ALTERNATIVES.index(type(self._form)), 'parameter': self._form.to_json()}
+
+    def from_json(self, data: dict) -> None:
+        """Restores the form and its value from JSON-able data."""
+        try:
+            form = None if data['form'] is None else self.ALTERNATIVES[data['form']]()
+            if form is not None:
+                form.from_json(data['parameter'])
+        except (KeyError, IndexError, TypeError) as problem:
+            raise SerializationError(f"{type(self)!r}: invalid form: {problem}") from problem
+        self._form = form
 
 
 def _is_json_value(value: Any) -> bool:

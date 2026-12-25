@@ -47,6 +47,8 @@ from typing import Any
 
 import networkx as nx
 
+from byron.classes.frame import FrameAlternative
+from byron.classes.macro import MacroAlternative
 from byron.classes.node import NODE_ZERO, Node
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
@@ -58,9 +60,13 @@ from byron.classes.parameter import (
     ParameterSharedABC,
     ParameterStructuralABC,
 )
+from byron.classes.selement import SElement
 from byron.global_symbols import ATTRIBUTE_PROVIDERS, FRAMEWORK, PARANOIA_VALUE_ERROR
-from byron.tools.graph import get_node_parameters, get_predecessor, get_structure, get_successors
+from byron.operators.graph_tools import initialize_subtree, unroll_selement
+from byron.randy import rrandom
+from byron.tools.graph import get_node_parameters, get_predecessor, get_structure, get_successors, remove_nodes
 from byron.tools.selector import select_nodes
+from byron.user_messages import ByronOperatorFailure
 
 # =[ THE STRUCTURE TREE ]=====================================================
 
@@ -163,6 +169,8 @@ def _copy_subtrees(
         for key, value in G2.nodes[old].items():
             if key == '_selement':
                 G1.nodes[new][key] = value.__class__()
+                if isinstance(value, MacroAlternative):
+                    G1.nodes[new][key].form_path = value.form_path
             elif isinstance(value, ParameterStructuralABC):
                 # a deep copy would also copy the whole donor genome
                 param = value.__class__()
@@ -172,7 +180,10 @@ def _copy_subtrees(
                 G1.nodes[new][key] = value.__class__()
                 G1.nodes[new][key].bind(G1)
                 if G1.nodes[new][key].is_owner:  # the first in G1: the donor's value
-                    G1.nodes[new][key].value = deepcopy(value.value)
+                    # NOTE[CC]: fix, only the value was copied, so the sigma of
+                    # a shared float, the symbols of a shared array and the
+                    # form of a shared alternative were lost (25-dec-2026)
+                    G1.nodes[new][key].from_json(value.to_json())
             elif key == '_type' or isinstance(value, ParameterABC):
                 G1.nodes[new][key] = deepcopy(value)
     for old in old_nodes:
@@ -286,3 +297,70 @@ def _repair_references(G: nx.MultiDiGraph) -> None:
         # a global reference may have removed a detached component
         if node in G and not _has_legal_target(param):
             param.mutate(1.0)
+
+
+# =[ ALTERNATIVES ]===========================================================
+
+
+def _macro_alternatives(G: nx.MultiDiGraph, node: int) -> list[MacroAlternative]:
+    """Lists the alternatives of macros of a node that can change form.
+
+    They are the element of the node and the alternatives nested in its
+    current form, if they have at least another form.
+    """
+    selement = G.nodes[node]['_selement']
+    if not isinstance(selement, MacroAlternative):
+        return []
+    return [
+        f
+        for f in selement.faces
+        if isinstance(f, MacroAlternative) and any(a is not type(f.form) for a in f.ALTERNATIVES)
+    ]
+
+
+def _other_frame_forms(G: nx.MultiDiGraph, node: int) -> list[type[SElement]]:
+    """Lists the forms a node could take instead of its current one.
+
+    The result is empty if the node is not an alternative of frames, or if
+    it has a single form.
+    """
+    selement = G.nodes[node]['_selement']
+    if not isinstance(selement, FrameAlternative):
+        return []
+    (child,) = _children(G, node)
+    return [a for a in type(selement).ALTERNATIVES if a is not type(G.nodes[child]['_selement'])]
+
+
+def _change_frame_form(G: nx.MultiDiGraph, node: int) -> None:
+    """Gives another form to an alternative of frames.
+
+    The subtree of the current form is replaced by a new random one of a form
+    drawn uniformly among the others. It is nested in the same frames, as
+    far as `DEPTH_LIMIT` is concerned. The references into the old subtree
+    are left without a target, for `_repair_references`.
+
+    Raises
+    ------
+    ByronOperatorFailure
+        If there is no other form, or if the new subtree would be nested too
+        deep.
+    """
+    options = _other_frame_forms(G, node)
+    if not options:
+        raise ByronOperatorFailure("No other form for an alternative of frames")
+
+    # the frames from the node up to the root of its tree, both included,
+    # enclose the new subtree
+    depths = dict()
+    ancestor = node
+    while ancestor != NODE_ZERO:
+        frame = type(G.nodes[ancestor]['_selement'])
+        if frame.DEPTH_LIMIT is not None:
+            depths[frame] = depths.get(frame, 0) + 1
+        ancestor = get_predecessor(NodeReference(G, ancestor))
+
+    (child,) = _children(G, node)
+    remove_nodes(G, _subtree(G, child))
+    new_child = unroll_selement(rrandom.choice(options), G, depths)
+    G.add_edge(node, new_child.node, _type=FRAMEWORK)
+    initialize_subtree(new_child)

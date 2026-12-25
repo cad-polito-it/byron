@@ -102,7 +102,8 @@ def test_kinds_follow_the_abcs() -> None:
     kinds = mutations._parameter_kinds()
     assert [k for k, _ in kinds] == KINDS
     assert kinds[-1] == ('any', ParameterABC)
-    abcs = {getattr(parameter_module, n) for n in parameter_module.__all__} - {ParameterABC}
+    # `ParameterAlternative` has `parameter_alternative_mutation` instead
+    abcs = {getattr(parameter_module, n) for n in parameter_module.__all__ if n.endswith('ABC')} - {ParameterABC}
     assert {t for _, t in kinds[:-1]} == abcs
 
 
@@ -122,6 +123,9 @@ def test_parameter_mutations_come_last() -> None:
     # `__all__` is sorted, the generated names are appended to it
     assert mutations.__all__[: -len(names)] == [
         'add_macro_to_bunch',
+        'frame_alternative_mutation',
+        'macro_alternative_mutation',
+        'parameter_alternative_mutation',
         'remove_macro_from_bunch',
         'shuffle_frame',
         'shuffle_macrobunch',
@@ -134,6 +138,9 @@ def test_parameter_mutations_come_last() -> None:
         'remove_macro_from_bunch',
         'shuffle_macrobunch',
         'shuffle_frame',
+        'macro_alternative_mutation',
+        'frame_alternative_mutation',
+        'parameter_alternative_mutation',
         *names,
     ]
 

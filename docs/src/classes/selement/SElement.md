@@ -4,12 +4,12 @@
 | --- | --- |
 | **Source** | [`classes/selement.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/selement.py) |
 | **Code time** | 24-Dec-2026 12:56:41 |
-| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 14:29:51 |
 
 ## Overview
 
-The syntactic element (SElement): the building block of the syntax of an individual, the common ancestor of the macros and the frames. Its metaclass is [`SElementMeta`](SElementMeta.md). An element can check the validity of the references to nodes through checks added dynamically to the class with `add_node_check` (`NODE_CHECKS`, an immutable tuple, to avoid aliasing between classes); all of them are called from an instance with `is_valid(node_reference)`.
+The syntactic element (SElement): the building block of the syntax of an individual, the common ancestor of the macros, the frames and the parameters. Its metaclass is [`SElementMeta`](SElementMeta.md). An element can check the validity of the references to nodes through checks added dynamically to the class with `add_node_check` (`NODE_CHECKS`, an immutable tuple, to avoid aliasing between classes); all of them are called from an instance with `is_valid(node_reference)`. The class attribute `BYRON_OPERATOR` holds the operator, `|` or `+`, and the id of an element built by [`combine_elements`](../../framework/framework/combine_elements.md), and is `None` for the others.
 
 ## \_\_repr\_\_
 

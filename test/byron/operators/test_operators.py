@@ -74,7 +74,7 @@ def check_consistency(individual: Individual, top_frame: type) -> None:
 
 @pytest.fixture(scope='module')
 def top_frame() -> type:
-    """A bunch of macros and a bunch of single-macro frames.
+    """A bunch of macros, a bunch of single-macro frames, and alternatives.
 
     The macros use integer, array and choice parameters. The bunch of frames
     gives `shuffle_frame` a section to work on, without adding a
@@ -84,8 +84,15 @@ def top_frame() -> type:
     array = byron.f.macro('bits {v}', v=byron.f.array_parameter('01', 8))
     choice = byron.f.macro('op {v}', v=byron.f.choice_parameter(['add', 'sub', 'mul']))
     subsections = [byron.f.sequence([integer]), byron.f.sequence([choice])]
+    either = byron.f.macro('or {v}', v=byron.f.integer_parameter(0, 256) | byron.f.array_parameter('01', 8))
     return byron.f.sequence(
-        [byron.f.bunch([integer, array, choice], size=(3, 10)), byron.f.bunch(subsections, size=(2, 5))]
+        [
+            byron.f.bunch([integer, array, choice], size=(3, 10)),
+            byron.f.bunch(subsections, size=(2, 5)),
+            either,
+            integer | array,
+            subsections[0] | subsections[1],
+        ]
     )
 
 

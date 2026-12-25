@@ -90,9 +90,10 @@ class SElementMeta(type):
     def __hash__(cls) -> int:
         return hash(cls.BYRON_CLASS_ID)
 
-    # NOTE[CC]: a math-like notation for frames: `A | B` is an alternative and
-    # `A - B` a sequence; operands that are not elements of a framework fall
-    # back to Python, e.g., `SElement | None` is still a union (20-dec-2026)
+    # NOTE[CC]: a math-like notation for the framework: `A | B` is an
+    # alternative and `A + B` a sequence (it was `A - B`); operands that are
+    # not elements of a framework fall back to Python, e.g., `SElement | None`
+    # is still a union (25-dec-2026)
     def __or__(cls, other: Any) -> Any:
         """Builds the alternative of the operands (see `combine_elements`)."""
         from byron.framework.framework import combine_elements
@@ -107,17 +108,17 @@ class SElementMeta(type):
         frame = combine_elements('|', other, cls)
         return frame if frame is not NotImplemented else super().__ror__(other)
 
-    def __sub__(cls, other: Any) -> Any:
+    def __add__(cls, other: Any) -> Any:
         """Builds the sequence of the two operands (see `combine_elements`)."""
         from byron.framework.framework import combine_elements
 
-        return combine_elements('-', cls, other)
+        return combine_elements('+', cls, other)
 
-    def __rsub__(cls, other: Any) -> Any:
+    def __radd__(cls, other: Any) -> Any:
         """Builds the sequence of the two operands (see `combine_elements`)."""
         from byron.framework.framework import combine_elements
 
-        return combine_elements('-', other, cls)
+        return combine_elements('+', other, cls)
 
     def __repr__(cls) -> str:
         return cls.BYRON_CLASS_NAME
@@ -235,6 +236,10 @@ class SElement(metaclass=SElementMeta):
     """
 
     __slots__ = []  # Preventing the automatic creation of __dict__
+
+    # the operator (`'|'` or `'+'`) and the id of an element built by that
+    # operator, set by `combine_elements`; None for the others
+    BYRON_OPERATOR: tuple[str, str] | None = None
 
     # these are immutable to avoid any problem with aliasing
     NODE_CHECKS: tuple[Callable] = tuple()

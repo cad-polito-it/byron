@@ -112,7 +112,7 @@ def simple_ea(
     ----------
     top_frame
         The top_frame of individuals; anything `as_frame` casts to a frame
-        (a macro or a string, with a hint, a list, a tuple or a set)
+        (a macro or a string, with a hint)
     evaluator
         The evaluator used to evaluate individuals
     max_fitness
@@ -196,8 +196,7 @@ def simple_ea(
     """
 
     # NOTE[CC]: the top frame may be a macro or a string, used as a sequence
-    # of one macro, with a hint; or a list, a tuple or a set, cast to a
-    # sequence or an alternative (20-dec-2026)
+    # of one macro, with a hint (20-dec-2026)
     if isinstance(top_frame, str) or (isinstance(top_frame, type) and issubclass(top_frame, Macro)):
         assert syntax_warning_hint(
             "top_frame is a macro: expected a frame — it is used as a sequence of one macro",

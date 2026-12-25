@@ -33,61 +33,63 @@ from functools import partial
 from typing import Any
 
 from byron.classes.frame import FrameABC, FrameAlternative, FrameBunch, FrameSequence, MacroBunch
-from byron.classes.macro import Macro
+from byron.classes.macro import Macro, MacroAlternative
 from byron.classes.node_reference import NodeReference
+from byron.classes.parameter import ParameterABC
 from byron.classes.readymade_frames import SELF
 from byron.classes.readymade_macros import MacroZero
 from byron.classes.selement import SElement
-from byron.framework.macro import MaybeMacro, as_macro
+from byron.framework.macro import MaybeMacro, as_macro, macro
+from byron.framework.parameter import _parameter_alternative, as_parameter
 from byron.framework.utilities import cook_extra_parameters, cook_selement_list
 from byron.global_symbols import PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR, SE_DIRECTORY
 from byron.randy import rrandom
 from byron.tools.selector import select_nodes
 from byron.user_messages import ByronError, check_valid_length, check_valid_type, check_valid_types, syntax_warning_hint
 
-# NOTE[CC]: a math-like notation for frames: a list or a tuple is a sequence,
-# a set an alternative, `A - B` a sequence and `A | B` an alternative
-# (20-dec-2026)
-type FrameLike = type[SElement] | str | list | tuple | set | frozenset
+# NOTE[CC]: a math-like notation: `A | B` is an alternative, `A + B` a
+# sequence, and `[A | B]`, a list of one element, a nested group; the casts of
+# lists, tuples and sets, and `A - B`, were removed (25-dec-2026)
+type FrameLike = type[SElement] | str | list
 """An element of the framework, or something cast to one: a string is a
-fixed macro, a list or a tuple a sequence, a set an alternative."""
+fixed macro, a list of one element the element itself, as a nested group."""
 
 # The classes that may appear in annotations, as in `SElement | None`: they
 # are not elements of a framework, and `|` keeps building a union type
-_ABSTRACT_ELEMENTS = (SElement, Macro, FrameABC, MacroZero, SELF)
+_ABSTRACT_ELEMENTS = (SElement, Macro, MacroAlternative, FrameABC, MacroZero, SELF)
 
 # The sequences of one macro made by `as_frame`, one per macro
 _UPSCALED_MACROS: dict[type[Macro], type[FrameABC]] = dict()
 
 
-def _is_frame_like(element: object) -> bool:
-    """Tells whether an element can be an operand of `|` and `-`."""
-    if isinstance(element, (str, list, tuple, set, frozenset)):
+def _is_operand(element: object) -> bool:
+    """Tells whether an element can be an operand of `|` and `+`.
+
+    The base classes of the parameters, such as `ParameterABC`, are not
+    elements of a framework: like `_ABSTRACT_ELEMENTS`, they are used in
+    annotations.
+    """
+    if isinstance(element, (str, list)):
         return True
-    return (
-        isinstance(element, type)
-        and issubclass(element, (Macro, FrameABC))
-        and not any(element is a for a in _ABSTRACT_ELEMENTS)
-    )
+    if not isinstance(element, type):
+        return False
+    if issubclass(element, ParameterABC):
+        return element.__module__ != ParameterABC.__module__
+    return issubclass(element, (Macro, FrameABC)) and not any(element is a for a in _ABSTRACT_ELEMENTS)
 
 
 def _sort_key(element: object) -> tuple:
     """Gives a key that orders the elements of a set the same in every run.
 
     Sets iterate in hash order, and the hash of a string changes from run to
-    run (`PYTHONHASHSEED`): strings are ordered by their text, classes by
-    their ids, which are the same from run to run, and tuples and frozensets
-    by the keys of their elements.
+    run (`PYTHONHASHSEED`): strings are ordered by their text, and classes by
+    their ids, which are the same from run to run.
     """
     if isinstance(element, str):
         return 0, element
     if isinstance(element, type) and issubclass(element, SElement):
         return 1, element.BYRON_CLASS_ID
-    if isinstance(element, tuple):
-        return 2, tuple(_sort_key(e) for e in element)
-    if isinstance(element, frozenset):
-        return 3, tuple(sorted(_sort_key(e) for e in element))
-    return 4, repr(element)
+    return 2, repr(element)
 
 
 def _sorted_set(elements: abc.Collection) -> list:
@@ -97,15 +99,26 @@ def _sorted_set(elements: abc.Collection) -> list:
     return list(elements)
 
 
-def _cast_nested(element: Any) -> Any:
-    """Casts a list or a tuple to a sequence, and a set to an alternative.
+def _ungroup(element: Any) -> Any:
+    """Takes the element out of a group in square brackets, e.g., `[A | B]`.
 
-    Anything else is returned as it is, and checked by the factory.
+    A group is a list of exactly one element. A list of more elements, a
+    tuple and a set fail a paranoia check, as they have no meaning inside a
+    frame; anything else is returned as it is, and checked by the factory.
     """
-    if isinstance(element, (list, tuple)):
-        return sequence(list(element))
-    if isinstance(element, (set, frozenset)):
-        return alternative(_sorted_set(element))
+    if isinstance(element, list):
+        assert len(element) == 1, (
+            f"{PARANOIA_VALUE_ERROR}: list of {len(element)} elements {element!r} inside the grammar:"
+            + " expected one element, a nested group such as [A | B]"
+            + " — write a sequence as 'A + B' and an alternative as 'A | B'"
+        )
+        (element,) = element
+        return _ungroup(element)
+    assert not isinstance(element, (tuple, set, frozenset)), (
+        f"{PARANOIA_TYPE_ERROR}: invalid {type(element).__name__} {element!r} inside the grammar:"
+        + " expected an element of the framework or a string"
+        + " — write a sequence as 'A + B' and an alternative as 'A | B'"
+    )
     return element
 
 
@@ -114,14 +127,13 @@ def as_frame(element: FrameLike) -> type[FrameABC]:
 
     A frame is returned as it is. A macro, or a string, which is cast to a
     fixed macro by `as_macro`, becomes a sequence of one macro: the same
-    macro always gives the same sequence. A list or a tuple becomes a
-    sequence, and a set an alternative, its elements ordered by text or by
-    id, so that the alternative is the same in every run.
+    macro always gives the same sequence. A parameter is first written in a
+    macro of its own. A list of one element is the element itself.
 
     Parameters
     ----------
     element : FrameLike
-        A frame, a macro, a string, a list, a tuple or a set.
+        A frame, a macro, a parameter, a string, or a list of one of them.
 
     Returns
     -------
@@ -131,64 +143,63 @@ def as_frame(element: FrameLike) -> type[FrameABC]:
     Examples
     --------
     >>> as_frame('nop')  # a sequence of the fixed macro 'nop'
-    >>> as_frame(['push', {'add', 'sub'}, 'pop'])
     """
-    if isinstance(element, (list, tuple, set, frozenset)):
-        return _cast_nested(element)
+    element = _ungroup(element)
+    if isinstance(element, type) and issubclass(element, ParameterABC):
+        element = macro('{p}', p=element)
     if isinstance(element, str) or issubclass(element, Macro):
         macro_ = as_macro(element)
         if macro_ not in _UPSCALED_MACROS:
             _UPSCALED_MACROS[macro_] = sequence([macro_])
         return _UPSCALED_MACROS[macro_]
     assert check_valid_types(element, FrameABC, subclass=True)
-    return element  # ty: ignore[invalid-explicit-return]
+    return element
 
 
 def _operands(operator: str, element: Any) -> list:
-    """Lists the elements an operand brings to the frame of `operator`.
+    """Lists the elements an operand brings to the result of `operator`.
 
-    An operand of the same kind is spliced, so that `A | B | C` is one
-    alternative of three and `A - B - C` one sequence of three: a set for
-    `|`, a list or a tuple for `-`, and a frame built by the same operator
-    that has kept its automatic name.
+    An operand built by the same operator, that has kept its automatic name,
+    is spliced, so that `A | B | C` is one alternative of three and
+    `A + B + C` one sequence of three. A group in square brackets is not:
+    `[A | B] | C` is an alternative of two.
     """
-    if operator == '|' and isinstance(element, (set, frozenset)):
-        return _sorted_set(element)
-    if operator == '-' and isinstance(element, (list, tuple)):
-        return list(element)
+    if isinstance(element, list):
+        return [_ungroup(element)]
     if isinstance(element, type) and element.__dict__.get('BYRON_OPERATOR') == (operator, element.BYRON_CLASS_ID):
         return list(element.ALTERNATIVES if operator == '|' else element.SEQUENCE)
     return [element]
 
 
-def combine_elements(operator: str, left: Any, right: Any) -> type[FrameABC] | Any:
-    """Builds the frame of `left | right` or of `left - right`.
+def combine_elements(operator: str, left: Any, right: Any) -> type[SElement] | Any:
+    """Builds the element of `left | right` or of `left + right`.
 
-    `|` builds an alternative, `-` a sequence. Both operands must be
-    elements of a framework, strings, lists, tuples or sets; otherwise the
+    `|` builds an alternative, `+` a sequence. Both operands must be
+    elements of a framework, strings, or lists of one element; otherwise the
     result is `NotImplemented`, and Python goes on as usual (e.g., building a
-    union type for `SElement | None`). The frame is marked with the operator
+    union type for `SElement | None`). The result is marked with the operator
     and its id, so that a later operator of the same kind splices its
-    elements, until the frame gets a name of its own.
+    elements, until it gets a name of its own.
 
     Parameters
     ----------
     operator : str
-        Either ``'|'`` or ``'-'``.
+        Either ``'|'`` or ``'+'``.
     left, right :
         The operands.
 
     Returns
     -------
-    type[FrameABC]
-        The new frame, or `NotImplemented`.
+    type[SElement]
+        The new element, or `NotImplemented`: a frame for a sequence; for an
+        alternative, a macro, a frame or a parameter (see `alternative`).
     """
-    if not (_is_frame_like(left) and _is_frame_like(right)):
+    if not (_is_operand(left) and _is_operand(right)):
         return NotImplemented
     elements = _operands(operator, left) + _operands(operator, right)
-    frame = alternative(elements) if operator == '|' else sequence(elements)
-    frame.BYRON_OPERATOR = (operator, frame.BYRON_CLASS_ID)
-    return frame
+    element = alternative(elements) if operator == '|' else sequence(elements)
+    element.BYRON_OPERATOR = (operator, element.BYRON_CLASS_ID)
+    return element
 
 
 def alternative(
@@ -198,32 +209,40 @@ def alternative(
     max_instances: int | None = None,
     extra_parameters: dict | None = None,
     **kwargs: Any,
-) -> type[FrameABC]:
-    r"""Creates the class for a frame that can have alternative forms.
+) -> type[SElement]:
+    r"""Creates the class for an element that can have alternative forms.
 
-    An ``alternative`` is a frame that can take different forms,
+    The `alternatives` is the collection of the different forms, which are
+    atomic and equally probable. The alternative is of the same kind as its
+    forms, and can be used wherever they can:
 
-    The `alternatives` is the collection of different forms, either ``FrameABC``
-    or `Macro`. The different forms are atomic and equally probable. A string
-    is a fixed macro; a nested list or tuple, a sequence; a nested set, an
-    alternative. A set of alternatives is ordered by text or by id, so that
-    it is the same in every run. ``A | B | C`` is a shorthand for
-    ``alternative([A, B, C])``.
+    * only macros: a `MacroAlternative`, i.e., a macro;
+    * only parameters: a `ParameterAlternative`, i.e., a parameter;
+    * at least one frame: a `FrameAlternative`, i.e., a frame, whose other
+      forms may be macros.
 
-    The `name` identifies the frame, allowing to refer to it in other portions
-    of the code.
+    Parameters cannot be mixed with macros or frames. A string is a fixed
+    parameter if the other forms are parameters, and a fixed macro otherwise.
+    A set of alternatives is ordered by text or by id, so that it is the same
+    in every run. ``A | B | C`` is a shorthand for
+    ``alternative([A, B, C])``, and ``A | [B | C]`` for
+    ``alternative([A, alternative([B, C])])``.
+
+    The `name` identifies the alternative, allowing to refer to it in other
+    portions of the code.
 
     The `parameters` is a dictionary of parameters that are made available to
-    the frame and to all its successors in the structure tree.
+    the alternative and to all its successors in the structure tree. The
+    options do not apply to an alternative of parameters.
 
     Parameters
     ----------
     alternatives : collection
         the possible alternatives.
     name : str, optional
-        the name of the frame.
+        the name of the alternative.
     max_instances : int, optional
-        maximum number of instances of the given frame
+        maximum number of instances of the given alternative
     extra_parameters : dict, optional
         dictionary of parameters.
     **kwargs :
@@ -232,8 +251,8 @@ def alternative(
 
     Returns
     -------
-    FrameABC
-        A class frame.
+    type[SElement]
+        The class of a macro, of a frame or of a parameter.
 
     Examples
     --------
@@ -245,8 +264,7 @@ def alternative(
         <num>  ::= 0-999
         <var>  ::= 'x' | 'y' | 'z'
 
-    In byron, `num` and `var` are macros; `term`, a frame; and `expr`, the bnf
-    frame.
+    In byron, `num`, `var` and `term` are macros, and `expr` is the bnf frame.
 
     >>> var = macro('{v}', v=choice_parameter('xyz'))
     >>> num = macro('{n}', n=integer_parameter(0, 1000))
@@ -254,28 +272,94 @@ def alternative(
     >>> op = macro('{o}', o=choice_parameter('+-*/'))
     >>> expr = bnf([[term], [op, SELF, SELF]])
 
+    A macro with a parameter that is either a number or a register
+
+    >>> register = choice_parameter(['ax', 'bx'])
+    >>> add = macro('add {x}', x=integer_parameter(0, 256) | register)
+
     References
     ----------
     .. [1] https://en.wikipedia.org/wiki/Backus%E2%80%93Naur_form
     """
-    # NOTE[CC]: a nested list or tuple is a sequence, a nested set an
-    # alternative; a set of alternatives is ordered by text or id, the same
-    # in every run (20-dec-2026)
-    cooked_alternatives = cook_selement_list([_cast_nested(a) for a in _sorted_set(alternatives)])
+
+    def _debug_hints() -> bool:
+        """Warns when the alternatives may have been meant as parameters."""
+        if all(isinstance(a, str) for a in elements):
+            syntax_warning_hint(
+                "An alternative of strings is an alternative of macros"
+                + f" — did you mean the parameter 'choice_parameter({elements!r})'?",
+                stacklevel_offset=1,
+            )
+        return True
+
+    # NOTE[CC]: the alternative is of the kind of its elements: it was always
+    # a frame, which turned a parameter into a macro (25-dec-2026)
+    elements = [_ungroup(a) for a in _sorted_set(alternatives)]
+    assert check_valid_length(elements, 1)
+    if any(isinstance(e, type) and issubclass(e, ParameterABC) for e in elements):
+        assert all(isinstance(e, str) or issubclass(e, ParameterABC) for e in elements), (
+            f"{PARANOIA_TYPE_ERROR}: alternative of parameters and other elements {elements!r}:"
+            + " expected only parameters and strings"
+            + " — write a parameter in a macro to mix it with macros or frames"
+        )
+        assert name is None and max_instances is None and not extra_parameters and not kwargs, (
+            f"{PARANOIA_VALUE_ERROR}: alternative of parameters with options: expected only the alternatives"
+            + " — set the options in the macro or in the frame that contains it"
+        )
+        return _parameter_alternative(tuple(as_parameter(e) for e in elements))
+    assert _debug_hints()
+    cooked_alternatives = cook_selement_list(elements)
     # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
     assert check_valid_type(cooked_alternatives, abc.Collection)
     assert all(check_valid_types(a, FrameABC, Macro, subclass=True) for a in cooked_alternatives)
-    assert check_valid_length(cooked_alternatives, 1)
+    macros = [a for a in cooked_alternatives if issubclass(a, Macro)]
+    if len(macros) == len(cooked_alternatives):
+        T = _macro_alternative(tuple(macros), cooked_extra_parameters, max_instances)
+    else:
+        T = _frame_alternative(tuple(cooked_alternatives), cooked_extra_parameters, max_instances)
+    if max_instances:
+        T.add_node_check(partial(_check_instances_number, max_instances=max_instances))
+
+    if name:
+        T._patch_info(custom_class_id=name)
+    else:
+        T._patch_info(name="MacroAlternative#" if issubclass(T, Macro) else "FrameAlternative#")
+
+    _add_to_directory(T)
+    return T
+
+
+def _macro_alternative(
+    alternatives: tuple[type[Macro], ...], extra_parameters: dict, max_instances: int | None
+) -> type[MacroAlternative]:
+    """Returns the class of a macro that takes one of several forms."""
+
+    class T(MacroAlternative):
+        """The alternative of macros built by `alternative`."""
+
+        __slots__ = []  # Preventing the automatic creation of __dict__
+
+        ALTERNATIVES = alternatives
+        OWN_EXTRA_PARAMETERS = extra_parameters
+        MAX_INSTANCES = max_instances
+
+    return T
+
+
+def _frame_alternative(
+    alternatives: tuple[type[SElement], ...], extra_parameters: dict, max_instances: int | None
+) -> type[FrameABC]:
+    """Returns the class of a frame that expands to one of its forms."""
 
     class T(FrameAlternative, FrameABC):
         """The alternative frame built by `alternative`."""
 
         __slots__ = []  # Preventing the automatic creation of __dict__
 
-        ALTERNATIVES = tuple(cooked_alternatives)
-        EXTRA_PARAMETERS = cooked_extra_parameters
+        ALTERNATIVES = alternatives
+        EXTRA_PARAMETERS = extra_parameters
         MAX_INSTANCES = max_instances
 
         def __init__(self) -> None:
@@ -286,15 +370,6 @@ def alternative(
             """Returns a randomly chosen alternative."""
             return [rrandom.choice(T.ALTERNATIVES)]
 
-    if max_instances:
-        T.add_node_check(partial(_check_instances_number, max_instances=max_instances))
-
-    if name:
-        T._patch_info(custom_class_id=name)
-    else:
-        T._patch_info(name="FrameAlternative#")
-
-    _add_to_directory(T)
     return T
 
 
@@ -306,10 +381,11 @@ def sequence(
     extra_parameters: dict | None = None,
     **kwargs: Any,
 ) -> type[FrameABC]:
-    """Returns a frame that expands to a sequence of elements, in order."""
-    # NOTE[CC]: a nested list or tuple is a sequence, a nested set an
-    # alternative (20-dec-2026)
-    cooked_seq = cook_selement_list([_cast_nested(e) for e in seq])
+    """Returns a frame that expands to a sequence of elements, in order.
+
+    ``A + B + C`` is a shorthand for ``sequence([A, B, C])``.
+    """
+    cooked_seq = cook_selement_list([_ungroup(e) for e in seq])
     # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
@@ -379,7 +455,7 @@ def bunch(
     # collection too (20-dec-2026)
     if isinstance(pool, str) or (isinstance(pool, type) and issubclass(pool, Macro)):
         pool = [pool]
-    pool = [as_macro(e) if isinstance(e, str) else _cast_nested(e) for e in _sorted_set(pool)]
+    pool = [as_macro(e) if isinstance(e, str) else e for e in map(_ungroup, _sorted_set(pool))]
     # NOTE[CC]: a pool that mixes frames and macros was rejected; each macro
     # now becomes a sequence of one macro, and the bunch a frame bunch, which
     # all operators already handle (20-dec-2026)
@@ -415,7 +491,10 @@ def bunch(
     elif all(issubclass(e, FrameABC) for e in pool):
         class_type = FrameBunch
     else:
-        assert False, f"{PARANOIA_VALUE_ERROR}: invalid element in pool: expected frames, macros or strings"
+        assert False, (
+            f"{PARANOIA_VALUE_ERROR}: invalid element in pool: expected frames, macros or strings"
+            + " — for a choice of parameters, write an alternative, e.g., 'P1 | P2'"
+        )
 
     class T(class_type, FrameABC):
         """The bunch frame built by `bunch`."""
@@ -465,13 +544,13 @@ def bunch(
     return T
 
 
-def _add_to_directory(frame: type[FrameABC]) -> None:
+def _add_to_directory(frame: type[FrameABC] | type[MacroAlternative]) -> None:
     """Adds a new frame to `SE_DIRECTORY`, unless its name is taken.
 
     Frames are looked up by name, e.g., by `global_reference('proc')`, so
     two frames with the same name cannot coexist, and a frame cannot be
     defined again. Automatic names are unique, so only the names given by
-    the user can clash.
+    the user can clash. Alternatives of macros may have a name, too.
 
     Raises
     ------

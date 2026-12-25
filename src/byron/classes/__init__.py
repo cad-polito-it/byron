@@ -39,12 +39,14 @@ from .individual import Brood as Brood
 from .individual import Individual as Individual
 from .individual import Lineage as Lineage
 from .macro import Macro as Macro
+from .macro import MacroAlternative as MacroAlternative
 from .monitor import failure_rate as failure_rate
 from .node import NODE_ZERO as NODE_ZERO
 from .node import Node as Node
 from .node_reference import NodeReference as NodeReference
 from .node_view import NodeView as NodeView
 from .parameter import ParameterABC as ParameterABC
+from .parameter import ParameterAlternative as ParameterAlternative
 from .parameter import ParameterArrayABC as ParameterArrayABC
 from .parameter import ParameterChoiceABC as ParameterChoiceABC
 from .parameter import ParameterFloatABC as ParameterFloatABC

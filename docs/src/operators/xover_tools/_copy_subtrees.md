@@ -4,12 +4,12 @@
 | --- | --- |
 | **Source** | [`operators/xover_tools.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/xover_tools.py) |
 | **Code time** | 21-Dec-2026 13:26:57 |
-| **Commit** | [`7766d17`](https://github.com/cad-polito-it/byron/commit/7766d176e4bd287c18941c715d10004530121a4e) *feat(operators)!: replace the crossovers with macro-bunch and frame xovers* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Commit** | [`7766d17`](https://github.com/cad-polito-it/byron/commit/7766d176e4bd287c18941c715d10004530121a4e) *feat(operators)!: replace the crossovers with macro-bunch and frame xovers (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 14:29:22 |
 
 ## Overview
 
-Copies some subtrees of the donor genome `G2` into `G1` (which may be `G2` itself) and returns the new roots, not linked to any node. New nodes are created in preorder, and the children of each node are linked in the order of the donor, which is the order of the phenotype. Elements and plain parameters are copied; shared parameters are bound to `G1` (the first in `G1` takes the donor's value); structural parameters are rebuilt, fastened to the new nodes, and point to the copy of their target if it was copied too, otherwise they stay unset. Derived tags such as `_path` are not copied.
+Copies some subtrees of the donor genome `G2` into `G1` (which may be `G2` itself) and returns the new roots, not linked to any node. New nodes are created in preorder, and the children of each node are linked in the order of the donor, which is the order of the phenotype. Elements, with the current form of an alternative of macros, and plain parameters are copied; shared parameters are bound to `G1` (the first in `G1` takes the state of the donor's, through `to_json` and `from_json`: value, standard deviation of a float, form of an alternative); structural parameters are rebuilt, fastened to the new nodes, and point to the copy of their target if it was copied too, otherwise they stay unset. Derived tags such as `_path` are not copied.
 
 With `copy_packed` (the default), the packed tree of a frame parameter of the copy is copied too, recursively, hung from `NODE_ZERO` of `G1`, and the parameter points to it; each tree is copied once (`copies` maps donor roots to new roots, and is shared among calls), so frame parameters that share a tree in `G2` share its copy. It is off when copying inside one genome, where the copy may share the trees of the original ([`_copy_packed_tree`](../../framework/parameter_structural_global/_copy_packed_tree.md)). Used by the crossovers and by `_copy_packed_tree`.
 
@@ -29,7 +29,14 @@ return the new roots                                                        # [6
 ## Implementation
 
 ```python
-def _copy_subtrees(G2, roots, G1, *, copy_packed=True, copies=None) -> list[int]:
+def _copy_subtrees(
+    G2: nx.MultiDiGraph,
+    roots: Sequence[int],
+    G1: nx.MultiDiGraph,
+    *,
+    copy_packed: bool = True,
+    copies: dict[int, int] | None = None,
+) -> list[int]:
     # [step 1]
     old_nodes = [n for r in roots for n in _subtree(G2, r)]
     mapping = {old: Node() for old in old_nodes}
@@ -41,6 +48,8 @@ def _copy_subtrees(G2, roots, G1, *, copy_packed=True, copies=None) -> list[int]
         for key, value in G2.nodes[old].items():
             if key == '_selement':
                 G1.nodes[new][key] = value.__class__()
+                if isinstance(value, MacroAlternative):
+                    G1.nodes[new][key].form_path = value.form_path
             elif isinstance(value, ParameterStructuralABC):
                 # a deep copy would also copy the whole donor genome
                 param = value.__class__()
@@ -50,7 +59,10 @@ def _copy_subtrees(G2, roots, G1, *, copy_packed=True, copies=None) -> list[int]
                 G1.nodes[new][key] = value.__class__()
                 G1.nodes[new][key].bind(G1)
                 if G1.nodes[new][key].is_owner:  # the first in G1: the donor's value
-                    G1.nodes[new][key].value = deepcopy(value.value)
+                    # NOTE[CC]: fix, only the value was copied, so the sigma of
+                    # a shared float, the symbols of a shared array and the
+                    # form of a shared alternative were lost (25-dec-2026)
+                    G1.nodes[new][key].from_json(value.to_json())
             elif key == '_type' or isinstance(value, ParameterABC):
                 G1.nodes[new][key] = deepcopy(value)
     # [step 3]
@@ -69,7 +81,8 @@ def _copy_subtrees(G2, roots, G1, *, copy_packed=True, copies=None) -> list[int]
             if not isinstance(param, ParameterFrameABC) or target is None or target in mapping:
                 continue
             if target not in copies:
-                # a packed tree never reaches its own frame parameter, so the recursion ends
+                # a packed tree never reaches its own frame parameter, so the
+                # recursion ends
                 (copies[target],) = _copy_subtrees(G2, [target], G1, copies=copies)
                 G1.add_edge(NODE_ZERO, copies[target], _type=FRAMEWORK)
             param.value = copies[target]

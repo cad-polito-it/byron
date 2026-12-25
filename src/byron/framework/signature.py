@@ -46,9 +46,10 @@ from functools import partial
 from typing import Any
 
 from byron.classes.frame import FrameABC, FrameAlternative, FrameBunch, FrameSequence, MacroBunch
-from byron.classes.macro import Macro
+from byron.classes.macro import Macro, MacroAlternative
 from byron.classes.parameter import (
     ParameterABC,
+    ParameterAlternative,
     ParameterArrayABC,
     ParameterFloatABC,
     ParameterFloatArrayABC,
@@ -192,11 +193,11 @@ def _neighbors(element: type[SElement]) -> list[type[SElement]]:
     neighbors = list()
     if issubclass(element, FrameSequence):
         neighbors += element.SEQUENCE
-    elif issubclass(element, FrameAlternative):
+    elif issubclass(element, (FrameAlternative, MacroAlternative, ParameterAlternative)):
         neighbors += element.ALTERNATIVES
     elif issubclass(element, (MacroBunch, FrameBunch)):
         neighbors += dict.fromkeys(element.POOL)  # unique, in order
-    if issubclass(element, Macro):
+    if issubclass(element, Macro) and not issubclass(element, MacroAlternative):
         neighbors += [element.PARAMETERS[k] for k in sorted(element.PARAMETERS)]
     neighbors += [getattr(element, 'TARGET_FRAME', None), getattr(element, 'WRAPPED', None), element.FORCED_PARENT]
     return [n for n in map(_resolve, neighbors) if _is_element(n)]
@@ -218,7 +219,12 @@ def _visit(top_frame: type[SElement]) -> list[type[SElement]]:
 def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
     """Describes an element, referring to the others by number."""
     d: dict[str, Any] = dict()
-    if issubclass(element, Macro):
+    if issubclass(element, MacroAlternative):
+        # before macros, as its attributes depend on the form of an instance
+        d['kind'] = 'macro_alternative'
+        d['alternatives'] = [ref(e) for e in element.ALTERNATIVES]
+        d['max_instances'] = getattr(element, 'MAX_INSTANCES', None)
+    elif issubclass(element, Macro):
         d['kind'] = 'macro'
         d['text'] = element.TEXT
         d['parameters'] = {k: ref(p) for k, p in sorted(element.PARAMETERS.items())}
@@ -273,6 +279,10 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
     elif issubclass(element, ParameterArrayABC) and hasattr(element, 'RANGE'):
         d['kind'] = 'array'
         d['range'], d['length'], d['sep'] = list(element.RANGE), element.LENGTH, element.SEP
+    elif issubclass(element, ParameterAlternative):
+        # before choices, as it has ALTERNATIVES too
+        d['kind'] = 'parameter_alternative'
+        d['alternatives'] = [ref(e) for e in element.ALTERNATIVES]
     elif issubclass(element, ParameterABC) and hasattr(element, 'ALTERNATIVES'):
         d['kind'] = 'choice'
         d['alternatives'] = _jsonable(list(element.ALTERNATIVES))
@@ -281,7 +291,9 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
     else:
         d['kind'] = 'custom'
         d['class'] = f'{element.__module__}.{element.__qualname__}'
-    if issubclass(element, (Macro, FrameABC)):
+    if issubclass(element, MacroAlternative):
+        d['extra_parameters'] = _jsonable(element.OWN_EXTRA_PARAMETERS)
+    elif issubclass(element, (Macro, FrameABC)):
         d['extra_parameters'] = _jsonable(getattr(element, 'EXTRA_PARAMETERS', dict()))
     if issubclass(element, FrameABC):
         d['max_instances'] = getattr(element, 'MAX_INSTANCES', None)

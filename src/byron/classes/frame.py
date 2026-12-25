@@ -43,8 +43,6 @@ class FrameABC(SElement, Paranoid):
     ----------
     DEPTH_LIMIT
         How many instances may be nested in each other, `None` for no limit.
-    BYRON_OPERATOR
-        The operator and the id of a frame built by `combine_elements`.
     """
 
     __slots__ = ['_checks']  # Preventing the automatic creation of __dict__
@@ -52,9 +50,6 @@ class FrameABC(SElement, Paranoid):
     # how many instances may be nested in each other, None for no limit; set
     # by bnf, checked by _recursive_unroll
     DEPTH_LIMIT: int | None = None
-    # the operator (`'|'` or `'-'`) and the id of a frame built by that
-    # operator, set by `combine_elements`; None for the other frames
-    BYRON_OPERATOR: tuple[str, str] | None = None
 
     def __init__(self) -> None:
         super().__init__()
@@ -98,6 +93,9 @@ class FrameSequence:
 
 class FrameAlternative:
     r"""Empty class to mark frames of type "Alternative"
+
+    At least one of the alternatives is a frame: an alternative of macros is
+    a `MacroAlternative`, and one of parameters a `ParameterAlternative`.
 
     See Also
     --------

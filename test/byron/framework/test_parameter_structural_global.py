@@ -16,12 +16,12 @@ from byron.classes.parameter import ParameterStructuralABC
 # ایمپورت‌های کاملاً استاندارد از فایل parameter_structural_global
 # ==============================================================================
 from byron.framework.parameter_structural_global import (
-    MACRO,
     NODE_ZERO,
     ByronOperatorFailure,
     _global_reference,
     global_reference,
 )
+from byron.global_symbols import MACRO
 from byron.tools.graph import get_node_parameters, get_structure, set_successors_order
 
 TARGET_MODULE = 'byron.framework.parameter_structural_global'

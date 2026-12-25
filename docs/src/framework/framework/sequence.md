@@ -4,17 +4,17 @@
 | --- | --- |
 | **Source** | [`framework/framework.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/framework/framework.py) |
 | **Code time** | 24-Dec-2026 12:56:41 |
-| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 14:28:41 |
 
 ## Overview
 
-Creates the class of a frame that is a fixed sequence of macros and frames (a string is a fixed macro, a nested list or tuple a sequence, a nested set an alternative). Options are as for [`alternative`](alternative.md). An unnamed frame is called `SingleFrame#` if it has one element, `FrameSequence#` otherwise. `A - B - C` is a shorthand for `sequence([A, B, C])`.
+Creates the class of a frame that is a fixed sequence of macros and frames (a string is a fixed macro, and a nested list of one element is that element, see [`_ungroup`](_ungroup.md)). Options are as for [`alternative`](alternative.md). An unnamed frame is called `SingleFrame#` if it has one element, `FrameSequence#` otherwise. `A + B + C` is a shorthand for `sequence([A, B, C])`.
 
 ## Pseudocode
 
 ```text
-seq ← cook(cast_nested(e) for e in seq)                       # [1]
+seq ← cook(_ungroup(e) for e in seq)                          # [1]
 extra ← cook_extra_parameters(extra_parameters, kwargs)       # [2]
 T ← new class FrameSequence with SEQUENCE, EXTRA, MAX         # [3]
     T.successors ← list(SEQUENCE)                             # [3]
@@ -35,9 +35,7 @@ def sequence(
     **kwargs: Any,
 ) -> type[FrameABC]:
     # [step 1]
-    # NOTE[CC]: a nested list or tuple is a sequence, a nested set an
-    # alternative (20-dec-2026)
-    cooked_seq = cook_selement_list([_cast_nested(e) for e in seq])
+    cooked_seq = cook_selement_list([_ungroup(e) for e in seq])
     # [step 2]
     # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
@@ -45,6 +43,8 @@ def sequence(
 
     # [step 3]
     class T(FrameSequence, FrameABC):
+        __slots__ = []  # Preventing the automatic creation of __dict__
+
         SEQUENCE = tuple(cooked_seq)
         EXTRA_PARAMETERS = cooked_extra_parameters
         MAX_INSTANCES = max_instances
@@ -59,6 +59,7 @@ def sequence(
     # [step 4]
     if max_instances:
         T.add_node_check(partial(_check_instances_number, max_instances=max_instances))
+
     # [step 5]
     if name:
         T._patch_info(custom_class_id=name)
@@ -66,6 +67,7 @@ def sequence(
         T._patch_info(name="SingleFrame#")
     else:
         T._patch_info(name="FrameSequence#")
+
     # [step 6]
     _add_to_directory(T)
     return T

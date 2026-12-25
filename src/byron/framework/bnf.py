@@ -99,8 +99,7 @@ def bnf(
         <num>  ::= 0-999
         <var>  ::= 'x' | 'y' | 'z'
 
-    In byron, `num` and `var` are macros; `term`, a frame; and `expr`, the bnf
-    frame.
+    In byron, `num`, `var` and `term` are macros, and `expr` is the bnf frame.
 
     >>> var = macro('{v}', v=choice_parameter('xyz'))
     >>> num = macro('{n}', n=integer_parameter(0, 1000))
@@ -127,7 +126,8 @@ def bnf(
         frame._patch_info(name='BNF:' + base_name(frame.BYRON_CLASS_NAME) + '#')
         derivations.append(frame)
 
-    root = alternative(derivations, name=name, extra_parameters=extra_parameters, **kwargs)
+    # (Any: the derivations are frames, so the alternative is a frame)
+    root: Any = alternative(derivations, name=name, extra_parameters=extra_parameters, **kwargs)
     root.DEPTH_LIMIT = depth_limit
     if not name:
         root._patch_info(name="BNF#")

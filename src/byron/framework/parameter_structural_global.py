@@ -27,13 +27,14 @@
 
 import importlib.util
 from collections.abc import Callable
-from functools import lru_cache
+from functools import lru_cache, partial
+from itertools import chain
 from typing import Any
 
 import networkx as nx
 
-from byron.classes.frame import FrameABC, FrameAlternative, MacroBunch
-from byron.classes.macro import Macro
+from byron.classes.frame import FrameABC, MacroBunch
+from byron.classes.macro import Macro, MacroAlternative
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
@@ -41,17 +42,22 @@ from byron.classes.parameter import ParameterABC, ParameterFrameABC, ParameterGl
 from byron.classes.selement import SElement
 from byron.global_symbols import (
     FRAMEWORK,
-    MACRO,
     PARANOIA_TYPE_ERROR,
     PARANOIA_VALUE_ERROR,
     SE_DIRECTORY,
 )
-from byron.operators.graph_tools import initialize_subtree, unroll_selement
-from byron.operators.xover_tools import _children, _copy_subtrees, _repair_references, _subtree
+from byron.operators.graph_tools import change_macro_form, initialize_subtree, unroll_selement
+from byron.operators.xover_tools import (
+    _change_frame_form,
+    _copy_subtrees,
+    _macro_alternatives,
+    _other_frame_forms,
+    _repair_references,
+    _subtree,
+)
 from byron.randy import rrandom
 from byron.tools.graph import (
     get_node_parameters,
-    get_predecessor,
     get_structure,
     get_successors,
     remove_nodes,
@@ -383,13 +389,18 @@ def global_reference(
 def _macro_target(target: str | type[SElement] | None) -> type[Macro] | None:
     """Returns the macro a global reference targets, or None for a frame.
 
-    Macros are not in `SE_DIRECTORY`, so a name is a macro only if a macro
-    bunch of the directory has it in its pool; otherwise it is a frame, or
-    an element not defined yet.
+    Plain macros are not in `SE_DIRECTORY`, so a name is a macro only if a
+    macro bunch of the directory has it in its pool, or if it is an
+    alternative of macros, or one of its forms; otherwise it is a frame, or an
+    element not defined yet.
     """
     if isinstance(target, str):
         pools = (b.POOL for b in SE_DIRECTORY if issubclass(b, MacroBunch))
-        return next((m for pool in pools for m in pool if m == target), None)
+        # NOTE[CC]: the alternatives of macros are macros, listed in the
+        # directory with the frames (25-dec-2026)
+        alternatives = [a for a in SE_DIRECTORY if issubclass(a, MacroAlternative)]
+        forms = (a.ALTERNATIVES for a in alternatives)
+        return next((m for ms in chain(pools, [alternatives], forms) for m in ms if m == target), None)
     return target if isinstance(target, type) and issubclass(target, Macro) else None
 
 
@@ -543,7 +554,7 @@ def _frame_parameter(
 
 
 def frame_parameter(
-    target_frame: str | type[FrameABC],
+    target_frame: str | type[FrameABC] | type[MacroAlternative],
     *,
     creative_zeal: int | float = 1.0,
     strip: bool | str | Callable[[str], str] | None = True,
@@ -595,7 +606,7 @@ def frame_parameter(
     Parameters
     ----------
     target_frame :
-        The frame, or its name.
+        The frame, an alternative of macros, or the name of one of them.
     creative_zeal :
         An integer number of creation slots, or a probability of creation.
     strip :
@@ -625,8 +636,13 @@ def frame_parameter(
     >>> expr = bnf([[var], [var, op, SELF]], name='expr')
     >>> assignment = macro('y = {e}', e=frame_parameter(expr, strip='sympy'))
     """
-    assert isinstance(target_frame, str) or (isinstance(target_frame, type) and issubclass(target_frame, FrameABC)), (
-        f"{PARANOIA_TYPE_ERROR}: invalid target frame {target_frame!r}: expected a frame or the name of a frame"
+    # NOTE[CC]: an alternative of macros, which was a frame, is still accepted
+    # (25-dec-2026)
+    assert isinstance(target_frame, str) or (
+        isinstance(target_frame, type) and issubclass(target_frame, (FrameABC, MacroAlternative))
+    ), (
+        f"{PARANOIA_TYPE_ERROR}: invalid target frame {target_frame!r}: expected a frame, an alternative of macros,"
+        + " or the name of one of them"
     )
     assert (isinstance(creative_zeal, int) and creative_zeal >= 0) or (
         isinstance(creative_zeal, float) and 0.0 <= creative_zeal <= 1.0
@@ -690,12 +706,11 @@ def _copy_packed_tree(G: nx.MultiDiGraph, root: int) -> int:
 def _mutate_packed_tree(G: nx.MultiDiGraph, root: int, strength: float) -> None:
     """Applies one step of the partial mutation of a frame parameter.
 
-    The step picks a node of the tree among the macros with parameters and
-    the alternatives with more than one option. A macro mutates one of its
-    parameters with `strength`. An alternative takes another option, and
-    the subtree of the old one is replaced by a new random one, which is
-    nested in the same frames, as far as `DEPTH_LIMIT` is concerned. The
-    references left without a legal target get a new one.
+    The step picks one of the macros with parameters and of the alternatives
+    with more than one form of the tree. A macro mutates one of its parameters
+    with `strength`. An alternative, of macros or of frames, takes another
+    form, a new random one (see `change_macro_form` and `_change_frame_form`).
+    The references left without a legal target get a new one.
 
     Raises
     ------
@@ -703,43 +718,29 @@ def _mutate_packed_tree(G: nx.MultiDiGraph, root: int, strength: float) -> None:
         If no node can change, or if the new subtree would be nested too
         deep.
     """
-    candidates = list()
+    candidates: list[partial[None]] = list()
     for node in _subtree(G, root):
-        selement = G.nodes[node]['_selement']
         parameters = [p for p in G.nodes[node].values() if isinstance(p, ParameterABC)]
+        # NOTE[CC]: the alternatives of macros are single nodes, which may have
+        # parameters too: they can change in two ways (25-dec-2026)
+        for alternative in _macro_alternatives(G, node):
+            candidates.append(partial(change_macro_form, NodeReference(G, node), alternative))
         if parameters:
-            candidates.append((node, parameters))
-        elif isinstance(selement, FrameAlternative):
-            (child,) = _children(G, node)
-            options = [a for a in type(selement).ALTERNATIVES if a is not type(G.nodes[child]['_selement'])]
-            if options:
-                candidates.append((node, options))
+            candidates.append(partial(_mutate_one, parameters, strength))
+        elif _other_frame_forms(G, node):
+            candidates.append(partial(_change_frame_form, G, node))
     if not candidates:
         raise ByronOperatorFailure("Nothing to mutate in the packed tree")
 
-    node, options = rrandom.choice(candidates)
-    if G.nodes[node]['_type'] == MACRO:
-        rrandom.choice(options).mutate(strength)
-        return
+    step = rrandom.choice(candidates)
+    step()
+    if step.func is not _mutate_one:  # a new form may break the references
+        _repair_references(G)
 
-    # the frames along the path from the root, including the node, enclose
-    # the new subtree
-    depths = dict()
-    ancestor = node
-    while True:
-        frame = type(G.nodes[ancestor]['_selement'])
-        if frame.DEPTH_LIMIT is not None:
-            depths[frame] = depths.get(frame, 0) + 1
-        if ancestor == root:
-            break
-        ancestor = get_predecessor(NodeReference(G, ancestor))
 
-    (child,) = _children(G, node)
-    remove_nodes(G, _subtree(G, child))
-    new_child = unroll_selement(rrandom.choice(options), G, depths)
-    G.add_edge(node, new_child.node, _type=FRAMEWORK)
-    initialize_subtree(new_child)
-    _repair_references(G)
+def _mutate_one(parameters: list[ParameterABC], strength: float) -> None:
+    """Mutates one of the parameters, drawn uniformly."""
+    rrandom.choice(parameters).mutate(strength)
 
 
 def _draw(options: list, zeal: int | float) -> Any:

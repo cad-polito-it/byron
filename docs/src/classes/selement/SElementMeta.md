@@ -4,12 +4,12 @@
 | --- | --- |
 | **Source** | [`classes/selement.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/selement.py) |
 | **Code time** | 24-Dec-2026 12:56:41 |
-| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 14:29:51 |
 
 ## Overview
 
-The metaclass of all the syntactic elements ([`SElement`](SElement.md)). Each class gets a name (`BYRON_CLASS_NAME`), an id (`BYRON_CLASS_ID`, from a counter, so that ids are the same from run to run), tags (`BYRON_CLASS_TAGS`) and a forced parent (`FORCED_PARENT`). It allows comparing a class with a string, which is its id (`type(e) == 'name'`), makes the classes hashable by id, and gives a math-like notation for the frames: `A | B` is an alternative and `A - B` a sequence (operands that are not elements of a framework fall back to Python, e.g., `SElement | None` is still a union).
+The metaclass of all the syntactic elements ([`SElement`](SElement.md)). Each class gets a name (`BYRON_CLASS_NAME`), an id (`BYRON_CLASS_ID`, from a counter, so that ids are the same from run to run), tags (`BYRON_CLASS_TAGS`) and a forced parent (`FORCED_PARENT`). It allows comparing a class with a string, which is its id (`type(e) == 'name'`), makes the classes hashable by id, and gives a math-like notation for the elements (see [`docs/notation.md`](../../../notation.md)): `A | B` is an alternative and `A + B` a sequence (operands that are not elements of a framework fall back to Python, e.g., `SElement | None` is still a union).
 
 ## name
 
@@ -81,9 +81,9 @@ def __or__(cls, other: Any) -> Any:
     return frame if frame is not NotImplemented else super().__or__(other)
 ```
 
-## \_\_sub\_\_, \_\_rsub\_\_
+## \_\_add\_\_, \_\_radd\_\_
 
-Build the sequence of the two operands ([`combine_elements('-', ...)`](../../framework/framework/combine_elements.md)).
+Build the sequence of the two operands ([`combine_elements('+', ...)`](../../framework/framework/combine_elements.md)).
 
 ## \_\_repr\_\_
 

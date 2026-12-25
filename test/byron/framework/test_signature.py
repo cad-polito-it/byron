@@ -146,3 +146,18 @@ def test_population_warns_about_other_grammars() -> None:
         byron.f.set_global_parameter('_comment', old)
     # only a warning: the individual is in the population
     assert population.individuals == [individual]
+
+
+@pytest.mark.parametrize('kind', ['macro', 'frame', 'parameter'])
+def test_forms_of_alternatives_are_part_of_the_signature(kind: str) -> None:
+    def grammar(*limits: int) -> type:
+        """An alternative of the kind, with a form for each limit."""
+        parameters = [byron.f.integer_parameter(0, n) for n in limits]
+        macros = [byron.f.macro('{p}', p=p) for p in parameters]
+        if kind == 'parameter':
+            return byron.f.sequence([byron.f.macro('{p}', p=byron.f.alternative(parameters))])
+        forms = macros if kind == 'macro' else [byron.f.sequence([m]) for m in macros]
+        return byron.f.sequence([byron.f.alternative(forms)])
+
+    assert byron.f.signature(grammar(5, 7)) == byron.f.signature(grammar(5, 7))
+    assert len({byron.f.signature(grammar(*limits)).digest for limits in ((5, 7), (7, 5), (5, 8), (5,))}) == 4

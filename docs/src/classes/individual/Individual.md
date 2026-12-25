@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/individual.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/individual.py) |
-| **Code time** | 22-Dec-2026 15:17:33 |
-| **Commit** | [`f79aede`](https://github.com/cad-polito-it/byron/commit/f79aedeabbc4ad7f367037f66e45efd0fe9ec698) *feat(sys)!: rename log_operators to operators_log and polish reports (plus uncommitted changes)* |
-| **Doc time** | 24-Dec-2026 14:00:13 |
+| **Code time** | 24-Dec-2026 12:56:41 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 14:29:52 |
 
 ## Overview
 
@@ -214,7 +214,7 @@ Property: the [`Lineage`](Lineage.md), or `None`.
 
 ## `fingerprint`
 
-Property: what the genome holds regardless of the ids of its nodes. For each node, in preorder of the trees hung from `NODE_ZERO`, it is the class of the element, the number of children, and the parameters sorted by key: a plain value by its `repr`, a reference by the preorder position of its target. Two individuals with the same fingerprint encode the same program, so an operator whose offspring has the fingerprint of a parent made a no-op.
+Property: what the genome holds regardless of the ids of its nodes. For each node, in preorder of the trees hung from `NODE_ZERO`, it is the class of the element, the form it takes if it is an alternative of macros (`form_path`), the number of children, and the parameters sorted by key: a plain value by its `repr`, a reference by the preorder position of its target. Two individuals with the same fingerprint encode the same program, so an operator whose offspring has the fingerprint of a parent made a no-op.
 
 ### Pseudocode
 
@@ -224,7 +224,7 @@ position ← {n: preorder index}                           # [1]
 children ← number of FRAMEWORK edges out of each node    # [2]
 for node in nodes:                                       # [3]
     parameters ← sorted (key, position(target) | repr(value))   # [3]
-    append (class of element, children, parameters)      # [3]
+    append (class of element, form, children, parameters)   # [3]
 return tuple                                             # [4]
 ```
 
@@ -247,7 +247,10 @@ def fingerprint(self) -> tuple:
             for k, p in sorted(G.nodes[node].items())
             if isinstance(p, ParameterABC)
         )
-        fingerprint.append((type(G.nodes[node]['_selement']), children[node], parameters))
+        selement = G.nodes[node]['_selement']
+        # NOTE[CC]: the form of an alternative of macros too (25-dec-2026)
+        form = tuple(selement.form_path) if isinstance(selement, MacroAlternative) else ()
+        fingerprint.append((type(selement), form, children[node], parameters))
     # [step 4]
     return tuple(fingerprint)
 ```
@@ -380,7 +383,7 @@ def select(self, **filters) -> Iterator[NodeView]:
 
 ## `to_json`
 
-Returns the individual as JSON-able data: id, signature, fitness, age, lineage (operator name and the ids of the parents, those still alive), and the nodes. Each node names its element by its number in the signature of the grammar (`'zero'` for `NODE_ZERO`), its children and its parameters; the order of all of them is kept, as the operators draw from lists in that order. Raises [`SerializationError`](../jsonable/SerializationError.md) if an element is not reachable from the top frame.
+Returns the individual as JSON-able data: id, signature, fitness, age, lineage (operator name and the ids of the parents, those still alive), and the nodes. Each node names its element by its number in the signature of the grammar (`'zero'` for `NODE_ZERO`), its children and its parameters, and, for an alternative of macros, its form (`form_path`); the order of all of them is kept, as the operators draw from lists in that order. Raises [`SerializationError`](../jsonable/SerializationError.md) if an element is not reachable from the top frame.
 
 ### Pseudocode
 
@@ -388,7 +391,7 @@ Returns the individual as JSON-able data: id, signature, fitness, age, lineage (
 numbers ← {id(element): index in signature(top_frame)}       # [1]
 for node n of G:                                             # [2]
     element number ← 'zero' | numbers[...] | raise SerializationError   # [2]
-    record id, element, children (successors), parameters   # [3]
+    record id, element, children (successors), form, parameters   # [3]
 parents ← ids of the parents alive                           # [4]
 return {id, signature, fitness, age, lineage, nodes}         # [5]
 ```
@@ -414,6 +417,8 @@ def to_json(self) -> dict:
             raise SerializationError(...)
         # [step 3]
         node = {'id': int(n), 'element': number, 'children': [int(c) for c in get_successors(NodeReference(G, n))]}
+        if isinstance(G.nodes[n]['_selement'], MacroAlternative):
+            node['form'] = G.nodes[n]['_selement'].form_path
         parameters = {k: p.to_json() for k, p in G.nodes[n].items() if isinstance(p, ParameterABC)}
         if parameters:
             node['parameters'] = parameters
@@ -439,7 +444,7 @@ def to_json(self) -> dict:
 
 ## `from_json`
 
-Rebuilds the genome of a new individual (only `NODE_ZERO`) from the data of `to_json`, with the elements of the current grammar. The lineage keeps the operator but not the parents, which only a population can find. Raises [`SerializationError`](../jsonable/SerializationError.md) if an element, a node, a child or a parameter is missing.
+Rebuilds the genome of a new individual (only `NODE_ZERO`) from the data of `to_json`, with the elements of the current grammar. The lineage keeps the operator but not the parents, which only a population can find. Raises [`SerializationError`](../jsonable/SerializationError.md) if an element, a node, a child or a parameter is missing, or if the form of an alternative of macros is not valid.
 
 ### Pseudocode
 
@@ -448,7 +453,7 @@ assert the genome holds only NODE_ZERO                        # [1]
 elements ← signature(top_frame).elements                      # [1]
 for each saved node (not zero):                               # [2]
     element ← elements[number]; must be a macro or a frame    # [2]
-    add the node with a new element instance                  # [2]
+    add the node with a new element instance, in its saved form   # [2]
     for each declared parameter (no saved value: raise):      # [3]
         create it; bind shared ones;                          # [3]
         defer structural ones, load the others                # [3]
@@ -480,10 +485,18 @@ def from_json(self, data: dict) -> None:
         if not issubclass(element, (Macro, FrameABC)):
             raise SerializationError(f"element #{d['element']} is not a macro nor a frame")
         node = Node(d['id'])
-        G.add_node(node, _type=MACRO if issubclass(element, Macro) else FRAME, _selement=element())
+        selement = element()
+        if isinstance(selement, MacroAlternative):
+            try:
+                selement.form_path = d['form']
+            except (KeyError, IndexError, TypeError, ValueError) as problem:
+                raise SerializationError(f"node {d['id']} has an invalid form: {problem!r}") from problem
+        G.add_node(node, _type=MACRO if issubclass(element, Macro) else FRAME, _selement=selement)
         # [step 3]
         saved = d.get('parameters', dict())
-        for name, parameter_type in getattr(element, 'PARAMETERS', dict()).items():
+        # from the instance: the parameters of an alternative are those of
+        # its form
+        for name, parameter_type in getattr(selement, 'PARAMETERS', dict()).items():
             if name not in saved:
                 raise SerializationError(f"node {d['id']} has no value for parameter {name!r}")
             G.nodes[node][name] = parameter_type()

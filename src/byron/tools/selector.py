@@ -259,11 +259,21 @@ def _preorder(G: nx.MultiDiGraph, root: int, keeps_path: bool) -> Iterator[tuple
 
 
 def _is_element(selement: SElement, element: type | str) -> bool:
-    """Tells whether an element is an instance of a class, or has a name."""
+    """Tells whether an element is an instance of a class, or has a name.
+
+    An alternative of macros matches by its current form too.
+    """
     if isinstance(element, str):
         # a class made by the framework equals its name (see SElementMeta)
-        return type(selement) == element  # noqa: E721
-    return isinstance(selement, element)
+        return any(type(s) == element for s in _faces(selement))  # noqa: E721
+    return any(isinstance(s, element) for s in _faces(selement))
+
+
+# NOTE[CC]: an alternative of macros is a single node, so a selection by the
+# class of one of its forms must look at the current one (25-dec-2026)
+def _faces(selement: SElement) -> Sequence[SElement]:
+    """The element and, for an alternative of macros, its current forms."""
+    return getattr(selement, 'faces', (selement,))
 
 
 def _is_referenced(G: nx.MultiDiGraph, node: int) -> bool:
@@ -290,4 +300,4 @@ def _is_within(path: tuple[SElement, ...], within: Any) -> bool:
     if isinstance(within, SElement):
         return any(e is within for e in path)
     # `==`, not `is`: a class equals its name (see SElementMeta)
-    return any(type(e) == within for e in path)  # noqa: E721
+    return any(type(s) == within for e in path for s in _faces(e))  # noqa: E721

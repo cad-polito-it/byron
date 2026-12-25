@@ -70,7 +70,7 @@ __all__ = [
 import networkx as nx
 
 from byron.classes.individual import Individual
-from byron.classes.macro import Macro
+from byron.classes.macro import Macro, MacroAlternative
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC, ParameterStructuralABC
@@ -190,10 +190,17 @@ def _is_candidate(G: nx.MultiDiGraph, node: int) -> bool:
     Every node may, but node zero, which `select_nodes` skips anyway; the
     root of the body, the tree of the top frame, since swapping it would
     just exchange the two parents; and the macros without parameters, which
-    are identical to any other macro of their class.
+    are identical to any other macro of their class, unless they are
+    alternatives, which may have different forms.
     """
     element = G.nodes[node]['_selement']
-    if isinstance(element, Macro) and not any(isinstance(p, ParameterABC) for p in G.nodes[node].values()):
+    # NOTE[CC]: an alternative of macros has a form to exchange, even without
+    # parameters (25-dec-2026)
+    if (
+        isinstance(element, Macro)
+        and not isinstance(element, MacroAlternative)
+        and not any(isinstance(p, ParameterABC) for p in G.nodes[node].values())
+    ):
         return False
     is_body = get_predecessor(NodeReference(G, node)) == NODE_ZERO and type(element) is G.graph['top_frame']
     return node != NODE_ZERO and not is_body

@@ -14,7 +14,7 @@ import byron.framework.shared as shared
 from byron.classes.individual import Individual
 from byron.classes.parameter import ParameterSharedABC
 from byron.operators.initializers import generate_individual
-from byron.operators.mutations import remove_macro_from_bunch
+from byron.operators.mutations import add_macro_to_bunch, remove_macro_from_bunch
 from byron.tools.graph import remove_nodes
 
 
@@ -174,3 +174,16 @@ def test_remove_macro_from_bunch_keeps_an_owner(shared_bunch: type) -> None:
             offspring = remove_macro_from_bunch(parent)
             if offspring:
                 assert sum(p.is_owner for _, p in _shared(offspring[0])) == 1
+
+
+def test_a_shared_value_survives_its_last_instance() -> None:
+    """A new macro may take over the value of the last one that was removed."""
+    shared = byron.f.macro('s {v}', v=byron.f.make_shared_parameter(byron.f.integer_parameter(0, 1000)))
+    top_frame = byron.f.sequence([byron.f.bunch([shared, byron.f.macro('n')], size=(1, 4))])
+    byron.rrandom.seed(1)
+    individual = generate_individual(top_frame=top_frame)
+    for _ in range(50):
+        for operator in (add_macro_to_bunch, remove_macro_from_bunch):
+            for child in operator(individual):
+                assert child.valid
+                individual = child

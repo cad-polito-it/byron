@@ -4,8 +4,8 @@
 | --- | --- |
 | **Source** | [`ea/simple_ea.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/ea/simple_ea.py) |
 | **Code time** | 24-Dec-2026 13:20:01 |
-| **Commit** | [`bb57bc0`](https://github.com/cad-polito-it/byron/commit/bb57bc0715c2bb4b16f425ad1eeec743cacfc3a5) *style(src): replace star imports with explicit imports* |
-| **Doc time** | 24-Dec-2026 14:00:13 |
+| **Commit** | [`bb57bc0`](https://github.com/cad-polito-it/byron/commit/bb57bc0715c2bb4b16f425ad1eeec743cacfc3a5) *style(src): replace star imports with explicit imports (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 14:29:52 |
 
 ## Overview
 
@@ -69,8 +69,7 @@ def simple_ea(
 ) -> Population:
     # [step 1]
     # NOTE[CC]: the top frame may be a macro or a string, used as a sequence
-    # of one macro, with a hint; or a list, a tuple or a set, cast to a
-    # sequence or an alternative (20-dec-2026)
+    # of one macro, with a hint (20-dec-2026)
     if isinstance(top_frame, str) or (isinstance(top_frame, type) and issubclass(top_frame, Macro)):
         assert syntax_warning_hint(
             "top_frame is a macro: expected a frame — it is used as a sequence of one macro",
