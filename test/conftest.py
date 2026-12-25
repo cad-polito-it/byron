@@ -5,10 +5,17 @@
 # v1.1 / December 2026 / Claude Code (CC)
 # v1.2 / December 2026 / Claude Code (CC)
 
+import os
 from collections import defaultdict
 from collections.abc import Iterator
 
 import pytest
+
+# NOTE[GX]: the output must not depend on the terminal of who runs the tests:
+# a fixed width and no colors, set before Rich creates its consoles; the
+# subprocesses of the tests inherit both (25-dec-2026)
+os.environ.pop('FORCE_COLOR', None)
+os.environ.update(COLUMNS='200', TTY_COMPATIBLE='0')
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

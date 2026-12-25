@@ -179,25 +179,25 @@ def test_simple_ea_saves_the_arguments_of_the_operator_picker(
 def test_population_picker_stats(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     """One row per operator of the picker, also after a round trip."""
     population = run(top_frame, evaluator)
-    console = Console(record=True, width=200)
+    console = Console(record=True)
     assert population.picker_stats(console) is None  # shown once in notebooks
     text = console.export_text()
     assert "Operator Picker" in text and "Probability" in text
     # the operators that cannot be picked are shown only on request
-    inactive = Console(record=True, width=200)
+    inactive = Console(record=True)
     population.picker_stats(inactive, inactive=True)
     full = inactive.export_text()
     assert all(op.__name__ in full for op in population.operators)
     assert len(full) > len(text)
     loaded = Population(top_frame)
     loaded.from_json(json.loads(json.dumps(population.to_json())))
-    again = Console(record=True, width=200)
+    again = Console(record=True)
     loaded.picker_stats(again)
     assert again.export_text() == text
 
 
 def test_population_picker_stats_without_a_run(top_frame: type, caplog: pytest.LogCaptureFixture) -> None:
-    console = Console(record=True, width=200)
+    console = Console(record=True)
     Population(top_frame).picker_stats(console)
     assert console.export_text() == ''
     assert any('no state of the operator picker' in r.getMessage() for r in caplog.records)

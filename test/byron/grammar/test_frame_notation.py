@@ -127,7 +127,7 @@ def test_set_order_does_not_depend_on_the_hash_seed() -> None:
             [sys.executable, '-c', code],
             env=os.environ | {'PYTHONHASHSEED': seed},
             capture_output=True,
-            text=True,
+            encoding='utf-8',
             check=True,
         ).stdout
         for seed in ('1', '2', '3')

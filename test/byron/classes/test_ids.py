@@ -73,14 +73,16 @@ import byron
 g = byron.g
 var = g.macro('{v}', v=g.choice_parameter(['x', 'y']))
 top = g.sequence([g.bunch([var, g.macro('nop')], size=(1, 4))])
-print(top.BYRON_CLASS_ID, top.BYRON_CLASS_NAME, var.BYRON_CLASS_ID)
+# ASCII escapes: the ids hold `⎨`, which not every console encoding can print
+print(ascii((top.BYRON_CLASS_ID, top.BYRON_CLASS_NAME, var.BYRON_CLASS_ID)))
 """
 
 
 def test_class_ids_are_the_same_in_every_process() -> None:
     runs = [
-        subprocess.run([sys.executable, '-c', GRAMMAR], capture_output=True, text=True, check=True) for _ in range(2)
+        subprocess.run([sys.executable, '-c', GRAMMAR], capture_output=True, encoding='utf-8', check=True)
+        for _ in range(2)
     ]
     lines = [r.stdout.strip().splitlines()[-1] for r in runs]
     assert lines[0] == lines[1]
-    assert 'uuid' not in lines[0] and re.search(r'\$\d+⎬', lines[0])
+    assert 'uuid' not in lines[0] and re.search(r'\$\d+\\u23ac', lines[0])

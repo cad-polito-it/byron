@@ -7,7 +7,6 @@
 import csv
 import json
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -39,12 +38,12 @@ def run_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     byron.rrandom.seed(42)
     evaluator = byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True)
     byron.ea.simple_ea(top_frame, evaluator, parameters={'mu': 6, 'lambda_': 4, 'max_generation': 3}, max_fitness=999.0)
-    (tmp_path / 'notes.json').write_text('{"not": "a checkpoint"}')
+    (tmp_path / 'notes.json').write_text('{"not": "a checkpoint"}', encoding='utf-8')
     return tmp_path
 
 
 def test_no_arguments_lists_the_checkpoints(run_dir: Path) -> None:
-    result = runner.invoke(app, [], terminal_width=200)
+    result = runner.invoke(app, [])
     assert result.exit_code == 0
     assert 'checkpoint_3.json' in result.output
     assert 'notes.json' not in result.output
@@ -53,41 +52,39 @@ def test_no_arguments_lists_the_checkpoints(run_dir: Path) -> None:
 def test_list_recursive(run_dir: Path) -> None:
     (run_dir / 'sub').mkdir()
     (run_dir / 'checkpoint_3.json').rename(run_dir / 'sub' / 'checkpoint_3.json')
-    assert 'checkpoint_3.json' not in runner.invoke(app, ['list'], terminal_width=200).output
-    assert 'checkpoint_3.json' in runner.invoke(app, ['list', '-r'], terminal_width=200).output
+    assert 'checkpoint_3.json' not in runner.invoke(app, ['list']).output
+    assert 'checkpoint_3.json' in runner.invoke(app, ['list', '-r']).output
 
 
 def test_show_defaults_to_the_latest_checkpoint(run_dir: Path) -> None:
     """The most recently modified file wins, whatever its name or generation."""
-    text = (run_dir / 'checkpoint_3.json').read_text()
+    text = (run_dir / 'checkpoint_3.json').read_text(encoding='utf-8')
     for name in ('older.json', 'newer.json'):
-        (run_dir / name).write_text(text)
+        (run_dir / name).write_text(text, encoding='utf-8')
     for names in (('older.json', 'checkpoint_3.json', 'newer.json'), ('newer.json', 'checkpoint_3.json', 'older.json')):
         for tick, name in enumerate(names, start=1):
             os.utime(run_dir / name, (tick, tick))
-        result = runner.invoke(app, ['show', '-n', '2'], terminal_width=200)
+        result = runner.invoke(app, ['show', '-n', '2'])
         assert result.exit_code == 0
-        # Rich highlights the numbers if the terminal forces the colors
-        output = re.sub(r'\x1b\[[0-9;]*m', '', result.output)
-        assert 'generation 3' in output
-        assert names[-1] in output
+        assert 'generation 3' in result.output
+        assert names[-1] in result.output
 
 
 def test_show_breaks_a_tie_with_the_generation(run_dir: Path) -> None:
     """Files modified at the same time: the highest generation wins."""
-    data = json.loads((run_dir / 'checkpoint_3.json').read_text())
+    data = json.loads((run_dir / 'checkpoint_3.json').read_text(encoding='utf-8'))
     data['generation'] = 1
-    (run_dir / 'zzz.json').write_text(json.dumps(data))
+    (run_dir / 'zzz.json').write_text(json.dumps(data), encoding='utf-8')
     for name in ('zzz.json', 'checkpoint_3.json'):
         os.utime(run_dir / name, ns=(10**9, 10**9))
-    result = runner.invoke(app, ['show', '-n', '1'], terminal_width=200)
+    result = runner.invoke(app, ['show', '-n', '1'])
     assert result.exit_code == 0
     assert 'checkpoint_3.json' in result.output
 
 
 def test_show_without_checkpoints_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / 'notes.json').write_text('{"not": "a checkpoint"}')
+    (tmp_path / 'notes.json').write_text('{"not": "a checkpoint"}', encoding='utf-8')
     assert runner.invoke(app, ['show']).exit_code == 1
 
 
@@ -97,9 +94,9 @@ def test_export_best(run_dir: Path) -> None:
         app, ['export', '-c', 'checkpoint_{generation}.json', '-o', str(out), '--best', '3', '-t', 's']
     )
     assert result.exit_code == 0
-    rows = list(csv.DictReader((out / 'index.csv').open()))
+    rows = list(csv.DictReader((out / 'index.csv').open(encoding='utf-8')))
     assert [r['rank'] for r in rows] == ['1', '2', '3']
-    texts = [(out / r['file']).read_text() for r in rows]
+    texts = [(out / r['file']).read_text(encoding='utf-8') for r in rows]
     assert all(r['file'].endswith('.s') for r in rows)
     counts = [t.split('\n', 1)[1].count('1') for t in texts]  # the header holds a date
     assert counts == sorted(counts, reverse=True)
@@ -108,7 +105,7 @@ def test_export_best(run_dir: Path) -> None:
 def test_export_by_id_and_refuses_to_overwrite(run_dir: Path) -> None:
     out = run_dir / 'out'
     runner.invoke(app, ['export', '-c', 'checkpoint_3.json', '-o', str(out), '--best', '1'])
-    wanted = next(csv.DictReader((out / 'index.csv').open()))['id']
+    wanted = next(csv.DictReader((out / 'index.csv').open(encoding='utf-8')))['id']
     args = ['export', '-c', 'checkpoint_3.json', '-o', str(out), '--id', wanted, '--name', 'ind_{id}.txt']
     assert runner.invoke(app, args).exit_code == 0
     assert (out / f'ind_{wanted}.txt').exists()
@@ -119,10 +116,10 @@ def test_export_by_id_and_refuses_to_overwrite(run_dir: Path) -> None:
 
 def test_export_refuses_a_checkpoint_without_phenotypes(run_dir: Path) -> None:
     """A file of an older Byron, which could leave the phenotypes out."""
-    data = json.loads((run_dir / 'checkpoint_3.json').read_text())
+    data = json.loads((run_dir / 'checkpoint_3.json').read_text(encoding='utf-8'))
     for individual in data['individuals']:
         del individual['phenotype']
-    (run_dir / 'bare.json').write_text(json.dumps(data))
+    (run_dir / 'bare.json').write_text(json.dumps(data), encoding='utf-8')
     result = runner.invoke(app, ['export', '-c', 'bare.json', '-o', str(run_dir / 'out')])
     assert result.exit_code == 1
     assert not (run_dir / 'out').exists()
@@ -174,7 +171,7 @@ def test_export_type(run_dir: Path, type_: str, suffix: str) -> None:
     out = run_dir / 'out'
     result = runner.invoke(app, ['export', '-t', type_, '-c', 'checkpoint_3.json', '-o', str(out), '--best', '1'])
     assert result.exit_code == 0
-    row = next(csv.DictReader((out / 'index.csv').open()))
+    row = next(csv.DictReader((out / 'index.csv').open(encoding='utf-8')))
     assert row['file'] == f'individual_001_{row["id"]}{suffix}'
     assert (out / row['file']).exists()
 
@@ -186,14 +183,14 @@ def test_name_sets_the_type_to_empty(run_dir: Path, caplog: pytest.LogCaptureFix
         app, ['export', '-t', 'go', '--name', 'ind_{id}', '-c', 'checkpoint_3.json', '-o', str(out), '-b', '1']
     )
     assert result.exit_code == 0
-    row = next(csv.DictReader((out / 'index.csv').open()))
+    row = next(csv.DictReader((out / 'index.csv').open(encoding='utf-8')))
     assert row['file'] == f'ind_{row["id"]}'
     assert any(r.levelname == 'WARNING' and 'ignored' in r.getMessage() for r in caplog.records)
 
 
 def test_export_defaults_to_the_current_directory(run_dir: Path) -> None:
     assert runner.invoke(app, ['export', '-c', 'checkpoint_3.json', '-b', '1']).exit_code == 0
-    row = next(csv.DictReader((run_dir / 'index.csv').open()))
+    row = next(csv.DictReader((run_dir / 'index.csv').open(encoding='utf-8')))
     assert (run_dir / row['file']).exists()
 
 
@@ -209,7 +206,7 @@ def test_export_images(run_dir: Path, format_: str, kind: str) -> None:
     assert runner.invoke(app, ['export', format_, '-c', 'checkpoint_3.json', '-o', str(out), '-b', '1']).exit_code == 1
     result = runner.invoke(app, ['export', format_, '-c', 'checkpoint_3.json', '-o', str(out), '-b', '1', '-t', 'svg'])
     assert result.exit_code == 0
-    assert any(f.suffix == '.svg' and f.read_text().startswith('<?xml') for f in out.iterdir())
+    assert any(f.suffix == '.svg' and f.read_text(encoding='utf-8').startswith('<?xml') for f in out.iterdir())
 
 
 @pytest.mark.parametrize('format_', ['x', 'sf', ''])
@@ -235,7 +232,7 @@ def references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[byron.c
         top_frame, evaluator, parameters={'mu': 4, 'lambda_': 2, 'max_generation': 2}, checkpoint_file=None
     )
     byron.ea.save_checkpoint(population, 'saved.json')
-    return population, json.loads(Path('saved.json').read_text())
+    return population, json.loads(Path('saved.json').read_text(encoding='utf-8'))
 
 
 def test_genome_matches_the_canonic_individual(references: tuple[byron.classes.population.Population, dict]) -> None:
@@ -296,11 +293,11 @@ def test_export_normalizes_the_ids(references: tuple[byron.classes.population.Po
     extra = population.population_extra_parameters
     for flag, out in (([], 'normal'), (['--no-normalize'], 'saved')):
         assert runner.invoke(app, ['export', '-c', 'saved.json', '-o', out, *flag]).exit_code == 0
-    for row in csv.DictReader((Path('normal') / 'index.csv').open()):
+    for row in csv.DictReader((Path('normal') / 'index.csv').open(encoding='utf-8')):
         individual = next(i for i in population.individuals if str(i.id) == row['id'])
-        body = Path('normal', row['file']).read_text().split('\n', 1)[1]
+        body = Path('normal', row['file']).read_text(encoding='utf-8').split('\n', 1)[1]
         assert body == individual.canonic_representation.dump(extra).split('\n', 1)[1]
-        body = Path('saved', row['file']).read_text().split('\n', 1)[1]
+        body = Path('saved', row['file']).read_text(encoding='utf-8').split('\n', 1)[1]
         assert body == individual.dump(extra).split('\n', 1)[1]
 
 
@@ -312,8 +309,8 @@ def test_default_checkpoint_is_the_most_recent_and_logs_the_ignored(
     caplog.set_level('INFO', logger='byron')
     (run_dir / 'checkpoint_3.json').rename(run_dir / 'old.json')
     os.utime(run_dir / 'old.json', (1, 1))
-    (run_dir / 'new.json').write_text((run_dir / 'old.json').read_text())
-    result = runner.invoke(app, ['show', '-n', '1'], terminal_width=200)
+    (run_dir / 'new.json').write_text((run_dir / 'old.json').read_text(encoding='utf-8'), encoding='utf-8')
+    result = runner.invoke(app, ['show', '-n', '1'])
     assert result.exit_code == 0 and 'new.json' in result.output
     assert any(r.levelname == 'INFO' and 'old.json' in r.getMessage() for r in caplog.records)
 
@@ -324,6 +321,6 @@ def test_default_checkpoint_is_the_most_recent_and_logs_the_ignored(
 )
 def test_tables(run_dir: Path, command: str, text: str) -> None:
     """The tables of a finished run, from its checkpoint."""
-    result = runner.invoke(app, [command], terminal_width=200)
+    result = runner.invoke(app, [command])
     assert result.exit_code == 0, result.output
     assert text in result.output

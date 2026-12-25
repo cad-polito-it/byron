@@ -14,7 +14,7 @@ import byron
 
 def test_operators_table() -> None:
     """One section per kind, headed by its label, one row per operator."""
-    console = Console(record=True, width=200)
+    console = Console(record=True)
     assert byron.status.operators_stats(console) is None  # shown once in notebooks
     table = byron.status._operators_table()
     ops = byron.status.get_operators()

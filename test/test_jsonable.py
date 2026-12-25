@@ -177,11 +177,11 @@ class LiteralRandy(Randy):
 
     @classmethod
     def save_status(cls, filepath: str | Path, data: Any) -> None:
-        Path(filepath).write_text(pformat(data))
+        Path(filepath).write_text(pformat(data), encoding='utf-8')
 
     @classmethod
     def load_status(cls, filepath: str | Path) -> Any:
-        return ast.literal_eval(Path(filepath).read_text())
+        return ast.literal_eval(Path(filepath).read_text(encoding='utf-8'))
 
 
 def test_another_format(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -189,7 +189,7 @@ def test_another_format(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.chdir(tmp_path)
     original = LiteralRandy(42)
     original.save_json()
-    assert ast.literal_eval((tmp_path / 'byron-status.txt').read_text()) == original.to_json()
+    assert ast.literal_eval((tmp_path / 'byron-status.txt').read_text(encoding='utf-8')) == original.to_json()
     copy = LiteralRandy(0)
     copy.load_json()
     assert copy.random_float() == original.random_float()

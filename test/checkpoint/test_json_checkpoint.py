@@ -115,14 +115,14 @@ def test_round_trip(name: str, run: tuple[type, Population], tmp_path: Path) -> 
         assert copy.signature == byron.g.signature(top_frame).digest
     assert any(i.lineage.parents for i in loaded.individuals)
     if name.endswith('.gz'):
-        with gzip.open(tmp_path / name, 'rt') as file:
+        with gzip.open(tmp_path / name, 'rt', encoding='utf-8') as file:
             assert json.load(file)['format'] == POPULATION_FORMAT
 
 
 def test_checkpoint_is_readable_json(run: tuple[type, Population], tmp_path: Path) -> None:
     _, population = run
     save_checkpoint(population, tmp_path / 'checkpoint.json')
-    data = json.loads((tmp_path / 'checkpoint.json').read_text())
+    data = json.loads((tmp_path / 'checkpoint.json').read_text(encoding='utf-8'))
     assert data['grammar'] == byron.g.signature(population.top_frame).description
     assert [d['phenotype'] for d in data['individuals']] == [
         i.dump(population.population_extra_parameters) for i in population.individuals
@@ -185,7 +185,7 @@ def test_failed_save_leaves_the_old_checkpoint(
 
 def test_not_a_checkpoint(run: tuple[type, Population], tmp_path: Path) -> None:
     top_frame, _ = run
-    (tmp_path / 'other.json').write_text('{"format": "something else"}')
+    (tmp_path / 'other.json').write_text('{"format": "something else"}', encoding='utf-8')
     with pytest.raises(SerializationError, match='Not a serialized Byron population'):
         load_checkpoint(tmp_path / 'other.json', top_frame)
 
@@ -313,7 +313,7 @@ def test_each_checkpoint_holds_the_live_random_state(name: str, tmp_path: Path) 
     checked = list()
 
     def check(population: Population, generation: int) -> None:
-        saved = json.loads((tmp_path / f'checkpoint_{generation}.json').read_text())
+        saved = json.loads((tmp_path / f'checkpoint_{generation}.json').read_text(encoding='utf-8'))
         checked.append(saved['state']['rrandom'] == live_state())
 
     byron.rrandom.seed(42)
@@ -376,7 +376,7 @@ def test_resumed_run_equals_uninterrupted_run(name: str, tmp_path: Path) -> None
     byron.rrandom.seed(42)
     path = tmp_path / 'checkpoint.json'
     run_ea(name, top_frame, 8, stop_at=4, checkpoint_file=path)
-    assert json.loads(path.read_text())['generation'] == 4
+    assert json.loads(path.read_text(encoding='utf-8'))['generation'] == 4
 
     reset_operator_statistics()
     byron.rrandom.seed(0)  # the checkpoint restores the generator
@@ -384,7 +384,7 @@ def test_resumed_run_equals_uninterrupted_run(name: str, tmp_path: Path) -> None
     assert resumed.generation == uninterrupted.generation == 8
     assert phenotypes(resumed) == phenotypes(uninterrupted)
     assert [i.fitness for i in resumed.individuals] == [i.fitness for i in uninterrupted.individuals]
-    assert json.loads(path.read_text())['generation'] == 8
+    assert json.loads(path.read_text(encoding='utf-8'))['generation'] == 8
 
 
 @pytest.mark.parametrize('name', EAS)
@@ -395,7 +395,7 @@ def test_default_checkpoint(name: str, tmp_path: Path, monkeypatch: pytest.Monke
     byron.rrandom.seed(42)
     run_ea(name, make_plain_grammar(), 3)
     assert [f.name for f in tmp_path.iterdir()] == ['checkpoint_3.json']
-    assert json.loads((tmp_path / 'checkpoint_3.json').read_text())['generation'] == 3
+    assert json.loads((tmp_path / 'checkpoint_3.json').read_text(encoding='utf-8'))['generation'] == 3
 
 
 @pytest.mark.parametrize('name', EAS)
@@ -436,7 +436,7 @@ def test_new_run_removes_old_checkpoints(name: str, tmp_path: Path, caplog: pyte
     """A run that does not resume deletes the checkpoints of its name, with
     an INFO message for each, and leaves the other files alone."""
     for old in ('run_7.json', 'run_12.json', 'other_3.json'):
-        (tmp_path / old).write_text('{}')
+        (tmp_path / old).write_text('{}', encoding='utf-8')
     byron.rrandom.seed(42)
     with caplog.at_level(logging.INFO, logger='byron'):
         run_ea(name, make_plain_grammar(), 2, checkpoint_file=tmp_path / 'run_{generation}.json')
@@ -470,7 +470,7 @@ def test_resume_from_a_given_checkpoint(name: str, tmp_path: Path) -> None:
         name, make_plain_grammar(), 5, checkpoint_file=tmp_path / 'second.json', resume=tmp_path / 'first.json'
     )
     assert resumed.generation == 5
-    assert json.loads((tmp_path / 'second.json').read_text())['generation'] == 5
+    assert json.loads((tmp_path / 'second.json').read_text(encoding='utf-8'))['generation'] == 5
 
 
 @pytest.mark.parametrize('name', EAS)
@@ -484,7 +484,7 @@ def test_no_checkpoint(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 
 @pytest.mark.parametrize('name', EAS)
 def test_failed_checkpoint_warns(name: str, tmp_path: Path) -> None:
-    (tmp_path / 'file').write_text('')
+    (tmp_path / 'file').write_text('', encoding='utf-8')
     with pytest.warns(RuntimeWarning, match='Failed to save checkpoint'):
         byron.rrandom.seed(42)
         path = tmp_path / 'file' / 'c.json'  # 'file' is not a directory
@@ -505,7 +505,7 @@ def test_save_and_load_with_the_default_name(
 def test_load_the_latest_numbered_checkpoint(run: tuple[type, Population], tmp_path: Path) -> None:
     top_frame, population = run
     save_checkpoint(population, tmp_path / 'run_{generation}.json')
-    (tmp_path / 'run_1.json').write_text('{}')  # an older generation, never read
+    (tmp_path / 'run_1.json').write_text('{}', encoding='utf-8')  # an older generation, never read
     loaded = load_checkpoint(tmp_path / 'run_{generation}.json', top_frame)
     assert loaded.generation == population.generation
 
@@ -542,7 +542,7 @@ def test_checkpoint_holds_the_pickers(name: str, tmp_path: Path) -> None:
     byron.rrandom.seed(42)
     path = tmp_path / 'checkpoint.json'
     run_ea(name, make_plain_grammar(), 2, checkpoint_file=path)
-    state = json.loads(path.read_text())['ea_state']
+    state = json.loads(path.read_text(encoding='utf-8'))['ea_state']
     # two generations of 4 calls that work, plus the aborted ones, which are
     # redrawn, all resolved at the end of the last
     calls = sum(op.stats.calls for op in byron.status.get_operators() if op.num_parents is not None)
@@ -570,7 +570,7 @@ def test_resume_replaces_the_parameters(tmp_path: Path) -> None:
         resume=True,
     )
     assert len(population) == 3
-    parameters = json.loads(path.read_text())['ea_state']['parameter_picker']
+    parameters = json.loads(path.read_text(encoding='utf-8'))['ea_state']['parameter_picker']
     # the strength starts at 0.5, and moves by 1% at each generation
     assert 0.5 / 1.01**3 <= parameters.pop('strength') <= 0.5 * 1.01**3
     assert parameters == {'mu': 3, 'lambda_': 4, 'tournament_size': 2, 'max_generation': 3}
@@ -583,12 +583,12 @@ def test_resume_from_an_estimator_checkpoint(tmp_path: Path) -> None:
     byron.rrandom.seed(42)
     path = tmp_path / 'checkpoint.json'
     run_ea('simple_ea', top_frame, 2, checkpoint_file=path)
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding='utf-8'))
     data['ea_state'] = {'estimator': {'time': 2}}
-    path.write_text(json.dumps(data))
+    path.write_text(json.dumps(data), encoding='utf-8')
     population = run_ea('simple_ea', top_frame, 3, checkpoint_file=path, resume=True)
     assert population.generation == 3
-    assert set(json.loads(path.read_text())['ea_state']) == {
+    assert set(json.loads(path.read_text(encoding='utf-8'))['ea_state']) == {
         'operator_picker',
         'operator_picker_init',
         'parameter_picker',
@@ -623,7 +623,7 @@ def test_bad_name(name: str, problem: str, run: tuple[type, Population], tmp_pat
 def test_latest_matches_all_symbols(tmp_path: Path) -> None:
     """The highest generation wins, as a number; other names do not match."""
     for name in ['run_1_9.json', 'run_2_10.json', 'run_3_x.json', 'other_4_99.json']:
-        (tmp_path / name).write_text('{}')
+        (tmp_path / name).write_text('{}', encoding='utf-8')
     checkpointer = byron.ea.Checkpointer(tmp_path / 'run_{pid}_{generation}.json', 'Test')
     assert checkpointer.latest == tmp_path / 'run_2_10.json'
 

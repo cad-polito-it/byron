@@ -81,7 +81,7 @@ def test_import_keeps_the_level_of_the_application(setup: str, expected: str) ->
     result = subprocess.run(
         [sys.executable, '-c', statement],
         capture_output=True,
-        text=True,
+        encoding='utf-8',
         timeout=60,
         env={k: v for k, v in os.environ.items() if k != 'PYTHONOPTIMIZE'},
     )
@@ -140,7 +140,7 @@ def test_import_reports_missing_packages(statement: str, shown: bool) -> None:
     result = subprocess.run(
         [sys.executable, '-c', f"import sys; sys.modules['matplotlib'] = None; {statement}"],
         capture_output=True,
-        text=True,
+        encoding='utf-8',
         timeout=60,
         env={k: v for k, v in os.environ.items() if k != 'PYTHONOPTIMIZE'},
     )
@@ -155,7 +155,7 @@ def test_explicit_profile_after_import_reports_missing_packages() -> None:
     result = subprocess.run(
         [sys.executable, '-O', '-c', statement],
         capture_output=True,
-        text=True,
+        encoding='utf-8',
         timeout=60,
         env={k: v for k, v in os.environ.items() if k != 'PYTHONOPTIMIZE'},
     )
@@ -212,7 +212,7 @@ def test_import_warnings(flags: list[str], statement: str, mismatch: str | None,
     result = subprocess.run(
         [sys.executable, *flags, '-c', statement],
         capture_output=True,
-        text=True,
+        encoding='utf-8',
         timeout=60,
         env={k: v for k, v in os.environ.items() if k != 'PYTHONOPTIMIZE'},  # only the flags given
     )

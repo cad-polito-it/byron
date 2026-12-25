@@ -57,7 +57,7 @@ def digest(script: Path, seed: int, warmup: str, hash_seed: str) -> str:
     result = subprocess.run(
         [sys.executable, script, str(seed), warmup],
         capture_output=True,
-        text=True,
+        encoding='utf-8',
         timeout=600,
         env={'PYTHONHASHSEED': hash_seed, 'PATH': ''} | _passthrough(),
     )
@@ -78,7 +78,7 @@ def _passthrough() -> dict:
 def test_same_seed_same_run_in_every_process(seed: int, tmp_path: Path) -> None:
     """A seeded run ends the same, whatever the hash seed and the addresses."""
     script = tmp_path / 'child.py'
-    script.write_text(CHILD)
+    script.write_text(CHILD, encoding='utf-8')
     results = {
         (warmup, hash_seed): digest(script, seed, warmup, hash_seed)
         for warmup in ('plain', 'warmup')

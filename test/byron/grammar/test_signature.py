@@ -112,7 +112,9 @@ def test_signature_is_stable_across_processes() -> None:
     """Class ids contain a UUID, which the signature must not depend on."""
     script = GRAMMAR + "print(byron.g.signature(top_frame).digest)"
     digests = {
-        subprocess.run([sys.executable, '-c', script], capture_output=True, text=True, check=True).stdout.split()[-1]
+        subprocess.run(
+            [sys.executable, '-c', script], capture_output=True, encoding='utf-8', check=True
+        ).stdout.split()[-1]
         for _ in range(2)
     }
     namespace = dict()

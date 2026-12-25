@@ -34,6 +34,9 @@ class MockPopulation:
 
 
 class MockEvaluator(EvaluatorABC):
+    def __str__(self) -> str:
+        return 'MockEvaluator'  # not the default, which holds an address
+
     def evaluate_population(self, population: Population) -> None:
         for individual in population:
             if individual.fitness is None:
@@ -260,7 +263,7 @@ def test_makefile_evaluator_parses_floats(
 ) -> None:
     """Every token is a float, however the program prints it (M16)."""
     monkeypatch.chdir(tmp_path)
-    (tmp_path / 'Makefile').write_text(f'all:\n\t@echo {output}\n')
+    (tmp_path / 'Makefile').write_text(f'all:\n\t@echo {output}\n', encoding='utf-8')
     population = make_population()
     byron.evaluator.MakefileEvaluator('phenotype.txt')(population)
     fitness = population.individuals[0].fitness
@@ -291,7 +294,7 @@ def make_varied_population(size: int) -> Population:
 def make_script(directory: Path, body: str) -> str:
     """Writes an executable sh script and returns its path."""
     script = directory / 'fitness.sh'
-    script.write_text(f'#!/bin/sh\n{body}\n')
+    script.write_text(f'#!/bin/sh\n{body}\n', encoding='utf-8')
     script.chmod(0o755)
     return str(script)
 
@@ -377,7 +380,7 @@ def test_stats_does_not_touch_randy() -> None:
 
 
 def test_stats_tables() -> None:
-    console = Console(file=io.StringIO(), width=120)
+    console = Console(file=io.StringIO())
     evaluator = stats_evaluator([0.1, 0.4, 0.2, 0.9], failures=1)
     evaluator._eval_fitness = [10.0, 20.0, 30.0]
     evaluator.fitness_stats(console)
@@ -394,7 +397,7 @@ def test_stats_tables() -> None:
 
 def test_fitness_stats_and_time_stats_print_one_table_each() -> None:
     evaluator = stats_evaluator([0.1, 0.4], failures=1)
-    fitness, time_ = (Console(file=io.StringIO(), width=120) for _ in range(2))
+    fitness, time_ = (Console(file=io.StringIO()) for _ in range(2))
     assert evaluator.fitness_stats(fitness) is None
     assert evaluator.time_stats(time_) is None
     assert ': Fitness' in fitness.file.getvalue()
@@ -404,7 +407,7 @@ def test_fitness_stats_and_time_stats_print_one_table_each() -> None:
 
 
 def test_stats_table_without_evaluations() -> None:
-    console = Console(file=io.StringIO(), width=120)
+    console = Console(file=io.StringIO())
     MockEvaluator().fitness_stats(console)
     MockEvaluator().time_stats(console)
     assert '–' in console.file.getvalue()
@@ -438,7 +441,7 @@ def test_fitness_values_are_recorded_but_failures() -> None:
 
 
 def test_fitness_table_values() -> None:
-    console = Console(file=io.StringIO(), width=120)
+    console = Console(file=io.StringIO())
     evaluator = MockEvaluator()
     for v in (3, 5, 10):
         evaluator._record_evaluation(0.1, False, byron.fitness.make_fitness(v))

@@ -317,7 +317,7 @@ def _run(code: str) -> str:
     result = subprocess.run(
         [sys.executable, '-W', 'ignore', '-c', textwrap.dedent(code)],
         capture_output=True,
-        text=True,
+        encoding='utf-8',
         check=True,
     )
     return result.stdout.strip()

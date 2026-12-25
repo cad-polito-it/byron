@@ -282,7 +282,7 @@ def _failing_population(top_frame: type) -> Population:
 def _script(tmp_path: Path, body: str) -> str:
     """An executable shell script in `tmp_path`."""
     script = tmp_path / 'fitness.sh'
-    script.write_text(f'#!/bin/sh\n{body}\n')
+    script.write_text(f'#!/bin/sh\n{body}\n', encoding='utf-8')
     script.chmod(0o755)
     return str(script)
 
@@ -314,7 +314,7 @@ def test_m6_timeout_of_parallel_script_evaluator(onemax_frame: type, tmp_path: P
 @pytest.mark.skipif(shutil.which('make') is None, reason="needs make")
 def test_m6_failing_makefile_evaluator(onemax_frame: type, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / 'Makefile').write_text('all:\n\t@exit 1\n')
+    (tmp_path / 'Makefile').write_text('all:\n\t@exit 1\n', encoding='utf-8')
     with pytest.raises(ValueError, match='default_result'):
         byron.evaluator.MakefileEvaluator('phenotype.txt')(_failing_population(onemax_frame))
     population = _failing_population(onemax_frame)

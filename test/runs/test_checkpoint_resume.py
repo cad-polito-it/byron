@@ -56,7 +56,7 @@ print(population.generation, hashlib.sha256(texts.encode()).hexdigest())
 
 def run(script: Path, *args: str) -> str:
     """Runs the script in a new process, and returns its last line."""
-    result = subprocess.run([sys.executable, script, *args], capture_output=True, text=True, timeout=600)
+    result = subprocess.run([sys.executable, script, *args], capture_output=True, encoding='utf-8', timeout=600)
     assert result.returncode == 0, result.stderr
     return result.stdout.strip().splitlines()[-1]
 
@@ -68,7 +68,7 @@ def run(script: Path, *args: str) -> str:
 def test_resume_in_a_new_process(name: str, tmp_path: Path) -> None:
     """A run saved at generation 5 and resumed elsewhere ends as before."""
     script = tmp_path / 'evolve.py'
-    script.write_text(SCRIPT)
+    script.write_text(SCRIPT, encoding='utf-8')
     checkpoint = tmp_path / 'checkpoint.json'
     uninterrupted = run(script, name, 'full', '')
     # seeded runs are the same in every process (class ids contain a UUID)
