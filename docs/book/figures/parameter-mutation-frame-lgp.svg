@@ -49,6 +49,7 @@ z
     <use xlink:href="#C0_0_643eb80fc1" x="73.044" y="131.241273" style="fill: #ffbb78; stroke: #ffbb78"/>
     <use xlink:href="#C0_0_643eb80fc1" x="237.654" y="18.986727" style="fill: #2ca02c; stroke: #2ca02c"/>
     <use xlink:href="#C0_0_643eb80fc1" x="237.654" y="75.114" style="fill: #aec7e8; stroke: #aec7e8"/>
+    <use xlink:href="#C0_0_643eb80fc1" x="237.654" y="131.241273" style="fill: #2ca02c; stroke: #2ca02c"/>
    </g>
    <g id="patch_2">
     <path d="M 73.044 31.233737 
@@ -81,6 +82,16 @@ z
 " style="fill: #d3d3d3; stroke-dasharray: 1,1.65; stroke-dashoffset: 0; stroke: #d3d3d3; stroke-linecap: round"/>
    </g>
    <g id="patch_5">
+    <path d="M 237.654 87.361009 
+Q 237.654 103.177348 237.654 117.412548 
+" style="fill: none; stroke-dasharray: 1,1.65; stroke-dashoffset: 0; stroke: #d3d3d3; stroke-linecap: round"/>
+    <path d="M 239.654 111.412548 
+L 237.654 117.412548 
+L 235.654 111.412548 
+z
+" style="fill: #d3d3d3; stroke-dasharray: 1,1.65; stroke-dashoffset: 0; stroke: #d3d3d3; stroke-linecap: round"/>
+   </g>
+   <g id="patch_6">
     <path d="M 83.716478 69.106981 
 Q 150.459001 32.711068 223.026536 21.150586 
 " style="fill: none; stroke: #ff7f0e; stroke-width: 2; stroke-linecap: round"/>
@@ -91,19 +102,22 @@ z
 " style="fill: #ff7f0e; stroke: #ff7f0e; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="text_1">
-    <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="73.044" y="22.103915" transform="rotate(-0 73.044 22.103915)">mov ax, 17</text>
+    <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="73.044" y="22.103915" transform="rotate(-0 73.044 22.103915)">mov ax, 7</text>
    </g>
    <g id="text_2">
-    <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="73.044" y="78.231656" transform="rotate(-0 73.044 78.231656)">if dx { …</text>
+    <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="73.044" y="78.231656" transform="rotate(-0 73.044 78.231656)">if bx { …</text>
    </g>
    <g id="text_3">
     <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="73.044" y="134.358929" transform="rotate(-0 73.044 134.358929)">halt</text>
    </g>
    <g id="text_4">
-    <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="237.654" y="22.104384" transform="rotate(-0 237.654 22.104384)">inc ax</text>
+    <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="237.654" y="22.104384" transform="rotate(-0 237.654 22.104384)">inc dx</text>
    </g>
    <g id="text_5">
-    <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="237.654" y="78.231656" transform="rotate(-0 237.654 78.231656)">mov dx, 18</text>
+    <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="237.654" y="78.231656" transform="rotate(-0 237.654 78.231656)">mov dx, 60</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="237.654" y="134.358929" transform="rotate(-0 237.654 134.358929)">inc bx</text>
    </g>
   </g>
  </g>

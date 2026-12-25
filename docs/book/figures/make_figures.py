@@ -2,11 +2,13 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
-"""Builds the examples of `docs/book/genetic-operators.md`.
+"""Builds the examples of the pages of genetic operators.
 
-Every individual of the page is generated or changed here by the built-in
-operators, and drawn by the functions behind `as_lgp` and `as_forest`. For
-each example, the first seed giving a readable result is used.
+The pages are `docs/book/initializers.md`, `docs/book/mutations.md` and
+`docs/book/crossovers.md`. Every individual of these pages is generated or
+changed here by the built-in operators, and drawn by the functions behind
+`as_lgp` and `as_forest`. For each example, the first seed giving a readable
+result is used.
 
 The seeds, the arguments of the operators and the settings of the figures are
 saved in `parameters.json`, beside this file: a later run tries the saved seed
@@ -53,6 +55,8 @@ SVG_SETTINGS = {'svg.fonttype': 'none', 'svg.hashsalt': 'byron'}
 _saved_seeds: dict[str, int] = dict()
 _record: dict[str, dict[str, Any]] = dict()
 
+# NOTE[CC]: larger grammars, so that reorderings and exchanges involve at
+# least four elements (25-dec-2026)
 # =[ GRAMMARS ]===============================================================
 
 
@@ -61,10 +65,12 @@ def _make_program() -> type:
     register = byron.f.choice_parameter(['ax', 'bx', 'cx', 'dx'])
     mov = byron.f.macro('mov {r}, {n}', r=register, n=byron.f.integer_parameter(0, 100))
     inc = byron.f.macro('inc {r}', r=register)
+    dec = byron.f.macro('dec {r}', r=register)
+    add = byron.f.macro('add {r}, {s}', r=register, s=register)
     jnz = byron.f.macro('jnz {t}', t=byron.f.local_reference(backward=True, loop=False, forward=False))
-    procedure = byron.f.sequence([byron.f.bunch([mov, inc], size=(1, 4)), 'ret'])
+    procedure = byron.f.sequence([byron.f.bunch([mov, inc, dec, add], size=(2, 5)), 'ret'])
     call = byron.f.macro('call {p}', p=byron.f.global_reference(procedure, creative_zeal=1))
-    return byron.f.sequence([byron.f.bunch([mov, inc, jnz, call], size=(2, 7)), 'halt'])
+    return byron.f.sequence([byron.f.bunch([mov, inc, dec, add, jnz, call], size=(5, 9)), 'halt'])
 
 
 def _make_numbers() -> type:
@@ -73,10 +79,11 @@ def _make_numbers() -> type:
     return byron.f.sequence(
         [
             byron.f.macro('x = {x:.2f}', x=byron.f.float_parameter(0, 1)),
-            byron.f.macro('w = [{w}]', w=byron.f.float_array_parameter(0, 1, 2, sep=', ')),
-            byron.f.macro('mask = 0b{m}', m=byron.f.array_parameter('01', 8)),
+            byron.f.macro('w = [{w}]', w=byron.f.float_array_parameter(0, 1, 4, sep=', ')),
+            byron.f.macro('mask = 0b{m}', m=byron.f.array_parameter('01', 16)),
             byron.f.macro('a += {k}', k=step),
             byron.f.macro('b -= {k}', k=step),
+            byron.f.macro('c ^= {k}', k=step),
         ]
     )
 
@@ -89,7 +96,17 @@ def _make_choices() -> type:
     push = byron.f.macro('push {x}', x=register | number)
     loop = byron.f.sequence(['repeat', step, 'until zero'])
     test = byron.f.sequence(['if zero', step, 'endif'])
-    return byron.f.sequence([push, step, push, loop | test])
+    return byron.f.sequence([push, step, push, loop | test, step, push])
+
+
+def _make_sections() -> type:
+    """Four blocks in a frame bunch, which may be put in any order."""
+    register = byron.f.choice_parameter(['ax', 'bx', 'cx', 'dx'])
+    inc = byron.f.macro('inc {r}', r=register)
+    dec = byron.f.macro('dec {r}', r=register)
+    loop = byron.f.sequence(['repeat', inc, 'until zero'])
+    test = byron.f.sequence(['if zero', dec, 'endif'])
+    return byron.f.sequence([byron.f.bunch([loop, test], size=4), 'halt'])
 
 
 def _make_block() -> type:
@@ -97,7 +114,8 @@ def _make_block() -> type:
     register = byron.f.choice_parameter(['ax', 'bx', 'cx', 'dx'])
     mov = byron.f.macro('mov {r}, {n}', r=register, n=byron.f.integer_parameter(0, 100))
     inc = byron.f.macro('inc {r}', r=register)
-    body = byron.f.bunch([mov, inc], size=(1, 4))
+    dec = byron.f.macro('dec {r}', r=register)
+    body = byron.f.bunch([mov, inc, dec], size=(3, 5))
     when = byron.f.macro('if {r} {{\n{body}}}', r=register, body=byron.f.frame_parameter(body, strip=False))
     return byron.f.sequence([mov, when, 'halt'])
 
@@ -245,22 +263,23 @@ def _apply(name: str, parents: list[Any], accept: Callable[..., bool], **kwargs:
 
 
 def build() -> dict[str, list[Any]]:
-    """Builds all the individuals of the page.
+    """Builds all the individuals of the pages.
 
     Returns
     -------
     dict[str, list[Any]]
         For each parent, `[individual]`; for each operator, its offspring.
     """
-    program, numbers, choices, block = _make_program(), _make_numbers(), _make_choices(), _make_block()
+    program, numbers, choices = _make_program(), _make_numbers(), _make_choices()
+    sections, block = _make_sections(), _make_block()
 
     def is_parent_a(text: str) -> bool:
         body, procedures = _body(text), _procedures(text)
         return (
-            _ops(body) == ['mov', 'inc', 'jnz', 'call']
-            and _ops(procedures) == ['mov', 'inc', 'ret']
-            and _target(text) == 1
-            and body[:2] != procedures[:2]
+            sorted(_ops(body)) == ['add', 'call', 'dec', 'inc', 'jnz', 'mov']
+            and _ops(body)[3] == 'jnz'
+            and len(procedures) == 4
+            and _target(text) == 2
         )
 
     a = _generate(program, is_parent_a, 'A')
@@ -269,13 +288,29 @@ def build() -> dict[str, list[Any]]:
     def is_parent_b(text: str) -> bool:
         body, procedures = _body(text), _procedures(text)
         return (
-            _ops(body) == ['inc', 'mov', 'inc', 'call']
-            and _ops(procedures) in (['inc', 'ret'], ['mov', 'ret'])
+            len(body) == 6
+            and _ops(body).count('call') == 1
+            and 'jnz' not in _ops(body)
+            and len(procedures) == 3
             and not set(body) - {'call L'} & set(_body(A))
-            and len(set(body)) == 4
+            and len(set(body)) == 6
         )
 
     b = _generate(program, is_parent_b, 'B')
+
+    def is_parent_e(text: str) -> bool:
+        body, procedures = _body(text), _procedures(text)
+        return (
+            len(body) == 5
+            and _ops(body).count('call') == 2
+            and 'jnz' not in _ops(body)
+            and procedures.count('ret') == 2
+            and len(procedures) == 6
+            and procedures[:3] != procedures[3:]
+        )
+
+    e = _generate(program, is_parent_e, 'E')
+    E = dump(e)
     n = _generate(numbers, lambda t: True, 'N')
     N = dump(n)
 
@@ -290,12 +325,19 @@ def build() -> dict[str, list[Any]]:
 
     c = _generate(choices, is_parent_c, 'C')
     C = dump(c).splitlines()
-    d = _generate(block, lambda t: _ops(t.splitlines()) == ['mov', 'if', 'mov', 'inc', '}', 'halt'], 'D')
+
+    def blocks(text: str) -> list[str]:
+        lines = text.splitlines()[:-1]
+        return ['/'.join(lines[i : i + 3]) for i in range(0, len(lines), 3)]
+
+    f = _generate(sections, lambda t: len(set(blocks(t))) == 4, 'F')
+    F = blocks(dump(f))
+    d = _generate(block, lambda t: len(t.splitlines()) == 6 + 1 and len(set(t.splitlines())) == 7, 'D')
     D = dump(d).splitlines()
 
-    result = {'a': [a], 'b': [b], 'n': [n], 'c': [c], 'd': [d]}
+    result = {'a': [a], 'b': [b], 'e': [e], 'n': [n], 'c': [c], 'f': [f], 'd': [d]}
 
-    labels = {id(a): 'A', id(b): 'B', id(n): 'N', id(c): 'C', id(d): 'D'}
+    labels = {id(a): 'A', id(b): 'B', id(e): 'E', id(n): 'N', id(c): 'C', id(f): 'F', id(d): 'D'}
 
     def mutate(name: str, parent: Any, accept: Callable[[str], bool], **kwargs: Any) -> None:
         result[name] = _apply(name, [parent], accept, **kwargs)
@@ -307,35 +349,48 @@ def build() -> dict[str, list[Any]]:
         changed = _changed(body, _body(text))
         return _procedures(text) == procedures and len(changed) == 1 and _ops(body)[changed[0]] == mnemonic
 
+    def without(lines: list[str], i: int) -> list[str]:
+        return lines[:i] + lines[i + 1 :]
+
     mutate(
         'add_macro_to_bunch',
         a,
-        lambda t: len(_body(t)) == 5 and _ops(_body(t))[2] == 'mov' and _procedures(t) == procedures,
+        lambda t: (
+            len(_body(t)) == 7 and _procedures(t) == procedures and any(without(_body(t), i) == body for i in (1, 2))
+        ),
     )
     mutate(
         'remove_macro_from_bunch',
         a,
-        lambda t: _body(t) == body[1:] and _procedures(t) == procedures,
+        lambda t: _procedures(t) == procedures and any(without(body, i) == _body(t) for i in (0, 1)),
     )
     mutate(
         'shuffle_macrobunch',
         a,
-        lambda t: _body(t) == [body[1], body[0], body[2], body[3]] and _procedures(t) == procedures,
+        lambda t: (
+            sorted(_body(t)) == sorted(body) and len(_changed(body, _body(t))) >= 4 and _procedures(t) == procedures
+        ),
     )
     mutate('parameter_mutation_integer', a, lambda t: one_line(t, 'mov'))
     mutate('parameter_mutation_choice', a, lambda t: one_line(t, 'inc'))
     mutate('parameter_mutation_local_reference', a, lambda t: _body(t) == body and _target(t) == 0)
-    mutate('parameter_mutation_global_reference', a, lambda t: _body(t) == body and _procedures(t) != procedures)
-    other = _procedures(dump(result['parameter_mutation_global_reference'][0]))
-    mutate(
-        'parameter_mutation_structural',
-        a,
-        lambda t: _body(t) == body and _procedures(t) not in (procedures, other),
-    )
     mutate(
         'parameter_mutation_any',
         a,
         lambda t: _body(t) == body and len(_changed(procedures, _procedures(t))) == 1,
+    )
+
+    calls, two = _body(E), _procedures(E)
+    mutate('parameter_mutation_global_reference', e, lambda t: _body(t) == calls and _procedures(t).count('ret') == 1)
+    mutate(
+        'parameter_mutation_structural',
+        e,
+        lambda t: (
+            _body(t) == calls
+            and _procedures(t).count('ret') == 2
+            and _procedures(t) != two
+            and sorted(_procedures(t)) != sorted(two)
+        ),
     )
 
     lines = N.splitlines()
@@ -343,12 +398,20 @@ def build() -> dict[str, list[Any]]:
     def only(rows: list[int]) -> Callable[[str], bool]:
         return lambda t: _changed(lines, t.splitlines()) == rows
 
+    def some_bits(t: str) -> bool:
+        flipped = sum(x != y for x, y in zip(lines[2], t.splitlines()[2]))
+        return only([2])(t) and 3 <= flipped <= 5
+
     mutate('parameter_mutation_float', n, only([0]))
     mutate('parameter_mutation_float_array', n, only([1]))
-    mutate('parameter_mutation_array', n, only([2]), strength=0.3)
-    mutate('parameter_mutation_shared', n, only([3, 4]))
+    mutate('parameter_mutation_array', n, some_bits, strength=0.3)
+    mutate('parameter_mutation_shared', n, only([3, 4, 5]))
 
-    mutate('shuffle_frame', c, lambda t: t.splitlines()[:3] == [C[2], C[1], C[0]] and t.splitlines()[3:] == C[3:])
+    mutate(
+        'shuffle_frame',
+        f,
+        lambda t: sorted(blocks(t)) == sorted(F) and len(_changed(F, blocks(t))) == 4,
+    )
     mutate(
         'macro_alternative_mutation',
         c,
@@ -363,7 +426,12 @@ def build() -> dict[str, list[Any]]:
     mutate(
         'parameter_mutation_frame',
         d,
-        lambda t: t.splitlines()[:2] == D[:2] and _ops(t.splitlines()) == ['mov', 'if', 'inc', 'mov', '}', 'halt'],
+        lambda t: (
+            t.splitlines()[:2] == D[:2]
+            and len(t.splitlines()) == len(D)
+            and len(_changed(D, t.splitlines())) >= 3
+            and t.splitlines()[-1] == 'halt'
+        ),
     )
 
     # =[ CROSSOVERS ]=====================================================
@@ -378,27 +446,50 @@ def build() -> dict[str, list[Any]]:
         result[name] = _apply(name, [a, b], is_clean, **kwargs)
         _record[name]['parents'] = ['A', 'B']
 
-    crossover(
-        'macro_bunch_swap_exact',
-        lambda x, y: _body(x) == [pa[0], pb[1], pa[2], pa[3]] and _body(y) == [pb[0], pa[1], pb[2], pb[3]],
-        strength=0.3,
-    )
+    size = len(pa)
+
+    def exchanged(x: str, y: str) -> list[int] | None:
+        """The positions swapped between the bodies, `None` if not a swap."""
+        bx, by = _body(x), _body(y)
+        if not len(bx) == len(by) == size:
+            return None
+        swapped = [i for i in range(size) if bx[i] != pa[i]]
+        legal = all(
+            bx[i] == (pb if i in swapped else pa)[i] and by[i] == (pa if i in swapped else pb)[i] for i in range(size)
+        )
+        return swapped if legal else None
+
+    def scattered(x: str, y: str, least: int) -> bool:
+        """Tells if at least `least` positions, not a block, are swapped."""
+        swapped = exchanged(x, y)
+        return swapped is not None and len(swapped) >= least and swapped[-1] - swapped[0] >= len(swapped)
+
+    # the cuts that leave at least two macros on each side of them
+    cuts = range(2, size - 1)
+
+    crossover('macro_bunch_swap_exact', lambda x, y: scattered(x, y, 2), strength=0.3)
     crossover(
         'macro_bunch_one_cut_equal_exact',
-        lambda x, y: _body(x) == pa[:2] + pb[2:] and _body(y) == pb[:2] + pa[2:],
+        lambda x, y: any(_body(x) == pa[:k] + pb[k:] and _body(y) == pb[:k] + pa[k:] for k in cuts),
     )
     crossover(
         'macro_bunch_one_cut_different_exact',
-        lambda x, y: _body(x) == pa[:3] + pb[1:] and _body(y) == pb[:1] + pa[3:],
+        lambda x, y: any(
+            _body(x) == pa[:i] + pb[j:] and _body(y) == pb[:j] + pa[i:] for i in cuts for j in cuts if i != j
+        ),
     )
     crossover(
         'macro_bunch_two_cut_exact',
-        lambda x, y: _body(x) == pa[:1] + pb[1:2] + pa[3:] and _body(y) == pb[:1] + pa[1:3] + pb[2:],
+        lambda x, y: any(
+            _body(x) == pa[:i] + pb[k:m] + pa[j:] and _body(y) == pb[:k] + pa[i:j] + pb[m:]
+            for i in range(1, size - 2)
+            for j in range(i + 2, size)
+            for k in range(1, size - 2)
+            for m in range(k + 2, size)
+            if j - i != m - k
+        ),
     )
-    crossover(
-        'macro_bunch_uniform_exact',
-        lambda x, y: _body(x) == [pb[0], pa[1], pb[2], pa[3]] and _body(y) == [pa[0], pb[1], pa[2], pb[3]],
-    )
+    crossover('macro_bunch_uniform_exact', lambda x, y: scattered(x, y, 3))
     result['swap_frame_exact'] = _apply(
         'swap_frame_exact',
         [a, b],

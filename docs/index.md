@@ -10,7 +10,7 @@ Byron, formerly known as [MicroGP](https://github.com/microgp) v4, was made poss
 
 **⚠️ Byron is currently in [alpha](https://en.wikipedia.org/wiki/Software_release_life_cycle#Alpha) and under active development**
 
-The Python package is available on [PyPi](https://pypi.org/project/byron/), the source code is on [GitHub](https://github.com/cad-polito-it/byron). [Welcome](welcome) is the place to start, and [Invocation](invocation) tells how to install and run Byron (check out the different [profiles](profiles)). The [Documentation](documentation) explains how Byron works, including what its [genetic operators](book/genetic-operators) do and [a notation for frames](notation) to write a grammar with Python lists, sets and operators. The [source](source) notes describe [every class](classes), [every function and method](functions) and [every source file](files) of the package.
+The Python package is available on [PyPi](https://pypi.org/project/byron/), the source code is on [GitHub](https://github.com/cad-polito-it/byron). [Welcome](welcome) is the place to start, and [Invocation](invocation) tells how to install and run Byron (check out the different [profiles](profiles)). The [Documentation](documentation) explains how Byron works, including what its [initializers](book/initializers), [mutations](book/mutations) and [crossovers](book/crossovers) do, and [a notation for frames](notation) to write a grammar with Python lists, sets and operators. The [source](source) notes describe [every class](classes), [every function and method](functions) and [every source file](files) of the package.
 
 ### Contacts
 

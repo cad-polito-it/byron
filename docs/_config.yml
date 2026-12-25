@@ -30,6 +30,10 @@ navigation:
   - title: Invocation
     url: /invocation
     description: How to install and run Byron from the command line or from a notebook
+    children:
+      - title: Profiles
+        url: /profiles
+        description: Presets for logging, friendly hints and notebook output
   - title: Documentation
     url: /documentation
     description: Guides to how Byron works
@@ -46,9 +50,15 @@ navigation:
       - title: References and Links
         url: /references
         description: Local and global references, LINK edges, labels, and what the dump writes
-      - title: Genetic Operators
-        url: /book/genetic-operators
-        description: What each genetic operator does, with examples of parents and offspring
+      - title: Initializers
+        url: /book/initializers
+        description: How an individual is generated from the grammar, with an explanation of the code
+      - title: Mutations
+        url: /book/mutations
+        description: What each mutation does, with examples of parents and offspring
+      - title: Crossovers
+        url: /book/crossovers
+        description: What each crossover does, with examples of parents and offspring
       - title: Paranoia
         url: /paranoia
         description: The consistency checks that run unless Python is started with -O

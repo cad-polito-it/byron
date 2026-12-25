@@ -21,13 +21,19 @@
   },
   "examples": {
     "A": {
-      "seed": 19932,
+      "seed": 12750,
       "operator": "random_individual",
       "parents": [],
       "arguments": {}
     },
     "B": {
-      "seed": 21071,
+      "seed": 1316,
+      "operator": "random_individual",
+      "parents": [],
+      "arguments": {}
+    },
+    "E": {
+      "seed": 1550,
       "operator": "random_individual",
       "parents": [],
       "arguments": {}
@@ -39,19 +45,25 @@
       "arguments": {}
     },
     "C": {
-      "seed": 1,
+      "seed": 3,
+      "operator": "random_individual",
+      "parents": [],
+      "arguments": {}
+    },
+    "F": {
+      "seed": 3,
       "operator": "random_individual",
       "parents": [],
       "arguments": {}
     },
     "D": {
-      "seed": 1,
+      "seed": 2,
       "operator": "random_individual",
       "parents": [],
       "arguments": {}
     },
     "add_macro_to_bunch": {
-      "seed": 1,
+      "seed": 28,
       "operator": "add_macro_to_bunch",
       "parents": [
         "A"
@@ -59,7 +71,7 @@
       "arguments": {}
     },
     "remove_macro_from_bunch": {
-      "seed": 2,
+      "seed": 22,
       "operator": "remove_macro_from_bunch",
       "parents": [
         "A"
@@ -67,7 +79,7 @@
       "arguments": {}
     },
     "shuffle_macrobunch": {
-      "seed": 15,
+      "seed": 1,
       "operator": "shuffle_macrobunch",
       "parents": [
         "A"
@@ -83,7 +95,7 @@
       "arguments": {}
     },
     "parameter_mutation_choice": {
-      "seed": 1,
+      "seed": 23,
       "operator": "parameter_mutation_choice",
       "parents": [
         "A"
@@ -91,34 +103,34 @@
       "arguments": {}
     },
     "parameter_mutation_local_reference": {
-      "seed": 1,
+      "seed": 2,
       "operator": "parameter_mutation_local_reference",
       "parents": [
         "A"
       ],
       "arguments": {}
     },
-    "parameter_mutation_global_reference": {
-      "seed": 0,
-      "operator": "parameter_mutation_global_reference",
+    "parameter_mutation_any": {
+      "seed": 5,
+      "operator": "parameter_mutation_any",
       "parents": [
         "A"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_global_reference": {
+      "seed": 1,
+      "operator": "parameter_mutation_global_reference",
+      "parents": [
+        "E"
       ],
       "arguments": {}
     },
     "parameter_mutation_structural": {
-      "seed": 5,
+      "seed": 0,
       "operator": "parameter_mutation_structural",
       "parents": [
-        "A"
-      ],
-      "arguments": {}
-    },
-    "parameter_mutation_any": {
-      "seed": 0,
-      "operator": "parameter_mutation_any",
-      "parents": [
-        "A"
+        "E"
       ],
       "arguments": {}
     },
@@ -139,7 +151,7 @@
       "arguments": {}
     },
     "parameter_mutation_array": {
-      "seed": 1,
+      "seed": 4,
       "operator": "parameter_mutation_array",
       "parents": [
         "N"
@@ -160,7 +172,7 @@
       "seed": 0,
       "operator": "shuffle_frame",
       "parents": [
-        "C"
+        "F"
       ],
       "arguments": {}
     },
@@ -189,7 +201,7 @@
       "arguments": {}
     },
     "parameter_mutation_frame": {
-      "seed": 6,
+      "seed": 1,
       "operator": "parameter_mutation_frame",
       "parents": [
         "D"
@@ -197,7 +209,7 @@
       "arguments": {}
     },
     "macro_bunch_swap_exact": {
-      "seed": 3,
+      "seed": 4,
       "operator": "macro_bunch_swap_exact",
       "parents": [
         "A",
@@ -217,7 +229,7 @@
       "arguments": {}
     },
     "macro_bunch_one_cut_different_exact": {
-      "seed": 8,
+      "seed": 4,
       "operator": "macro_bunch_one_cut_different_exact",
       "parents": [
         "A",
@@ -226,7 +238,7 @@
       "arguments": {}
     },
     "macro_bunch_two_cut_exact": {
-      "seed": 8,
+      "seed": 3,
       "operator": "macro_bunch_two_cut_exact",
       "parents": [
         "A",
@@ -235,7 +247,7 @@
       "arguments": {}
     },
     "macro_bunch_uniform_exact": {
-      "seed": 4,
+      "seed": 1,
       "operator": "macro_bunch_uniform_exact",
       "parents": [
         "A",
@@ -244,7 +256,7 @@
       "arguments": {}
     },
     "swap_frame_exact": {
-      "seed": 0,
+      "seed": 9,
       "operator": "swap_frame_exact",
       "parents": [
         "A",
