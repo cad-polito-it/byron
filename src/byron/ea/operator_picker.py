@@ -118,7 +118,10 @@ class OperatorPicker(Jsonable):
       operator is quarantined, the one whose quarantine ends first is probed.
       A global window of the last `global_window` calls of the operators
       that have given offspring detects an outage, when at least
-      `global_max_abort_rate` of them aborted: it is logged, and the picker
+      `global_max_abort_rate` of them aborted: it is logged at DEBUG, and at
+      INFO only when the rate reaches a level that starts at
+      `global_max_abort_rate` and gets closer to 1 after each report, e.g.,
+      0.9, then 0.99. During an outage the picker
       routes to `fallback_arm`, if given. Otherwise, as long as the outage
       lasts, the probabilities of the operators that have given offspring are
       slowly flattened toward uniform, so that all of them are tried more and
@@ -264,6 +267,9 @@ class OperatorPicker(Jsonable):
         self._t = 0
         self._last = None
         self._outage = False
+        # the abort rate at the last pick, and the one to be reported
+        self._abort_rate = 0.0
+        self._report_level = global_max_abort_rate
         # how much the working operators are flattened toward uniform
         self._flatten = 0.0
 
@@ -299,22 +305,30 @@ class OperatorPicker(Jsonable):
 
     def _select(self) -> int:
         """Selects the next operator, as an index."""
-        outage = len(self._global) >= self._global_min_samples and (
-            sum(self._global) / len(self._global) >= self._global_max_abort_rate
-        )
-        if outage != self._outage:
-            self._outage = outage
-            if outage:
-                byron_logging.warning(
-                    "OperatorPicker: %d of the last %d calls aborted: expected fewer than %.0f%%"
-                    + " — every operator seems to fail, e.g., because the population converged",
-                    sum(self._global),
-                    len(self._global),
-                    100 * self._global_max_abort_rate,
-                )
-            else:
-                byron_logging.debug("OperatorPicker: the operators no longer abort in bulk")
-                self._flatten = 0.0
+        rate = 0.0
+        if len(self._global) >= self._global_min_samples:
+            rate = sum(self._global) / len(self._global)
+        outage = rate >= self._global_max_abort_rate
+        # NOTE[GX]: outages are logged at DEBUG; at INFO only when the rate
+        # reaches a level that rises at each report: with a threshold of 0.9,
+        # 0.9 the first time, 0.99 the second, and so on (25-dec-2026)
+        report = outage and rate >= self._report_level > self._abort_rate
+        if report or (outage and not self._outage):
+            log = byron_logging.info if report else byron_logging.debug
+            log(
+                "OperatorPicker: %d of the last %d calls aborted: expected fewer than %.0f%%"
+                + " — every operator seems to fail, e.g., because the population converged",
+                sum(self._global),
+                len(self._global),
+                100 * self._global_max_abort_rate,
+            )
+        if report:
+            self._report_level = 1 - (1 - self._report_level) * (1 - self._global_max_abort_rate)
+        if self._outage and not outage:
+            byron_logging.debug("OperatorPicker: the operators no longer abort in bulk")
+            self._flatten = 0.0
+        self._outage = outage
+        self._abort_rate = rate
         if outage:
             # NOTE[CC]: during an outage the probabilities of the working
             # operators slowly grow toward uniform (22-dec-2026)
@@ -550,6 +564,8 @@ class OperatorPicker(Jsonable):
             'global': list(self._global),
             'last': None if self._last is None else self._arms[self._last].operator.__name__,
             'outage': self._outage,
+            'abort_rate': self._abort_rate,
+            'report_level': self._report_level,
             'flatten': self._flatten,
             'arms': {
                 arm.operator.__name__: {
@@ -576,6 +592,8 @@ class OperatorPicker(Jsonable):
         names = [arm.operator.__name__ for arm in self._arms]
         self._last = names.index(data['last']) if data['last'] in names else None
         self._outage = data['outage']
+        self._abort_rate = data.get('abort_rate', 0.0)
+        self._report_level = data.get('report_level', self._global_max_abort_rate)
         self._flatten = data.get('flatten', 0.0)
         for arm in self._arms:
             saved = data['arms'].get(arm.operator.__name__)

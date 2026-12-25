@@ -269,17 +269,43 @@ def test_an_outage_routes_to_the_fallback(caplog: pytest.LogCaptureFixture) -> N
     )
     # both give offspring, then a fails in bulk
     generation(picker, {'a': SUCCESS, 'b': FAILURE}, 4)
-    with caplog.at_level(logging.WARNING, logger='byron'):
+    with caplog.at_level(logging.INFO, logger='byron'):
         names = generation(picker, {'a': ABORT, 'b': ABORT}, 8)
     assert names[-4:] == ['b'] * 4
     assert picker._distribution() == {1: 1.0}
-    assert sum('calls aborted' in r.getMessage() for r in caplog.records) == 1
+    # reported at 3 of 4, then at 4 of 4, i.e., above the second level
+    assert sum('calls aborted' in r.getMessage() for r in caplog.records) == 2
+
+
+def test_outages_are_reported_at_info_at_rising_levels(caplog: pytest.LogCaptureFixture) -> None:
+    operators = make_operators('a')
+    picker = OperatorPicker(operators, global_window=20, global_min_samples=20, global_max_abort_rate=0.75)
+    generation(picker, {'a': NEUTRAL}, 1)
+
+    def _levels(outcome: str, calls: int) -> list[int]:
+        """The levels of the outage records of some calls."""
+        caplog.clear()
+        for _ in range(calls):
+            call(picker.pick(), outcome)
+        picker.pick()
+        return [r.levelno for r in caplog.records if 'calls aborted' in r.getMessage()]
+
+    with caplog.at_level(logging.DEBUG, logger='byron'):
+        _levels(NEUTRAL, 20)
+        # 0.75 the first time, 0.9375 the second
+        assert _levels(ABORT, 15) == [logging.INFO]
+        assert _levels(NEUTRAL, 20) == []
+        assert _levels(ABORT, 15) == [logging.DEBUG]
+        assert _levels(ABORT, 4) == [logging.INFO]
+        # 20 of 20 reaches the third level, 0.984, within the same outage
+        assert _levels(ABORT, 5) == [logging.INFO]
+        assert _levels(ABORT, 5) == []
 
 
 def test_operators_that_never_apply_are_no_outage(caplog: pytest.LogCaptureFixture) -> None:
     operators = make_operators('a', 'b', 'c', 'd')
     picker = OperatorPicker(operators, global_window=4, global_min_samples=4, global_max_abort_rate=0.75)
-    with caplog.at_level(logging.WARNING, logger='byron'):
+    with caplog.at_level(logging.INFO, logger='byron'):
         for _ in range(5):
             generation(picker, {'a': ABORT, 'b': ABORT, 'c': ABORT, 'd': NEUTRAL}, 8)
     assert not any('calls aborted' in r.getMessage() for r in caplog.records)

@@ -30,6 +30,7 @@ fallback ← index of fallback_arm in operators, or None                       #
 arms ← [_Arm(o, deque(maxlen=abort_window)) for o ∈ operators]               # [4]
 for arm ∈ arms: arm.take_snapshot(calls, aborts, successes, failures)        # [5]
 global ← deque(maxlen=global_window); t ← 0; last ← None; outage ← False     # [6]
+abort_rate ← 0; report_level ← global_max_abort_rate                        # [6]
 flatten ← 0                                                                  # [6]
 ```
 
@@ -82,6 +83,9 @@ def __init__(self, operators, *, utilities=(0.0, 0.5, 1.0), gamma=0.98, ...):
     self._t = 0
     self._last = None
     self._outage = False
+    # the abort rate at the last pick, and the one to be reported
+    self._abort_rate = 0.0
+    self._report_level = global_max_abort_rate
     # how much the working operators are flattened toward uniform
     self._flatten = 0.0
 ```
@@ -173,15 +177,18 @@ def update(self) -> None:
 
 ## \_select
 
-Selects the next operator, as an index. It first updates the outage state from the global window, logging only when it changes, and then draws from the distribution of `_distribution`. A distribution with a single entry is no choice, so no random number is consumed.
+Selects the next operator, as an index. It first updates the outage state from the global window, logging an outage when it starts, at DEBUG, or at INFO when the abort rate reaches the report level, and then draws from the distribution of `_distribution`. A distribution with a single entry is no choice, so no random number is consumed.
 
 ### Pseudocode
 
 ```text
-outage ← |global| ≥ global_min_samples ∧ mean(global) ≥ global_max_abort_rate   # [1]
-if outage ≠ self.outage:                                                         # [2]
-    self.outage ← outage
-    start: log a warning;  end: log at debug, flatten ← 0                        # [2]
+rate ← mean(global) if |global| ≥ global_min_samples else 0                     # [1]
+outage ← rate ≥ global_max_abort_rate                                           # [1]
+report ← outage ∧ rate ≥ report_level > self.abort_rate                         # [2]
+if report ∨ (outage ∧ ¬self.outage): log at info if report, else at debug        # [2]
+if report: report_level ← 1 − (1 − report_level) · (1 − global_max_abort_rate)   # [2]
+if self.outage ∧ ¬outage: log at debug, flatten ← 0                              # [2]
+self.outage, self.abort_rate ← outage, rate                                      # [2]
 if outage: flatten ← min(1, flatten + 0.02)                                      # [3]
 distribution ← _distribution()                                                   # [4]
 if |distribution| = 1: return its only key                                       # [5] no draw
@@ -194,18 +201,24 @@ return weighted_choice(keys, probabilities)                                     
 def _select(self) -> int:
     # [step 1]
     # an outage: enough calls in the global window, and almost all aborted
-    outage = len(self._global) >= self._global_min_samples and (
-        sum(self._global) / len(self._global) >= self._global_max_abort_rate
-    )
+    rate = 0.0
+    if len(self._global) >= self._global_min_samples:
+        rate = sum(self._global) / len(self._global)
+    outage = rate >= self._global_max_abort_rate
     # [step 2]
-    # log only the changes of state; the end of an outage resets the flattening
-    if outage != self._outage:
-        self._outage = outage
-        if outage:
-            byron_logging.warning(...)
-        else:
-            byron_logging.debug("OperatorPicker: the operators no longer abort in bulk")
-            self._flatten = 0.0
+    # at INFO only when the rate reaches the report level, which then rises;
+    # the end of an outage resets the flattening
+    report = outage and rate >= self._report_level > self._abort_rate
+    if report or (outage and not self._outage):
+        log = byron_logging.info if report else byron_logging.debug
+        log(...)
+    if report:
+        self._report_level = 1 - (1 - self._report_level) * (1 - self._global_max_abort_rate)
+    if self._outage and not outage:
+        byron_logging.debug("OperatorPicker: the operators no longer abort in bulk")
+        self._flatten = 0.0
+    self._outage = outage
+    self._abort_rate = rate
     # [step 3]
     # as long as the outage lasts, flatten a little more at each pick
     # (from none to all in 50 picks)
@@ -647,7 +660,7 @@ def from_saved(cls, operators: Sequence[Any], init: dict, state: dict) -> Self:
 
 ## to\_json
 
-The internal state as JSON-able data, to resume a run: the clock, the global window, the pending pick (by operator name), the outage and flattening state, and one entry per arm, keyed by the operator `__name__` (two operators with the same name share an entry, M8).
+The internal state as JSON-able data, to resume a run: the clock, the global window, the pending pick (by operator name), the outage, reporting and flattening state, and one entry per arm, keyed by the operator `__name__` (two operators with the same name share an entry, M8).
 
 ```python
 def to_json(self) -> dict:
@@ -656,6 +669,8 @@ def to_json(self) -> dict:
         'global': list(self._global),
         'last': None if self._last is None else self._arms[self._last].operator.__name__,
         'outage': self._outage,
+        'abort_rate': self._abort_rate,
+        'report_level': self._report_level,
         'flatten': self._flatten,
         'arms': {
             arm.operator.__name__: {
@@ -685,6 +700,7 @@ Restores the state saved by `to_json`; operators no longer present in the saved 
 t, global ← saved                                                   # [1]
 last ← index of the saved name, or None if it is gone               # [2]
 outage, flatten ← saved (flatten defaults to 0)                     # [2]
+abort_rate, report_level ← saved, or their initial values           # [2]
 for arm ∈ arms:                                                     # [3]
     saved ← data.arms[arm name]; if none: continue                  # [3] a new operator starts fresh
     copy n, s, hist, pending, tries, streak, window, until, strike, seen   # [4]
@@ -702,6 +718,8 @@ def from_json(self, data: dict) -> None:
     names = [arm.operator.__name__ for arm in self._arms]
     self._last = names.index(data['last']) if data['last'] in names else None
     self._outage = data['outage']
+    self._abort_rate = data.get('abort_rate', 0.0)
+    self._report_level = data.get('report_level', self._global_max_abort_rate)
     # older checkpoints have no flattening
     self._flatten = data.get('flatten', 0.0)
     for arm in self._arms:
