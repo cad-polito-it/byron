@@ -49,7 +49,7 @@ def run(args: argparse.Namespace) -> None:
     final_population = byron.ea.simple_ea(
         top_frame,
         evaluator,
-        parameters={'mu': args.mu, 'lambda_': args.lambda_, 'max_generation': args.generations},
+        parameters={'mu': args.mu, 'lambda': args.lambda_, 'max_generation': args.generations},
         max_fitness=MAX_FITNESS,
         checkpoint_file=output / CHECKPOINT,
         resume=args.resume or False,

@@ -36,8 +36,10 @@ from byron.global_symbols import PARANOIA_VALUE_ERROR
 # the parameters, also the keys of the JSON state
 _PARAMETERS = ('mu', 'lambda_', 'strength', 'tournament_size', 'max_generation')
 
-# the Greek letters that stand for the parameters, as in the literature
-_ALIASES = {'μ': 'mu', 'λ': 'lambda_'}
+# the other names of the parameters: the Greek letters, as in the literature,
+# and `lambda`, without the underscore that the Python keyword imposes
+# NOTE[GX]: `lambda` is an alias of `lambda_` too (25-dec-2026)
+_ALIASES = {'μ': 'mu', 'λ': 'lambda_', 'lambda': 'lambda_'}
 
 # the 1/5 success rule: the rate of successful calls that keeps the strength,
 # and the factor by which the strength grows above it, or shrinks below it,
@@ -110,7 +112,8 @@ class ParameterPicker(Jsonable):
     def canonical(data: dict) -> dict:
         """Gives the keys of a dictionary of values their canonical names.
 
-        The Greek letters `μ` and `λ` are aliases of `mu` and `lambda_`; the
+        The Greek letters `μ` and `λ` are aliases of `mu` and `lambda_`, and so
+        is `lambda` of the latter; the
         micro sign `µ`, which looks the same as `μ`, is accepted too (the
         keys are NFKC-normalized, as Python does with identifiers). The other
         keys are left as they are, so that unknown names are still reported
@@ -137,7 +140,7 @@ class ParameterPicker(Jsonable):
             if name in result:
                 raise TypeError(
                     f"Parameter {name!r} given twice: expected only one of its names"
-                    + " — hint: 'μ' is an alias of 'mu', and 'λ' of 'lambda_'"
+                    + " — hint: 'μ' is an alias of 'mu', and 'λ' and 'lambda' of 'lambda_'"
                 )
             result[name] = value
         return result
@@ -205,8 +208,8 @@ class ParameterPicker(Jsonable):
     def from_json(self, data: dict) -> None:
         """Sets the values given, and keeps the others.
 
-        The names are canonicalized first, see `canonical`: `μ` and `λ` are
-        valid aliases of `mu` and `lambda_`.
+        The names are canonicalized first, see `canonical`: `μ`, `λ` and
+        `lambda` are valid aliases of `mu` and `lambda_`.
         """
         data = self.canonical(data)
         assert set(data) <= set(_PARAMETERS), (

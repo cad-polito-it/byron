@@ -29,7 +29,7 @@ def main() -> None:
     population = byron.ea.simple_ea(
         top_frame,
         evaluator,
-        parameters={'λ': 50, 'μ': 50, 'max_generation': 2000},  # ie. {'lambda_': 50, 'mu': 50, ...}
+        parameters={'λ': 50, 'μ': 50, 'max_generation': 2000},  # ie. {'lambda': 50, 'mu': 50, ...}
         max_fitness=NUM_BITS,
         checkpoint_file=None,
     )

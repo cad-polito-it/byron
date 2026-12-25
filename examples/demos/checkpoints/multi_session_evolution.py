@@ -63,7 +63,7 @@ def run_session(generations: int) -> None:
     population = byron.ea.simple_ea(
         top_frame,
         evaluator,
-        parameters={'mu': 20, 'lambda_': 10, 'max_generation': start + generations},
+        parameters={'mu': 20, 'lambda': 10, 'max_generation': start + generations},
         max_fitness=NUM_BITS,
         checkpoint_file=TEMPLATE,
         resume=start > 0,

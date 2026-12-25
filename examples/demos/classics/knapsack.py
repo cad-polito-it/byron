@@ -59,7 +59,7 @@ def main() -> None:
     byron.ea.simple_ea(
         top_frame,
         evaluator,
-        parameters={'lambda_': 20, 'mu': 10, 'max_generation': 500},
+        parameters={'lambda': 20, 'mu': 10, 'max_generation': 500},
         num_heroes=1,
         lifespan=2,
     )

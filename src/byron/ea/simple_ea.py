@@ -139,8 +139,8 @@ def simple_ea(
         rule) and `tournament_size` (the number of contenders in the
         tournament that selects each parent, 2; a fractional part is the
         probability of one more), e.g.
-        ``{'mu': 30, 'lambda_': 20}``, where ``'μ'`` and ``'λ'`` are valid
-        aliases of ``'mu'`` and ``'lambda_'``; when resuming, they replace
+        ``{'mu': 30, 'lambda_': 20}``, where ``'μ'``, ``'λ'`` and
+        ``'lambda'`` are valid aliases of ``'mu'`` and ``'lambda_'``; when resuming, they replace
         the saved values
     population_extra_parameters
         Extra parameters for the population; when resuming, or starting from

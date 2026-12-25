@@ -130,6 +130,7 @@ def test_mu_alias(key: str) -> None:
 
 def test_lambda_alias() -> None:
     assert ParameterPicker.canonical({'λ': 5}) == {'lambda_': 5}
+    assert ParameterPicker.canonical({'lambda': 5}) == {'lambda_': 5}
     picker = ParameterPicker()
     picker.from_json({'λ': 9})
     assert picker.lambda_ == 9
@@ -141,7 +142,7 @@ def test_canonical_keeps_the_other_keys() -> None:
     assert ParameterPicker.canonical({}) == {}
 
 
-@pytest.mark.parametrize('data', [{'mu': 3, 'μ': 4}, {'μ': 3, 'µ': 4}, {'lambda_': 3, 'λ': 4}])
+@pytest.mark.parametrize('data', [{'mu': 3, 'μ': 4}, {'μ': 3, 'µ': 4}, {'lambda_': 3, 'λ': 4}, {'lambda': 3, 'λ': 4}])
 def test_alias_given_twice(data: dict) -> None:
     with pytest.raises(TypeError, match='given twice'):
         ParameterPicker.canonical(data)

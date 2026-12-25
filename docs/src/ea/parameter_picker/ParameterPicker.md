@@ -57,7 +57,7 @@ def __init__(self, *, mu=10, lambda_=20, strength=0.5, tournament_size=2, max_ge
 
 ## canonical
 
-A static method. Gives the keys of a dictionary their canonical names: the Greek letters `μ` and `λ` become `mu` and `lambda_` (the micro sign `µ` too, since keys are NFKC-normalized). Other keys are left as they are, so that the caller still reports unknown names. It raises `TypeError` if a value is given twice, e.g., as both `mu` and `μ`.
+A static method. Gives the keys of a dictionary their canonical names: the Greek letters `μ` and `λ` become `mu` and `lambda_`, as does `lambda` (the micro sign `µ` too, since keys are NFKC-normalized). Other keys are left as they are, so that the caller still reports unknown names. It raises `TypeError` if a value is given twice, e.g., as both `mu` and `μ`.
 
 ### Pseudocode
 
@@ -84,7 +84,7 @@ def canonical(data: dict) -> dict:
         if name in result:
             raise TypeError(
                 f"Parameter {name!r} given twice: expected only one of its names"
-                + " — hint: 'μ' is an alias of 'mu', and 'λ' of 'lambda_'"
+                + " — hint: 'μ' is an alias of 'mu', and 'λ' and 'lambda' of 'lambda_'"
             )
         # [step 4]
         result[name] = value

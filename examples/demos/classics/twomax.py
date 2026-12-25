@@ -28,7 +28,7 @@ def main() -> None:
     byron.ea.simple_ea(
         top_frame,
         evaluator,
-        parameters={'lambda_': 20, 'mu': 10, 'max_generation': 5_000},
+        parameters={'lambda': 20, 'mu': 10, 'max_generation': 5_000},
         max_fitness=NUM_BITS,
     )
 
