@@ -1,6 +1,6 @@
 # Profiles
 
-A profile presets how verbose Byron is for a use: the level of its log, the friendly hints about likely mistakes in the grammar, and the width of the output in a notebook. Choose one with the import that gives you the package:
+A profile presets, for a particular use of Byron, the level of its log, the friendly hints about likely mistakes in the grammar, and the width of the output in a notebook. Choose one with the import that gives you the package:
 
 ```python
 import byron  # let Byron guess
@@ -16,23 +16,23 @@ from byron.production import byron  # real runs with 'python -O'
 | `notebook` | INFO | each one once, whatever location | Python runs with `-O` or `-OO`, or not in a notebook |
 | `production` | WARNING | none | Python runs without `-O` or `-OO` |
 
-The `notebook` profile also sets the width of the output to 160 columns, unless the variable `JUPYTER_COLUMNS` or `COLUMNS` sets it.
+The `notebook` profile also sets the width of the output to 160 columns, unless the environment variable `JUPYTER_COLUMNS` or `COLUMNS` sets it.
 
-The `notebook` and `debug` profiles also report the optional packages that are missing (e.g., `matplotlib`, `joblib`, `psutil`) and the features they would enable.
+The `notebook` and `debug` profiles also report the optional packages that are missing (eg. `matplotlib`, `joblib`, `psutil`) and the features they would enable.
 
-`auto` tries an educated guess: it picks `notebook` in a notebook, `production` with `-O` or `-OO`, and `debug` otherwise. A plain `import byron` is the same as `from byron.auto import byron`.
+`auto` makes an educated guess: It picks `notebook` in a notebook, `production` with `-O` or `-OO`, and `debug` otherwise. A plain `import byron` is the same as `from byron.auto import byron`.
 
-[`byron.current_profile()`](src/profiles/current_profile.md) tells which profile is in use, e.g., `'debug (auto)'`.
+[`byron.current_profile()`](src/profiles/current_profile.md) tells which profile is in use, eg. `'debug (auto)'`.
 
 ## Profiles and `-O`
 
-The [paranoia checks](https://cad-polito-it.github.io/byron/paranoia) and the friendly hints are `assert` statements, so only the interpreter can turn them on or off: a profile cannot. This is why `notebook` and `debug` warn under `-O`, which removes the checks and the hints they are meant to show, and `production` warns without `-O`, which leaves the checks on and slows down the evolution:
+The [paranoia checks](https://cad-polito-it.github.io/byron/paranoia) and the friendly hints are in `assert` statements, so only the interpreter can turn them on or off: A profile can, at most, hide the hints. This is why `notebook` and `debug` warn under `-O`, which removes the checks and the hints that these profiles are meant to show, and why `production` warns without `-O`, since the checks then stay on and slow down the evolution:
 
 ```sh
 $ python -O ./super-fuzzer.py     # with 'from byron.production import byron'
 ```
 
-When the checks are on and you did not choose a profile, i.e., with a plain `import byron` or with `from byron.auto import byron`, Byron warns once, at the import, that they impair the performance.
+When the checks are on and you did not choose a profile, ie. with a plain `import byron` or with `from byron.auto import byron`, Byron warns once, at the import, that the checks impair performance.
 
 ## Details
 
@@ -40,7 +40,7 @@ The log level is that of the logger `'byron'`; [`byron.logging.set_level`](src/l
 
 If the log has already been initialized, Byron uses the log level that your application has set.
 
-The friendly hints are [`ByronFriendlyWarning`](src/user_messages/messaging/ByronFriendlyWarning.md)s, filtered with `warnings.filterwarnings`, unless Python was started with `-W` options, which then decide. 
+The friendly hints are [`ByronFriendlyWarning`](src/user_messages/messaging/ByronFriendlyWarning.md)s, filtered with `warnings.filterwarnings`, unless Python was started with `-W` options, which then decide.
 
 The functions are described in the [notes of `byron.profiles`](https://cad-polito-it.github.io/byron/src/profiles/).
 
