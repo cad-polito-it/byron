@@ -9,7 +9,7 @@
 
 ## Overview
 
-Returns one line on the machine, for the third line of the welcome: Python version, OS and release, processor, cores (physical and threads) and memory. Every source is optional and never an error: `psutil` if available, else `os` and, on Linux, `/proc`; whatever is missing is skipped. Used by `welcome`.
+Returns one line on the machine, for the third line of the welcome: processor, cores (physical and threads), memory, Python version (marked as free-threaded for such a build), OS and release. Every source is optional and never an error: `psutil` if available, else `os` and, on Linux, `/proc`; whatever is missing is skipped. Used by `welcome`.
 
 ## Pseudocode
 
@@ -20,7 +20,8 @@ try: physical, logical, memory ← psutil                                       
 else: logical ← os.cpu_count(); memory ← sysconf, or /proc/meminfo on Linux           # [4]
 if logical: hardware += cores (and threads)                                          # [5]
 if memory: hardware += GiB of RAM                                                    # [6]
-return 'Python … on OS release · ' + join(hardware)                                  # [7]
+python ← 'Python …', + ' (free-threaded)' if Py_GIL_DISABLED                         # [7]
+return join(hardware) + ' · ' + python + ' on OS release'                            # [7]
 ```
 
 ## Implementation
@@ -31,6 +32,7 @@ def _machine_description() -> str:
     import platform
     import re
     import subprocess
+    import sysconfig
     from pathlib import Path
 
     # [step 1]
@@ -82,5 +84,10 @@ def _machine_description() -> str:
     if memory:
         hardware.append(f'{memory / 2**30:,.0f} GiB RAM')
     # [step 7]
-    return f'Python {platform.python_version()} on {platform.system()} {platform.release()} · ' + ', '.join(hardware)
+    # NOTE[GX]: the machine comes first, and a free-threaded build of Python is
+    # said to be so (25-dec-2026)
+    python = f'Python {platform.python_version()}'
+    if sysconfig.get_config_var('Py_GIL_DISABLED'):
+        python += ' (free-threaded)'
+    return ', '.join(hardware) + f' · {python} on {platform.system()} {platform.release()}'
 ```

@@ -97,7 +97,7 @@ from byron.user_messages.messaging import ByronFriendlyWarning, ByronKnownBugWar
 
 
 def _machine_description() -> str:
-    """One line on the machine: Python, OS, processor, cores and memory.
+    """One line on the machine: processor, cores, memory, Python and OS.
 
     The packages and the files that give less are skipped, never an error:
     psutil if available, else `os` and, on Linux, `/proc`.
@@ -107,6 +107,7 @@ def _machine_description() -> str:
     import platform
     import re
     import subprocess
+    import sysconfig
     from pathlib import Path
 
     # the processor: platform.processor() is empty or just 'arm' on many systems
@@ -154,7 +155,12 @@ def _machine_description() -> str:
         )
     if memory:
         hardware.append(f'{memory / 2**30:,.0f} GiB RAM')
-    return f'Python {platform.python_version()} on {platform.system()} {platform.release()} · ' + ', '.join(hardware)
+    # NOTE[GX]: the machine comes first, and a free-threaded build of Python is
+    # said to be so (25-dec-2026)
+    python = f'Python {platform.python_version()}'
+    if sysconfig.get_config_var('Py_GIL_DISABLED'):
+        python += ' (free-threaded)'
+    return ', '.join(hardware) + f' · {python} on {platform.system()} {platform.release()}'
 
 
 def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
