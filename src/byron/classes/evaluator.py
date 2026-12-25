@@ -175,7 +175,9 @@ def _run(command: Sequence[str], *, cwd: str | None, timeout: int | None) -> Deb
             cwd=cwd,
             shell=False,
             check=False,
-            text=True,
+            # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+            encoding='utf-8',
+            errors='replace',
             timeout=timeout,
             capture_output=True,
         )
@@ -815,7 +817,9 @@ class MakefileEvaluator(EvaluatorABC):
                     [self._make_command, *self._make_flags, f],
                     shell=False,
                     check=True,
-                    text=True,
+                    # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+                    encoding='utf-8',
+                    errors='replace',
                     timeout=self._timeout,
                     capture_output=True,
                 )
@@ -831,7 +835,8 @@ class MakefileEvaluator(EvaluatorABC):
                     f"{PARANOIA_SYSTEM_ERROR}: No such file or directory: '{f}' (cwd was '{self._byron_base_dir}')"
                 )
                 os.symlink(os.path.join(self._byron_base_dir, f), os.path.join(tmp_dir, f))
-            with open(os.path.join(tmp_dir, self._filename), "w") as dump:
+            # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+            with open(os.path.join(tmp_dir, self._filename), "w", encoding='utf-8') as dump:
                 dump.write(phenotype)
             # failures are handled by evaluate_population, see _fallback
             return _run([self._make_command, *self._make_flags], cwd=tmp_dir, timeout=self._timeout)
@@ -950,7 +955,8 @@ class ScriptEvaluator(EvaluatorABC):
             for idx, ind in individuals:
                 self._fitness_calls += 1
                 files.append(self._file_name.format(i=population.individuals[idx].id))
-                with open(files[-1], "w") as dump:
+                # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+                with open(files[-1], "w", encoding='utf-8') as dump:
                     dump.write(self.cook(population.dump_individual(idx)))
             result = _run([self._script_name, *self._script_options, *files], cwd=None, timeout=self._timeout)
         finally:
@@ -1074,7 +1080,8 @@ class ParallelScriptEvaluator(EvaluatorABC):
                     f"{PARANOIA_SYSTEM_ERROR}: No such file or directory: '{f}' (cwd was '{self._byron_base_dir}')"
                 )
                 os.symlink(os.path.join(self._byron_base_dir, f), os.path.join(tmp_dir, f))
-            with open(os.path.join(tmp_dir, self._filename), "w") as dump:
+            # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+            with open(os.path.join(tmp_dir, self._filename), "w", encoding='utf-8') as dump:
                 dump.write(phenotype)
             # a timeout is a failure too, see _fallback
             return _run(

@@ -38,11 +38,14 @@ def _machine_description() -> str:
     cpu = ''
     try:
         if platform.system() == 'Darwin':
+            # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
             cpu = subprocess.run(
-                ['sysctl', '-n', 'machdep.cpu.brand_string'], capture_output=True, text=True, timeout=2
+                ['sysctl', '-n', 'machdep.cpu.brand_string'], capture_output=True, encoding='utf-8', errors='replace', timeout=2
             ).stdout.strip()
         elif platform.system() == 'Linux':
-            cpu = re.search(r'^model name\s*:\s*(.+)$', Path('/proc/cpuinfo').read_text(), re.M)[1].strip()
+            # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+            info = Path('/proc/cpuinfo').read_text(encoding='utf-8')
+            cpu = re.search(r'^model name\s*:\s*(.+)$', info, re.M)[1].strip()
     except Exception:
         pass
     # [step 2]
@@ -65,7 +68,9 @@ def _machine_description() -> str:
             memory = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES')
         except Exception:
             try:
-                memory = int(re.search(r'^MemTotal:\s*(\d+) kB', Path('/proc/meminfo').read_text(), re.M)[1]) * 1024
+                # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+                info = Path('/proc/meminfo').read_text(encoding='utf-8')
+                memory = int(re.search(r'^MemTotal:\s*(\d+) kB', info, re.M)[1]) * 1024
             except Exception:
                 pass
     # [step 5]

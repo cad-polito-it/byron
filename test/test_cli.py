@@ -8,6 +8,8 @@ import csv
 import json
 import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -139,6 +141,15 @@ def test_export_refuses_a_checkpoint_without_phenotypes(run_dir: Path) -> None:
 )
 def test_errors_exit_with_status_1(run_dir: Path, args: list[str]) -> None:
     assert runner.invoke(app, args).exit_code == 1
+
+
+def test_export_under_a_non_utf8_locale(run_dir: Path) -> None:
+    """The exported files are UTF-8 even if the locale is not."""
+    env = os.environ | {'LC_ALL': 'C', 'LANG': 'C', 'PYTHONUTF8': '0', 'PYTHONCOERCECLOCALE': '0'}
+    command = [sys.executable, '-c', 'from byron.cli import app; app()', 'export', '-o', 'out']
+    result = subprocess.run(command, env=env, capture_output=True, encoding='utf-8', errors='replace', check=False)
+    assert result.returncode == 0, result.stderr
+    assert 'Ƒ' in (run_dir / 'out' / 'index.csv').read_text(encoding='utf-8')
 
 
 def test_version() -> None:

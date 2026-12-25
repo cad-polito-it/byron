@@ -30,7 +30,8 @@ def _run(command: Sequence[str], *, cwd: str | None, timeout: int | None) -> Deb
         # [step 2]
         # no shell, no exception on a non-zero exit status
         result = subprocess.run(
-            list(command), cwd=cwd, shell=False, check=False, text=True, timeout=timeout, capture_output=True
+            # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+            list(command), cwd=cwd, shell=False, check=False, encoding='utf-8', errors='replace', timeout=timeout, capture_output=True
         )
         returncode, stdout, stderr = result.returncode, result.stdout or '', result.stderr or ''
     except subprocess.TimeoutExpired:

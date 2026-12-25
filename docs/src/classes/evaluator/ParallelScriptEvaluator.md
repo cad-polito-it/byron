@@ -61,7 +61,8 @@ def _evaluate(self, phenotype: str) -> DebugInfo:
             assert os.path.exists(f), ...
             os.symlink(os.path.join(self._byron_base_dir, f), os.path.join(tmp_dir, f))
         # [step 3]
-        with open(os.path.join(tmp_dir, self._filename), "w") as dump:
+        # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+        with open(os.path.join(tmp_dir, self._filename), "w", encoding='utf-8') as dump:
             dump.write(phenotype)
         # [step 4]
         # a timeout is a failure too, see _fallback

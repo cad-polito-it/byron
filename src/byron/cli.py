@@ -494,11 +494,13 @@ def export(
             renumber = _canonic_ids(individual) if normalize else {n['id']: n['id'] for n in individual['nodes']}
             if format_ == 'src':
                 text = phenotypes[individual['id']]
-                file.write_text(_renamed(text, renumber) if normalize else text)
+                # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+                file.write_text(_renamed(text, renumber) if normalize else text, encoding='utf-8')
             else:
                 _draw(format_, data, individual, renumber, file, zoom)
             byron_logging.progress(completed=count)
-    with open(directory / 'index.csv', 'w', newline='') as index:
+    # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+    with open(directory / 'index.csv', 'w', encoding='utf-8', newline='') as index:
         writer = csv.writer(index)
         writer.writerow(['file', 'rank', 'id', 'fitness', 'birth', 'age', 'operator'])
         for file, rank, individual, fitness in files:

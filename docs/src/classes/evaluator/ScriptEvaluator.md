@@ -72,7 +72,8 @@ def evaluate_population(self, population):
         for idx, ind in individuals:
             self._fitness_calls += 1
             files.append(self._file_name.format(i=population.individuals[idx].id))
-            with open(files[-1], "w") as dump:
+            # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+            with open(files[-1], "w", encoding='utf-8') as dump:
                 dump.write(self.cook(population.dump_individual(idx)))
         result = _run([self._script_name, *self._script_options, *files], cwd=None, timeout=self._timeout)
     finally:
