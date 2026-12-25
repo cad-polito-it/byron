@@ -58,7 +58,7 @@ class ByronFriendlyWarning(SyntaxWarning):
     pass
 
 
-# NOTE[CC]: new category, for the features with known bugs that should not
+# NOTE[GX]: new category, for the features with known bugs that should not
 # be used (20-dec-2026)
 class ByronKnownBugWarning(UserWarning):
     """Warns about the use of a function that has known bugs."""

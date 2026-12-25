@@ -40,17 +40,17 @@ def global_reference(target_frame, *, creative_zeal=1, first_macro=None, scope=N
     # [step 1]
     assert isinstance(creative_zeal, int) or 0.0 <= creative_zeal <= 1.0, ...
     # [step 2]
-    # NOTE[CC]: a name is checked here only if it already names a macro
+    # NOTE[GX]: a name is checked here only if it already names a macro
     # (19-dec-2026)
     macro = _macro_target(target_frame)
     assert macro is None or not first_macro, ...
     # [step 3]
     assert _debug_hints()
     # [step 4]
-    # NOTE[CC]: `None` is resolved by the class at use (20-dec-2026)
+    # NOTE[GX]: `None` is resolved by the class at use (20-dec-2026)
     first_macro = None if first_macro is None else bool(first_macro)
     # [step 5]
-    # NOTE[CC]: a scope, by level, by name or by class (20-dec-2026)
+    # NOTE[GX]: a scope, by level, by name or by class (20-dec-2026)
     assert (
         scope is None
         or (isinstance(scope, int) and not isinstance(scope, bool) and scope >= 0)

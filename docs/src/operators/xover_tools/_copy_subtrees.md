@@ -51,7 +51,7 @@ def _copy_subtrees(
                 if isinstance(value, MacroAlternative):
                     G1.nodes[new][key].form_path = value.form_path
             elif isinstance(value, (ParameterStructuralABC, ParameterAlternative)):
-                # NOTE[CC]: an alternative is fastened too, as its form may be
+                # NOTE[GX]: an alternative is fastened too, as its form may be
                 # a reference; only a reference has a target, while the value
                 # of another form may equal a node by chance (25-dec-2026)
                 param = value.unfastened_copy()

@@ -18,7 +18,7 @@ def get_node_color_dict(G: nx.MultiDiGraph) -> dict[int, int]:
     known_labels: dict[str, int] = dict()
     colors = dict()
     for n in G:
-        # NOTE[CC]: key on the class id, the factories give the same name to
+        # NOTE[GX]: key on the class id, the factories give the same name to
         # all their classes, so all macros had the same color (20-dec-2026)
         name = G.nodes[n]['_selement'].__class__.BYRON_CLASS_ID
         if name not in known_labels:

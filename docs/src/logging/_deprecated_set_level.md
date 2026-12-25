@@ -22,7 +22,7 @@ set_level(level)                                                               #
 
 ```python
 def _deprecated_set_level(level: int | str) -> None:
-    # NOTE[CC]: `byron.logger.setLevel` is deprecated in favor of `set_level`;
+    # NOTE[GX]: `byron.logger.setLevel` is deprecated in favor of `set_level`;
     # a lazy import, as `user_messages` imports this module (24-dec-2026)
     from byron.user_messages import deprecation_warning
 

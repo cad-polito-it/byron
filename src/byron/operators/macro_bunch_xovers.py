@@ -561,7 +561,7 @@ def _crossover(
         own = [clone_id[c] for c in children[receiver]]
         donor = 1 - receiver
         _assemble(G, bunch, own, genomes[donor], children[donor], receiver, plans[receiver], offsets)
-    # NOTE[CC]: no check that the offspring differ from their parents: the
+    # NOTE[GX]: no check that the offspring differ from their parents: the
     # wrapper drops any offspring equal to a parent (22-dec-2026)
     return offspring
 

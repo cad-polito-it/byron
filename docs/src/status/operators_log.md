@@ -34,7 +34,7 @@ def operators_log() -> None:
     byron_logging.info("[b]GENETIC OPERATORS[/b]")
     # [step 3]
     for op in all_ops:
-        # NOTE[CC]: fix M24, operators with 0 or 3+ parents have no label
+        # NOTE[GX]: fix M24, operators with 0 or 3+ parents have no label
         # (24-dec-2026)
         name = f'{op.__name__} ({descr.get(op.num_parents, f"{op.num_parents} parents")})'
         byron_logging.info("[blue]*[/blue] %s: %s", format(name, '.<50s'), op.stats)

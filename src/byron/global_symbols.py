@@ -170,7 +170,7 @@ FRAME_IS_MACRO_BUNCH = 'bunch'
 FRAME_IS_SEQUENCE = 'sequence'
 GENETIC_OPERATOR = 'genetic_operator'
 LINK = 'link'
-# NOTE[CC]: was `FRAMEWORK`; the edges of the syntactic tree (25-dec-2026)
+# NOTE[GX]: was `FRAMEWORK`; the edges of the syntactic tree (25-dec-2026)
 SYNTAX = 'syntax'
 FRAME = 'frame'
 MACRO = 'macro'

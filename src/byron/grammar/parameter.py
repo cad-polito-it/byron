@@ -158,7 +158,7 @@ def _float(min_: float, max_: float, sigma: float) -> type[ParameterFloatABC]:
                 self._sigma = sigma
                 self.value = rrandom.random_float(min_, max_)
             else:
-                # NOTE[CC]: ES-like mutation, first sigma adapts itself, then
+                # NOTE[GX]: ES-like mutation, first sigma adapts itself, then
                 # the value takes a normal step of that sigma (22-dec-2026)
                 self._sigma = _adapt_sigma(self._sigma, strength, max_ - min_)
                 self.value = _normal_step(self._value, self._sigma, min_, max_)
@@ -281,7 +281,7 @@ def float_parameter(min_: float, max_: float, *, sigma: float = 0.8) -> type[Par
 def _choice_parameter(alternatives: tuple[Hashable], types: tuple[type, ...]) -> type[ParameterChoiceABC]:
     """Returns a parameter class that holds one of the alternatives."""
 
-    class T(ParameterChoiceABC):  # NOTE[CC]: was ParameterABC (22-dec-2026)
+    class T(ParameterChoiceABC):  # NOTE[GX]: was ParameterABC (22-dec-2026)
         """The choice parameter class built by `_choice_parameter`."""
 
         __slots__ = []  # Preventing the automatic creation of __dict__
@@ -513,7 +513,7 @@ def _float_array_parameter(
                 self._sigma = sigma
                 self._raw_value = [rrandom.random_float(min_, max_) for _ in range(length)]
             else:
-                # NOTE[CC]: ES-like mutation, as `_float`, with one sigma for
+                # NOTE[GX]: ES-like mutation, as `_float`, with one sigma for
                 # all the elements, which all take a step (22-dec-2026)
                 self._sigma = _adapt_sigma(self._sigma, strength, max_ - min_)
                 self._raw_value = [_normal_step(e, self._sigma, min_, max_) for e in self._raw_value]
@@ -602,7 +602,7 @@ def _parameter_alternative(alternatives: tuple[type[ParameterABC], ...]) -> type
     they cannot be a form; a whole alternative without references can be
     shared.
     """
-    # NOTE[CC]: local and global references are accepted (25-dec-2026)
+    # NOTE[GX]: local and global references are accepted (25-dec-2026)
     assert not any(issubclass(a, (ParameterFrameABC, ParameterSharedABC)) for a in alternatives), (
         f"{PARANOIA_TYPE_ERROR}: frame or shared parameter in the alternative {alternatives!r}:"
         + " expected plain parameters, local references or global references"

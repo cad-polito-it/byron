@@ -15,7 +15,7 @@ Logs `message % args` at a level given as a number or as a name such as `'info'`
 
 ```python
 def log(level: int | str, message: str, *args: object, **kwargs: Any) -> None:
-    # NOTE[CC]: the level may be a name, as in `set_level` (22-dec-2026)
+    # NOTE[GX]: the level may be a name, as in `set_level` (22-dec-2026)
     if isinstance(level, str):
         level = logging.getLevelNamesMapping()[level.upper()]
     kwargs.setdefault('stacklevel', 2)  # report the caller, not this function

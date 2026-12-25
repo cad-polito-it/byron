@@ -168,7 +168,7 @@ def _swap_frame(parent1: Individual, parent2: Individual, *, limit_context: int 
     genomes = parent1.genome, parent2.genome
     nodes = _choose_pair(*genomes, limit_context)
     offsets = _root_offsets(genomes[0], nodes[0]), _root_offsets(genomes[1], nodes[1])
-    # NOTE[CC]: no check that the two subtrees differ: the wrapper drops any
+    # NOTE[GX]: no check that the two subtrees differ: the wrapper drops any
     # offspring equal to a parent (22-dec-2026)
 
     offspring = [parent1.clone, parent2.clone]
@@ -194,7 +194,7 @@ def _is_candidate(G: nx.MultiDiGraph, node: int) -> bool:
     alternatives, which may have different forms.
     """
     element = G.nodes[node]['_selement']
-    # NOTE[CC]: an alternative of macros has a form to exchange, even without
+    # NOTE[GX]: an alternative of macros has a form to exchange, even without
     # parameters (25-dec-2026)
     if (
         isinstance(element, Macro)

@@ -96,7 +96,7 @@ def _format_seconds(seconds: float) -> str:
         E.g., ``'2.41 µs'``, ``'13.50 ms'``, ``'1.25 s'``, ``'3.00 min'``;
         the unit is the largest in which the time is at least one.
     """
-    # NOTE[CC]: units chosen by magnitude, for the statistics tables
+    # NOTE[GX]: units chosen by magnitude, for the statistics tables
     # (21-dec-2026)
     for unit, size in (('h', 3600.0), ('min', 60.0), ('s', 1.0), ('ms', 1e-3), ('µs', 1e-6)):
         if abs(seconds) >= size:
@@ -320,7 +320,7 @@ class EvaluatorABC(ABC):
         A checkpoint saves them, so that `byron time` and `byron fitness` can
         show the tables of a run that is over.
         """
-        # NOTE[CC]: save the statistics of the evaluator in the checkpoint
+        # NOTE[GX]: save the statistics of the evaluator in the checkpoint
         # (23-dec-2026)
         return {
             'name': str(self),
@@ -458,7 +458,7 @@ class EvaluatorABC(ABC):
             The Rich console to print to; a new one on standard output if
             None.
         """
-        # NOTE[CC]: split from stats, which printed both tables (21-dec-2026)
+        # NOTE[GX]: split from stats, which printed both tables (21-dec-2026)
         (console or Console()).print(self._fitness_table())
 
     def time_stats(self, console: Console | None = None) -> None:
@@ -522,7 +522,7 @@ class EvaluatorABC(ABC):
         default_result = getattr(self, '_default_result', '')
         details = f"command \"{result.cmdline}\" in {result.cwd}: {reason}\n---\n{result.stderr}\n---"
         if default_result:
-            # NOTE[CC]: at DEBUG, not INFO: a tolerated failure is expected
+            # NOTE[GX]: at DEBUG, not INFO: a tolerated failure is expected
             # (20-dec-2026)
             byron_logging.debug("%s: failed to evaluate %s (%s): using the default result", self, what, reason)
             byron_logging.debug("%s: %s", self, details)
@@ -551,7 +551,7 @@ def _timed_call(function: Callable[[str], FitnessABC], phenotype: str) -> tuple[
     tuple[FitnessABC, float]
         The fitness and the seconds the call took.
     """
-    # NOTE[CC]: time each call in its own worker, for the statistics of the
+    # NOTE[GX]: time each call in its own worker, for the statistics of the
     # PythonEvaluator (21-dec-2026)
     start = time.perf_counter()
     fitness = function(phenotype)

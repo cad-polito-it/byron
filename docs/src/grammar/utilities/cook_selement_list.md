@@ -34,7 +34,7 @@ def cook_selement_list(raw_se_list: Sequence[type[SElement | ParameterABC] | May
         assert isinstance(e, str) or check_valid_types(e, FrameABC, Macro, ParameterABC, subclass=True)
         # [step 3]
         if isinstance(e, str):
-            e = as_macro(e)  # NOTE[CC]: a fixed macro named Auto#n (20-dec-2026)
+            e = as_macro(e)  # NOTE[GX]: a fixed macro named Auto#n (20-dec-2026)
         elif issubclass(e, ParameterABC):
             e = macro("{p}", p=e)
         # [step 4]

@@ -102,7 +102,7 @@ def _machine_description() -> str:
     The packages and the files that give less are skipped, never an error:
     psutil if available, else `os` and, on Linux, `/proc`.
     """
-    # NOTE[CC]: new, for the third line of the welcome (22-dec-2026)
+    # NOTE[GX]: new, for the third line of the welcome (22-dec-2026)
     import os
     import platform
     import re
@@ -174,7 +174,7 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
     )
 
     if notebook_mode:
-        # NOTE[CC]: show the portrait of Lord Byron beside the text, as HTML
+        # NOTE[GX]: show the portrait of Lord Byron beside the text, as HTML
         # (20-dec-2026)
         from html import escape
 
@@ -218,7 +218,7 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
 #############################################################################
 # Warnings
 
-# NOTE[CC]: the warnings on the missing optional packages moved to
+# NOTE[GX]: the warnings on the missing optional packages moved to
 # profiles._package_warnings, shown in the profiles 'notebook' and 'debug'
 # only (19-dec-2026)
 

@@ -15,7 +15,7 @@ Prints the genetic operators and their statistics as a Rich table ([`_operators_
 
 ```python
 def operators_stats(console: Console | None = None) -> None:
-    # NOTE[CC]: was operators_table, which returned the table too, shown twice
+    # NOTE[GX]: was operators_table, which returned the table too, shown twice
     # in a notebook (20-dec-2026)
     (console or Console()).print(_operators_table())
 ```

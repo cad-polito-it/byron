@@ -33,7 +33,7 @@ def setup_logger() -> None:
     if logger.level == logging.NOTSET:
         _own_level = _default_level()
         _set_threshold(logger, _own_level)
-    # NOTE[CC]: the Python warnings are no longer captured on the logger
+    # NOTE[GX]: the Python warnings are no longer captured on the logger
     # 'py.warnings' (logging.captureWarnings): Python shows them as usual
     # (19-dec-2026)
 ```

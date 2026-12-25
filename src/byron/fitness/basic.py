@@ -136,7 +136,7 @@ class Vector(FitnessABC):
     def __init__(self, values: Sequence[FitnessABC]) -> None:
         self._values = tuple(values)
 
-    # NOTE[CC]: fix L10, the method was misspelled `cheeck_comparable` and never
+    # NOTE[GX]: fix L10, the method was misspelled `cheeck_comparable` and never
     # overrode `check_comparable`, so the sizes were not compared (24-dec-2026)
     def check_comparable(self, other: Vector) -> bool:
         """Checks that the vectors have the same size and comparable items."""

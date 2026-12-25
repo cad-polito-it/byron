@@ -48,7 +48,7 @@ such as ty or the completion of an IDE, do not see them.
 # the alternative mutations follow it, and the parameter mutations are
 # appended at the end of the module, since it drives the random choices of the
 # EAs
-# NOTE[CC]: `generic_parameter_mutation` and `array_parameter_mutation` are
+# NOTE[GX]: `generic_parameter_mutation` and `array_parameter_mutation` are
 # now `parameter_mutation_any` and `parameter_mutation_array`, created with
 # the other parameter mutations by `_register_parameter_mutations`
 # (22-dec-2026)
@@ -137,7 +137,7 @@ def add_macro_to_bunch(parent: Individual, strength: float = 1.0) -> list[Indivi
     new_macro = unroll_selement(new_macro_type, G)
 
     G.add_edge(node, new_macro.node, _type=SYNTAX)
-    # NOTE[CC]: move the new macro to its place before initializing it, so
+    # NOTE[GX]: move the new macro to its place before initializing it, so
     # that its local references see their true siblings (18-dec-2026)
     if len(macros_in_bunch) > 0:
         i = rrandom.random_int(0, len(macros_in_bunch) + 1)
@@ -317,7 +317,7 @@ def shuffle_frame(parent: Individual, strength: float = 1.0) -> list[Individual]
 # =[ ALTERNATIVE MUTATIONS ]==================================================
 
 
-# NOTE[CC]: these three change the alternative itself, always, and never pass
+# NOTE[GX]: these three change the alternative itself, always, and never pass
 # the mutation down to its current form (25-dec-2026)
 @genetic_operator(num_parents=1)
 def macro_alternative_mutation(parent: Individual, strength: float = 1.0) -> list[Individual]:

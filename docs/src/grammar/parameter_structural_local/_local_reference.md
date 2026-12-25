@@ -33,7 +33,7 @@ name T; assert T not in SE_DIRECTORY; add it; return T                          
 @cache
 def _local_reference(backward=True, self_loop=True, forward=True):
     # [step 1]
-    class T(ParameterLocalReferenceABC):  # NOTE[CC]: was ParameterStructuralABC (22-dec-2026)
+    class T(ParameterLocalReferenceABC):  # NOTE[GX]: was ParameterStructuralABC (22-dec-2026)
         __slots__ = []  # Preventing the automatic creation of __dict__
         BACKWARD = backward
         SELF_LOOP = self_loop

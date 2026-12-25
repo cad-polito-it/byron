@@ -15,7 +15,7 @@ Returns the width of the console in a notebook, read at every output: the enviro
 
 ```python
 def _notebook_width() -> int:
-    # NOTE[CC]: the fallback is set by set_notebook_width, e.g., by the profile
+    # NOTE[GX]: the fallback is set by set_notebook_width, e.g., by the profile
     # 'notebook', instead of a fixed 115 (19-dec-2026)
     return int(os.environ.get('JUPYTER_COLUMNS') or os.environ.get('COLUMNS') or _notebook_default_width)
 ```

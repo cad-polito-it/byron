@@ -38,7 +38,7 @@ def _swap_frame(parent1, parent2, *, limit_context) -> list[Individual]:
     # [step 3]
     offsets = _root_offsets(genomes[0], nodes[0]), _root_offsets(genomes[1], nodes[1])
     # [step 4]
-    # NOTE[CC]: no check that the two subtrees differ: the wrapper drops any
+    # NOTE[GX]: no check that the two subtrees differ: the wrapper drops any
     # offspring equal to a parent (22-dec-2026)
     offspring = [parent1.clone, parent2.clone]
     for receiver in (0, 1):

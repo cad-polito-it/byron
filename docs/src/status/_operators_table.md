@@ -67,7 +67,7 @@ def _operators_table() -> Table:
         table.add_row(label, style='bold')
         for op in group:
             # [step 4]
-            # NOTE[CC]: gray out, in italics, the operators that never gave
+            # NOTE[GX]: gray out, in italics, the operators that never gave
             # offspring, and warn from 90% of aborts or failures (22-dec-2026)
             s = op.stats
             initializer = op.num_parents is None

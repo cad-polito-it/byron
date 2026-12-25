@@ -19,7 +19,7 @@ def _host_nodes(G: nx.MultiDiGraph, macro: type[Macro], enclosing: SElement | No
         # the selector keeps only macro bunches, which all have a pool
         return macro in getattr(view.selement, 'POOL', ())
 
-    # NOTE[CC]: with a scope, only the bunches inside it; without one, the visit starts from node zero
+    # NOTE[GX]: with a scope, only the bunches inside it; without one, the visit starts from node zero
     within = enclosing if enclosing is not None else NODE_ZERO
     return list(select_nodes(G, element=MacroBunch, growable=True, within=within, where=is_host, order='id'))
 ```

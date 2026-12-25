@@ -29,7 +29,7 @@ name T "Choice[…]"; return T                                               # [
 @lru_cache(maxsize=None, typed=True)
 def _choice_parameter(alternatives, types):
     # [step 1]
-    class T(ParameterChoiceABC):  # NOTE[CC]: was ParameterABC (22-dec-2026)
+    class T(ParameterChoiceABC):  # NOTE[GX]: was ParameterABC (22-dec-2026)
         __slots__ = []  # Preventing the automatic creation of __dict__
         ALTERNATIVES: tuple[Hashable] = alternatives
         NUM_ALTERNATIVES: int = len(alternatives)

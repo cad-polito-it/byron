@@ -181,7 +181,7 @@ def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
         f"{PARANOIA_VALUE_ERROR}: Mismatching new order: {current} vs. {new_order}."
     )
 
-    # NOTE[CC]: remove and add back all the out-edges, the LINK ones too: a
+    # NOTE[GX]: remove and add back all the out-edges, the LINK ones too: a
     # target keeps its place in the adjacency while any edge to it is left,
     # so removing only the SYNTAX edges might not move it (18-dec-2026)
     attributes = {v: d for _, v, _, d in edges if d['_type'] == SYNTAX}
@@ -258,7 +258,7 @@ def get_node_color_dict(G: nx.MultiDiGraph) -> dict[int, int]:
     known_labels: dict[str, int] = dict()
     colors = dict()
     for n in G:
-        # NOTE[CC]: key on the class id, the factories give the same name to
+        # NOTE[GX]: key on the class id, the factories give the same name to
         # all their classes, so all macros had the same color (20-dec-2026)
         name = G.nodes[n]['_selement'].__class__.BYRON_CLASS_ID
         if name not in known_labels:
@@ -340,7 +340,7 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
     # add recursively to the H and H_syntax graph the connections to the
     # subroutine subtrees
     while len(nodes_to_connect := nx.descendants(H, NODE_ZERO) - nx.descendants(H_syntax, NODE_ZERO)) != 0:
-        # NOTE[CC]: fix, the nodes were visited in the order of a set, and the
+        # NOTE[GX]: fix, the nodes were visited in the order of a set, and the
         # tree parent was an arbitrary ancestor, so the order of the subtrees
         # depended on how the sets were built; now the nodes are sorted, and
         # the tree parent is the root of the syntactic tree (18-dec-2026)

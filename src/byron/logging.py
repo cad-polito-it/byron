@@ -147,7 +147,7 @@ _notebook_default_width = 115
 
 def _notebook_width() -> int:
     """The width of the console in a notebook, read from the environment."""
-    # NOTE[CC]: the fallback is set by set_notebook_width, e.g., by the profile
+    # NOTE[GX]: the fallback is set by set_notebook_width, e.g., by the profile
     # 'notebook', instead of a fixed 115 (19-dec-2026)
     return int(os.environ.get('JUPYTER_COLUMNS') or os.environ.get('COLUMNS') or _notebook_default_width)
 
@@ -188,14 +188,14 @@ class _NotebookConsole(Console):
 
 
 if notebook_mode:
-    # NOTE[CC]: in a notebook, Rich showed each message as a separate HTML
+    # NOTE[GX]: in a notebook, Rich showed each message as a separate HTML
     # output, with blank space around it; the bars are not drawn there, so
     # the console writes text with ANSI colors on sys.stdout, which Jupyter
     # joins in one output (17-dec-2026)
-    # NOTE[CC]: the width is read at every output, not once (18-dec-2026)
+    # NOTE[GX]: the width is read at every output, not once (18-dec-2026)
     _console = _NotebookConsole(force_jupyter=False, force_terminal=True, color_system='256')
 else:
-    # NOTE[CC]: the width was fixed at 120 columns in debug mode, i.e.,
+    # NOTE[GX]: the width was fixed at 120 columns in debug mode, i.e.,
     # without -O; Rich now takes the width of the terminal, at every output
     # (17-dec-2026)
     _console = Console()
@@ -211,7 +211,7 @@ _set_threshold = logging.Logger.setLevel
 _own_level: int | None = None
 
 # Alternative symbols: ⍄ ┊
-# NOTE[CC]: a RichHandler on the shared console in notebooks too, so that
+# NOTE[GX]: a RichHandler on the shared console in notebooks too, so that
 # messages look the same; it renders the markup of Byron (17-dec-2026)
 _handler = RichHandler(
     console=_console,
@@ -235,7 +235,7 @@ def _default_level() -> int:
         return WARNING
     if notebook_mode:
         return INFO
-    # NOTE[CC]: the levels of the profiles 'debug' and 'production'; it was
+    # NOTE[GX]: the levels of the profiles 'debug' and 'production'; it was
     # DEBUG with the paranoia checks, INFO without (19-dec-2026)
     return INFO if __debug__ else WARNING
 
@@ -267,7 +267,7 @@ def setup_logger() -> None:
     if logger.level == logging.NOTSET:
         _own_level = _default_level()
         _set_threshold(logger, _own_level)
-    # NOTE[CC]: the Python warnings are no longer captured on the logger
+    # NOTE[GX]: the Python warnings are no longer captured on the logger
     # 'py.warnings' (logging.captureWarnings): Python shows them as usual
     # (19-dec-2026)
 
@@ -317,7 +317,7 @@ def set_level(level: int | str) -> None:
 
 def _deprecated_set_level(level: int | str) -> None:
     """Replaces `logger.setLevel`: warns, then calls `set_level`."""
-    # NOTE[CC]: `byron.logger.setLevel` is deprecated in favor of `set_level`;
+    # NOTE[GX]: `byron.logger.setLevel` is deprecated in favor of `set_level`;
     # a lazy import, as `user_messages` imports this module (24-dec-2026)
     from byron.user_messages import deprecation_warning
 
@@ -342,7 +342,7 @@ def is_enabled_for(level: int) -> bool:
 
 def log(level: int | str, message: str, *args: object, **kwargs: Any) -> None:
     """Logs `message % args` at `level`, a number or a name such as 'info'."""
-    # NOTE[CC]: the level may be a name, as in `set_level` (22-dec-2026)
+    # NOTE[GX]: the level may be a name, as in `set_level` (22-dec-2026)
     if isinstance(level, str):
         level = logging.getLevelNamesMapping()[level.upper()]
     kwargs.setdefault('stacklevel', 2)  # report the caller, not this function

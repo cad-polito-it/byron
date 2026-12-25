@@ -25,7 +25,7 @@ fail with _failed_check(individual)                                    # [4]
 ```python
 @genetic_operator(num_parents=None)
 def random_individual(top_frame: type[FrameABC]) -> list[Individual]:
-    # NOTE[CC]: one attempt per call, which aborts with its reason; the retries, and giving up
+    # NOTE[GX]: one attempt per call, which aborts with its reason; the retries, and giving up
     # (fix L33), are left to the caller (22-dec-2026)
     # [step 1]
     new_individual = Individual(top_frame)

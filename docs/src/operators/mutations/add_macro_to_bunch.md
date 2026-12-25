@@ -48,7 +48,7 @@ def add_macro_to_bunch(parent: Individual, strength: float = 1.0) -> list[Indivi
     # [step 5]
     G.add_edge(node, new_macro.node, _type=SYNTAX)
     # [step 6]
-    # NOTE[CC]: move the new macro to its place before initializing it, so that
+    # NOTE[GX]: move the new macro to its place before initializing it, so that
     # its local
     # references see their true siblings (18-dec-2026)
     if len(macros_in_bunch) > 0:

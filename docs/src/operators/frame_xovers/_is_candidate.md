@@ -25,7 +25,7 @@ return node ≠ NODE_ZERO and not is_body                                # [3]
 def _is_candidate(G: nx.MultiDiGraph, node: int) -> bool:
     element = G.nodes[node]['_selement']
     # [step 1]
-    # NOTE[CC]: an alternative of macros has a form to exchange, even without
+    # NOTE[GX]: an alternative of macros has a form to exchange, even without
     # parameters (25-dec-2026)
     if (
         isinstance(element, Macro)

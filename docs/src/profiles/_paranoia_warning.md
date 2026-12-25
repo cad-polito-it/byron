@@ -25,7 +25,7 @@ warn(message + the URL, ByronPerformanceWarning, skipping Byron's frames)       
 ```python
 def _paranoia_warning(*, explicit: bool) -> None:
     # [step 1]
-    # NOTE[CC]: the warning shown by 'import byron' until 19-dec-2026, now
+    # NOTE[GX]: the warning shown by 'import byron' until 19-dec-2026, now
     # skipped when the user imports an explicit profile (19-dec-2026)
     if (
         _state.paranoia_warned

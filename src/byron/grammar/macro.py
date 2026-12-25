@@ -39,7 +39,7 @@ from byron.grammar.parameter import as_parameter
 # from byron.user_messages import *
 from byron.user_messages import check_valid_type, check_valid_types
 
-# NOTE[CC]: what a factory accepts where it needs a macro: a macro class, or
+# NOTE[GX]: what a factory accepts where it needs a macro: a macro class, or
 # a string that `as_macro` turns into a fixed macro (20-dec-2026)
 type MaybeMacro = type[Macro] | str
 
@@ -68,7 +68,7 @@ def _macro(
 
         __slots__ = []  # Preventing the automatic creation of __dict__
 
-    # NOTE[CC]: `auto` is part of the cache key, so a string cast by
+    # NOTE[GX]: `auto` is part of the cache key, so a string cast by
     # `as_macro` gets a class of its own, named once, here (20-dec-2026)
     if auto:
         M._patch_info(name='Auto#')
@@ -141,7 +141,7 @@ def macro(text: str, *, safe_format: bool = False, **parameters: Any) -> type[Ma
     for n, p in parameters.items():
         if n[0] != "_":
             assert Macro.is_name_valid(n), f"{PARANOIA_VALUE_ERROR}: invalid parameter name: {n!r}"
-            # NOTE[CC]: a string is a fixed parameter (25-dec-2026)
+            # NOTE[GX]: a string is a fixed parameter (25-dec-2026)
             macro_parameters.append((n, as_parameter(p)))
         else:
             extra_parameters.append((n, p))
@@ -172,7 +172,7 @@ def as_macro(element: MaybeMacro) -> type[Macro]:
         The macro class.
     """
     if isinstance(element, str):
-        # NOTE[CC]: safe format, braces in a cast string need no doubling
+        # NOTE[GX]: safe format, braces in a cast string need no doubling
         # (20-dec-2026)
         return _macro(element, (), (), (), True, auto=True)
     assert check_valid_types(element, Macro, subclass=True)

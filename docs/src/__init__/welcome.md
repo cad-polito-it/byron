@@ -43,7 +43,7 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
 
     if notebook_mode:
         # [step 4]
-        # NOTE[CC]: show the portrait of Lord Byron beside the text, as HTML
+        # NOTE[GX]: show the portrait of Lord Byron beside the text, as HTML
         # (20-dec-2026)
         from html import escape
 

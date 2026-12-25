@@ -28,7 +28,7 @@ def _has_legal_target(param: ParameterStructuralABC) -> bool:
     target = param.value
     if target is None or target not in param.graph:
         return False
-    # NOTE[CC]: branch on the ABCs, not on the attributes (22-dec-2026)
+    # NOTE[GX]: branch on the ABCs, not on the attributes (22-dec-2026)
     # [step 2]
     if isinstance(param, ParameterLocalReferenceABC):
         return target in param.potential_targets

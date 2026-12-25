@@ -67,7 +67,7 @@ def random_individual(top_frame: type[FrameABC]) -> list[Individual]:
         deeper than its `depth_limit`, or if the individual is not valid;
         the message names the reason, e.g., the first check that fails.
     """
-    # NOTE[CC]: one attempt per call, which aborts with its reason; the
+    # NOTE[GX]: one attempt per call, which aborts with its reason; the
     # retries, and giving up (fix L33), are left to the caller (22-dec-2026)
     new_individual = Individual(top_frame)
     try:
@@ -108,7 +108,7 @@ def generate_individual(top_frame: type[FrameABC], *, max_attempts: int | None =
         of a `bnf` rule is recursive, or a check can never hold; the message
         names the most frequent reason.
     """
-    # NOTE[CC]: the retries of fix L33, moved out of random_individual, which
+    # NOTE[GX]: the retries of fix L33, moved out of random_individual, which
     # now aborts after one attempt (22-dec-2026)
     attempts = MAX_ATTEMPTS if max_attempts is None else max_attempts
     # (Any: the attributes that the decorator adds are unknown to Callable)

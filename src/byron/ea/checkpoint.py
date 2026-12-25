@@ -177,7 +177,7 @@ def save_checkpoint(population: Population, filename: str | Path | None = None) 
     SerializationError
         If part of the population cannot be serialized.
     """
-    # NOTE[CC]: a checkpoint is always complete, with the phenotypes: the
+    # NOTE[GX]: a checkpoint is always complete, with the phenotypes: the
     # option to leave them out is gone (20-dec-2026)
     filename = _numbered(_template(filename), population)
     population.save_json(filename)
@@ -325,7 +325,7 @@ class Checkpointer:
             population = Population(top_frame)
             population.load_json(filename)
             return population
-        # NOTE[CC]: a new run deletes the old checkpoints, instead of refusing
+        # NOTE[GX]: a new run deletes the old checkpoints, instead of refusing
         # to start (20-dec-2026)
         for _, _, name in sorted(self._existing()):
             byron_logging.info("%s: Removing old checkpoint %s", self._ea, name)

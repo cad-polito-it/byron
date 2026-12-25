@@ -61,14 +61,14 @@ def bunch(
 
     assert check_valid_types(size, int, abc.Collection)
     # [step 1]
-    # NOTE[CC]: a string is a macro, cast by `as_macro`, both as the whole
+    # NOTE[GX]: a string is a macro, cast by `as_macro`, both as the whole
     # pool and as an element of it; it is checked first, as a `str` is a
     # collection too (20-dec-2026)
     if isinstance(pool, str) or (isinstance(pool, type) and issubclass(pool, Macro)):
         pool = [pool]
     pool = [as_macro(e) if isinstance(e, str) else e for e in map(_ungroup, _sorted_set(pool))]
     # [step 2]
-    # NOTE[CC]: a pool that mixes frames and macros was rejected; each macro
+    # NOTE[GX]: a pool that mixes frames and macros was rejected; each macro
     # now becomes a sequence of one macro, and the bunch a frame bunch, which
     # all operators already handle (20-dec-2026)
     if any(issubclass(e, FrameABC) for e in pool) and any(issubclass(e, Macro) for e in pool):
@@ -91,7 +91,7 @@ def bunch(
 
     assert _debug_hints()
     # [step 4]
-    # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
+    # NOTE[GX]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
 

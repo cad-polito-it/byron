@@ -330,11 +330,11 @@ class OperatorPicker(Jsonable):
         self._outage = outage
         self._abort_rate = rate
         if outage:
-            # NOTE[CC]: during an outage the probabilities of the working
+            # NOTE[GX]: during an outage the probabilities of the working
             # operators slowly grow toward uniform (22-dec-2026)
             self._flatten = min(1.0, self._flatten + _FLATTEN_STEP)
 
-        # NOTE[CC]: the distribution is a method of its own, to show it in
+        # NOTE[GX]: the distribution is a method of its own, to show it in
         # `table`; one entry means no choice, so no draw (22-dec-2026)
         distribution = self._distribution()
         if len(distribution) == 1:
@@ -424,7 +424,7 @@ class OperatorPicker(Jsonable):
             return
         arm.streak += 1
         if arm.working:
-            # NOTE[CC]: an operator that gave offspring once is never
+            # NOTE[GX]: an operator that gave offspring once is never
             # quarantined, its aborts are random (22-dec-2026)
             return
         too_many = len(arm.window) >= self._min_abort_samples and (
@@ -490,7 +490,7 @@ class OperatorPicker(Jsonable):
         Table
             The table, to print with a Rich console.
         """
-        # NOTE[CC]: show the internal status of the picker, without the
+        # NOTE[GX]: show the internal status of the picker, without the
         # inactive operators unless asked (22-dec-2026)
         distribution = self._distribution()
         tried = [k for k, arm in enumerate(self._arms) if self._t >= arm.until and arm.tries > 0]
@@ -519,7 +519,7 @@ class OperatorPicker(Jsonable):
         numbers. Saved in the population, they spare the user from giving
         them again.
         """
-        # NOTE[CC]: the arguments are saved with the population (22-dec-2026)
+        # NOTE[GX]: the arguments are saved with the population (22-dec-2026)
         data = dict(init or dict())
         if data.get('fallback_arm') is not None:
             data['fallback_arm'] = data['fallback_arm'].__name__

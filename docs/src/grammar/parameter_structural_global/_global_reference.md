@@ -41,7 +41,7 @@ mutate(strength):
 ```python
 @lru_cache(maxsize=None, typed=True)  # NOTE[CC]: fix, zeal 1 was 1.0 (17-dec-2026)
 def _global_reference(*, target_name=None, target_frame=None, first_macro=None, creative_zeal=1, scope=None):
-    class T(ParameterGlobalReferenceABC):  # NOTE[CC]: was ParameterStructuralABC (22-dec-2026)
+    class T(ParameterGlobalReferenceABC):  # NOTE[GX]: was ParameterStructuralABC (22-dec-2026)
         __slots__ = ["_target_frame"]
         TARGET_FRAME = target_frame
         FIRST_MACRO = first_macro
@@ -54,7 +54,7 @@ def _global_reference(*, target_name=None, target_frame=None, first_macro=None, 
             self._target_frame = target_frame
 
         def _first_macro(self) -> bool:
-            # NOTE[CC]: None is the default of the kind of target, resolved at use (20-dec-2026)
+            # NOTE[GX]: None is the default of the kind of target, resolved at use (20-dec-2026)
             if first_macro is None:
                 return _macro_target(self._target_frame) is None
             return first_macro
@@ -77,7 +77,7 @@ def _global_reference(*, target_name=None, target_frame=None, first_macro=None, 
         def get_potential_targets(self, tree) -> list[int | None]:
             G = self._node_reference.graph
             provide_tags(G, '_path', '_typepath', force=True)
-            # NOTE[CC]: every macro is a valid target, those cast from strings too (20-dec-2026)
+            # NOTE[GX]: every macro is a valid target, those cast from strings too (20-dec-2026)
             nodes = select_nodes(G, element=Macro, within=target_frame, order='id')
             enclosing = self._scope_instance() if scope is not None else None
             if enclosing is not None:
@@ -107,7 +107,7 @@ def _global_reference(*, target_name=None, target_frame=None, first_macro=None, 
             # [step 2]
             potential_targets = self.get_potential_targets(tree)
             enclosing = self._scope_instance() if scope is not None else None
-            # NOTE[CC]: fix, the existing targets are taken before a forced creation turns the list into [None] (20-dec-2026)
+            # NOTE[GX]: fix, the existing targets are taken before a forced creation turns the list into [None] (20-dec-2026)
             existing_targets = set(potential_targets)
             # [step 3]
             # force mutation to be a mutation
@@ -127,7 +127,7 @@ def _global_reference(*, target_name=None, target_frame=None, first_macro=None, 
             target = rrandom.choice(potential_targets) if potential_targets else None
             if target is None and macro is not None:
                 # [step 6]
-                # NOTE[CC]: a new macro is created only in a bunch that can hold
+                # NOTE[GX]: a new macro is created only in a bunch that can hold
                 # it (19-dec-2026)
                 hosts = _host_nodes(G, macro, enclosing)
                 if hosts:
@@ -169,7 +169,7 @@ def _global_reference(*, target_name=None, target_frame=None, first_macro=None, 
             self.value = target
             for ccomp in tuple(nx.weakly_connected_components(self.graph)):
                 if NODE_ZERO not in ccomp:
-                    # NOTE[CC]: fix, the nodes were removed in set order, and the ownership patch depends on it (18-dec-2026)
+                    # NOTE[GX]: fix, the nodes were removed in set order, and the ownership patch depends on it (18-dec-2026)
                     remove_nodes(self.graph, sorted(ccomp))
 
     target = f"'{target_frame}'" if isinstance(target_frame, str) else f"{target_frame}"

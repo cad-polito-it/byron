@@ -37,7 +37,7 @@ def sequence(
     # [step 1]
     cooked_seq = cook_selement_list([_ungroup(e) for e in seq])
     # [step 2]
-    # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
+    # NOTE[GX]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
 

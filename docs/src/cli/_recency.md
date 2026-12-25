@@ -15,7 +15,7 @@ Returns the sort key of a checkpoint, the greater the more recent: the modificat
 
 ```python
 def _recency(path: Path, data: dict) -> tuple[int, int, str]:
-    # NOTE[CC]: break the ties of the modification time with the generation
+    # NOTE[GX]: break the ties of the modification time with the generation
     # and the name, so the choice never depends on the directory order
     # (24-dec-2026)
     return path.stat().st_mtime_ns, data['generation'], path.name

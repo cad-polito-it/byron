@@ -269,7 +269,7 @@ def _is_element(selement: SElement, element: type | str) -> bool:
     return any(isinstance(s, element) for s in _faces(selement))
 
 
-# NOTE[CC]: an alternative of macros is a single node, so a selection by the
+# NOTE[GX]: an alternative of macros is a single node, so a selection by the
 # class of one of its forms must look at the current one (25-dec-2026)
 def _faces(selement: SElement) -> Sequence[SElement]:
     """The element and, for an alternative of macros, its current forms."""

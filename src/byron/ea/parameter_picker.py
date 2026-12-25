@@ -182,10 +182,10 @@ class ParameterPicker(Jsonable):
         shrinks by 5%, down to 0.001. A generation with no calls, e.g., the
         first, is not counted.
         """
-        # NOTE[CC]: lambda_ counts the calls that work, so the aborted ones,
+        # NOTE[GX]: lambda_ counts the calls that work, so the aborted ones,
         # redrawn by the EA, would be lost; the picker keeps them (22-dec-2026)
         self.calls, self.aborts, self.successes = calls, aborts, successes
-        # NOTE[CC]: the strength follows the 1/5 success rule, measured over
+        # NOTE[GX]: the strength follows the 1/5 success rule, measured over
         # the last ERA generations, and only once they are known (22-dec-2026)
         if calls == 0:
             return

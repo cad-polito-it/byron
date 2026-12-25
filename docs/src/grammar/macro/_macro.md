@@ -46,7 +46,7 @@ def _macro(
         __slots__ = []  # Preventing the automatic creation of __dict__
 
     # [step 2]
-    # NOTE[CC]: `auto` is part of the cache key, so a string cast by
+    # NOTE[GX]: `auto` is part of the cache key, so a string cast by
     # `as_macro` gets a class of its own, named once, here (20-dec-2026)
     if auto:
         M._patch_info(name='Auto#')

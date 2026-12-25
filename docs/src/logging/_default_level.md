@@ -30,7 +30,7 @@ def _default_level() -> int:
     if notebook_mode:
         return INFO
     # [step 3]
-    # NOTE[CC]: the levels of the profiles 'debug' and 'production'; it was
+    # NOTE[GX]: the levels of the profiles 'debug' and 'production'; it was
     # DEBUG with the paranoia checks, INFO without (19-dec-2026)
     return INFO if __debug__ else WARNING
 ```

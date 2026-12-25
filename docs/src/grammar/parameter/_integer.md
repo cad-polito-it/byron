@@ -54,7 +54,7 @@ def _integer(min_: int, max_: int) -> type[ParameterIntegerABC]:
             if strength == 1.0 or self._value is None:
                 self.value = rrandom.random_int(min_, max_)
                 return
-            # NOTE[CC]: creep mutation, a push of ±1, repeated while a draw is below the strength;
+            # NOTE[GX]: creep mutation, a push of ±1, repeated while a draw is below the strength;
             # at a bound, the push points inward, and the creep stops at the bound (22-dec-2026)
             # [step 3]
             can_go_up, can_go_down = self._value + 1 < max_, self._value - 1 >= min_

@@ -25,7 +25,7 @@
 # v1 / August 2023 / Squillero (GX)
 # v1.1 / December 2026 / Claude Code (CC)
 
-# NOTE[CC]: was the package `byron.framework`, alias `byron.f`; the rules are
+# NOTE[GX]: was the package `byron.framework`, alias `byron.f`; the rules are
 # the grammar, and what they generate a syntactic tree (25-dec-2026)
 
 """

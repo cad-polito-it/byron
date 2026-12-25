@@ -40,7 +40,7 @@ def macro(text: str, *, safe_format: bool = False, **parameters: Any) -> type[Ma
     for n, p in parameters.items():
         if n[0] != "_":
             assert Macro.is_name_valid(n), f"{PARANOIA_VALUE_ERROR}: invalid parameter name: {n!r}"
-            # NOTE[CC]: a string is a fixed parameter (25-dec-2026)
+            # NOTE[GX]: a string is a fixed parameter (25-dec-2026)
             macro_parameters.append((n, as_parameter(p)))
         else:
             extra_parameters.append((n, p))

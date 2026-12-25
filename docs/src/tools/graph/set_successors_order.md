@@ -38,7 +38,7 @@ def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
     assert sorted(current) == sorted(new_order), ...
 
     # [step 3]
-    # NOTE[CC]: remove and add back all the out-edges, the LINK ones too: a
+    # NOTE[GX]: remove and add back all the out-edges, the LINK ones too: a
     # target keeps its place in the adjacency while any edge to it is left,
     # so removing only the SYNTAX edges might not move it (18-dec-2026)
     attributes = {v: d for _, v, _, d in edges if d['_type'] == SYNTAX}

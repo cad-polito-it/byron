@@ -29,7 +29,7 @@ return files                                                                    
 ```python
 def _files(directory, data, selected, name, type_, *, stem, default_type, force):
     # [step 1]
-    # NOTE[CC]: '--name' is the whole name, and sets the type to ''
+    # NOTE[GX]: '--name' is the whole name, and sets the type to ''
     # (20-dec-2026)
     if name is not None and type_ is not None:
         byron_logging.warning("Both '--name' and '--type' given: the type %r is ignored — put it in the name", type_)

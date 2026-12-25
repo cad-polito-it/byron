@@ -68,7 +68,7 @@ def simple_ea(
     checkpoint_callback: Callable[[Population, int], None] | None = None,
 ) -> Population:
     # [step 1]
-    # NOTE[CC]: the top frame may be a macro or a string, used as a sequence
+    # NOTE[GX]: the top frame may be a macro or a string, used as a sequence
     # of one macro, with a hint (20-dec-2026)
     if isinstance(top_frame, str) or (isinstance(top_frame, type) and issubclass(top_frame, Macro)):
         assert syntax_warning_hint(
@@ -99,7 +99,7 @@ def simple_ea(
         pop.ea_state['operator_picker'] = operator_picker.to_json()
         pop.ea_state['operator_picker_init'] = OperatorPicker.init_to_json(operator_picker_init)
         pop.ea_state['parameter_picker'] = parameter_picker.to_json()
-        # NOTE[CC]: the statistics of the evaluator, for the command line
+        # NOTE[GX]: the statistics of the evaluator, for the command line
         # (23-dec-2026)
         pop.ea_state['evaluator_stats'] = evaluator.stats_to_json()
         checkpoint.save(pop)
@@ -119,7 +119,7 @@ def simple_ea(
     if not operators:
         operators = get_operators()
     if not is_resuming:
-        # NOTE[CC]: fix, the operators were reset in the order of a set of
+        # NOTE[GX]: fix, the operators were reset in the order of a set of
         # functions, which hash by address; the order is now the one given
         # (18-dec-2026)
         for op in dict.fromkeys([*get_operators(), *operators]):
@@ -161,11 +161,11 @@ def simple_ea(
 
     # [step 8]
     # initializers (num_parents None) for generation 0, the others for the
-    # rest. NOTE[CC]: the Estimator is replaced by two pickers, one for the
+    # rest. NOTE[GX]: the Estimator is replaced by two pickers, one for the
     # operators (a dynamic outcome bandit) and one for the parameters, set
     # through their init dictionaries; a checkpoint of the Estimator gives
     # fresh pickers (21-dec-2026)
-    # NOTE[CC]: the arguments of the operator picker are saved with the
+    # NOTE[GX]: the arguments of the operator picker are saved with the
     # population, so that its table can be shown later; when resuming, those
     # given to the call replace the saved ones (22-dec-2026)
     population.operators_gen0 = [op for op in operators if op.num_parents is None]
@@ -178,8 +178,8 @@ def simple_ea(
     operator_picker = OperatorPicker(population.operators, **(operator_picker_init or {}))
 
     # [step 9]
-    # NOTE[CC]: `μ` and `λ` are aliases of `mu` and `lambda_` (22-dec-2026)
-    # NOTE[CC]: `max_generation` is only a constant parameter of the picker,
+    # NOTE[GX]: `μ` and `λ` are aliases of `mu` and `lambda_` (22-dec-2026)
+    # NOTE[GX]: `max_generation` is only a constant parameter of the picker,
     # no longer an argument of the call; it defaults to 100 (23-dec-2026)
     parameters = ParameterPicker.canonical(parameters or {})
     parameter_picker = ParameterPicker(**parameters)
@@ -199,7 +199,7 @@ def simple_ea(
     # [step 11]
     # NOTE[CC]: a progress bar of the generations, at level INFO; without
     # max_generation it pulses (16-dec-2026)
-    # NOTE[CC]: the bar starts before generation 0, which may take long, so
+    # NOTE[GX]: the bar starts before generation 0, which may take long, so
     # that it shows at once; a new population is at generation -1 until then
     # (20-dec-2026)
     with byron_logging.start_progress(
@@ -262,13 +262,13 @@ def simple_ea(
             strength = parameter_picker.strength
             lambda_ = parameter_picker.lambda_
             calls, aborts, failures = 0, 0, 0
-            # NOTE[CC]: the successes are counted by the operators when the
+            # NOTE[GX]: the successes are counted by the operators when the
             # offspring are evaluated; the generation's are the difference
             # (22-dec-2026)
             successes_before = sum(op.stats.successes for op in operator_picker.operators)
             reasons = Counter()
             # [step 18]
-            # NOTE[CC]: lambda_ is the number of operator calls that worked,
+            # NOTE[GX]: lambda_ is the number of operator calls that worked,
             # i.e., that created something, however many individuals: a call
             # that aborts is counted for the parameter picker and redrawn,
             # so that a generation is never empty (22-dec-2026)

@@ -105,7 +105,7 @@ class ParameterABC(SElement, Paranoid, Jsonable):
         """Mutates the value of the parameter with the given strength."""
         raise NotImplementedError
 
-    # NOTE[CC]: a reference may be the parameter itself or the form of an
+    # NOTE[GX]: a reference may be the parameter itself or the form of an
     # alternative; these three members hide the difference, so the rest of
     # the code looks at `reference`, not at the class (25-dec-2026)
     @property

@@ -138,7 +138,7 @@ def get_operators() -> list:
     elsewhere, e.g., in a user script. The order does not depend on the
     `__all__` of the modules, which are sorted.
     """
-    # NOTE[CC]: list the operators in the order of registration, not of the
+    # NOTE[GX]: list the operators in the order of registration, not of the
     # star imports, so that the `__all__` can be sorted (22-dec-2026)
     return list(registry.GENETIC_OPERATORS.values())
 
@@ -199,7 +199,7 @@ def operators_log() -> None:
 
     byron_logging.info("[b]GENETIC OPERATORS[/b]")
     for op in all_ops:
-        # NOTE[CC]: fix M24, operators with 0 or 3+ parents have no label
+        # NOTE[GX]: fix M24, operators with 0 or 3+ parents have no label
         # (24-dec-2026)
         name = f'{op.__name__} ({descr.get(op.num_parents, f"{op.num_parents} parents")})'
         byron_logging.info("[blue]*[/blue] %s: %s", format(name, '.<50s'), op.stats)
@@ -216,7 +216,7 @@ def operators_stats(console: Console | None = None) -> None:
     console : Console, optional
         The Rich console to print to; a new one on standard output if None.
     """
-    # NOTE[CC]: was operators_table, which returned the table too, shown twice
+    # NOTE[GX]: was operators_table, which returned the table too, shown twice
     # in a notebook (20-dec-2026)
     (console or Console()).print(_operators_table())
 
@@ -282,7 +282,7 @@ def _operators_table() -> Table:
         for op in group:
             s = op.stats
             initializer = op.num_parents is None
-            # NOTE[CC]: gray out, in italics, the operators that never gave
+            # NOTE[GX]: gray out, in italics, the operators that never gave
             # offspring, and warn from 90% of aborts or failures (22-dec-2026)
             always_aborts = s.calls > 0 and s.aborts == s.calls
             table.add_row(

@@ -57,7 +57,7 @@ def _float_array_parameter(
                 self._raw_value = [rrandom.random_float(min_, max_) for _ in range(length)]
             else:
                 # [step 2]
-                # NOTE[CC]: ES-like mutation, as `_float` (22-dec-2026)
+                # NOTE[GX]: ES-like mutation, as `_float` (22-dec-2026)
                 self._sigma = _adapt_sigma(self._sigma, strength, max_ - min_)
                 self._raw_value = [_normal_step(e, self._sigma, min_, max_) for e in self._raw_value]
             # [step 3]

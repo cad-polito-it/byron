@@ -24,7 +24,7 @@ for each (available, message) of the optional packages: if ¬available: warn   #
 ```python
 def _package_warnings(profile: str) -> None:
     # [step 1]
-    # NOTE[CC]: shown by 'import byron' in any case until 19-dec-2026
+    # NOTE[GX]: shown by 'import byron' in any case until 19-dec-2026
     # (19-dec-2026)
     if _state.packages_warned or profile == 'production':
         return

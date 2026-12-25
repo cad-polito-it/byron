@@ -54,7 +54,7 @@ def _float(min_: float, max_: float, sigma: float) -> type[ParameterFloatABC]:
                 self.value = rrandom.random_float(min_, max_)
             else:
                 # [step 3]
-                # NOTE[CC]: ES-like mutation (22-dec-2026)
+                # NOTE[GX]: ES-like mutation (22-dec-2026)
                 self._sigma = _adapt_sigma(self._sigma, strength, max_ - min_)
                 self.value = _normal_step(self._value, self._sigma, min_, max_)
 

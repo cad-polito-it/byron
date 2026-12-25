@@ -48,7 +48,7 @@ def cook_selement_list(raw_se_list: Sequence[type[SElement | ParameterABC] | May
     for e in raw_se_list:
         assert isinstance(e, str) or check_valid_types(e, FrameABC, Macro, ParameterABC, subclass=True)
         if isinstance(e, str):
-            e = as_macro(e)  # NOTE[CC]: a fixed macro named Auto#n (20-dec-2026)
+            e = as_macro(e)  # NOTE[GX]: a fixed macro named Auto#n (20-dec-2026)
         elif issubclass(e, ParameterABC):
             e = macro("{p}", p=e)
         cooked_se_list.append(e)
@@ -56,7 +56,7 @@ def cook_selement_list(raw_se_list: Sequence[type[SElement | ParameterABC] | May
     return cooked_se_list
 
 
-# NOTE[CC]: the keyword arguments of a frame factory that start with `_` are
+# NOTE[GX]: the keyword arguments of a frame factory that start with `_` are
 # extra parameters, as in `macro()`; the others were silently ignored
 # (20-dec-2026)
 def cook_extra_parameters(extra_parameters: dict | None, kwargs: dict[str, Any]) -> dict:

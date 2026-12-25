@@ -39,7 +39,7 @@ def apply_profile(name: str) -> None:
     profile = PROFILES[name]
 
     # [step 3]
-    # NOTE[CC]: the level of the application is kept; the profile set it
+    # NOTE[GX]: the level of the application is kept; the profile set it
     # in any case until 19-dec-2026 (19-dec-2026)
     if not auto:
         byron_logging._set_own_level(profile.level)
@@ -59,7 +59,7 @@ def apply_profile(name: str) -> None:
         # 'import byron' runs before an explicit profile: the warnings follow
         # the profile that will be applied in the end
         requested = _requested_profile()
-        # NOTE[CC]: the command line inspects checkpoints and runs no EA: no
+        # NOTE[GX]: the command line inspects checkpoints and runs no EA: no
         # warning about the paranoia checks (20-dec-2026)
         quiet = requested is not None or 'byron.cli' in _modules_being_imported()
         _paranoia_warning(explicit=quiet)
@@ -71,7 +71,7 @@ def apply_profile(name: str) -> None:
         if mismatch():
             warnings.warn(_indent_msg(message), RuntimeWarning, skip_file_prefixes=_SKIPPED_FRAMES)
     # [step 9]
-    # NOTE[CC]: after a plain 'import byron' with '-O', which picked
+    # NOTE[GX]: after a plain 'import byron' with '-O', which picked
     # 'production', an explicit profile reported no missing package (19-dec-2026)
     _package_warnings(name)
 ```

@@ -248,7 +248,7 @@ def fingerprint(self) -> tuple:
             if isinstance(p, ParameterABC)
         )
         selement = G.nodes[node]['_selement']
-        # NOTE[CC]: the form of an alternative of macros too (25-dec-2026)
+        # NOTE[GX]: the form of an alternative of macros too (25-dec-2026)
         form = tuple(selement.form_path) if isinstance(selement, MacroAlternative) else ()
         fingerprint.append((type(selement), form, children[node], parameters))
     # [step 4]
@@ -315,7 +315,7 @@ def fitness(self, value) -> None:
                 parents.append(parent.fitness)
         except ReferenceError:
             pass
-    # NOTE[CC]: success and failure are counted once per call, not per
+    # NOTE[GX]: success and failure are counted once per call, not per
     # offspring: a success when an offspring is better than every parent,
     # a failure when all the offspring are worse than every parent; the
     # offspring of a call share their brood (22-dec-2026)
@@ -502,7 +502,7 @@ def from_json(self, data: dict) -> None:
             G.nodes[node][name] = parameter_type()
             if issubclass(parameter_type, ParameterSharedABC):
                 G.nodes[node][name].bind(G)
-            # NOTE[CC]: the form of an alternative may be a reference
+            # NOTE[GX]: the form of an alternative may be a reference
             # (25-dec-2026)
             if issubclass(parameter_type, (ParameterStructuralABC, ParameterAlternative)):
                 structural.append((G.nodes[node][name], saved[name]))
@@ -614,7 +614,7 @@ def describe(
     _indent_level='',
 ):
     # [step 1]
-    # NOTE[CC]: fix, str(self) already holds fitness and age (23-dec-2026)
+    # NOTE[GX]: fix, str(self) already holds fitness and age (23-dec-2026)
     desc = f"{'𝐢' if self.finalized else '𝕚'}{self._id}"
     # [step 2]
     delem = list()
@@ -647,7 +647,7 @@ def describe(
     if max_recursion is None or max_recursion > 0:
         if max_recursion is not None:
             max_recursion -= 1
-        # NOTE[CC]: an individual built directly has no lineage (19-dec-2026)
+        # NOTE[GX]: an individual built directly has no lineage (19-dec-2026)
         for p in self.lineage.parents if self.lineage else ():
             try:
                 descr += '\n' + p.describe(..., max_recursion=max_recursion, _indent_level=_indent_level + '  ')
@@ -688,7 +688,7 @@ def discard_useless_components(self) -> None:
         nodes = set(nx.dfs_preorder_nodes(tree, stack.pop()))
         reached |= nodes
         # [step 4]
-        # NOTE[CC]: fix, the roots were pushed in set order (18-dec-2026)
+        # NOTE[GX]: fix, the roots were pushed in set order (18-dec-2026)
         stack.extend(sorted({roots[v] for u in nodes for _, v in G.out_edges(u) if v in roots} - reached))
     # [step 5]
     remove_nodes(G, [n for n in G if n not in reached])
@@ -851,7 +851,7 @@ def _dump_packed(G, tree, parameter, context, packed) -> str:
         NodeReference(G, parameter.value), tree, parameters, tuple(), list()
     )
     text = Individual._dump_frame_list(frame_list, tree, parameters, packed)
-    # NOTE[CC]: post-process the text as `frame_parameter(strip=...)` asks (18-dec-2026)
+    # NOTE[GX]: post-process the text as `frame_parameter(strip=...)` asks (18-dec-2026)
     if strip == 'sympy':
         text = Individual._simplify_with_sympy(text)
     elif callable(strip):

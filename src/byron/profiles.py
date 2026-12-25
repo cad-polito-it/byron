@@ -132,7 +132,7 @@ PROFILES = {
                 "Profile 'debug' with optimization: expected 'PYTHONOPTIMIZE=0'"
                 + " — the paranoia checks and the friendly hints are asserts, so they are disabled",
             ),
-            # NOTE[CC]: warn in a notebook too (19-dec-2026)
+            # NOTE[GX]: warn in a notebook too (19-dec-2026)
             (
                 lambda: global_symbols.notebook_mode,
                 "Profile 'debug' in a notebook: expected a script — use 'from byron.notebook import byron'",
@@ -210,7 +210,7 @@ def apply_profile(name: str) -> None:
     profile = PROFILES[name]
 
     if not auto:
-        # NOTE[CC]: the level of the application is kept; the profile set it
+        # NOTE[GX]: the level of the application is kept; the profile set it
         # in any case until 19-dec-2026 (19-dec-2026)
         byron_logging._set_own_level(profile.level)
     if not sys.warnoptions:
@@ -226,7 +226,7 @@ def apply_profile(name: str) -> None:
         # 'import byron' runs before an explicit profile: the warnings follow
         # the profile that will be applied in the end
         requested = _requested_profile()
-        # NOTE[CC]: the command line inspects checkpoints and runs no EA: no
+        # NOTE[GX]: the command line inspects checkpoints and runs no EA: no
         # warning about the paranoia checks (20-dec-2026)
         quiet = requested is not None or 'byron.cli' in _modules_being_imported()
         _paranoia_warning(explicit=quiet)
@@ -235,7 +235,7 @@ def apply_profile(name: str) -> None:
     for mismatch, message in profile.mismatches:
         if mismatch():
             warnings.warn(_indent_msg(message), RuntimeWarning, skip_file_prefixes=_SKIPPED_FRAMES)
-    # NOTE[CC]: after a plain 'import byron' with '-O', which picked
+    # NOTE[GX]: after a plain 'import byron' with '-O', which picked
     # 'production', an explicit profile reported no missing package
     # (19-dec-2026)
     _package_warnings(name)
@@ -308,7 +308,7 @@ def _paranoia_warning(*, explicit: bool) -> None:
     explicit
         True if an explicit profile is being imported.
     """
-    # NOTE[CC]: the warning shown by 'import byron' until 19-dec-2026, now
+    # NOTE[GX]: the warning shown by 'import byron' until 19-dec-2026, now
     # skipped when the user imports an explicit profile (19-dec-2026)
     if (
         _state.paranoia_warned
@@ -344,7 +344,7 @@ def _package_warnings(profile: str) -> None:
     profile
         'notebook', 'debug' or 'production'.
     """
-    # NOTE[CC]: shown by 'import byron' in any case until 19-dec-2026
+    # NOTE[GX]: shown by 'import byron' in any case until 19-dec-2026
     # (19-dec-2026)
     if _state.packages_warned or profile == 'production':
         return

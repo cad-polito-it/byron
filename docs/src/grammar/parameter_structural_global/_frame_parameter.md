@@ -62,7 +62,7 @@ def _frame_parameter(target_frame, creative_zeal, strip):
             G = self.graph
             old_tree = self.value
             # [step 2]
-            # NOTE[CC]: a partial mutation changes a copy of the tree, step by
+            # NOTE[GX]: a partial mutation changes a copy of the tree, step by
             # step (18-dec-2026)
             steps = 0
             if old_tree is not None and strength < 1:

@@ -56,7 +56,7 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
     # add recursively the connections to the subroutine subtrees
     while len(nodes_to_connect := nx.descendants(H, NODE_ZERO) - nx.descendants(H_syntax, NODE_ZERO)) != 0:
         # [step 4]
-        # NOTE[CC]: fix, the nodes were visited in the order of a set, and the
+        # NOTE[GX]: fix, the nodes were visited in the order of a set, and the
         # tree parent was an arbitrary ancestor, so the order of the subtrees
         # depended on how the sets were built; now the nodes are sorted, and
         # the tree parent is the root of the syntactic tree (18-dec-2026)

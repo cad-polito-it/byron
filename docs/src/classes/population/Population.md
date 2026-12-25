@@ -391,7 +391,7 @@ individuals ← sorted                                                  # [5]
 
 ```python
 def sort(self) -> None:
-    # NOTE[CC]: fix M12, a front is made of the individuals that nothing
+    # NOTE[GX]: fix M12, a front is made of the individuals that nothing
     # dominates, so it is never empty for a partial order (24-dec-2026)
     sorted_: list[Individual] = list()
     # [step 1]

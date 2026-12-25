@@ -39,7 +39,7 @@ name T "Alternative[P1 | P2 | …]"; return T                       # [7]
 ```python
 def _parameter_alternative(alternatives: tuple[type[ParameterABC], ...]) -> type[ParameterAlternative]:
     # [step 1]
-    # NOTE[CC]: local and global references are accepted (25-dec-2026)
+    # NOTE[GX]: local and global references are accepted (25-dec-2026)
     assert not any(issubclass(a, (ParameterFrameABC, ParameterSharedABC)) for a in alternatives), (
         f"{PARANOIA_TYPE_ERROR}: frame or shared parameter in the alternative {alternatives!r}:"
         + " expected plain parameters, local references or global references"

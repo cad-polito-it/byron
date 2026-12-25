@@ -58,7 +58,7 @@ def as_text(
         # [step 4]
         raise NotImplementedError(f"{__name__}.as_text({element!r})")
     # [step 5]
-    # NOTE[CC]: dump the canonical form: the raw ids come from a global counter
+    # NOTE[GX]: dump the canonical form: the raw ids come from a global counter
     # (20-dec-2026)
     individual = individual.canonic_representation
     # [step 6]

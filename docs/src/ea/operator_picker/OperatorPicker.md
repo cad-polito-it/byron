@@ -450,7 +450,7 @@ def _observe_pull(self, k: int, *, aborted: bool) -> None:
     # [step 4]
     arm.streak += 1
     # [step 5]
-    # NOTE[CC]: an operator that gave offspring once is never quarantined, its
+    # NOTE[GX]: an operator that gave offspring once is never quarantined, its
     # aborts are random (22-dec-2026)
     if arm.working:
         return
@@ -559,7 +559,7 @@ return table                                                        # [6]
 ```python
 def table(self, inactive: bool = False) -> Table:
     # [step 1]
-    # NOTE[CC]: show the internal status of the picker, without the inactive
+    # NOTE[GX]: show the internal status of the picker, without the inactive
     # operators unless asked (22-dec-2026)
     distribution = self._distribution()
     # [step 2]
@@ -604,7 +604,7 @@ return data                                                         # [3]
 @staticmethod
 def init_to_json(init: dict | None) -> dict:
     # [step 1]
-    # NOTE[CC]: the arguments are saved with the population (22-dec-2026)
+    # NOTE[GX]: the arguments are saved with the population (22-dec-2026)
     data = dict(init or dict())
     # [step 2]
     if data.get('fallback_arm') is not None:

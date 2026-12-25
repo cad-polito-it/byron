@@ -321,7 +321,7 @@ def _fallback(self, what, reason, result) -> str:
     details = f"command \"{result.cmdline}\" in {result.cwd}: {reason}\n---\n{result.stderr}\n---"
     # [step 2]
     if default_result:
-        # NOTE[CC]: at DEBUG, not INFO: a tolerated failure is expected
+        # NOTE[GX]: at DEBUG, not INFO: a tolerated failure is expected
         # (20-dec-2026)
         byron_logging.debug("%s: failed to evaluate %s (%s): using the default result", self, what, reason)
         byron_logging.debug("%s: %s", self, details)

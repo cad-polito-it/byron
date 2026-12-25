@@ -58,7 +58,7 @@ def alternative(
         return True
 
     # [step 1]
-    # NOTE[CC]: the alternative is of the kind of its elements: it was always
+    # NOTE[GX]: the alternative is of the kind of its elements: it was always
     # a frame, which turned a parameter into a macro (25-dec-2026)
     elements = [_ungroup(a) for a in _sorted_set(alternatives)]
     assert check_valid_length(elements, 1)
@@ -79,7 +79,7 @@ def alternative(
     # [step 4]
     cooked_alternatives = cook_selement_list(elements)
     # [step 5]
-    # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
+    # NOTE[GX]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
     # [step 6]

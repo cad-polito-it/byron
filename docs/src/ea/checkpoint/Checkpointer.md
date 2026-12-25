@@ -158,7 +158,7 @@ def start(self, top_frame: type, population: Population | None, resume: bool | s
         population.load_json(filename)
         return population
     # [step 6]
-    # NOTE[CC]: a new run deletes the old checkpoints, instead of refusing
+    # NOTE[GX]: a new run deletes the old checkpoints, instead of refusing
     # to start (20-dec-2026)
     for _, _, name in sorted(self._existing()):
         byron_logging.info("%s: Removing old checkpoint %s", self._ea, name)

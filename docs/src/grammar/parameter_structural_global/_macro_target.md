@@ -17,7 +17,7 @@ Returns the macro that a global reference targets, or `None` for a frame. Plain 
 def _macro_target(target: str | type[SElement] | None) -> type[Macro] | None:
     if isinstance(target, str):
         pools = (b.POOL for b in SE_DIRECTORY if issubclass(b, MacroBunch))
-        # NOTE[CC]: the alternatives of macros are macros, listed in the
+        # NOTE[GX]: the alternatives of macros are macros, listed in the
         # directory with the frames (25-dec-2026)
         alternatives = [a for a in SE_DIRECTORY if issubclass(a, MacroAlternative)]
         forms = (a.ALTERNATIVES for a in alternatives)

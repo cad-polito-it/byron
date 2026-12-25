@@ -100,7 +100,7 @@ def _read(path: Path) -> dict | None:
 
 def _recency(path: Path, data: dict) -> tuple[int, int, str]:
     """Sort key of a checkpoint, the greater the more recent."""
-    # NOTE[CC]: break the ties of the modification time with the generation
+    # NOTE[GX]: break the ties of the modification time with the generation
     # and the name, so the choice never depends on the directory order
     # (24-dec-2026)
     return path.stat().st_mtime_ns, data['generation'], path.name
@@ -112,7 +112,7 @@ def _resolve(checkpoint: str | None) -> Path:
     Without a name, the most recently modified checkpoint in the current
     directory; the other ones are logged (INFO) as ignored.
     """
-    # NOTE[CC]: the default is the most recent checkpoint in the current
+    # NOTE[GX]: the default is the most recent checkpoint in the current
     # directory, the ignored ones are logged (23-dec-2026)
     if checkpoint is not None:
         if not _fields(checkpoint):
@@ -283,7 +283,7 @@ def _files(
     `default_type`, as extension. Fails on a malformed name, or if a file
     exists and `force` is False.
     """
-    # NOTE[CC]: '--name' is the whole name, and sets the type to ''
+    # NOTE[GX]: '--name' is the whole name, and sets the type to ''
     # (20-dec-2026)
     if name is not None and type_ is not None:
         byron_logging.warning("Both '--name' and '--type' given: the type %r is ignored — put it in the name", type_)
@@ -365,7 +365,7 @@ def _macro_text(elements: list[dict], node: dict, ids: dict[int, int]) -> str:
     element = elements[node['element']]
     values = _Missing(_node=f"n{ids[node['id']]}")
     for key, parameter in node.get('parameters', dict()).items():
-        # NOTE[CC]: the alternatives of parameters were left as they are
+        # NOTE[GX]: the alternatives of parameters were left as they are
         # (25-dec-2026)
         ref, parameter = _current_form(elements, element.get('parameters', dict()).get(key), parameter)
         if 'target' in parameter:
@@ -487,7 +487,7 @@ def export(
         _fail("Images need matplotlib: expected it installed — pip install 'byron[all]'")
 
     directory.mkdir(parents=True, exist_ok=True)
-    # NOTE[CC]: one command for the phenotypes and the images, with the nodes
+    # NOTE[GX]: one command for the phenotypes and the images, with the nodes
     # numbered as in the canonic form by default (20-dec-2026)
     with byron_logging.start_progress(f"Exporting ({format_})", total=len(files)):
         for count, (file, _, individual, _) in enumerate(files, start=1):

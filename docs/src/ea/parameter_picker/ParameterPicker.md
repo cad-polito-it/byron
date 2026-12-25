@@ -143,11 +143,11 @@ elif rate < 1/5: strength ← max(0.001, strength / 1.05)                      #
 ```python
 def update(self, population: Population, *, calls: int = 0, aborts: int = 0, successes: int = 0) -> None:
     # [step 1]
-    # NOTE[CC]: lambda_ counts the calls that work, so the aborted ones,
+    # NOTE[GX]: lambda_ counts the calls that work, so the aborted ones,
     # redrawn by the EA, would be lost; the picker keeps them (22-dec-2026)
     self.calls, self.aborts, self.successes = calls, aborts, successes
     # [step 2]
-    # NOTE[CC]: the strength follows the 1/5 success rule, measured over
+    # NOTE[GX]: the strength follows the 1/5 success rule, measured over
     # the last ERA generations, and only once they are known (22-dec-2026)
     if calls == 0:
         return

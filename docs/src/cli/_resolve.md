@@ -26,7 +26,7 @@ log the others as ignored; return found[0]                                      
 
 ```python
 def _resolve(checkpoint: str | None) -> Path:
-    # NOTE[CC]: the default is the most recent checkpoint in the current
+    # NOTE[GX]: the default is the most recent checkpoint in the current
     # directory, the ignored ones are logged (23-dec-2026)
     if checkpoint is not None:
         # [step 1]

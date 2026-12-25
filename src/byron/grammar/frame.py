@@ -47,7 +47,7 @@ from byron.randy import rrandom
 from byron.tools.selector import select_nodes
 from byron.user_messages import ByronError, check_valid_length, check_valid_type, check_valid_types, syntax_warning_hint
 
-# NOTE[CC]: a math-like notation: `A | B` is an alternative, `A + B` a
+# NOTE[GX]: a math-like notation: `A | B` is an alternative, `A + B` a
 # sequence, and `[A | B]`, a list of one element, a nested group; the casts of
 # lists, tuples and sets, and `A - B`, were removed (25-dec-2026)
 type FrameLike = type[SElement] | str | list
@@ -292,7 +292,7 @@ def alternative(
             )
         return True
 
-    # NOTE[CC]: the alternative is of the kind of its elements: it was always
+    # NOTE[GX]: the alternative is of the kind of its elements: it was always
     # a frame, which turned a parameter into a macro (25-dec-2026)
     elements = [_ungroup(a) for a in _sorted_set(alternatives)]
     assert check_valid_length(elements, 1)
@@ -309,7 +309,7 @@ def alternative(
         return _parameter_alternative(tuple(as_parameter(e) for e in elements))
     assert _debug_hints()
     cooked_alternatives = cook_selement_list(elements)
-    # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
+    # NOTE[GX]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
     assert check_valid_type(cooked_alternatives, abc.Collection)
@@ -386,7 +386,7 @@ def sequence(
     ``A + B + C`` is a shorthand for ``sequence([A, B, C])``.
     """
     cooked_seq = cook_selement_list([_ungroup(e) for e in seq])
-    # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
+    # NOTE[GX]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
 
@@ -450,13 +450,13 @@ def bunch(
         return True
 
     assert check_valid_types(size, int, abc.Collection)
-    # NOTE[CC]: a string is a macro, cast by `as_macro`, both as the whole
+    # NOTE[GX]: a string is a macro, cast by `as_macro`, both as the whole
     # pool and as an element of it; it is checked first, as a `str` is a
     # collection too (20-dec-2026)
     if isinstance(pool, str) or (isinstance(pool, type) and issubclass(pool, Macro)):
         pool = [pool]
     pool = [as_macro(e) if isinstance(e, str) else e for e in map(_ungroup, _sorted_set(pool))]
-    # NOTE[CC]: a pool that mixes frames and macros was rejected; each macro
+    # NOTE[GX]: a pool that mixes frames and macros was rejected; each macro
     # now becomes a sequence of one macro, and the bunch a frame bunch, which
     # all operators already handle (20-dec-2026)
     if any(issubclass(e, FrameABC) for e in pool) and any(issubclass(e, Macro) for e in pool):
@@ -477,7 +477,7 @@ def bunch(
     )
 
     assert _debug_hints()
-    # NOTE[CC]: `_` keywords are extra parameters, any other one is an error
+    # NOTE[GX]: `_` keywords are extra parameters, any other one is an error
     # (20-dec-2026)
     cooked_extra_parameters = cook_extra_parameters(extra_parameters, kwargs)
 

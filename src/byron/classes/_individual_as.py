@@ -193,7 +193,7 @@ def forest_figure(
     Figure
         The matplotlib figure.
     """
-    # NOTE[CC]: split from _draw_forest, to draw a genome read from a
+    # NOTE[GX]: split from _draw_forest, to draw a genome read from a
     # checkpoint (20-dec-2026)
     assert matplotlib_available, (
         f"{PARANOIA_SYSTEM_ERROR}: plotting of individuals is not available: expected matplotlib — install it"
@@ -210,7 +210,7 @@ def forest_figure(
     ax = fig.add_subplot()
 
     T.remove_node(0)
-    # NOTE[CC]: fix, a layer given by the name of an attribute becomes a set,
+    # NOTE[GX]: fix, a layer given by the name of an attribute becomes a set,
     # so siblings and trees were drawn in any order; give each layer as a list,
     # in the order of the phenotype (25-dec-2026)
     layers: dict[int, list[int]] = dict()
@@ -221,12 +221,12 @@ def forest_figure(
     patch_pos(structure, pos)
 
     # draw structure
-    # NOTE[CC]: give the size of the nodes to all edges: with the default one
+    # NOTE[GX]: give the size of the nodes to all edges: with the default one
     # the arrowheads ended inside the nodes (25-dec-2026)
     nx.draw_networkx_edges(T, pos, node_size=800, ax=ax, **GRAY_STYLE)
     # draw macros
     nodelist = list(select_nodes(G, kind=MACRO, order='id'))
-    # NOTE[CC]: fix the range of the color maps, as in the LGP: it was that of
+    # NOTE[GX]: fix the range of the color maps, as in the LGP: it was that of
     # the values, so a macro had different colors in the two (25-dec-2026)
     nx.draw_networkx_nodes(
         T,
@@ -368,7 +368,7 @@ def lgp_figure(
     Figure
         The matplotlib figure.
     """
-    # NOTE[CC]: split from _draw_lgp, to draw a genome read from a
+    # NOTE[GX]: split from _draw_lgp, to draw a genome read from a
     # checkpoint (20-dec-2026)
     assert matplotlib_available, (
         f"{PARANOIA_SYSTEM_ERROR}: plotting of individuals is not available: expected matplotlib — install it"

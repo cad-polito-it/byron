@@ -60,7 +60,7 @@ def export(
         _fail("Images need matplotlib: expected it installed — pip install 'byron[all]'")
 
     # [step 5]
-    # NOTE[CC]: one command for the phenotypes and the images, with the nodes
+    # NOTE[GX]: one command for the phenotypes and the images, with the nodes
     # numbered as in the canonic form by default (20-dec-2026)
     directory.mkdir(parents=True, exist_ok=True)
     # [step 6]

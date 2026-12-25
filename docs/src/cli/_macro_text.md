@@ -34,7 +34,7 @@ def _macro_text(elements: list[dict], node: dict, ids: dict[int, int]) -> str:
     values = _Missing(_node=f"n{ids[node['id']]}")
     for key, parameter in node.get('parameters', dict()).items():
         # [step 3]
-        # NOTE[CC]: the alternatives of parameters were left as they are
+        # NOTE[GX]: the alternatives of parameters were left as they are
         # (25-dec-2026)
         ref, parameter = _current_form(elements, element.get('parameters', dict()).get(key), parameter)
         if 'target' in parameter:

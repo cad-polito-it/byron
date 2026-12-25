@@ -15,7 +15,7 @@ Lists the genetic operators in the order of their registration: first the built-
 
 ```python
 def get_operators() -> list:
-    # NOTE[CC]: list the operators in the order of registration, not of the
+    # NOTE[GX]: list the operators in the order of registration, not of the
     # star imports, so that the `__all__` can be sorted (22-dec-2026)
     return list(registry.GENETIC_OPERATORS.values())
 ```

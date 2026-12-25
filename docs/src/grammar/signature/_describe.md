@@ -60,7 +60,7 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
         d['kind'] = 'global_reference'
         d['target'] = ref(element.TARGET_FRAME)
         d['first_macro'], d['creative_zeal'] = element.FIRST_MACRO, element.CREATIVE_ZEAL
-        # NOTE[CC]: the scope was missing, so two grammars that differed only
+        # NOTE[GX]: the scope was missing, so two grammars that differed only
         # in it had the same signature; it is written only when given, so the
         # signatures of grammars without scopes do not change (20-dec-2026)
         scope = getattr(element, 'SCOPE', None)

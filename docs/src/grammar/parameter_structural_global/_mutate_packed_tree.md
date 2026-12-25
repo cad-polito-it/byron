@@ -31,7 +31,7 @@ def _mutate_packed_tree(G: nx.MultiDiGraph, root: int, strength: float) -> None:
     candidates: list[partial[None]] = list()
     for node in _subtree(G, root):
         parameters = [p for p in G.nodes[node].values() if isinstance(p, ParameterABC)]
-        # NOTE[CC]: the alternatives of macros are single nodes, which may have
+        # NOTE[GX]: the alternatives of macros are single nodes, which may have
         # parameters too: they can change in two ways (25-dec-2026)
         for alternative in _macro_alternatives(G, node):
             candidates.append(partial(change_macro_form, NodeReference(G, node), alternative))

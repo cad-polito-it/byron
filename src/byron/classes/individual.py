@@ -371,7 +371,7 @@ class Individual(Paranoid, Jsonable):
                 if isinstance(p, ParameterABC)
             )
             selement = G.nodes[node]['_selement']
-            # NOTE[CC]: the form of an alternative of macros too (25-dec-2026)
+            # NOTE[GX]: the form of an alternative of macros too (25-dec-2026)
             form = tuple(selement.form_path) if isinstance(selement, MacroAlternative) else ()
             fingerprint.append((type(selement), form, children[node], parameters))
         return tuple(fingerprint)
@@ -416,7 +416,7 @@ class Individual(Paranoid, Jsonable):
                     parents.append(parent.fitness)
             except ReferenceError:
                 pass
-        # NOTE[CC]: success and failure are counted once per call, not per
+        # NOTE[GX]: success and failure are counted once per call, not per
         # offspring: a success when an offspring is better than every parent,
         # a failure when all the offspring are worse than every parent; the
         # offspring of a call share their brood (22-dec-2026)
@@ -593,7 +593,7 @@ class Individual(Paranoid, Jsonable):
                 G.nodes[node][name] = parameter_type()
                 if issubclass(parameter_type, ParameterSharedABC):
                     G.nodes[node][name].bind(G)
-                # NOTE[CC]: the form of an alternative may be a reference
+                # NOTE[GX]: the form of an alternative may be a reference
                 # (25-dec-2026)
                 if issubclass(parameter_type, (ParameterStructuralABC, ParameterAlternative)):
                     structural.append((G.nodes[node][name], saved[name]))
@@ -687,7 +687,7 @@ class Individual(Paranoid, Jsonable):
         assert isinstance(self._genome.nodes[0]['_selement'], MacroZero), f"{PARANOIA_TYPE_ERROR}: Incorrect NodeZero"
 
         # ==[check structural parameter]=====================================
-        # NOTE[CC]: the references are found from the instances, no longer from
+        # NOTE[GX]: the references are found from the instances, no longer from
         # the types, as they may be the form of an alternative (25-dec-2026)
         for node in (n for n, t in self._genome.nodes(data='_type') if t == MACRO):
             references = {
@@ -747,7 +747,7 @@ class Individual(Paranoid, Jsonable):
         max_recursion
             How deep to describe the parents; `None` for no limit.
         """
-        # NOTE[CC]: fix, str(self) already holds fitness and age, which were
+        # NOTE[GX]: fix, str(self) already holds fitness and age, which were
         # then repeated after the arrow; only the id is used here (23-dec-2026)
         desc = f"{'𝐢' if self.finalized else '𝕚'}{self._id}"
         delem = list()
@@ -780,7 +780,7 @@ class Individual(Paranoid, Jsonable):
         if max_recursion is None or max_recursion > 0:
             if max_recursion is not None:
                 max_recursion -= 1
-            # NOTE[CC]: an individual built directly has no lineage, and the
+            # NOTE[GX]: an individual built directly has no lineage, and the
             # loop raised AttributeError on None (19-dec-2026)
             for p in self.lineage.parents if self.lineage else ():
                 try:
@@ -813,7 +813,7 @@ class Individual(Paranoid, Jsonable):
         while stack:
             nodes = set(nx.dfs_preorder_nodes(tree, stack.pop()))
             reached |= nodes
-            # NOTE[CC]: fix, the roots were pushed in set order (18-dec-2026)
+            # NOTE[GX]: fix, the roots were pushed in set order (18-dec-2026)
             stack.extend(sorted({roots[v] for u in nodes for _, v in G.out_edges(u) if v in roots} - reached))
         remove_nodes(G, [n for n in G if n not in reached])
 
@@ -970,7 +970,7 @@ class Individual(Paranoid, Jsonable):
             NodeReference(G, parameter.value), tree, parameters, tuple(), list()
         )
         text = Individual._dump_frame_list(frame_list, tree, parameters, packed)
-        # NOTE[CC]: post-process the text as `frame_parameter(strip=...)` asks
+        # NOTE[GX]: post-process the text as `frame_parameter(strip=...)` asks
         # (18-dec-2026)
         if strip == 'sympy':
             text = Individual._simplify_with_sympy(text)
@@ -1002,7 +1002,7 @@ class Individual(Paranoid, Jsonable):
         str
             The simplified expression, or `text` if it cannot be parsed.
         """
-        # NOTE[CC]: the names of the text are symbols and `^` is a
+        # NOTE[GX]: the names of the text are symbols and `^` is a
         # power, so that SymPy's own names keep the meaning of the grammar;
         # a text that does not parse is kept as it is, with a warning
         # (18-dec-2026)

@@ -250,13 +250,13 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
                 # (19-dec-2026)
                 reorder(i.genome)
             offspring = [i for i in offspring if i.valid]
-            # NOTE[CC]: an offspring identical to one of its parents is a
+            # NOTE[GX]: an offspring identical to one of its parents is a
             # no-op, and is dropped like an invalid one (22-dec-2026)
             parents = [a for a in args if isinstance(a, Individual)]
             if parents and offspring:
                 known = {p.fingerprint for p in parents}
                 offspring = [i for i in offspring if i.fingerprint not in known]
-            # NOTE[CC]: the offspring of a call share a brood, so that the call
+            # NOTE[GX]: the offspring of a call share a brood, so that the call
             # counts one success or failure at most (22-dec-2026)
             brood = Brood(len(offspring))
             for i in offspring:

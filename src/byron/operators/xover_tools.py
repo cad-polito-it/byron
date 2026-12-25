@@ -174,7 +174,7 @@ def _copy_subtrees(
                 if isinstance(value, MacroAlternative):
                     G1.nodes[new][key].form_path = value.form_path
             elif isinstance(value, (ParameterStructuralABC, ParameterAlternative)):
-                # NOTE[CC]: an alternative is fastened too, as its form may be
+                # NOTE[GX]: an alternative is fastened too, as its form may be
                 # a reference; only a reference has a target, while the value
                 # of another form may equal a node by chance (25-dec-2026)
                 param = value.unfastened_copy()
@@ -257,7 +257,7 @@ def _copy_global_targets(
 # =[ REFERENCES ]=============================================================
 
 
-# NOTE[CC]: the kinds of references are told by their ABCs, no longer by
+# NOTE[GX]: the kinds of references are told by their ABCs, no longer by
 # their attributes (22-dec-2026)
 def _is_local_reference(param: Any) -> bool:
     """Tells whether a node attribute is a local reference, or has its form."""
@@ -274,7 +274,7 @@ def _has_legal_target(param: ParameterStructuralABC) -> bool:
     target = param.value
     if target is None or target not in param.graph:
         return False
-    # NOTE[CC]: branch on the ABCs, not on the attributes (22-dec-2026)
+    # NOTE[GX]: branch on the ABCs, not on the attributes (22-dec-2026)
     if isinstance(param, ParameterLocalReferenceABC):
         return target in param.potential_targets
     if isinstance(param, (ParameterGlobalReferenceABC, ParameterFrameABC)):

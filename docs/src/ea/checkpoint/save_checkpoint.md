@@ -26,7 +26,7 @@ log at info                                                   # [3]
 ```python
 def save_checkpoint(population: Population, filename: str | Path | None = None) -> None:
     # [step 1]
-    # NOTE[CC]: a checkpoint is always complete, with the phenotypes: the
+    # NOTE[GX]: a checkpoint is always complete, with the phenotypes: the
     # option to leave them out is gone (20-dec-2026)
     filename = _numbered(_template(filename), population)
     # [step 2]

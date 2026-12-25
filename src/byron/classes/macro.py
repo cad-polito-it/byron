@@ -114,7 +114,7 @@ class Macro(SElement, Paranoid):
         return bool(USER_PARAMETER.fullmatch(name))
 
 
-# NOTE[CC]: an alternative of macros is a macro, one node of the genome that
+# NOTE[GX]: an alternative of macros is a macro, one node of the genome that
 # takes one of several forms; it was a frame with a macro child (25-dec-2026)
 class MacroAlternative(Macro):
     """Macro that takes the form of one of several macros.

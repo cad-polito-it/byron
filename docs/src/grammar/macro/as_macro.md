@@ -24,7 +24,7 @@ assert element is a Macro class; return element                        # [2]
 def as_macro(element: MaybeMacro) -> type[Macro]:
     if isinstance(element, str):
         # [step 1]
-        # NOTE[CC]: safe format, braces in a cast string need no doubling
+        # NOTE[GX]: safe format, braces in a cast string need no doubling
         # (20-dec-2026)
         return _macro(element, (), (), (), True, auto=True)
     # [step 2]

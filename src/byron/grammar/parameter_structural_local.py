@@ -57,7 +57,7 @@ def _local_reference(
         The new parameter class.
     """
 
-    class T(ParameterLocalReferenceABC):  # NOTE[CC]: was ParameterStructuralABC (22-dec-2026)
+    class T(ParameterLocalReferenceABC):  # NOTE[GX]: was ParameterStructuralABC (22-dec-2026)
         """The local reference class built by `_local_reference`."""
 
         __slots__ = []  # Preventing the automatic creation of __dict__

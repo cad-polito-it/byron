@@ -30,7 +30,7 @@ def _add_to_bunch(G, bunch, macro_type) -> NodeReference:
     new_macro = unroll_selement(macro_type, G)
     G.add_edge(bunch, new_macro.node, _type=SYNTAX)
     # [step 3]
-    # NOTE[CC]: move before initializing (18-dec-2026)
+    # NOTE[GX]: move before initializing (18-dec-2026)
     if macros_in_bunch:
         i = rrandom.random_int(0, len(macros_in_bunch) + 1)
         set_successors_order(NodeReference(G, bunch), macros_in_bunch[:i] + [new_macro.node] + macros_in_bunch[i:])

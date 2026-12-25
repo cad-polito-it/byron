@@ -40,7 +40,7 @@ def start_progress(
     # [step 3]
     bar._shown = True
     # [step 4]
-    # NOTE[CC]: in a notebook, the state of a bar is logged instead of
+    # NOTE[GX]: in a notebook, the state of a bar is logged instead of
     # drawn (17-dec-2026)
     if notebook_mode:
         _log_progress(bar, "started")
@@ -48,10 +48,10 @@ def start_progress(
     # [step 5]
     # a new display for each run: a stopped one cannot be reused
     if _progress is None:
-        # NOTE[CC]: only in a terminal ... the bar fills the width of the terminal,
+        # NOTE[GX]: only in a terminal ... the bar fills the width of the terminal,
         # and a refresh thread follows its resizing and animates the spinner and
         # the time (17-dec-2026)
-        # NOTE[CC]: transient, the bars disappear when the display stops, so
+        # NOTE[GX]: transient, the bars disappear when the display stops, so
         # that the messages logged after a run are not printed below a stale
         # bar (21-dec-2026)
         _progress = Progress(
