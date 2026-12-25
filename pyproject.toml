@@ -4,7 +4,7 @@
 
 [project]
     name = "byron"
-    version = "0.8a2.dev1"
+    version = "0.8a2.dev2"
     description = "An evolutionary source-code fuzzer"
     authors = [
         { name = "Giovanni Squillero", email = "giovanni.squillero@polito.it" },
@@ -81,7 +81,7 @@
         line-ending = "native"
 
 [tool.bumpver]
-    current_version = "0.8a2.dev1"
+    current_version = "0.8a2.dev2"
     version_pattern = "MAJOR.MINOR[PYTAGNUM].devINC0"
     commit_message  = "style(bumpver): Bump version to {new_version}"
     commit          = true
