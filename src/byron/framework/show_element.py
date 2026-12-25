@@ -114,6 +114,7 @@ def as_lgp(
     element: Individual | type[SElement],
     *,
     seed: int | None = 42,
+    numbers: bool = False,
 ) -> None:
     """Shows a random instance of an element as a linear genetic program."""
     if isinstance(element, Individual):
@@ -121,15 +122,16 @@ def as_lgp(
     else:
         individual = _generate_random_individual(element, seed=seed)
     if notebook_mode:
-        return individual.as_lgp()
+        return individual.as_lgp(numbers=numbers)
     else:
-        return individual.as_lgp('byron_lgp.svg')
+        return individual.as_lgp('byron_lgp.svg', numbers=numbers)
 
 
 def as_forest(
     element: Individual | type[SElement],
     *,
     seed: int | None = 42,
+    numbers: bool = False,
 ) -> None:
     """Shows a random instance of an element as a forest."""
     if isinstance(element, Individual):
@@ -137,9 +139,9 @@ def as_forest(
     else:
         individual = _generate_random_individual(element, seed=seed)
     if notebook_mode:
-        return individual.as_forest()
+        return individual.as_forest(numbers=numbers)
     else:
-        return individual.as_forest('byron_forest.svg')
+        return individual.as_forest('byron_forest.svg', numbers=numbers)
 
 
 def estimate_size(

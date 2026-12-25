@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`tools/graph.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/tools/graph.py) |
-| **Code time** | 18-Dec-2026 18:33:57 |
-| **Commit** | [`f7298b6`](https://github.com/cad-polito-it/byron/commit/f7298b6b7caf7a1d689a4b83dcf1e77c1da2ce71) *fix(graph): honor the order of the children everywhere (H5)* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Code time** | 25-Dec-2026 17:14:01 |
+| **Commit** | [`f7298b6`](https://github.com/cad-polito-it/byron/commit/f7298b6b7caf7a1d689a4b83dcf1e77c1da2ce71) *fix(graph): honor the order of the children everywhere (H5) (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 17:14:01 |
 
 ## Overview
 
@@ -14,21 +14,21 @@ Returns the framework of a genome, as a `DiGraph` of its `FRAMEWORK` edges; it m
 ## Pseudocode
 
 ```text
-nodes ← sorted nodes of G                                         # [1]
+nodes ← the nodes of G                                            # [1]
 edges ← the FRAMEWORK edges of G, in the order of the adjacency   # [2]
 return _mk_digraph_cached(nodes, edges)                           # [3]
 ```
 
 ## Known bugs
 
-- **L30** (Low): it sorts all the nodes, and hashes them with all the edges, on every call before hitting its cache.
+- **L30** (Low): it hashes all the nodes and all the edges on every call before hitting its cache.
 
 ## Implementation
 
 ```python
 def get_structure(G: nx.MultiDiGraph) -> nx.DiGraph:
     # [step 1]
-    nodes = tuple(sorted(G.nodes))
+    nodes = tuple(G.nodes)
     # [step 2]
     edges = tuple((u, v) for u, v, k in G.edges(data='_type') if k == FRAMEWORK)
     # [step 3]

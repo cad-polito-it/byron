@@ -30,6 +30,9 @@
 
 __all__ = ['as_forest', 'as_lgp', 'forest_figure', 'lgp_figure']
 
+import colorsys
+from collections import Counter
+from collections.abc import Iterable
 from typing import Any
 
 import networkx as nx
@@ -44,28 +47,24 @@ from byron.tools.selector import select_nodes
 if matplotlib_available:
     import matplotlib.pyplot as plt
 
-# A rainbow color mapping using matplotlib's tableau colors
-SHARP_COLORS_NUM = 7
-SHARP_COLORS_PALETTE = [
-    "tab:blue",  # 1f77b4
-    "tab:orange",  # ff7f0e
-    "tab:green",  # 2ca02c
-    "tab:red",  # d62728
-    "tab:purple",  # 9467bd
-    # 'tab:brown',  # 8c564b
-    # 'tab:pink',  # e377c2
-    # 'tab:gray',  # 7f7f7f
-    "tab:olive",  # bcbd22
-    "tab:cyan",  # 17becf
-]
+
+# how the gray arrows and the references are drawn, in all the figures; the
+# gray ones are solid for the edges of the tree, dotted in the LGP, where they
+# only show the order of the macros
+GRAY_STYLE: dict[str, Any] = {
+    'edge_color': 'lightgray',
+    'arrowstyle': '-|>,head_length=.6,head_width=0.2',
+}
+LINK_STYLE: dict[str, Any] = {'width': 2.0, 'arrowstyle': '-|>,head_length=.7,head_width=0.3'}
 
 
-def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs: Any) -> None:
+def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, numbers: bool = False, **kwargs: Any) -> None:
     r"""Draws the structure tree of the individual.
 
     Generate a figure representing the individual using NetworkX's
     `multipartite_layout` [1]_ with layers corresponding to the depth of nodes
-    in the tree structure.
+    in the tree structure. Frames are labeled with their number, macros with
+    the first line of their text. A reference has the color of its source.
 
     The `figsize` argument is forwarded to pyplot's `figure`.
 
@@ -84,6 +83,8 @@ def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs:
         pyplot's ``figsize`` in inches
     filename: str
         name of the file (format based on extension)
+    numbers: bool
+        label the macros with their number instead of their text
     kwargs:
         optional arguments for pyplot's ``savefig``
 
@@ -95,21 +96,22 @@ def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs:
     """
 
     if filename:
-        fig = self.canonic_representation._draw_forest(zoom)
+        fig = self.canonic_representation._draw_forest(zoom, numbers)
         fig.savefig(filename, bbox_inches='tight', **kwargs)
         plt.close()
     else:
-        self.canonic_representation._draw_forest(zoom)
+        self.canonic_representation._draw_forest(zoom, numbers)
 
 
-def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs: Any) -> None:
+def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, numbers: bool = False, **kwargs: Any) -> None:
     r"""Draws the individual as an LGP genome.
 
     Generates a figure with one column of macros for each tree hung from
     `NODE_ZERO`, resembling an individual in a Linear Genetic Programming [1]_
     framework. In each column the macros follow the order of the phenotype,
-    chained by light-gray arrows; references (`LINK` edges) are drawn as
-    colored arrows, and a reference to a frame points to its first macro.
+    chained by dotted light-gray arrows; references (`LINK` edges) are drawn as
+    arrows in the color of their source, and a reference to a frame points to
+    its first macro. Each macro is labeled with the first line of its text.
 
     If `filename` is not None, instead of displaying it, the figure is saved
     using pyplot's savefig [2]_. The format is chosen by the extension.
@@ -120,6 +122,8 @@ def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs: An
         name of the file (format based on extension)
     zoom: float
         scale factor of the figure
+    numbers: bool
+        label the macros with their number instead of their text
     kwargs:
         optional arguments for pyplot's ``savefig``
 
@@ -131,20 +135,41 @@ def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, **kwargs: An
     """
 
     if filename:
-        fig = self.canonic_representation._draw_lgp(zoom)
+        fig = self.canonic_representation._draw_lgp(zoom, numbers)
         fig.savefig(filename, bbox_inches='tight', **kwargs)
         plt.close()
     else:
-        self.canonic_representation._draw_lgp(zoom)
+        self.canonic_representation._draw_lgp(zoom, numbers)
 
 
-def _draw_forest(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
+def _macro_texts(individual: Any) -> dict[int, str]:  # (Any: an Individual)
+    """Returns the text of each macro of an individual, by node."""
+    return {
+        n: NodeView(NodeReference(individual.genome, n)).safe_dump
+        for n in select_nodes(individual.G, kind=MACRO, include_zero=True, order='genome')
+    }
+
+
+def _text_labels(texts: dict[int, str], macros: Iterable[int]) -> dict[int, str]:
+    """Returns the labels of the macros: the first line of their texts."""
+    labels = dict()
+    for n in macros:
+        first, more, _ = texts.get(n, '').partition('\n')
+        # escaped, as matplotlib reads what is between two dollars as math
+        labels[n] = (first.strip() + (' …' if more else '')).replace('$', r'\$')
+    return labels
+
+
+def _draw_forest(self, zoom: float, numbers: bool = False) -> Any:  # (Any: a matplotlib Figure)
     """Draws the individual using multipartite_layout."""
     assert nx.is_arborescence(self.structure_tree), f"{PARANOIA_SYSTEM_ERROR}: Structure tree is not a tree!?"
-    return forest_figure(self.G, get_node_color_dict(self.G), zoom)
+    texts = None if numbers else _macro_texts(self)
+    return forest_figure(self.G, get_node_color_dict(self.G), zoom, texts)
 
 
-def forest_figure(G: nx.MultiDiGraph, colors: dict[int, int], zoom: float = 1.0) -> Any:  # (Any: a Figure)
+def forest_figure(
+    G: nx.MultiDiGraph, colors: dict[int, int], zoom: float = 1.0, texts: dict[int, str] | None = None
+) -> Any:  # (Any: a Figure)
     """Draws a genome as a forest, with its references.
 
     The genome needs only the `_type` of its nodes (`MACRO` or `FRAME`) and
@@ -159,6 +184,9 @@ def forest_figure(G: nx.MultiDiGraph, colors: dict[int, int], zoom: float = 1.0)
         The index of the color of each node, e.g. by the class of its element.
     zoom
         The scale factor of the figure.
+    texts
+        The text of each macro, whose first line is its label; with None, the
+        macros are labeled with their number, as the frames.
 
     Returns
     -------
@@ -182,17 +210,34 @@ def forest_figure(G: nx.MultiDiGraph, colors: dict[int, int], zoom: float = 1.0)
     ax = fig.add_subplot()
 
     T.remove_node(0)
-    pos = nx.multipartite_layout(T, subset_key="depth", align="horizontal")
+    # NOTE[CC]: fix, a layer given by the name of an attribute becomes a set,
+    # so siblings and trees were drawn in any order; give each layer as a list,
+    # in the order of the phenotype (25-dec-2026)
+    layers: dict[int, list[int]] = dict()
+    for n in nx.dfs_preorder_nodes(structure, NODE_ZERO):
+        if n != NODE_ZERO:
+            layers.setdefault(T.nodes[n]["depth"], list()).append(n)
+    pos = nx.multipartite_layout(T, subset_key=layers, align="horizontal")
     patch_pos(structure, pos)
 
     # draw structure
-    nx.draw_networkx_edges(
-        T, pos, style=":", edge_color="lightgray", arrowstyle="-|>,head_length=.6,head_width=0.2", ax=ax
-    )
+    # NOTE[CC]: give the size of the nodes to all edges: with the default one
+    # the arrowheads ended inside the nodes (25-dec-2026)
+    nx.draw_networkx_edges(T, pos, node_size=800, ax=ax, **GRAY_STYLE)
     # draw macros
     nodelist = list(select_nodes(G, kind=MACRO, order='id'))
+    # NOTE[CC]: fix the range of the color maps, as in the LGP: it was that of
+    # the values, so a macro had different colors in the two (25-dec-2026)
     nx.draw_networkx_nodes(
-        T, pos, nodelist=nodelist, node_color=[colors[n] for n in nodelist], node_size=800, cmap=plt.cm.tab20, ax=ax
+        T,
+        pos,
+        nodelist=nodelist,
+        node_color=[colors[n] for n in nodelist],
+        node_size=800,
+        cmap=plt.cm.tab20,
+        vmin=0,
+        vmax=19,
+        ax=ax,
     )
     # draw frames
     nodelist = list(select_nodes(G, kind=FRAME, order='genome'))
@@ -204,43 +249,64 @@ def forest_figure(G: nx.MultiDiGraph, colors: dict[int, int], zoom: float = 1.0)
         node_size=800,
         node_color=[colors[n] for n in nodelist],
         cmap=plt.cm.Pastel1,
+        vmin=0,
+        vmax=8,
         ax=ax,
     )
-    nx.draw_networkx_labels(T, pos)
+    # numbers on the frames; on the macros, their text if given
+    labels = {n: n for n in T}
+    if texts is not None:
+        labels |= _text_labels(texts, select_nodes(G, kind=MACRO, order='id'))
+    nx.draw_networkx_labels(T, pos, labels=labels, clip_on=False, ax=ax)
 
     ##########################################################################
     # Draw links
-    T.remove_edges_from(tuple(T.edges))
-    T.add_edges_from(
-        (u, v)
-        for u, v, k in G.edges(data='_type')
-        if u != v and k == LINK and T.nodes[u]["depth"] == T.nodes[v]["depth"]
-    )
-    nx.draw_networkx_edges(
-        T,
-        pos,
-        edge_color=[SHARP_COLORS_PALETTE[n % SHARP_COLORS_NUM] for n in range(T.number_of_edges())],
-        connectionstyle="arc3,rad=-0.3",
-        arrowstyle="-|>,head_length=1,head_width=0.6",
-        ax=ax,
-    )
+    links = list(dict.fromkeys((u, v) for u, v, k in G.edges(data='_type') if k == LINK and u != v))
+    # the color of each node, as given by the color maps used above
+    node_colors = {
+        n: plt.cm.Pastel1(colors[n] / 8) if G.nodes[n]['_type'] == FRAME else plt.cm.tab20(colors[n] / 19) for n in T
+    }
+    link_colors = _link_colors(links, node_colors)
+    # references within a depth are curved, the others straight
+    for same_depth, style in ((True, "arc3,rad=-0.3"), (False, "arc3")):
+        edges = [(u, v) for u, v in links if (T.nodes[u]["depth"] == T.nodes[v]["depth"]) == same_depth]
+        nx.draw_networkx_edges(
+            T,
+            pos,
+            edgelist=edges,
+            edge_color=[link_colors[e] for e in edges],
+            node_size=800,
+            connectionstyle=style,
+            ax=ax,
+            **LINK_STYLE,
+        )
 
-    T.remove_edges_from(tuple(T.edges))
-    T.add_edges_from(
-        (u, v) for u, v, k in G.edges(data='_type') if k == LINK and T.nodes[u]["depth"] != T.nodes[v]["depth"]
-    )
-    nx.draw_networkx_edges(
-        T,
-        pos,
-        edge_color=[SHARP_COLORS_PALETTE[n % SHARP_COLORS_NUM] for n in range(T.number_of_edges())],
-        arrowstyle="-|>,head_length=1,head_width=0.6",
-        ax=ax,
-    )
-
+    # all arrows over the nodes (zorder 2), and under the texts (zorder 3)
+    for arrow in ax.patches:
+        arrow.set_zorder(2.5)
+    # nothing is cut at the border of the axes, which may cross the outer nodes
+    for artist in (*ax.collections, *ax.patches):
+        artist.set_clip_on(False)
     # plt.title(f'{self}')
     plt.box(False)
 
     return fig
+
+
+def _link_colors(links: list[tuple[int, int]], node_colors: dict[int, tuple]) -> dict[tuple[int, int], tuple]:
+    """Returns the color of each reference, from that of its source.
+
+    The first reference of a node has the color of the node, each further one
+    a hue 30° ahead of the previous.
+    """
+    drawn: Counter[int] = Counter()
+    link_colors = dict()
+    for u, v in links:
+        hue, saturation, value = colorsys.rgb_to_hsv(*node_colors[u][:3])
+        # the hue is a fraction of the circle: 30° are a twelfth of it
+        link_colors[u, v] = colorsys.hsv_to_rgb((hue + drawn[u] / 12) % 1.0, saturation, value)
+        drawn[u] += 1
+    return link_colors
 
 
 def _lgp_columns(self) -> tuple[list[list[int]], list[tuple[int, int]]]:
@@ -270,20 +336,19 @@ def _genome_lgp_columns(G: nx.MultiDiGraph) -> tuple[list[list[int]], list[tuple
     return columns, [(u, v) for u, v in links if v is not None and u != v]
 
 
-def _draw_lgp(self, zoom: float) -> Any:  # (Any: a matplotlib Figure)
+def _draw_lgp(self, zoom: float, numbers: bool = False) -> Any:  # (Any: a matplotlib Figure)
     """Draws the macros of the individual in columns, with references."""
-    texts = {
-        n: NodeView(NodeReference(self.genome, n)).safe_dump
-        for n in select_nodes(self.G, kind=MACRO, include_zero=True, order='genome')
-    }
+    texts = None if numbers else _macro_texts(self)
     return lgp_figure(self.G, get_node_color_dict(self.G), texts, zoom)
 
 
-def lgp_figure(G: nx.MultiDiGraph, colors: dict[int, int], texts: dict[int, str], zoom: float = 1.0) -> Any:
+def lgp_figure(
+    G: nx.MultiDiGraph, colors: dict[int, int], texts: dict[int, str] | None = None, zoom: float = 1.0
+) -> Any:  # (Any: a Figure)
     """Draws the macros of a genome in columns, with references.
 
     The genome needs only the `_type` of its nodes and edges, as for
-    `forest_figure`; the text of each macro, written to its right, is given
+    `forest_figure`; the text of each macro, centered on its node, is given
     apart.
 
     Parameters
@@ -293,7 +358,8 @@ def lgp_figure(G: nx.MultiDiGraph, colors: dict[int, int], texts: dict[int, str]
     colors
         The index of the color of each node, e.g. by the class of its element.
     texts
-        The text of each macro; its first line is shown.
+        The text of each macro, whose first line is its label; with None, the
+        macros are labeled with their number.
     zoom
         The scale factor of the figure.
 
@@ -322,30 +388,25 @@ def lgp_figure(G: nx.MultiDiGraph, colors: dict[int, int], texts: dict[int, str]
     )
     ax = fig.add_subplot()
 
-    # the macros, chained in each column by FRAMEWORK edges
+    # the macros, chained in each column in the order of the phenotype: these
+    # arrows are not edges of the genome
     C = nx.DiGraph()
     C.add_nodes_from(pos)
     C.add_edges_from((a, b) for column in columns for a, b in zip(column, column[1:]))
-    nx.draw_networkx_edges(
-        C, pos, edge_color='lightgray', node_size=600, arrowstyle='-|>,head_length=.4,head_width=0.15', ax=ax
-    )
+    nx.draw_networkx_edges(C, pos, style=':', node_size=600, ax=ax, **GRAY_STYLE)
     nx.draw_networkx_nodes(
         C, pos, node_color=[colors[n] for n in C], cmap=plt.cm.tab20, vmin=0, vmax=19, node_size=600, ax=ax
     )
-    nx.draw_networkx_labels(C, pos, ax=ax)
 
-    # the first line of the text of each macro, to its right
-    labels = dict()
-    for n in C:
-        d = texts.get(n, '')
-        labels[n] = '      ' + d.split('\n')[0].strip() + (' …' if '\n' in d else '')
-    nx.draw_networkx_labels(C, pos, labels=labels, horizontalalignment='left', ax=ax)
+    # labels centered on the nodes; not clipped, as long ones stick out
+    labels = {n: n for n in C} if texts is None else _text_labels(texts, C)
+    nx.draw_networkx_labels(C, pos, labels=labels, clip_on=False, ax=ax)
 
-    # the references, each in its own color: those within a column bulge to
-    # the left, away from the text of the macros, so the sign of the curvature
-    # follows the direction of the arrow; backward ones bulge further, not to
-    # overlap a forward one between the same macros
-    link_colors = {e: SHARP_COLORS_PALETTE[i % SHARP_COLORS_NUM] for i, e in enumerate(links)}
+    # the references, in the colors of their sources: those within a column
+    # bulge to the left, so the sign of the curvature follows the direction of
+    # the arrow; backward ones bulge further, not to overlap a forward one
+    # between the same macros
+    link_colors = _link_colors(links, {n: plt.cm.tab20(colors[n] / 19) for n in C})
     forward, backward, across = 'arc3,rad=0.3', 'arc3,rad=-0.6', 'arc3,rad=-0.1'
     groups: dict[str, list[tuple[int, int]]] = {forward: list(), backward: list(), across: list()}
     for u, v in links:
@@ -364,14 +425,18 @@ def lgp_figure(G: nx.MultiDiGraph, colors: dict[int, int], texts: dict[int, str]
             pos,
             edgelist=edges,
             edge_color=[link_colors[e] for e in edges],
-            width=2.0,
-            alpha=0.7,
             node_size=600,
             connectionstyle=style,
-            arrowstyle='-|>,head_length=.7,head_width=0.3',
             ax=ax,
+            **LINK_STYLE,
         )
 
+    # all arrows over the nodes (zorder 2), and under the texts (zorder 3)
+    for arrow in ax.patches:
+        arrow.set_zorder(2.5)
+    # nothing is cut at the border of the axes, which may cross the outer nodes
+    for artist in (*ax.collections, *ax.patches):
+        artist.set_clip_on(False)
     plt.box(False)
 
     return fig

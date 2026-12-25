@@ -4,8 +4,8 @@
 | --- | --- |
 | **Source** | [`cli.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/cli.py) |
 | **Code time** | 24-Dec-2026 12:55:07 |
-| **Commit** | [`12a1bf8`](https://github.com/cad-polito-it/byron/commit/12a1bf81ff14415007b703fa8617a1272e9fe748) *feat(cli): pick the most recent checkpoint by time, then generation* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Commit** | [`12a1bf8`](https://github.com/cad-polito-it/byron/commit/12a1bf81ff14415007b703fa8617a1272e9fe748) *feat(cli): pick the most recent checkpoint by time, then generation (plus uncommitted changes)* |
+| **Doc time** | 25-Dec-2026 16:47:57 |
 
 ## Overview
 
@@ -34,7 +34,7 @@ def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Pa
     # [step 2]
     graph, colors, texts = _genome(data, individual, ids)
     # [step 3]
-    figure = forest_figure(graph, colors, zoom) if kind == 'forest' else lgp_figure(graph, colors, texts, zoom)
+    figure = forest_figure(graph, colors, zoom, texts) if kind == 'forest' else lgp_figure(graph, colors, texts, zoom)
     # [step 4]
     figure.savefig(file, bbox_inches='tight')
     plt.close(figure)

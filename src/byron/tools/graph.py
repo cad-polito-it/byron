@@ -398,7 +398,7 @@ def get_structure(G: nx.MultiDiGraph) -> nx.DiGraph:
     the adjacency of the genome (see `set_successors_order`). The graph is
     cached and shared by all the callers: it must not be modified.
     """
-    nodes = tuple(sorted(G.nodes))
+    nodes = tuple(G.nodes)
     edges = tuple((u, v) for u, v, k in G.edges(data='_type') if k == FRAMEWORK)
     tree = _mk_digraph_cached(nodes, edges)
     return tree

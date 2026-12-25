@@ -65,7 +65,7 @@ class TestShowElement:
 
         result = as_lgp(mock_ind)
 
-        mock_ind.as_lgp.assert_called_once_with('byron_lgp.svg')
+        mock_ind.as_lgp.assert_called_once_with('byron_lgp.svg', numbers=False)
         assert result == "saved_to_file"
 
     @patch('byron.framework.show_element.notebook_mode', True)
@@ -75,7 +75,7 @@ class TestShowElement:
 
         result = as_forest(mock_ind)
 
-        mock_ind.as_forest.assert_called_once_with()
+        mock_ind.as_forest.assert_called_once_with(numbers=False)
         assert result == "notebook_display"
 
     # ==========================================
@@ -163,7 +163,7 @@ def test_as_lgp_does_not_warn() -> None:
         with warnings.catch_warnings():
             warnings.simplefilter('error', ByronKnownBugWarning)
             as_lgp(mock_ind)
-    mock_ind.as_lgp.assert_called_once_with()
+    mock_ind.as_lgp.assert_called_once_with(numbers=False)
 
 
 def _lgp_individual() -> Individual:

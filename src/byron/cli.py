@@ -524,7 +524,7 @@ def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Pa
 
     plt.switch_backend('agg')  # files only, no window
     graph, colors, texts = _genome(data, individual, ids)
-    figure = forest_figure(graph, colors, zoom) if kind == 'forest' else lgp_figure(graph, colors, texts, zoom)
+    figure = forest_figure(graph, colors, zoom, texts) if kind == 'forest' else lgp_figure(graph, colors, texts, zoom)
     figure.savefig(file, bbox_inches='tight')
     plt.close(figure)
 
