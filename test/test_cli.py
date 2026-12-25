@@ -7,6 +7,7 @@
 import csv
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -64,8 +65,10 @@ def test_show_defaults_to_the_latest_checkpoint(run_dir: Path) -> None:
             os.utime(run_dir / name, (tick, tick))
         result = runner.invoke(app, ['show', '-n', '2'], terminal_width=200)
         assert result.exit_code == 0
-        assert 'generation 3' in result.output
-        assert names[-1] in result.output
+        # Rich highlights the numbers if the terminal forces the colors
+        output = re.sub(r'\x1b\[[0-9;]*m', '', result.output)
+        assert 'generation 3' in output
+        assert names[-1] in output
 
 
 def test_show_breaks_a_tie_with_the_generation(run_dir: Path) -> None:
