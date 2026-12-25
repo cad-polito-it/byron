@@ -68,6 +68,7 @@ A plain `import byron` lets Byron guess how it is used, but you can choose a [pr
 
 ```python
 import byron  # let Byron guess
+from byron.auto import byron  # let Byron guess (explicitly)
 from byron.debug import byron  # still hacking the grammar/evaluator
 from byron.notebook import byron  # playing in a Jupyter notebook
 from byron.production import byron  # real runs with 'python -O'
