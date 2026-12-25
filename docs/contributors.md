@@ -1,64 +1,62 @@
 Credits
 =======
 
-Below is a list of friends, students, and hackers who provided code, concepts, illustrations, music, or other forms of support to the project.
+Below is a list of friends, students, and hackers who provided code, concepts, illustrations, music, or other forms of support to the projects.
 
-## μ-Friends
+## μFriends
 
-* Alessandro Aimo: Coding (µGP3)
-* Luca Barillari: Coding (µGP4)
-* Jany Belluz: Coding (µGP3)
-* Paolo Bernardi: Case studies (test & verification engineering)
-* Doina Bucur: Case studies (WSNs & DTNs)
-* Antonio Casaschi: Case study (i8051)
-* Alberto Cerato: Case study (peripheral test)
-* Fulvio Corno: Test & verification engineering (µGP2)
-* Gianluca Cumani: Coding (µGP1); Case study (SPARC)
-* Davide Decicco: Case study (i8051)
-* Maria di Vincenzo: Case study (Core i7)
-* Sonia Drappero: MOEA & group evolution; Coding (µGP3)
-* Paolo Ferretti: Case study (68hc11)
-* Gianluca Fisanotti: Case study (Pentium)
-* Michelangelo Grosso: Test & verification engineering
-* Samuel Guedes: Coding (µGP3)
-* Ennio Guglielmetto: Logo (µGP3)
-* Giovanni Iacca: Case studies (WSNs & DTNs)
-* Francisco Javier Navas Torres: Coding (µGP3)
-* German Labarga: Case study (Core War)
-* Skip Lindsay: Case study (Pentium 4)
-* Marco Loggia: Case studies (MIPS2 & SPARC8)
-* Giuseppe Macchia: HW accelerator; Case study (SPARC8)
-* Andrea Maffiotto: Backend exploitation; Case study (stress test)
-* Nicolò Malfatto: Coding (µGP4)
-* Onofrio Mancuso: Performance assessment (µGP3)
-* Simone Milano: Coding (µGP3)
-* Luca Motta: Coding (µGP3)
-* Zul Nazdri: Case study (Core War)
-* Tim Neutel: Logo (µGP3)
-* Pier Paolo Ucchino: Case study (Core War)
-* Giuseppe Parlato: Case study (Core i7)
-* Danilo Ravotto: Test & verification engineering; Case studies management
-* Tommaso Rosato: Coding (frantumator); Case study (i8051)
-* Alessandro Salomone: Coding (µGP3)
-* Fabio Salto: Test & verification engineering; Case studies (i8051, DLX, MIPS2 & SPARC8)
-* Ernesto Sanchez: Test & verification engineering; Case studies management
-* Massimiliano Schillaci: Evolutionary core; Test & verification engineering; Coding (µGP3); Case study (PowerPC)
-* Matteo Sonza Reorda: Test & verification engineering
-* Giovanni Squillero: Design; Project management; Coding (µGP2)
-* Luca Sterpone: FPGA accelerator
-* Antonio Tomasiello: Case study (i8051)
-* Alberto Tonda: Design; Coding (µGP3)
-* Giuseppe Trovato: Coding (Borg); Case studies (Core War & DLX)
-* Gianluca Zaniolo: Case study (Pentium 4)
-* Gianni Zizzi: Case study (malware)
+* Alessandro Aimo
+* Luca Barillari
+* Jany Belluz
+* Paolo Bernardi
+* Doina Bucur
+* Antonio Casaschi
+* Alberto Cerato
+* Fulvio Corno
+* Gianluca Cumani
+* Davide Decicco
+* Sonia Drappero
+* Paolo Ferretti
+* Gianluca Fisanotti
+* Michelangelo Grosso
+* Samuel Guedes
+* Ennio Guglielmetto
+* Giovanni Iacca
+* German Labarga
+* Skip Lindsay
+* Marco Loggia
+* Giuseppe Macchia
+* Andrea Maffiotto
+* Nicolò Malfatto
+* Onofrio Mancuso
+* Francesco Marino
+* Simone Milano
+* Luca Motta
+* Zul Nazdri
+* Tim Neutel
+* Giuseppe Parlato
+* Danilo Ravotto
+* Matteo Sonza Reorda
+* Tommaso Rosato
+* Alessandro Salomone
+* Fabio Salto
+* Ernesto Sanchez
+* Massimiliano Schillaci
+* Luca Sterpone
+* Antonio Tomasiello
+* Francisco Javier Navas Torres
+* Giuseppe Trovato
+* Pier Paolo Ucchino
+* Maria di Vincenzo
+* Gianluca Zaniolo
+* Gianni Zizzi
 
 ## Cyber Romanticists
 
-* Dimitri Masetta: Coding (Byron)
-* Hojjat Miryavifard: Testing (Byron)
-* Marco Sacchet: Coding (Byron)
-* Giovanni Squillero: Design; Project management; Coding (Byron)
-* Alberto Tonda: Design (Byron)
+* Dimitri Masetta
+* Hojjat Miryavifard
+* Souna Neisi
+* Marco Sacchet
 
 ---
 
