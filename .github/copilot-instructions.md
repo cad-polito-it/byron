@@ -65,7 +65,7 @@ findings.
 `src/byron/__init__.py` re-exports the commonly used API. Follow existing usage
 and preserve these aliases:
 
-- `byron.f` - grammar/framework factories
+- `byron.g` - grammar factories
 - `byron.op` - genetic operators
 - `byron.ea` - evolutionary algorithms
 - `byron.evaluator` - evaluator implementations
@@ -79,16 +79,16 @@ Modules commonly declare `__all__` and support `from byron.<module> import *`.
 Do not replace star-imported package surfaces with unrelated imports when
 adding or reordering public symbols.
 
-### Grammar and framework
+### Grammar
 
-`src/byron/framework/` builds grammar *classes*, not instantiated genomes.
-Factories such as `f.macro`, `f.sequence`, `f.alternative`, `f.bunch`,
-`f.bnf`, `f.integer_parameter`, `f.choice_parameter`, `f.array_parameter`,
-`f.local_reference`, `f.global_reference`, and `f.make_shared_parameter`
+`src/byron/grammar/` builds grammar *classes*, not instantiated genomes.
+Factories such as `g.macro`, `g.sequence`, `g.alternative`, `g.bunch`,
+`g.bnf`, `g.integer_parameter`, `g.choice_parameter`, `g.array_parameter`,
+`g.local_reference`, `g.global_reference`, and `g.make_shared_parameter`
 return dynamic subclasses of `classes/`.
 
 The resulting classes derive from `SElement`. `SElementMeta` assigns stable class
-IDs and the framework's node checks enforce grammar constraints. `Individual.valid`
+IDs and the node checks enforce the constraints of the grammar. `Individual.valid`
 runs those checks; malformed or invalid offspring are discarded.
 
 ### Genomes
@@ -96,7 +96,7 @@ runs those checks; malformed or invalid offspring are discarded.
 `src/byron/classes/individual.py` represents an individual as a NetworkX
 `MultiDiGraph`. Node 0 is `NODE_ZERO` and contains `MacroZero`. Nodes carry an
 instantiated `SElement` in `_selement` and a `_type` of `MACRO` or `FRAME`.
-`FRAMEWORK` edges form the structure tree, while `LINK` edges represent
+`SYNTAX` edges form the syntactic tree, while `LINK` edges represent
 structural parameter references. `NodeReference` and `NodeView` provide typed
 access to graph nodes.
 

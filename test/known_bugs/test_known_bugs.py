@@ -56,15 +56,15 @@ def known_bug(
 
 
 @byron.fitness_function
-def onemax(genotype: str) -> float:
-    """Counts the ones in the genotype."""
-    return float(sum(b == '1' for b in genotype))
+def onemax(phenotype: str) -> float:
+    """Counts the ones in the phenotype."""
+    return float(sum(b == '1' for b in phenotype))
 
 
 @pytest.fixture(scope='module')
 def onemax_frame() -> type:
     """A single macro holding a binary string."""
-    return byron.f.sequence([byron.f.macro('{v}', v=byron.f.array_parameter('01', GENOME_LENGTH))])
+    return byron.g.sequence([byron.g.macro('{v}', v=byron.g.array_parameter('01', GENOME_LENGTH))])
 
 
 @pytest.fixture(scope='module')
@@ -84,9 +84,9 @@ def population(onemax_frame: type, evaluator: byron.evaluator.PythonEvaluator) -
 @pytest.fixture(scope='module')
 def jumps() -> list[Individual]:
     """Random assembly-like programs with local jumps."""
-    add = byron.f.macro('add {r}', r=byron.f.integer_parameter(0, 8))
-    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
-    top_frame = byron.f.sequence([byron.f.bunch([add, jmp], size=(6, 20))])
+    add = byron.g.macro('add {r}', r=byron.g.integer_parameter(0, 8))
+    jmp = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=True))
+    top_frame = byron.g.sequence([byron.g.bunch([add, jmp], size=(6, 20))])
     byron.rrandom.seed(3)
     return [generate_individual(top_frame=top_frame) for _ in range(10)]
 
@@ -94,10 +94,10 @@ def jumps() -> list[Individual]:
 @pytest.fixture(scope='module')
 def procedures() -> list[Individual]:
     """Random programs made of procedures, each with local jumps."""
-    add = byron.f.macro('add {r}', r=byron.f.integer_parameter(0, 8))
-    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
-    procedure = byron.f.sequence([byron.f.bunch([add, jmp], size=(3, 8)), byron.f.macro('ret')])
-    top_frame = byron.f.sequence([procedure, procedure, procedure])
+    add = byron.g.macro('add {r}', r=byron.g.integer_parameter(0, 8))
+    jmp = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=True))
+    procedure = byron.g.sequence([byron.g.bunch([add, jmp], size=(3, 8)), byron.g.macro('ret')])
+    top_frame = byron.g.sequence([procedure, procedure, procedure])
     byron.rrandom.seed(3)
     return [generate_individual(top_frame=top_frame) for _ in range(10)]
 
@@ -151,12 +151,12 @@ def _body(individual: Individual) -> str:
 
 def _expression(depth_limit: int | None) -> type:
     """The recursive grammar of the `bnf` docstring."""
-    var = byron.f.macro('{v}', v=byron.f.choice_parameter(['x', 'y', 'z']))
-    num = byron.f.macro('{n}', n=byron.f.integer_parameter(0, 1000))
-    op = byron.f.macro('{o}', o=byron.f.choice_parameter(['+', '-', '*', '/']))
-    term = byron.f.alternative([var, num])
-    return byron.f.bnf(
-        [[term], [op, byron.f.SELF, byron.f.SELF]], extra_parameters={'_text_after_macro': ' '}, depth_limit=depth_limit
+    var = byron.g.macro('{v}', v=byron.g.choice_parameter(['x', 'y', 'z']))
+    num = byron.g.macro('{n}', n=byron.g.integer_parameter(0, 1000))
+    op = byron.g.macro('{o}', o=byron.g.choice_parameter(['+', '-', '*', '/']))
+    term = byron.g.alternative([var, num])
+    return byron.g.bnf(
+        [[term], [op, byron.g.SELF, byron.g.SELF]], extra_parameters={'_text_after_macro': ' '}, depth_limit=depth_limit
     )
 
 
@@ -172,9 +172,9 @@ def test_h1_recursive_bnf_is_limited() -> None:
 
 
 def test_h3_shared_parameters_are_per_individual() -> None:
-    shared = byron.f.make_shared_parameter(byron.f.integer_parameter(0, 1_000_000))
-    macros = [byron.f.macro('a {x}', x=shared), byron.f.macro('b {x}', x=shared)]
-    top_frame = byron.f.sequence([byron.f.bunch(macros, size=(3, 5))])
+    shared = byron.g.make_shared_parameter(byron.g.integer_parameter(0, 1_000_000))
+    macros = [byron.g.macro('a {x}', x=shared), byron.g.macro('b {x}', x=shared)]
+    top_frame = byron.g.sequence([byron.g.bunch(macros, size=(3, 5))])
 
     def values(individual: Individual) -> set:
         return {p.value for p in individual.parameters if isinstance(p, ParameterSharedABC)}
@@ -220,7 +220,7 @@ def test_m1_string_fitness_is_rejected() -> None:
 
 
 def test_m5_array_parameter_with_separator() -> None:
-    parameter = byron.f.array_parameter('01', 4, sep=' ')()
+    parameter = byron.g.array_parameter('01', 4, sep=' ')()
     assert parameter.is_correct('0 1 0 1')
 
 
@@ -249,8 +249,8 @@ def test_m2_target_of_another_fitness_type(onemax_frame: type, evaluator: byron.
 
 def test_m2_target_of_a_reversed_fitness(onemax_frame: type) -> None:
     @byron.fitness_function(type_=byron.fit.reverse_fitness(byron.fit.Scalar))
-    def zeros(genotype: str) -> float:
-        return float(sum(b == '0' for b in genotype))
+    def zeros(phenotype: str) -> float:
+        return float(sum(b == '0' for b in phenotype))
 
     minimizer = byron.evaluator.PythonEvaluator(zeros, strip_phenotypes=True)
     byron.rrandom.seed(42)
@@ -390,8 +390,8 @@ def test_l6_counters_survive_a_checkpoint(onemax_frame: type, population: Popula
 
 
 def test_l13_new_macros_may_be_last() -> None:
-    line = byron.f.macro('nop {n}', n=byron.f.integer_parameter(0, 10))
-    top_frame = byron.f.sequence([byron.f.bunch([line], size=(2, 20))])
+    line = byron.g.macro('nop {n}', n=byron.g.integer_parameter(0, 10))
+    top_frame = byron.g.sequence([byron.g.bunch([line], size=(2, 20))])
     byron.rrandom.seed(42)
     parent = generate_individual(top_frame=top_frame)
     positions = set()
@@ -405,14 +405,14 @@ def test_l13_new_macros_may_be_last() -> None:
 
 
 def test_l16_header_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
-    individual = random_individual(top_frame=byron.f.sequence([byron.f.macro('nop')]))[0]
+    individual = random_individual(top_frame=byron.g.sequence([byron.g.macro('nop')]))[0]
     for moment in [datetime(2026, 12, 17, 10, 0, 0), datetime(2026, 12, 18, 11, 30, 5)]:
         monkeypatch.setattr(readymade_macros, 'datetime', type('Clock', (), {'today': staticmethod(lambda: moment)}))
         assert individual.dump().splitlines()[0].endswith(f"on {moment:%d-%b-%Y} at {moment:%H:%M:%S}")
 
 
 def test_l16_describe_counts_macros() -> None:
-    individual = random_individual(top_frame=byron.f.sequence([byron.f.macro('a'), byron.f.macro('b')]))[0]
+    individual = random_individual(top_frame=byron.g.sequence([byron.g.macro('a'), byron.g.macro('b')]))[0]
     assert '1 frame and 2 macros' in individual.describe(include_fitness=False)
 
 
@@ -439,23 +439,23 @@ def test_l10_vector_multiplication() -> None:
 )
 def test_l11_choice_parameter_from_any_collection(alternatives: Collection[object]) -> None:
     """A choice parameter takes the alternatives of any collection, sets too."""
-    parameter = byron.f.choice_parameter(alternatives)()
+    parameter = byron.g.choice_parameter(alternatives)()
     parameter.mutate()
     assert parameter.value in {'a', 'b'}
 
 
 def test_l7_size_of_an_individual(capsys: pytest.CaptureFixture[str]) -> None:
-    top_frame = byron.f.sequence([byron.f.macro('a {n}', n=byron.f.integer_parameter(0, 10)), byron.f.macro('b')])
+    top_frame = byron.g.sequence([byron.g.macro('a {n}', n=byron.g.integer_parameter(0, 10)), byron.g.macro('b')])
     individual = generate_individual(top_frame=top_frame)
     assert individual.size > sys.getsizeof(individual) + sys.getsizeof(individual.genome.nodes[NODE_ZERO]['_selement'])
-    byron.f.estimate_size(individual)
-    byron.f.estimate_size(top_frame)
+    byron.g.estimate_size(individual)
+    byron.g.estimate_size(top_frame)
     assert re.fullmatch(r'(≈\d+(Ki)?B\n){2}', capsys.readouterr().out)
 
 
 def test_l18_baptize_keeps_se_directory() -> None:
-    frame = byron.f.sequence([byron.f.macro('a')], name='test_l18.before')
-    other = byron.f.sequence([byron.f.macro('b')], name='test_l18.other')
+    frame = byron.g.sequence([byron.g.macro('a')], name='test_l18.before')
+    other = byron.g.sequence([byron.g.macro('b')], name='test_l18.other')
     frame.baptize('test_l18.after')
     assert frame in SE_DIRECTORY and 'test_l18.after' in SE_DIRECTORY
     assert 'test_l18.before' not in SE_DIRECTORY
@@ -468,11 +468,11 @@ def test_l18_baptize_keeps_se_directory() -> None:
 def test_l32_validity_is_checked_after_the_discard() -> None:
     # the old tree of a frame parameter counted for `max_instances` until the
     # discard, so no mutation of a frame parameter could succeed
-    leaf = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))], max_instances=2)
-    top_frame = byron.f.sequence(
+    leaf = byron.g.sequence([byron.g.macro('{v}', v=byron.g.integer_parameter(0, 1_000_000))], max_instances=2)
+    top_frame = byron.g.sequence(
         [
-            byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf)),
-            byron.f.macro('b = {e}', e=byron.f.frame_parameter(leaf)),
+            byron.g.macro('a = {e}', e=byron.g.frame_parameter(leaf)),
+            byron.g.macro('b = {e}', e=byron.g.frame_parameter(leaf)),
         ]
     )
 
@@ -492,10 +492,10 @@ def test_l32_validity_is_checked_after_the_discard() -> None:
 def _hopeless(kind: str) -> tuple[type, str]:
     """A grammar that gives no valid individual, and the reason, as a regex."""
     if kind == 'recursion':
-        top_frame = byron.f.bnf([[byron.f.SELF, byron.f.macro('m')]])  # every production is recursive
+        top_frame = byron.g.bnf([[byron.g.SELF, byron.g.macro('m')]])  # every production is recursive
         return top_frame, 'nested more than'
-    inner = byron.f.sequence([byron.f.macro('a')], max_instances=1)
-    top_frame = byron.f.sequence([inner, inner])  # always two instances
+    inner = byron.g.sequence([byron.g.macro('a')], max_instances=1)
+    top_frame = byron.g.sequence([inner, inner])  # always two instances
     return top_frame, r'_check_instances_number\(max_instances=1\)'
 
 

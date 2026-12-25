@@ -46,7 +46,7 @@ class MockEvaluator(EvaluatorABC):
 
 def make_population(extra_parameters: dict | None = None) -> Population:
     """Returns a population with one individual, dumped as `000⏎⏎  XX ⏎`."""
-    top_frame = byron.f.sequence([byron.f.macro('000'), byron.f.macro(''), byron.f.macro('  XX ')])
+    top_frame = byron.g.sequence([byron.g.macro('000'), byron.g.macro(''), byron.g.macro('  XX ')])
     population = Population(top_frame, extra_parameters)
     population += random_individual(top_frame=top_frame)
     return population
@@ -281,7 +281,7 @@ needs_sh = pytest.mark.skipif(shutil.which('sh') is None, reason="needs sh")
 
 def make_varied_population(size: int) -> Population:
     """Returns a population of `size` individuals, each a random integer."""
-    top_frame = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
+    top_frame = byron.g.sequence([byron.g.macro('{v}', v=byron.g.integer_parameter(0, 1_000_000))])
     population = Population(top_frame)
     for _ in range(size):
         population += random_individual(top_frame=top_frame)

@@ -5,7 +5,7 @@
 | **Source** | [`classes/_individual_as.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/_individual_as.py) |
 | **Code time** | 21-Dec-2026 12:17:15 |
 | **Commit** | [`8394282`](https://github.com/cad-polito-it/byron/commit/8394282835a1ac6dddeb7626d975030927ea4dd5) *feat(tools)!: add a generic selector of genome nodes* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
@@ -14,7 +14,7 @@ Computes the layout of the LGP figure from a genome alone: one column per tree h
 ## Pseudocode
 
 ```text
-T ← structure tree of G                                         # [1]
+T ← syntactic tree of G                                         # [1]
 columns ← [macros within head, for each child head of 0]        # [2]
 columns ← non-empty columns                                     # [2]
 links ← unique (u, first_macro(v)) for each LINK edge (u, v)    # [3]
@@ -26,7 +26,7 @@ return columns, [(u, v) ∈ links | v ≠ ∅ ∧ u ≠ v]                # [4]
 ```python
 def _genome_lgp_columns(G):
     # [step 1]
-    T = get_structure(G)
+    T = get_syntactic_tree(G)
 
     # [step 2]
     # one column per child of NODE_ZERO, in the order of the children

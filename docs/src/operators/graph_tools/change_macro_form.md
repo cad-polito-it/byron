@@ -9,7 +9,7 @@
 
 ## Overview
 
-Gives another form to an alternative of macros, in its node: `alternative` is the element of the node, or an alternative nested in its forms. The new form is drawn uniformly among the others, and its parameters, with random values, replace those of the old one. The node keeps its id and its place, so the references to it stay; some may not accept the new form as a target, and the caller then calls [`_repair_references`](../xover_tools/_repair_references.md). Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if there is no other form, or if a new reference has no target. Used by the genetic operator [`macro_alternative_mutation`](../mutations/macro_alternative_mutation.md), and by the frame parameters ([`_mutate_packed_tree`](../../framework/parameter_structural_global/_mutate_packed_tree.md)).
+Gives another form to an alternative of macros, in its node: `alternative` is the element of the node, or an alternative nested in its forms. The new form is drawn uniformly among the others, and its parameters, with random values, replace those of the old one. The node keeps its id and its place, so the references to it stay; some may not accept the new form as a target, and the caller then calls [`_repair_references`](../xover_tools/_repair_references.md). Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if there is no other form, or if a new reference has no target. Used by the genetic operator [`macro_alternative_mutation`](../mutations/macro_alternative_mutation.md), and by the frame parameters ([`_mutate_packed_tree`](../../grammar/parameter_structural_global/_mutate_packed_tree.md)).
 
 ## Pseudocode
 

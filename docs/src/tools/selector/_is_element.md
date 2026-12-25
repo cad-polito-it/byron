@@ -9,14 +9,14 @@
 
 ## Overview
 
-Tells whether an element is an instance of a class, or, if `element` is a string, whether its class has that name (a class made by the framework equals its name, see [`SElementMeta`](../../classes/selement/SElementMeta.md)). An alternative of macros also matches by its current form ([`_faces`](_faces.md)). Used by [`select_nodes`](select_nodes.md).
+Tells whether an element is an instance of a class, or, if `element` is a string, whether its class has that name (a class made by a factory equals its name, see [`SElementMeta`](../../classes/selement/SElementMeta.md)). An alternative of macros also matches by its current form ([`_faces`](_faces.md)). Used by [`select_nodes`](select_nodes.md).
 
 ## Implementation
 
 ```python
 def _is_element(selement: SElement, element: type | str) -> bool:
     if isinstance(element, str):
-        # a class made by the framework equals its name (see SElementMeta)
+        # a class made by a factory equals its name (see SElementMeta)
         return any(type(s) == element for s in _faces(selement))  # noqa: E721
     return any(isinstance(s, element) for s in _faces(selement))
 ```

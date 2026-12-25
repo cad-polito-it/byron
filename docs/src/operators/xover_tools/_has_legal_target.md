@@ -5,7 +5,7 @@
 | **Source** | [`operators/xover_tools.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/xover_tools.py) |
 | **Code time** | 22-Dec-2026 12:51:06 |
 | **Commit** | [`c645b63`](https://github.com/cad-polito-it/byron/commit/c645b63a9f57663261f3955f7b4fa4d04bc9993b) *refactor(operators)!: build the parameter mutations from the parameter classes* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Doc time** | 25-Dec-2026 18:56:15 |
 
 ## Overview
 
@@ -34,7 +34,7 @@ def _has_legal_target(param: ParameterStructuralABC) -> bool:
         return target in param.potential_targets
     # [step 3]
     if isinstance(param, (ParameterGlobalReferenceABC, ParameterFrameABC)):
-        return target in param.get_potential_targets(get_structure(param.graph))
+        return target in param.get_potential_targets(get_syntactic_tree(param.graph))
     # [step 4]
     return True
 ```

@@ -37,7 +37,7 @@ from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC
 from byron.classes.selement import SElement
-from byron.global_symbols import FRAME, FRAMEWORK, LINK, MACRO, PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR
+from byron.global_symbols import FRAME, LINK, MACRO, PARANOIA_TYPE_ERROR, PARANOIA_VALUE_ERROR, SYNTAX
 
 if TYPE_CHECKING:
     from byron.classes.node_view import NodeView
@@ -66,10 +66,10 @@ def select_nodes(
     """Yields the nodes of a genome that pass all the given filters.
 
     Every filter left to `None` is ignored, so with no filter all the nodes
-    are yielded, but node zero. The structure tree (`FRAMEWORK` edges) gives
+    are yielded, but node zero. The syntactic tree (`SYNTAX` edges) gives
     the path, the depth and the children of a node; the references (`LINK`
     edges) tell whether it is referenced. The filters on the path, the
-    depth, `within` and the order `'preorder'` visit the structure tree, so
+    depth, `within` and the order `'preorder'` visit the syntactic tree, so
     they only see the nodes reachable from node zero, or from the node
     given as `within`; otherwise, all the nodes of `G` are examined. The
     nodes are yielded lazily: the genome must not change while the
@@ -86,8 +86,8 @@ def select_nodes(
         rebuilds from a checkpoint.
     element : type, str or tuple of them, optional
         Keeps the nodes whose element is an instance of one of the classes,
-        e.g., `Macro`, `FrameABC`, `MacroBunch` or a class made by the
-        framework, or whose class has one of the names.
+        e.g., `Macro`, `FrameABC`, `MacroBunch` or a class made by a
+        factory, or whose class has one of the names.
     typepath : Sequence of type or str, optional
         Keeps the nodes that match this partial TypePath: its elements
         appear, consecutive and in the same order, among the classes of the
@@ -103,7 +103,7 @@ def select_nodes(
         types, e.g., `ParameterStructuralABC`.
     min_children, max_children : int, optional
         Keep the nodes with at least, or at most, this many children in the
-        structure tree.
+        syntactic tree.
     growable : bool, optional
         If true, keeps the bunches that can take one more child; if false,
         the other nodes. The sizes of a bunch are a half-open range.
@@ -114,7 +114,7 @@ def select_nodes(
         If true, keeps the nodes that are the target of a reference; if
         false, the other nodes.
     depth : int, optional
-        Keeps the nodes at this depth in the structure tree: node zero is
+        Keeps the nodes at this depth in the syntactic tree: node zero is
         at depth 0, the roots of the trees hung from it at depth 1.
     where : Callable[[NodeView], bool], optional
         Keeps the nodes for which the predicate, called on a `NodeView`,
@@ -124,7 +124,7 @@ def select_nodes(
         Whether node zero, the `MacroZero` root, may be yielded.
     order : {'preorder', 'genome', 'id'}
         The order of the nodes: `'preorder'`, a depth-first visit of the
-        structure tree with the children in phenotype order; `'genome'`,
+        syntactic tree with the children in phenotype order; `'genome'`,
         the order of `G.nodes`; `'id'`, the increasing node ids. Operators
         draw random choices from these lists, so the order is part of the
         reproducibility of a run.
@@ -164,7 +164,7 @@ def select_nodes(
         if referenced is not None and referenced != _is_referenced(G, node):
             return False
         if min_children is not None or max_children is not None or growable is not None or shrinkable is not None:
-            children = sum(1 for _, _, t in G.out_edges(node, data='_type') if t == FRAMEWORK)
+            children = sum(1 for _, _, t in G.out_edges(node, data='_type') if t == SYNTAX)
             if min_children is not None and children < min_children:
                 return False
             if max_children is not None and children > max_children:
@@ -180,7 +180,7 @@ def select_nodes(
                 return False
         return True
 
-    # the tests on the path, which only a visit of the structure tree gives
+    # the tests on the path, which only a visit of the syntactic tree gives
     def is_on_path(path: tuple[SElement, ...]) -> bool:
         """Tells whether the path matches the depth, pattern and scope."""
         if depth is not None and len(path) - 1 != depth:
@@ -225,13 +225,13 @@ def select_nodes(
 
 
 def _children(G: nx.MultiDiGraph, node: int) -> list[int]:
-    """The children of a node in the structure tree, in phenotype order."""
-    return [v for _, v, t in G.out_edges(node, data='_type') if t == FRAMEWORK]
+    """The children of a node in the syntactic tree, in phenotype order."""
+    return [v for _, v, t in G.out_edges(node, data='_type') if t == SYNTAX]
 
 
 def _parent(G: nx.MultiDiGraph, node: int) -> int | None:
-    """The parent of a node in the structure tree, or None for a root."""
-    return next((u for u, _, t in G.in_edges(node, data='_type') if t == FRAMEWORK), None)
+    """The parent of a node in the syntactic tree, or None for a root."""
+    return next((u for u, _, t in G.in_edges(node, data='_type') if t == SYNTAX), None)
 
 
 def _preorder(G: nx.MultiDiGraph, root: int, keeps_path: bool) -> Iterator[tuple[int, tuple[SElement, ...]]]:
@@ -264,7 +264,7 @@ def _is_element(selement: SElement, element: type | str) -> bool:
     An alternative of macros matches by its current form too.
     """
     if isinstance(element, str):
-        # a class made by the framework equals its name (see SElementMeta)
+        # a class made by a factory equals its name (see SElementMeta)
         return any(type(s) == element for s in _faces(selement))  # noqa: E721
     return any(isinstance(s, element) for s in _faces(selement))
 

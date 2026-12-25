@@ -17,14 +17,14 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
     """RISC-V instruction formats: builder, syntax, and width."""
 
     R = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(
+        lambda representation, operands, registers, immediate, label: byron.g.macro(
             representation, op=operands, r1=registers, r2=registers, r3=registers
         ),
         "{op} {r1}, {r2}, {r3}",
         3,
     )
     I = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(
+        lambda representation, operands, registers, immediate, label: byron.g.macro(
             representation, op=operands, r1=registers, r2=registers, imm=immediate
         ),
         "{op} {r1}, {r2}, {imm:#x}",
@@ -32,7 +32,7 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         11,  # Incoherence with the manual that say 12bits
     )
     I_5bit = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(
+        lambda representation, operands, registers, immediate, label: byron.g.macro(
             representation, op=operands, r1=registers, r2=registers, imm=immediate
         ),
         "{op} {r1}, {r2}, {imm:#x}",
@@ -40,7 +40,7 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         5,
     )
     S = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(
+        lambda representation, operands, registers, immediate, label: byron.g.macro(
             representation, op=operands, r1=registers, imm=immediate, r2=registers
         ),
         "{op} {r1}, {imm:#x}, {r2}",
@@ -48,7 +48,7 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         12,
     )
     B = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(
+        lambda representation, operands, registers, immediate, label: byron.g.macro(
             representation, op=operands, r1=registers, r2=registers, label=label
         ),
         "{op} {r1}, {r2}, {label}",
@@ -57,7 +57,7 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         True,
     )
     U = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(
+        lambda representation, operands, registers, immediate, label: byron.g.macro(
             representation, op=operands, r1=registers, imm=immediate
         ),
         "{op} {r1}, {imm:#x}",
@@ -65,7 +65,7 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         20,
     )
     J = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(
+        lambda representation, operands, registers, immediate, label: byron.g.macro(
             representation, r1=registers, op=operands, label=label
         ),
         "{op} {r1}, {label}",
@@ -74,7 +74,7 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         False,
     )
     PSEUDO_only_label_local = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(
+        lambda representation, operands, registers, immediate, label: byron.g.macro(
             representation, op=operands, label=label
         ),
         "{op} {label}",
@@ -83,7 +83,7 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         True,
     )
     PSEUDO_only_label_global = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(
+        lambda representation, operands, registers, immediate, label: byron.g.macro(
             representation, op=operands, label=label
         ),
         "{op} {label}",
@@ -92,14 +92,14 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         False,
     )
     PSEUDO_only_register = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(
+        lambda representation, operands, registers, immediate, label: byron.g.macro(
             representation, r1=registers, op=operands
         ),
         "{op} {r1}",
         1,
     )
     PSEUDO_op = (
-        lambda representation, operands, registers, immediate, label: byron.f.macro(representation, op=operands),
+        lambda representation, operands, registers, immediate, label: byron.g.macro(representation, op=operands),
         "{op}",
         0,
     )
@@ -145,12 +145,12 @@ class RiscvInstructionFormat(RiscvInstructionFormatData, Enum):
         """Creates the macro types of the operations of this format."""
         return self._macro_lambda(
             self._representation,
-            byron.f.choice_parameter(operands),
-            byron.f.choice_parameter(registers) if registers is not None else None,
-            byron.f.integer_parameter(0, 2**self._immediate_len) if self._immediate_len is not None else None,
+            byron.g.choice_parameter(operands),
+            byron.g.choice_parameter(registers) if registers is not None else None,
+            byron.g.integer_parameter(0, 2**self._immediate_len) if self._immediate_len is not None else None,
             None
             if self._is_local_reference is None
-            else byron.f.local_reference(backward=True, loop=False, forward=True)
+            else byron.g.local_reference(backward=True, loop=False, forward=True)
             if self._is_local_reference is True
-            else byron.f.global_reference(sub_bunch, creative_zeal=1, first_macro=True),
+            else byron.g.global_reference(sub_bunch, creative_zeal=1, first_macro=True),
         )

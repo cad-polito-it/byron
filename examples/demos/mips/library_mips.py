@@ -10,24 +10,24 @@ COMMENT = '#'
 
 def define_frame() -> type[byron.classes.FrameABC]:
     """Defines the grammar of the MIPS assembly programs."""
-    register = byron.f.choice_parameter([f"${x}" for x in range(4, 27)])
-    int8 = byron.f.integer_parameter(0, 2**8)
+    register = byron.g.choice_parameter([f"${x}" for x in range(4, 27)])
+    int8 = byron.g.integer_parameter(0, 2**8)
 
-    operations_rrr = byron.f.choice_parameter(['add', 'sub', 'addu', 'subu'])
-    operations_rri = byron.f.choice_parameter(['addi', 'addiu'])
+    operations_rrr = byron.g.choice_parameter(['add', 'sub', 'addu', 'subu'])
+    operations_rri = byron.g.choice_parameter(['addi', 'addiu'])
 
-    op_rrr = byron.f.macro('{op} {r1}, {r2}, {r3}', op=operations_rrr, r1=register, r2=register, r3=register)
-    op_rri = byron.f.macro('{op} {r1}, {r2}, {imm}', op=operations_rri, r1=register, r2=register, imm=int8)
+    op_rrr = byron.g.macro('{op} {r1}, {r2}, {r3}', op=operations_rrr, r1=register, r2=register, r3=register)
+    op_rri = byron.g.macro('{op} {r1}, {r2}, {imm}', op=operations_rri, r1=register, r2=register, imm=int8)
 
-    conditions = byron.f.choice_parameter(['eq', 'ne', 'ge', 'lt', 'gt', 'le'])
-    branch = byron.f.macro(
+    conditions = byron.g.choice_parameter(['eq', 'ne', 'ge', 'lt', 'gt', 'le'])
+    branch = byron.g.macro(
         'b{cond} {r1}, {r2}, {lbl}',
         cond=conditions,
         r1=register,
         r2=register,
-        lbl=byron.f.local_reference(backward=True, loop=False, forward=True),
+        lbl=byron.g.local_reference(backward=True, loop=False, forward=True),
     )
-    prologue_main = byron.f.macro(
+    prologue_main = byron.g.macro(
         r"""# [prologue main]
 .text
 .global onemax
@@ -36,14 +36,14 @@ onemax:
 """
     )
 
-    epilogue_main = byron.f.macro(
+    epilogue_main = byron.g.macro(
         r"""# [epilogue main]
 jr $ra
 # [end-epilogue main]
 """
     )
 
-    prologue_sub = byron.f.macro(
+    prologue_sub = byron.g.macro(
         r"""# [prologue sub]
 {_node}:
 addiu   $sp,$sp,-8
@@ -54,7 +54,7 @@ move    $fp,$sp
         _label='',  # No automatic creation of the label -- it's embedded as "{_node}:"
     )
 
-    epilogue_sub = byron.f.macro(
+    epilogue_sub = byron.g.macro(
         r"""# [epilogue sub]
 move    $sp,$fp
 lw      $fp,4($sp)
@@ -64,20 +64,20 @@ jr      $31
 """
     )
 
-    core_sub = byron.framework.bunch(
+    core_sub = byron.grammar.bunch(
         [op_rrr, op_rri, branch],
         size=(1, 5 + 1),
         weights=[operations_rrr.NUM_ALTERNATIVES, operations_rri.NUM_ALTERNATIVES, 1],
     )
-    sub = byron.framework.sequence([prologue_sub, core_sub, epilogue_sub])
+    sub = byron.grammar.sequence([prologue_sub, core_sub, epilogue_sub])
 
-    jump = byron.f.macro('j {label}', label=byron.f.global_reference(sub, creative_zeal=1, first_macro=True))
+    jump = byron.g.macro('j {label}', label=byron.g.global_reference(sub, creative_zeal=1, first_macro=True))
 
-    core_main = byron.framework.bunch(
+    core_main = byron.grammar.bunch(
         [op_rrr, op_rri, branch, jump],
         size=(10, 15 + 1),
         weights=[operations_rrr.NUM_ALTERNATIVES, operations_rri.NUM_ALTERNATIVES, 1, 1],
     )
-    main = byron.framework.sequence([prologue_main, core_main, epilogue_main])
+    main = byron.grammar.sequence([prologue_main, core_main, epilogue_main])
 
     return main

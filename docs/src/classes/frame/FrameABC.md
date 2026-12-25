@@ -9,7 +9,7 @@
 
 ## Overview
 
-The abstract base class of the frames, the syntactic elements that structure the grammar without producing text (sequences, alternatives, bunches); it derives from [`SElement`](../selement/SElement.md) and [`Paranoid`](../paranoid/Paranoid.md). The framework sets the class attribute `DEPTH_LIMIT` (how many instances may be nested in each other, `None` for no limit, set by [`bnf`](../../framework/bnf/bnf.md) and checked by [`_recursive_unroll`](../../operators/graph_tools/_recursive_unroll.md)).
+The abstract base class of the frames, the syntactic elements that structure the grammar without producing text (sequences, alternatives, bunches); it derives from [`SElement`](../selement/SElement.md) and [`Paranoid`](../paranoid/Paranoid.md). The factories set the class attribute `DEPTH_LIMIT` (how many instances may be nested in each other, `None` for no limit, set by [`bnf`](../../grammar/bnf/bnf.md) and checked by [`_recursive_unroll`](../../operators/graph_tools/_recursive_unroll.md)).
 
 ## \_\_init\_\_
 
@@ -25,7 +25,7 @@ A property: always `True`; a `TODO` in the source.
 
 ## successors
 
-An abstract property: the classes of the elements that may follow the frame in the structure tree, defined by the subclasses.
+An abstract property: the classes of the elements that may follow the frame in the syntactic tree, defined by the subclasses.
 
 ## run\_paranoia\_checks
 

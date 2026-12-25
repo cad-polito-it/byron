@@ -26,13 +26,13 @@ NUM_INDIVIDUALS = 5
 def top_frame() -> type:
     """A grammar exercising every kind of random choice: parameters, bunch
     sizes, alternatives and local references."""
-    integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 1000))
-    real = byron.f.macro('float {v}', v=byron.f.float_parameter(-1.0, 1.0))
-    array = byron.f.macro('bits {v}', v=byron.f.array_parameter('01', 8))
-    choice = byron.f.macro('op {v}', v=byron.f.choice_parameter(['add', 'sub', 'mul']))
-    jump = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
-    body = byron.f.bunch([integer, real, array, choice, jump], size=(5, 15))
-    return byron.f.sequence([byron.f.alternative([body, byron.f.sequence([body, body])])])
+    integer = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 1000))
+    real = byron.g.macro('float {v}', v=byron.g.float_parameter(-1.0, 1.0))
+    array = byron.g.macro('bits {v}', v=byron.g.array_parameter('01', 8))
+    choice = byron.g.macro('op {v}', v=byron.g.choice_parameter(['add', 'sub', 'mul']))
+    jump = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=True))
+    body = byron.g.bunch([integer, real, array, choice, jump], size=(5, 15))
+    return byron.g.sequence([byron.g.alternative([body, byron.g.sequence([body, body])])])
 
 
 def phenotype(individual: Individual) -> str:

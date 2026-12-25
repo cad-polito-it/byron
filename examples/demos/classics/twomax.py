@@ -12,15 +12,15 @@ NUM_BITS = 500
 
 
 @byron.fitness_function
-def fitness(genotype: str) -> int:
+def fitness(phenotype: str) -> int:
     """2-max"""
-    return max(sum(b == '1' for b in genotype), sum(b == '0' for b in genotype))
+    return max(sum(b == '1' for b in phenotype), sum(b == '0' for b in phenotype))
 
 
 def main() -> None:
     """Runs the TwoMax example with the simple EA."""
-    macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS + 1))
-    top_frame = byron.f.sequence([macro])
+    macro = byron.g.macro('{v}', v=byron.g.array_parameter('01', NUM_BITS + 1))
+    top_frame = byron.g.sequence([macro])
 
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
 

@@ -30,7 +30,7 @@ def run(args: argparse.Namespace) -> None:
     # the evaluator looks for 'main.go' in the current directory
     os.chdir(Path(__file__).resolve().parent)
     byron.rrandom.seed(args.seed)
-    top_frame = golang.framework()
+    top_frame = golang.grammar()
 
     # 'go run onemax.go onemax_main.go' in a temporary directory; a program
     # that does not compile, panics or times out gets a fitness of -1

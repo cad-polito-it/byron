@@ -9,7 +9,7 @@
 
 ## Overview
 
-Unrolls a frame or macro type over a graph and returns its root. A string is first resolved by name in `SE_DIRECTORY`. `depths` counts, for each frame with a `DEPTH_LIMIT` (e.g., a [`bnf`](../../framework/bnf/bnf.md)), how many instances of it enclose `top`; the count is copied, then increased, and [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) is raised if a frame would be nested in itself more than its limit. The work is done by [`_unroll_frame`](_unroll_frame.md) or [`_unroll_macro`](_unroll_macro.md); any other element raises `NotImplementedError`. A note in the code explains that `singledispatch` cannot be used because the dispatch is on the value of `top`, which is a type.
+Unrolls a frame or macro type over a graph and returns its root. A string is first resolved by name in `SE_DIRECTORY`. `depths` counts, for each frame with a `DEPTH_LIMIT` (e.g., a [`bnf`](../../grammar/bnf/bnf.md)), how many instances of it enclose `top`; the count is copied, then increased, and [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) is raised if a frame would be nested in itself more than its limit. The work is done by [`_unroll_frame`](_unroll_frame.md) or [`_unroll_macro`](_unroll_macro.md); any other element raises `NotImplementedError`. A note in the code explains that `singledispatch` cannot be used because the dispatch is on the value of `top`, which is a type.
 
 ## Pseudocode
 

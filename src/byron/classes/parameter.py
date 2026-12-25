@@ -140,7 +140,7 @@ class ParameterABC(SElement, Paranoid, Jsonable):
 class ParameterIntegerABC(ParameterABC):
     """Parameter whose value is an integer in a half-open range.
 
-    Classes are created by `byron.f.integer_parameter`; they mutate with a
+    Classes are created by `byron.g.integer_parameter`; they mutate with a
     creep, i.e., by small steps of ±1.
     """
 
@@ -154,7 +154,7 @@ class ParameterIntegerABC(ParameterABC):
 class ParameterFloatABC(ParameterABC):
     """Parameter whose value is a float in a half-open range.
 
-    Classes are created by `byron.f.float_parameter`; they mutate as in an
+    Classes are created by `byron.g.float_parameter`; they mutate as in an
     evolution strategy: each instance carries its own standard deviation,
     `_sigma`, that adapts itself at each mutation.
 
@@ -209,7 +209,7 @@ class ParameterArrayABC(ParameterABC):
 class ParameterFloatArrayABC(ParameterABC):
     """Parameter whose value is a fixed-length array of floats.
 
-    Classes are created by `byron.f.float_array_parameter`; they mutate as
+    Classes are created by `byron.g.float_array_parameter`; they mutate as
     the float parameters, with a single standard deviation, `_sigma`, for all
     the elements. The value is the string of the elements, joined by `SEP`;
     `_raw_value` keeps the list of floats.
@@ -244,14 +244,14 @@ class ParameterFloatArrayABC(ParameterABC):
             raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
 
 
-# NOTE[CC]: the classes of the parameters made by the framework derive from
+# NOTE[CC]: the classes of the parameters made by the factories derive from
 # one of the ABCs of this module, the counter excepted, and
 # `byron.operators.mutations` creates one parameter mutation for each ABC;
 # so, a new ABC here gets its own mutation (22-dec-2026)
 class ParameterChoiceABC(ParameterABC):
     """Parameter whose value is one of a fixed list of alternatives.
 
-    Classes are created by `byron.f.choice_parameter`.
+    Classes are created by `byron.g.choice_parameter`.
     """
 
     __slots__ = []  # Preventing the automatic creation of __dict__
@@ -260,7 +260,7 @@ class ParameterChoiceABC(ParameterABC):
 class ParameterSharedABC(ParameterABC):
     """Parameter whose value is shared by all its instances in a genome.
 
-    Classes are created by `byron.f.make_shared_parameter`. An instance is
+    Classes are created by `byron.g.make_shared_parameter`. An instance is
     bound to a genome with `bind` when it enters it; until then, it shares
     the value of all the unbound instances of its class.
     """
@@ -405,10 +405,10 @@ class ParameterStructuralABC(ParameterABC):
 class ParameterLocalReferenceABC(ParameterStructuralABC):
     """Structural parameter that points to a sibling of its macro.
 
-    The target is a sibling in the structure tree, before the node of the
+    The target is a sibling in the syntactic tree, before the node of the
     parameter, after it, or the node itself, as the class allows;
     `potential_targets` lists the legal ones. Classes are created by
-    `byron.f.local_reference`.
+    `byron.g.local_reference`.
     """
 
     __slots__ = []  # Preventing the automatic creation of __dict__
@@ -427,12 +427,12 @@ class ParameterGlobalReferenceABC(ParameterStructuralABC):
     the class the parameter names; with a creative zeal, a new target may
     be created when the parameter is initialized or mutated.
     `get_potential_targets` lists the existing legal targets. Classes are
-    created by `byron.f.global_reference`.
+    created by `byron.g.global_reference`.
     """
 
     __slots__ = []  # Preventing the automatic creation of __dict__
 
-    # (None: the sentinel for a new target, see the classes of the framework)
+    # (None: the sentinel for a new target, see `byron.grammar`)
     @abstractmethod
     def get_potential_targets(self, tree: DiGraph) -> list[int | None]:
         """Lists the nodes the parameter may point to, given the structure."""
@@ -448,7 +448,7 @@ class ParameterFrameABC(ParameterStructuralABC):
     string, where the macro has the placeholder of the parameter. Outside a
     dump, the parameter prints the target node, as any structural parameter.
 
-    Classes are created by `byron.f.frame_parameter`.
+    Classes are created by `byron.g.frame_parameter`.
 
     Attributes
     ----------
@@ -482,7 +482,7 @@ class ParameterFrameABC(ParameterStructuralABC):
 class ParameterAlternative(ParameterABC):
     """Parameter that takes the form of one of several parameters.
 
-    Classes are created by `byron.f.alternative`, or by `P1 | P2`. An
+    Classes are created by `byron.g.alternative`, or by `P1 | P2`. An
     instance holds its current form, an instance of one of `ALTERNATIVES`,
     whose value is its value; until it is initialized, it has neither. A
     form may be a `ParameterAlternative` too, or a local or a global

@@ -41,7 +41,7 @@ from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
 from byron.global_symbols import FRAME, LINK, MACRO, PARANOIA_SYSTEM_ERROR, matplotlib_available
-from byron.tools.graph import _get_first_macro, get_node_color_dict, get_structure
+from byron.tools.graph import _get_first_macro, get_node_color_dict, get_syntactic_tree
 from byron.tools.selector import select_nodes
 
 if matplotlib_available:
@@ -59,7 +59,7 @@ LINK_STYLE: dict[str, Any] = {'width': 2.0, 'arrowstyle': '-|>,head_length=.7,he
 
 
 def as_forest(self, filename: str | None = None, *, zoom: float = 1.0, numbers: bool = False, **kwargs: Any) -> None:
-    r"""Draws the structure tree of the individual.
+    r"""Draws the syntactic tree of the individual.
 
     Generate a figure representing the individual using NetworkX's
     `multipartite_layout` [1]_ with layers corresponding to the depth of nodes
@@ -108,7 +108,7 @@ def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, numbers: boo
 
     Generates a figure with one column of macros for each tree hung from
     `NODE_ZERO`, resembling an individual in a Linear Genetic Programming [1]_
-    framework. In each column the macros follow the order of the phenotype,
+    system. In each column the macros follow the order of the phenotype,
     chained by dotted light-gray arrows; references (`LINK` edges) are drawn as
     arrows in the color of their source, and a reference to a frame points to
     its first macro. Each macro is labeled with the first line of its text.
@@ -162,7 +162,7 @@ def _text_labels(texts: dict[int, str], macros: Iterable[int]) -> dict[int, str]
 
 def _draw_forest(self, zoom: float, numbers: bool = False) -> Any:  # (Any: a matplotlib Figure)
     """Draws the individual using multipartite_layout."""
-    assert nx.is_arborescence(self.structure_tree), f"{PARANOIA_SYSTEM_ERROR}: Structure tree is not a tree!?"
+    assert nx.is_arborescence(self.syntactic_tree), f"{PARANOIA_SYSTEM_ERROR}: Syntactic tree is not a tree!?"
     texts = None if numbers else _macro_texts(self)
     return forest_figure(self.G, get_node_color_dict(self.G), zoom, texts)
 
@@ -173,7 +173,7 @@ def forest_figure(
     """Draws a genome as a forest, with its references.
 
     The genome needs only the `_type` of its nodes (`MACRO` or `FRAME`) and
-    of its edges (`FRAMEWORK` or `LINK`), so a genome read from a checkpoint
+    of its edges (`SYNTAX` or `LINK`), so a genome read from a checkpoint
     can be drawn without its grammar (see `byron.cli`).
 
     Parameters
@@ -199,7 +199,7 @@ def forest_figure(
         f"{PARANOIA_SYSTEM_ERROR}: plotting of individuals is not available: expected matplotlib — install it"
     )
 
-    structure = get_structure(G)
+    structure = get_syntactic_tree(G)
     T = structure.copy()
 
     for n in T:
@@ -325,7 +325,7 @@ def _genome_lgp_columns(G: nx.MultiDiGraph) -> tuple[list[list[int]], list[tuple
     frame has none, or if it would point to its own source.
     """
 
-    T = get_structure(G)
+    T = get_syntactic_tree(G)
 
     # one column per child of NODE_ZERO, in the order of the children
     columns = [list(select_nodes(G, kind=MACRO, within=head)) for _, head in T.edges(NODE_ZERO)]

@@ -22,11 +22,11 @@ VALUES = [70, 20, 39, 37, 7, 5, 10]
 
 
 @byron.fitness_function
-def fitness(genotype: str) -> list[int]:
+def fitness(phenotype: str) -> list[int]:
     """Knapsack value"""
     fitness = [0, 0]
     max_v = 0
-    gen = genotype.replace('\n', '')
+    gen = phenotype.replace('\n', '')
     for b in gen:
         ib = int(b) - 1
         fitness[0] += VALUES[ib]
@@ -40,11 +40,11 @@ def fitness(genotype: str) -> list[int]:
 
 def main() -> None:
     """Runs the knapsack example with the simple EA."""
-    macro1 = byron.f.macro('{v}', v=byron.f.integer_parameter(1, 3))
-    macro2 = byron.f.macro('{v}', v=byron.f.integer_parameter(3, 6))
-    macro3 = byron.f.macro('{v}', v=byron.f.integer_parameter(6, 8))
+    macro1 = byron.g.macro('{v}', v=byron.g.integer_parameter(1, 3))
+    macro2 = byron.g.macro('{v}', v=byron.g.integer_parameter(3, 6))
+    macro3 = byron.g.macro('{v}', v=byron.g.integer_parameter(6, 8))
 
-    top_frame = byron.f.bunch([macro1, macro2, macro3], (1, 181))
+    top_frame = byron.g.bunch([macro1, macro2, macro3], (1, 181))
 
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
     # evaluator = byron.evaluator.PythonEvaluator(

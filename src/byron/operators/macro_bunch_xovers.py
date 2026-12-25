@@ -85,7 +85,7 @@ import networkx as nx
 from byron.classes.frame import MacroBunch
 from byron.classes.individual import Individual
 from byron.classes.node_reference import NodeReference
-from byron.global_symbols import FRAMEWORK, PARANOIA_VALUE_ERROR
+from byron.global_symbols import PARANOIA_VALUE_ERROR, SYNTAX
 from byron.operators.xover_tools import (
     _children,
     _clone_ids,
@@ -671,7 +671,7 @@ def _assemble(
     kept = {own[i] for p, i in plan if p == receiver}
     remove_nodes(G, [n for c in own if c not in kept for n in _subtree(G, c)])
     for node in new:
-        G.add_edge(bunch, node, _type=FRAMEWORK)
+        G.add_edge(bunch, node, _type=SYNTAX)
     copy_of = dict(zip(taken, new))
     new_children = [own[i] if p == receiver else copy_of[i] for p, i in plan]
     set_successors_order(NodeReference(G, bunch), new_children)

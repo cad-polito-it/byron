@@ -6,7 +6,7 @@ import networkx as nx
 import pytest
 
 from byron.classes._individual_as import forest_figure
-from byron.global_symbols import FRAME, FRAMEWORK, MACRO, matplotlib_available
+from byron.global_symbols import FRAME, MACRO, SYNTAX, matplotlib_available
 
 
 @pytest.mark.skipif(not matplotlib_available, reason="matplotlib is not installed")
@@ -20,7 +20,7 @@ def test_forest_draws_siblings_and_trees_in_phenotype_order() -> None:
     # ids 7, 8 and 9 collide in a small set, which lists them as 8, 9, 7
     G.add_nodes_from((7, 8, 9), _type=MACRO)
     for u, v in ((0, 2), (0, 1), (2, 9), (2, 7), (2, 8)):
-        G.add_edge(u, v, _type=FRAMEWORK)
+        G.add_edge(u, v, _type=SYNTAX)
 
     figure = forest_figure(G, {n: 0 for n in G})
     x = {int(t.get_text()): t.get_position()[0] for t in figure.axes[0].texts}

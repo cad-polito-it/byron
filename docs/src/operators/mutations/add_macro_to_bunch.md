@@ -7,7 +7,7 @@ Mutation.
 | **Source** | [`operators/mutations.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/mutations.py) |
 | **Code time** | 22-Dec-2026 15:17:33 |
 | **Commit** | [`f79aede`](https://github.com/cad-polito-it/byron/commit/f79aedeabbc4ad7f367037f66e45efd0fe9ec698) *feat(sys)!: rename log_operators to operators_log and polish reports* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
@@ -46,7 +46,7 @@ def add_macro_to_bunch(parent: Individual, strength: float = 1.0) -> list[Indivi
     new_macro_type = rrandom.choice(G.nodes[node]['_selement'].POOL)
     new_macro = unroll_selement(new_macro_type, G)
     # [step 5]
-    G.add_edge(node, new_macro.node, _type=FRAMEWORK)
+    G.add_edge(node, new_macro.node, _type=SYNTAX)
     # [step 6]
     # NOTE[CC]: move the new macro to its place before initializing it, so that
     # its local

@@ -32,7 +32,7 @@ None at the moment.
 
 **What happens:** Each parameter contributes `hash((node, value))`. Node ids are unique across individuals, so identical individuals never share parameter symbols: a population of 10 clones of one individual has entropy 3.231 while the single individual has 2.079 (reproduced). Parameters whose names contain `_` are skipped by the `k.isalnum()` filter. This affects the logged 𝐻 value and `entropy=True` in `simple_ea`.
 
-**Fix:** hash the node's path in the structure tree instead of the node id, and select parameters with `isinstance(value, ParameterABC)`.
+**Fix:** hash the node's path in the syntactic tree instead of the node id, and select parameters with `isinstance(value, ParameterABC)`.
 
 ### M8. Operators are keyed by name in the saved states
 
@@ -139,13 +139,13 @@ __rmul__ = __mul__
 
 ### L15. Inaccurate documentation
 
-In [evaluator.py:122-127](src/byron/classes/evaluator.py#L122-L127), `strip_phenotypes` is documented to convert newlines into spaces, but it joins the lines with newlines, as the tests expect. The `default_result` of `ParallelScriptEvaluator` is documented as the result of a non-zero exit status ([evaluator.py:669-670](src/byron/classes/evaluator.py#L669-L670), [:720](src/byron/classes/evaluator.py#L720)), but it is also used after a timeout and for an empty output. The docstring of `_update_display` ([logging.py:591](src/byron/logging.py#L591)) says that the display has no automatic refresh, but Rich redraws the bars 4 times per second from its own thread ([logging.py:525-536](src/byron/logging.py#L525-L536)). The note of `counter_parameter` says that it is not in `__all__`, but it is ([parameter.py:27](src/byron/framework/parameter.py#L27)).
+In [evaluator.py:122-127](src/byron/classes/evaluator.py#L122-L127), `strip_phenotypes` is documented to convert newlines into spaces, but it joins the lines with newlines, as the tests expect. The `default_result` of `ParallelScriptEvaluator` is documented as the result of a non-zero exit status ([evaluator.py:669-670](src/byron/classes/evaluator.py#L669-L670), [:720](src/byron/classes/evaluator.py#L720)), but it is also used after a timeout and for an empty output. The docstring of `_update_display` ([logging.py:591](src/byron/logging.py#L591)) says that the display has no automatic refresh, but Rich redraws the bars 4 times per second from its own thread ([logging.py:525-536](src/byron/logging.py#L525-L536)). The note of `counter_parameter` says that it is not in `__all__`, but it is ([parameter.py:27](src/byron/grammar/parameter.py#L27)).
 
 Fixed since the first review: the claim that all factories are cached, and the claim on the bars in the docstring of `byron.logging`, as well as the docstring of `ParallelScriptEvaluator`.
 
 ### L17. Extra parameters are not formatted, contrary to their documentation
 
-[defaults.py:39-40](src/byron/framework/defaults.py#L39-L40) says that parameters such as `_text_before_macro` "are f-strings and may contain variables (e.g., `This is {_node}`)", but [individual.py:725-741](src/byron/classes/individual.py#L725-L741) inserts their values literally; only `_label` is formatted ([:727](src/byron/classes/individual.py#L727)). Reproduced: `_text_before_macro='{_node} '` printed `{_node} add 5`.
+[defaults.py:39-40](src/byron/grammar/defaults.py#L39-L40) says that parameters such as `_text_before_macro` "are f-strings and may contain variables (e.g., `This is {_node}`)", but [individual.py:725-741](src/byron/classes/individual.py#L725-L741) inserts their values literally; only `_label` is formatted ([:727](src/byron/classes/individual.py#L727)). Reproduced: `_text_before_macro='{_node} '` printed `{_node} add 5`.
 
 ### L19. `safe_format=True` drops format specifications
 
@@ -153,11 +153,11 @@ Fixed since the first review: the claim that all factories are cached, and the c
 
 ### L20. `array_parameter(range(...))` ignores its length
 
-[parameter.py:251-252](src/byron/framework/parameter.py#L251-L252) only checks that every element is in range: `array_parameter(range(0, 10), 4)` accepts the value `'1 2'` (reproduced). With `sep=''`, the check calls `split('')`, so in paranoia mode every value raises `ValueError: empty separator` (reproduced). [:264-267](src/byron/framework/parameter.py#L264-L267) assigns the value twice.
+[parameter.py:251-252](src/byron/grammar/parameter.py#L251-L252) only checks that every element is in range: `array_parameter(range(0, 10), 4)` accepts the value `'1 2'` (reproduced). With `sep=''`, the check calls `split('')`, so in paranoia mode every value raises `ValueError: empty separator` (reproduced). [:264-267](src/byron/grammar/parameter.py#L264-L267) assigns the value twice.
 
 ### L22. `macro()` fails on unhashable extra parameters
 
-[framework/macro.py:43-44](src/byron/framework/macro.py#L43-L44), [:131-133](src/byron/framework/macro.py#L131-L133). The factory is cached on a tuple of the extra parameters, so `macro('x', _foo=[1])` raises `TypeError: unhashable type: 'list'` from `functools.lru_cache` (reproduced) instead of a message about the parameter.
+[grammar/macro.py:43-44](src/byron/grammar/macro.py#L43-L44), [:131-133](src/byron/grammar/macro.py#L131-L133). The factory is cached on a tuple of the extra parameters, so `macro('x', _foo=[1])` raises `TypeError: unhashable type: 'list'` from `functools.lru_cache` (reproduced) instead of a message about the parameter.
 
 ### L27. `Individual.__del__` clears the genome
 
@@ -165,11 +165,11 @@ Fixed since the first review: the claim that all factories are cached, and the c
 
 ### L29. Documentation and naming nits
 
-`_fallback` raises `ValueError("ValueError: ...")`, so the message repeats the type ([evaluator.py:235-238](src/byron/classes/evaluator.py#L235-L238)); The `Lexicographic` docstring ([basic.py:165-178](src/byron/fitness/basic.py#L165-L178)) shows a `byron.fit.Vector(..., fitness_type=..., abs_tol=...)` API that does not exist. `README.md` links the retired `squillero/style` guides instead of `programmer-zendo` ([README.md:29](README.md#L29), [:31](README.md#L31)). `ea/common.py` and `classes/dump.py` are empty; `FRAME_IS_BNF` is `'bunch'` ([global_symbols.py:156](src/byron/global_symbols.py#L156)); `FAMILYTREE_FILENAME` and `FITNESS_LOG_FILENAME` are unused ([registry.py:48-49](src/byron/registry.py#L48-L49)). The half-open-range hint for `2**n + 1` ranges ([parameter.py:106-111](src/byron/framework/parameter.py#L106-L111)) reports `max_` instead of `max_ - 1`; `Float()` calls `syntax_warning_hint` outside an `assert`, so its hint also shows with `-O` ([basic.py:44-49](src/byron/fitness/basic.py#L44-L49)); `Individual.valid` has an unreachable `return True` ([individual.py:204](src/byron/classes/individual.py#L204)); `DebugInfo.cwd` names a temporary directory that was already deleted ([evaluator.py:492-502](src/byron/classes/evaluator.py#L492-L502), [:737-751](src/byron/classes/evaluator.py#L737-L751)); `check_valid_length` has dead `return False` statements ([checks.py:92](src/byron/user_messages/checks.py#L92), [:96](src/byron/user_messages/checks.py#L96)). The other nits of the first review (`StopperABC`, `show_element-unknown.py`, `__copyright__`, `test_fittnes.py`) were fixed.
+`_fallback` raises `ValueError("ValueError: ...")`, so the message repeats the type ([evaluator.py:235-238](src/byron/classes/evaluator.py#L235-L238)); The `Lexicographic` docstring ([basic.py:165-178](src/byron/fitness/basic.py#L165-L178)) shows a `byron.fit.Vector(..., fitness_type=..., abs_tol=...)` API that does not exist. `README.md` links the retired `squillero/style` guides instead of `programmer-zendo` ([README.md:29](README.md#L29), [:31](README.md#L31)). `ea/common.py` and `classes/dump.py` are empty; `FRAME_IS_BNF` is `'bunch'` ([global_symbols.py:156](src/byron/global_symbols.py#L156)); `FAMILYTREE_FILENAME` and `FITNESS_LOG_FILENAME` are unused ([registry.py:48-49](src/byron/registry.py#L48-L49)). The half-open-range hint for `2**n + 1` ranges ([parameter.py:106-111](src/byron/grammar/parameter.py#L106-L111)) reports `max_` instead of `max_ - 1`; `Float()` calls `syntax_warning_hint` outside an `assert`, so its hint also shows with `-O` ([basic.py:44-49](src/byron/fitness/basic.py#L44-L49)); `Individual.valid` has an unreachable `return True` ([individual.py:204](src/byron/classes/individual.py#L204)); `DebugInfo.cwd` names a temporary directory that was already deleted ([evaluator.py:492-502](src/byron/classes/evaluator.py#L492-L502), [:737-751](src/byron/classes/evaluator.py#L737-L751)); `check_valid_length` has dead `return False` statements ([checks.py:92](src/byron/user_messages/checks.py#L92), [:96](src/byron/user_messages/checks.py#L96)). The other nits of the first review (`StopperABC`, `show_element-unknown.py`, `__copyright__`, `test_fittnes.py`) were fixed.
 
 ### L30. Performance hot spots
 
-By reading the code: every evaluation clones and relabels each new individual (`Population.dump_individual` → `canonic_representation`, [population.py:290](src/byron/classes/population.py#L290)); `_check_instances_number` ([framework.py:299-303](src/byron/framework/framework.py#L299-L303)) scans the whole genome for every node of that class on every validity check, so `max_instances` makes validation quadratic; `get_structure` ([graph.py:364-377](src/byron/tools/graph.py#L364-L377)) hashes all the nodes and edges on every call before hitting its cache; `Population.sort()` compares every pair of individuals per front; and the operator wrapper validates every offspring twice ([registry.py:204](src/byron/registry.py#L204), then the paranoia checks in `Population.__iadd__`, [population.py:255](src/byron/classes/population.py#L255)).
+By reading the code: every evaluation clones and relabels each new individual (`Population.dump_individual` → `canonic_representation`, [population.py:290](src/byron/classes/population.py#L290)); `_check_instances_number` ([grammar.py:299-303](src/byron/grammar/frame.py#L299-L303)) scans the whole genome for every node of that class on every validity check, so `max_instances` makes validation quadratic; `get_syntactic_tree` ([graph.py:364-377](src/byron/tools/graph.py#L364-L377)) hashes all the nodes and edges on every call before hitting its cache; `Population.sort()` compares every pair of individuals per front; and the operator wrapper validates every offspring twice ([registry.py:204](src/byron/registry.py#L204), then the paranoia checks in `Population.__iadd__`, [population.py:255](src/byron/classes/population.py#L255)).
 
 ### L35. Dead code in `Individual` and `Population`
 
@@ -223,7 +223,7 @@ By reading the code: `Individual._dump_node_recursive` ([individual.py:968](src/
 
 ### W3. Plot helpers write files silently
 
-[show_element.py:112-115](src/byron/framework/show_element.py#L112-L115), [:127-130](src/byron/framework/show_element.py#L127-L130). Outside a notebook, `f.as_lgp()` and `f.as_forest()` write `byron_lgp.svg` / `byron_forest.svg` into the current directory without saying so, overwriting previous files. `f.estimate_size()` is broken (L7).
+[show_element.py:112-115](src/byron/grammar/show_element.py#L112-L115), [:127-130](src/byron/grammar/show_element.py#L127-L130). Outside a notebook, `g.as_lgp()` and `g.as_forest()` write `byron_lgp.svg` / `byron_forest.svg` into the current directory without saying so, overwriting previous files. `f.estimate_size()` is broken (L7).
 
 
 ### W5. Two evaluators do not record statistics

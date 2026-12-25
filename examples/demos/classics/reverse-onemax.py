@@ -14,9 +14,9 @@ FITNESS_TYPE = byron.fitness.reverse_fitness(byron.fitness.Scalar)
 
 
 @byron.fitness_function(type_=FITNESS_TYPE)
-def fitness(genotype: str) -> int:
+def fitness(phenotype: str) -> int:
     """Vanilla 1-max"""
-    return sum(b == '1' for b in genotype)
+    return sum(b == '1' for b in phenotype)
 
 
 class Stopper(byron.classes.StopperABC):
@@ -35,8 +35,8 @@ def main() -> None:
     """Runs the reverse OneMax example with the simple EA."""
     byron.welcome()
 
-    macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS + 1))
-    top_frame = byron.f.sequence([macro])
+    macro = byron.g.macro('{v}', v=byron.g.array_parameter('01', NUM_BITS + 1))
+    top_frame = byron.g.sequence([macro])
 
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
     # evaluators.append(

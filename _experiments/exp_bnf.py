@@ -5,15 +5,15 @@
 import byron
 
 byron.rrandom.seed()
-var = byron.f.macro("{v}", v=byron.f.choice_parameter("abcde"))
-num = byron.f.macro("{n}", n=byron.f.integer_parameter(0, 100 + 1))
-terminal = byron.f.alternative([var, num])
-open = byron.f.macro("(")
-close = byron.f.macro(")")
-operations = byron.f.macro("{op}", op=byron.f.choice_parameter("+-*/"))
+var = byron.g.macro("{v}", v=byron.g.choice_parameter("abcde"))
+num = byron.g.macro("{n}", n=byron.g.integer_parameter(0, 100 + 1))
+terminal = byron.g.alternative([var, num])
+open = byron.g.macro("(")
+close = byron.g.macro(")")
+operations = byron.g.macro("{op}", op=byron.g.choice_parameter("+-*/"))
 
-bnf = byron.f.bnf(
-    [[terminal], [open, byron.f.SELF, operations, byron.f.SELF, close]], extra_parameters={"_text_after_macro": ""}
+bnf = byron.g.bnf(
+    [[terminal], [open, byron.g.SELF, operations, byron.g.SELF, close]], extra_parameters={"_text_after_macro": ""}
 )
 
 SEED = 59

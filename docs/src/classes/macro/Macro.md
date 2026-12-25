@@ -9,7 +9,7 @@
 
 ## Overview
 
-The base class of all the macros: the syntactic elements that make the text of an individual. A macro class has a `TEXT` template, a dictionary of `PARAMETERS` (name to class of parameter), `EXTRA_PARAMETERS` and a flag `SAFE_FORMAT`. If `SAFE_FORMAT` is true the text is filled with a regular expression that replaces only the placeholders of known parameters, so that literal braces (e.g., JSON content) are safe; otherwise it uses `str.format`, which raises `KeyError` on an unknown placeholder. The classes are made by the framework (`byron.f.macro`, `byron.f.bnf`). It derives from [`SElement`](../selement/SElement.md) and [`Paranoid`](../paranoid/Paranoid.md).
+The base class of all the macros: the syntactic elements that make the text of an individual. A macro class has a `TEXT` template, a dictionary of `PARAMETERS` (name to class of parameter), `EXTRA_PARAMETERS` and a flag `SAFE_FORMAT`. If `SAFE_FORMAT` is true the text is filled with a regular expression that replaces only the placeholders of known parameters, so that literal braces (e.g., JSON content) are safe; otherwise it uses `str.format`, which raises `KeyError` on an unknown placeholder. The classes are made by the grammar (`byron.g.macro`, `byron.g.bnf`). It derives from [`SElement`](../selement/SElement.md) and [`Paranoid`](../paranoid/Paranoid.md).
 
 ## Known bugs
 

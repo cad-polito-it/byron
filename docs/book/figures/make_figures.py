@@ -62,62 +62,62 @@ _record: dict[str, dict[str, Any]] = dict()
 
 def _make_program() -> type:
     """A toy assembly program: a body, and the procedures that it calls."""
-    register = byron.f.choice_parameter(['ax', 'bx', 'cx', 'dx'])
-    mov = byron.f.macro('mov {r}, {n}', r=register, n=byron.f.integer_parameter(0, 100))
-    inc = byron.f.macro('inc {r}', r=register)
-    dec = byron.f.macro('dec {r}', r=register)
-    add = byron.f.macro('add {r}, {s}', r=register, s=register)
-    jnz = byron.f.macro('jnz {t}', t=byron.f.local_reference(backward=True, loop=False, forward=False))
-    procedure = byron.f.sequence([byron.f.bunch([mov, inc, dec, add], size=(2, 5)), 'ret'])
-    call = byron.f.macro('call {p}', p=byron.f.global_reference(procedure, creative_zeal=1))
-    return byron.f.sequence([byron.f.bunch([mov, inc, dec, add, jnz, call], size=(5, 9)), 'halt'])
+    register = byron.g.choice_parameter(['ax', 'bx', 'cx', 'dx'])
+    mov = byron.g.macro('mov {r}, {n}', r=register, n=byron.g.integer_parameter(0, 100))
+    inc = byron.g.macro('inc {r}', r=register)
+    dec = byron.g.macro('dec {r}', r=register)
+    add = byron.g.macro('add {r}, {s}', r=register, s=register)
+    jnz = byron.g.macro('jnz {t}', t=byron.g.local_reference(backward=True, loop=False, forward=False))
+    procedure = byron.g.sequence([byron.g.bunch([mov, inc, dec, add], size=(2, 5)), 'ret'])
+    call = byron.g.macro('call {p}', p=byron.g.global_reference(procedure, creative_zeal=1))
+    return byron.g.sequence([byron.g.bunch([mov, inc, dec, add, jnz, call], size=(5, 9)), 'halt'])
 
 
 def _make_numbers() -> type:
     """A few lines with numeric, array and shared parameters."""
-    step = byron.f.make_shared_parameter(byron.f.integer_parameter(1, 10))
-    return byron.f.sequence(
+    step = byron.g.make_shared_parameter(byron.g.integer_parameter(1, 10))
+    return byron.g.sequence(
         [
-            byron.f.macro('x = {x:.2f}', x=byron.f.float_parameter(0, 1)),
-            byron.f.macro('w = [{w}]', w=byron.f.float_array_parameter(0, 1, 4, sep=', ')),
-            byron.f.macro('mask = 0b{m}', m=byron.f.array_parameter('01', 16)),
-            byron.f.macro('a += {k}', k=step),
-            byron.f.macro('b -= {k}', k=step),
-            byron.f.macro('c ^= {k}', k=step),
+            byron.g.macro('x = {x:.2f}', x=byron.g.float_parameter(0, 1)),
+            byron.g.macro('w = [{w}]', w=byron.g.float_array_parameter(0, 1, 4, sep=', ')),
+            byron.g.macro('mask = 0b{m}', m=byron.g.array_parameter('01', 16)),
+            byron.g.macro('a += {k}', k=step),
+            byron.g.macro('b -= {k}', k=step),
+            byron.g.macro('c ^= {k}', k=step),
         ]
     )
 
 
 def _make_choices() -> type:
     """A few lines with the three kinds of alternatives."""
-    register = byron.f.choice_parameter(['ax', 'bx', 'cx', 'dx'])
-    number = byron.f.integer_parameter(0, 100)
-    step = byron.f.macro('inc {r}', r=register) | byron.f.macro('dec {r}', r=register)
-    push = byron.f.macro('push {x}', x=register | number)
-    loop = byron.f.sequence(['repeat', step, 'until zero'])
-    test = byron.f.sequence(['if zero', step, 'endif'])
-    return byron.f.sequence([push, step, push, loop | test, step, push])
+    register = byron.g.choice_parameter(['ax', 'bx', 'cx', 'dx'])
+    number = byron.g.integer_parameter(0, 100)
+    step = byron.g.macro('inc {r}', r=register) | byron.g.macro('dec {r}', r=register)
+    push = byron.g.macro('push {x}', x=register | number)
+    loop = byron.g.sequence(['repeat', step, 'until zero'])
+    test = byron.g.sequence(['if zero', step, 'endif'])
+    return byron.g.sequence([push, step, push, loop | test, step, push])
 
 
 def _make_sections() -> type:
     """Four blocks in a frame bunch, which may be put in any order."""
-    register = byron.f.choice_parameter(['ax', 'bx', 'cx', 'dx'])
-    inc = byron.f.macro('inc {r}', r=register)
-    dec = byron.f.macro('dec {r}', r=register)
-    loop = byron.f.sequence(['repeat', inc, 'until zero'])
-    test = byron.f.sequence(['if zero', dec, 'endif'])
-    return byron.f.sequence([byron.f.bunch([loop, test], size=4), 'halt'])
+    register = byron.g.choice_parameter(['ax', 'bx', 'cx', 'dx'])
+    inc = byron.g.macro('inc {r}', r=register)
+    dec = byron.g.macro('dec {r}', r=register)
+    loop = byron.g.sequence(['repeat', inc, 'until zero'])
+    test = byron.g.sequence(['if zero', dec, 'endif'])
+    return byron.g.sequence([byron.g.bunch([loop, test], size=4), 'halt'])
 
 
 def _make_block() -> type:
     """A statement whose body is a frame parameter."""
-    register = byron.f.choice_parameter(['ax', 'bx', 'cx', 'dx'])
-    mov = byron.f.macro('mov {r}, {n}', r=register, n=byron.f.integer_parameter(0, 100))
-    inc = byron.f.macro('inc {r}', r=register)
-    dec = byron.f.macro('dec {r}', r=register)
-    body = byron.f.bunch([mov, inc, dec], size=(3, 5))
-    when = byron.f.macro('if {r} {{\n{body}}}', r=register, body=byron.f.frame_parameter(body, strip=False))
-    return byron.f.sequence([mov, when, 'halt'])
+    register = byron.g.choice_parameter(['ax', 'bx', 'cx', 'dx'])
+    mov = byron.g.macro('mov {r}, {n}', r=register, n=byron.g.integer_parameter(0, 100))
+    inc = byron.g.macro('inc {r}', r=register)
+    dec = byron.g.macro('dec {r}', r=register)
+    body = byron.g.bunch([mov, inc, dec], size=(3, 5))
+    when = byron.g.macro('if {r} {{\n{body}}}', r=register, body=byron.g.frame_parameter(body, strip=False))
+    return byron.g.sequence([mov, when, 'halt'])
 
 
 # =[ DUMPS ]==================================================================

@@ -10,7 +10,7 @@ This analysis describes the code at commit `b4aa326` (branch `exp/squillero`, Oc
 
 Byron is a Python library for evolutionary source-code fuzzing and program generation. It combines:
 
-- a declarative grammar framework for describing valid candidate programs;
+- a declarative grammar for describing valid candidate programs;
 - a graph-based representation of candidate solutions;
 - evolutionary operators for initialization, mutation, and crossover;
 - fitness abstractions and evaluators for Python functions or external tools;
@@ -52,7 +52,7 @@ The maintained implementation consists of 71 Python files (9,488 lines) in `src/
 | Subpackage | Files | Lines | Responsibility |
 | --- | ---: | ---: | --- |
 | `classes` | 23 | 3,486 | Domain model: individuals, populations, syntactic elements, evaluators |
-| `framework` | 12 | 1,643 | Grammar and parameter factories |
+| `grammar` | 12 | 1,643 | Grammar and parameter factories |
 | `ea` | 8 | 1,211 | Evolutionary algorithms, selection, operator estimator |
 | `operators` | 6 | 846 | Initializers, mutations, crossovers, graph unrolling |
 | top-level modules | 8 | 761 | Package API, registry, global symbols, system information |
@@ -109,9 +109,9 @@ This package contains the principal runtime objects:
 
 The class package is the stateful center of the system. Other subsystems operate on these objects rather than introducing a separate persistence or service layer.
 
-### 4.2 `byron.framework`: declarative program grammars
+### 4.2 `byron.grammar`: declarative program grammars
 
-The framework translates user-facing grammar declarations into syntactic element classes. Important factories include:
+The factories translate user-facing declarations into syntactic element classes. Important factories include:
 
 - `sequence(...)` for ordered children;
 - `alternative(...)` for random alternatives;
@@ -120,7 +120,7 @@ The framework translates user-facing grammar declarations into syntactic element
 - `macro(...)` for textual templates, with an optional safe formatting mode;
 - parameter factories for integer, float, choice, array, counter, shared, local-reference, and global-reference values.
 
-The macro factory and all parameter factories except `make_shared_parameter` are cached, so equal arguments return the same class. Frame factories create a new class at every call and register it in a global directory, which allows frames to be referenced by name. The framework uses classes as grammar definitions; instances are later placed inside an individual's graph. This separates the definition of a search space from the generated genotype and permits structural validation during initialization and evolution.
+The macro factory and all parameter factories except `make_shared_parameter` are cached, so equal arguments return the same class. Frame factories create a new class at every call and register it in a global directory, which allows frames to be referenced by name. The grammar is made of classes; instances are later placed inside an individual's graph. This separates the definition of a search space from the generated genotype and permits structural validation during initialization and evolution.
 
 Shared parameters (`make_shared_parameter`) currently keep their value in a single object for the whole process, not per individual (see section 10).
 
@@ -176,7 +176,7 @@ Evaluators dump the canonic representation of each individual, so phenotypes do 
 
 `byron.tools` contains cross-cutting utilities:
 
-- `graph.py` extracts structure trees, successors, siblings, and parameters, re-fastens structural parameters, and reorders children; structure trees are cached and shared, so callers must copy them before modifying them;
+- `graph.py` extracts syntactic trees, successors, siblings, and parameters, re-fastens structural parameters, and reorders children; syntactic trees are cached and shared, so callers must copy them before modifying them;
 - `providers.py` computes derived node tags, such as paths and type paths, and records which tags have been computed;
 - `entropy.py` computes the entropy of the population's symbols as a diversity measure (the symbols currently overestimate diversity; see `extras/known-bugs.md`);
 - `names.py` extracts base names from generated class names.
@@ -192,7 +192,7 @@ The main conceptual pipeline is:
 ```text
 User grammar
     ↓
-Framework factories
+Grammar factories
     ↓
 Typed Frame/Macro/Parameter classes
     ↓
@@ -212,15 +212,15 @@ Mutation/crossover
     ↺
 ```
 
-An individual is technically a graph rooted at `NODE_ZERO`. `FRAMEWORK` edges form the generated program hierarchy and must form a tree, while `LINK` edges, keyed by the parameter that owns them, store the targets of structural parameters. This supports non-tree relationships such as local variables, global variables, loops, and subroutines while retaining a tree-like structural view for traversal and rendering.
+An individual is technically a graph rooted at `NODE_ZERO`. `SYNTAX` edges form the generated program hierarchy and must form a tree, while `LINK` edges, keyed by the parameter that owns them, store the targets of structural parameters. This supports non-tree relationships such as local variables, global variables, loops, and subroutines while retaining a tree-like structural view for traversal and rendering.
 
-The graph model is the main architectural decision in Byron. It enables structural constraints and typed references, but it also means that cloning, canonical relabeling, validation, serialization, and variation must preserve both graph topology and semantic metadata. Some defects came from code that traversed the whole multigraph where only the structure tree was intended, as the crossovers did before they were fixed.
+The graph model is the main architectural decision in Byron. It enables structural constraints and typed references, but it also means that cloning, canonical relabeling, validation, serialization, and variation must preserve both graph topology and semantic metadata. Some defects came from code that traversed the whole multigraph where only the syntactic tree was intended, as the crossovers did before they were fixed.
 
 ## 6. Public API and compatibility layer
 
 `src/byron/__init__.py` re-exports a broad convenience API under short aliases:
 
-- `byron.f` (framework factories) and `byron.C` (classes);
+- `byron.g` (grammar factories) and `byron.C` (classes);
 - `byron.ea` (evolutionary algorithms) and `byron.op` (operators);
 - `byron.evaluator`, and `byron.fit` or `byron.fitness`;
 - the registry decorators `byron.genetic_operator` and `byron.fitness_function`;
@@ -239,7 +239,7 @@ The test layout mostly mirrors the package:
 test/byron/classes/
 test/byron/ea/
 test/byron/fitness/
-test/byron/framework/
+test/byron/grammar/
 test/byron/operators/
 test/byron/tools/
 test/byron/user_messages/
@@ -263,7 +263,7 @@ Testing covers:
 
 `test/conftest.py` adds an `--all` option for tests marked `avoidable` (the stress tests and the external evaluator run), allowing the default suite to omit tests that are expensive or intentionally optional. CI runs only the default suite. Coverage configuration includes both `src/*` and `test/*`.
 
-Nine test files are inactive, all with names that start with `_test_` (in `ea`, `framework`, `tools`, and `user_messages`). Shared parameters are not tested at all.
+Nine test files are inactive, all with names that start with `_test_` (in `ea`, `grammar`, `tools`, and `user_messages`). Shared parameters are not tested at all.
 
 ## 8. Examples, tutorials, and documentation
 
@@ -319,8 +319,8 @@ The documentation is conceptually aligned with the implementation, especially ar
 These are structural observations rather than defects:
 
 - The top-level package initializer imports and re-exports many internal modules. This improves ergonomics but increases import-time coupling and makes circular-import regressions easier to introduce.
-- `classes`, `framework`, `operators`, and `tools` rely heavily on wildcard imports. Every module now declares `__all__`, but module namespaces are still assembled from star-import chains, and some code, such as `byron.status.get_operators()`, depends on what those chains bring in.
-- The graph representation is powerful but centralizes significant complexity in `classes/individual.py`, `tools/graph.py`, and `operators/graph_tools.py`. Changes involving cloning, relabeling, validation, or variation should be reviewed across all three areas, and graph traversals should state whether they follow the structure tree or the whole multigraph.
+- `classes`, `grammar`, `operators`, and `tools` rely heavily on wildcard imports. Every module now declares `__all__`, but module namespaces are still assembled from star-import chains, and some code, such as `byron.status.get_operators()`, depends on what those chains bring in.
+- The graph representation is powerful but centralizes significant complexity in `classes/individual.py`, `tools/graph.py`, and `operators/graph_tools.py`. Changes involving cloning, relabeling, validation, or variation should be reviewed across all three areas, and graph traversals should state whether they follow the syntactic tree or the whole multigraph.
 - Node ids, parameter keys, and individual ids come from process-global counters, and several caches (`functools.cache`, `lru_cache`, the global element directory) hold process-wide state. This simplifies the code but complicates serialization, multi-process use, and resumed runs.
 - Paranoia checks are `assert` statements, active unless Python runs with `-O`. They catch many inconsistencies during development but make unoptimized runs significantly slower.
 - Optional dependencies are intentionally runtime-detected. Features such as plotting, process-based evaluation, and detailed machine information may be unavailable in minimal installations and should remain explicitly surfaced to users.
@@ -336,7 +336,7 @@ For a new feature or bug investigation, the most efficient reading order is:
 2. `extras/known-bugs.md` for defects that may affect the area of interest.
 3. `src/byron/__init__.py` to understand the public import surface.
 4. The relevant domain classes under `src/byron/classes`.
-5. The corresponding framework, operator, evaluator, or EA module.
+5. The corresponding grammar, operator, evaluator, or EA module.
 6. The matching test directory under `test/byron`.
 7. An executable example under `examples/` or `tutorials/`.
 8. Related documentation under `docs/`.

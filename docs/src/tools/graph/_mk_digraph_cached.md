@@ -9,7 +9,7 @@
 
 ## Overview
 
-The cached constructor behind [`get_structure`](get_structure.md): builds a `DiGraph` from the nodes and the edges (`lru_cache`, 1024 entries). Its arguments must be hashable, so the callers pass tuples. It is a copy of [`make_digraph_cached`](make_digraph_cached.md), with different annotations.
+The cached constructor behind [`get_syntactic_tree`](get_syntactic_tree.md): builds a `DiGraph` from the nodes and the edges (`lru_cache`, 1024 entries). Its arguments must be hashable, so the callers pass tuples. It is a copy of [`make_digraph_cached`](make_digraph_cached.md), with different annotations.
 
 ## Implementation
 

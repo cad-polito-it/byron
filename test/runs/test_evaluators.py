@@ -15,9 +15,9 @@ NUM_BITS = 100
 
 
 @byron.fitness_function
-def fitness(genotype: str) -> int:
+def fitness(phenotype: str) -> int:
     """Vanilla 1-max"""
-    return sum(b == '1' for b in genotype)
+    return sum(b == '1' for b in phenotype)
 
 
 @pytest.mark.avoidable
@@ -29,8 +29,8 @@ def test_evaluators() -> None:
     elif os.path.exists('runs'):
         os.chdir('runs')
 
-    macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS + 1))
-    top_frame = byron.f.sequence([macro])
+    macro = byron.g.macro('{v}', v=byron.g.array_parameter('01', NUM_BITS + 1))
+    top_frame = byron.g.sequence([macro])
 
     evaluators = list()
     evaluators.append(byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True))

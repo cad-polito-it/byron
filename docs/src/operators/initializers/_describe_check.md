@@ -9,7 +9,7 @@
 
 ## Overview
 
-Gives the name of a node check, with its keyword arguments if it is a `functools.partial` (e.g., [`_check_instances_number(max_instances=3)`](../../framework/framework/_check_instances_number.md)). Used by [`_failed_check`](_failed_check.md).
+Gives the name of a node check, with its keyword arguments if it is a `functools.partial` (e.g., [`_check_instances_number(max_instances=3)`](../../grammar/frame/_check_instances_number.md)). Used by [`_failed_check`](_failed_check.md).
 
 ## Implementation
 

@@ -40,13 +40,13 @@ MODES: all
 or
 
 ```
-SCOPE: test/byron/framework/test_framework.py
+SCOPE: test/byron/grammar/test_grammar_frame.py
 MODES: -O
 ```
 
 Add `--all` to the SCOPE line when the user asks for it, e.g. `SCOPE: whole suite, with --all`.
 
-Do not run the tests yourself: the agent does it, and it owns the report file. Do not add other instructions to the prompt. A request with several selections or several mode sets ("the framework tests with -O, and everything without") is one agent call per pair.
+Do not run the tests yourself: the agent does it, and it owns the report file. Do not add other instructions to the prompt. A request with several selections or several mode sets ("the grammar tests with -O, and everything without") is one agent call per pair.
 
 ## Reply
 

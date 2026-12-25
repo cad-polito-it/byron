@@ -5,7 +5,7 @@
 | **Source** | [`tools/graph.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/tools/graph.py) |
 | **Code time** | 24-Dec-2026 12:56:41 |
 | **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 14:00:13 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
@@ -15,12 +15,12 @@ Removes the unconnected and the unreached components of a genome: the nodes that
 
 ```text
 H ← the genome's edges, with NODE_ZERO connected only to the first tree               # [1]
-H_framework ← the same, with the FRAMEWORK edges only                                 # [1]
+H_syntax ← the same, with the SYNTAX edges only                                       # [1]
 remove from G the nodes that are not in H                                             # [2]
-while some node is reachable in H but not in H_framework:                             # [3]
+while some node is reachable in H but not in H_syntax:                                # [3]
     for n ∈ sorted(those nodes):                                                      # [4]
-        tree_parent ← the root of its framework tree, or n if it has none             # [4]
-        connect NODE_ZERO to tree_parent in H and in H_framework                      # [5]
+        tree_parent ← the root of its syntactic tree, or n if it has none             # [4]
+        connect NODE_ZERO to tree_parent in H and in H_syntax                         # [5]
 remove from G the nodes that NODE_ZERO does not reach in H                            # [6]
 ```
 
@@ -44,8 +44,8 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
         return h
 
     H = multi_di_graph_with_unconnected_zero(G.out_edges(keys=False))
-    H_framework = multi_di_graph_with_unconnected_zero(
-        (u, v) for u, v, d in G.out_edges(keys=False, data='_type') if d == FRAMEWORK
+    H_syntax = multi_di_graph_with_unconnected_zero(
+        (u, v) for u, v, d in G.out_edges(keys=False, data='_type') if d == SYNTAX
     )
 
     # [step 2]
@@ -54,26 +54,26 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
 
     # [step 3]
     # add recursively the connections to the subroutine subtrees
-    while len(nodes_to_connect := nx.descendants(H, NODE_ZERO) - nx.descendants(H_framework, NODE_ZERO)) != 0:
+    while len(nodes_to_connect := nx.descendants(H, NODE_ZERO) - nx.descendants(H_syntax, NODE_ZERO)) != 0:
         # [step 4]
         # NOTE[CC]: fix, the nodes were visited in the order of a set, and the
         # tree parent was an arbitrary ancestor, so the order of the subtrees
         # depended on how the sets were built; now the nodes are sorted, and
-        # the tree parent is the root of the framework tree (18-dec-2026)
+        # the tree parent is the root of the syntactic tree (18-dec-2026)
         for n in sorted(nodes_to_connect):
-            if n in H_framework.nodes:
+            if n in H_syntax.nodes:
                 # the ancestors form a chain, with a single root with no
-                # framework parent, but NODE_ZERO, once it is connected
+                # parent in the tree, but NODE_ZERO, once it is connected
                 (tree_parent,) = [
                     a
-                    for a in nx.ancestors(H_framework, n) | {n}
-                    if a != NODE_ZERO and not set(H_framework.predecessors(a)) - {NODE_ZERO}
+                    for a in nx.ancestors(H_syntax, n) | {n}
+                    if a != NODE_ZERO and not set(H_syntax.predecessors(a)) - {NODE_ZERO}
                 ]
             else:
                 tree_parent = n
             # [step 5]
             H.add_edge(NODE_ZERO, tree_parent)
-            H_framework.add_edge(NODE_ZERO, tree_parent)
+            H_syntax.add_edge(NODE_ZERO, tree_parent)
 
     # [step 6]
     # removes the nodes not useful (not descendants of the first tree, nor

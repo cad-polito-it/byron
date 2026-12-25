@@ -30,12 +30,12 @@ import networkx as nx
 
 from byron.classes.node import NODE_ZERO
 from byron.global_symbols import ATTRIBUTE_PROVIDERS, PARANOIA_VALUE_ERROR
-from byron.tools.graph import get_structure
+from byron.tools.graph import get_syntactic_tree
 
 
 def calculate_paths(G: nx.MultiDiGraph) -> None:
     """Calculates the paths of all nodes and stores them as attributes."""
-    T = get_structure(G)
+    T = get_syntactic_tree(G)
     for node, path in nx.single_source_dijkstra_path(T, NODE_ZERO).items():
         G.nodes[node]['_path'] = tuple(G.nodes[n]['_selement'] for n in path)
         G.nodes[node]['_typepath'] = tuple(G.nodes[n]['_selement'].__class__ for n in path)

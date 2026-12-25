@@ -74,7 +74,7 @@ from byron.classes.macro import Macro, MacroAlternative
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC
-from byron.global_symbols import FRAMEWORK, LINK, PARANOIA_VALUE_ERROR
+from byron.global_symbols import LINK, PARANOIA_VALUE_ERROR, SYNTAX
 from byron.operators.xover_tools import (
     _children,
     _clone_ids,
@@ -313,7 +313,7 @@ def _replace_subtree(
     # the copy is made in preorder, so the nodes correspond by position
     new = _subtree(G, root)
     _copy_global_targets(donor, _subtree(donor, donor_node), G, new, copies)
-    G.add_edge(parent, root, _type=FRAMEWORK)
+    G.add_edge(parent, root, _type=SYNTAX)
     # the phenotype follows the order of the edges, so the new subtree takes
     # the place of the old one without renumbering the following siblings;
     # if the parent is node zero, the trees copied above hang from it too,

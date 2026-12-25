@@ -23,7 +23,7 @@ from byron.operators.mutations import (
 )
 from byron.operators.xover_tools import _has_legal_target
 
-f = byron.f
+g = byron.g
 MUTATIONS = [macro_alternative_mutation, frame_alternative_mutation, parameter_alternative_mutation]
 
 
@@ -40,9 +40,9 @@ def check(individual: Individual) -> None:
 
 @pytest.mark.parametrize('strength', [0.01, 1.0])
 def test_macro_form_always_changes(strength: float) -> None:
-    number = f.integer_parameter(0, 1_000_000)
-    forms = f.macro('a {x} {y}', x=number, y=number) | f.macro('b {x}', x=number) | 'c'
-    top_frame = f.sequence([f.bunch([forms], size=4)])
+    number = g.integer_parameter(0, 1_000_000)
+    forms = g.macro('a {x} {y}', x=number, y=number) | g.macro('b {x}', x=number) | 'c'
+    top_frame = g.sequence([g.bunch([forms], size=4)])
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     for _ in range(60):
@@ -57,7 +57,7 @@ def test_macro_form_always_changes(strength: float) -> None:
 
 
 def test_nested_macro_forms_change_at_every_level() -> None:
-    top_frame = f.sequence([f.macro('a') | [f.macro('b') | 'c']])
+    top_frame = g.sequence([g.macro('a') | [g.macro('b') | 'c']])
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     changes = set()
@@ -70,10 +70,10 @@ def test_nested_macro_forms_change_at_every_level() -> None:
 
 def test_references_survive_a_new_macro_form() -> None:
     """A reference to the alternative stays, one to a form moves."""
-    left = f.macro('left {t}', t=f.local_reference(), _label='')
-    either = left | f.macro('right', _label='')
-    refs = [f.macro('to {t}', t=f.global_reference(e, creative_zeal=0)) for e in (left, either)]
-    top_frame = f.sequence([f.bunch([either], size=5), *refs])
+    left = g.macro('left {t}', t=g.local_reference(), _label='')
+    either = left | g.macro('right', _label='')
+    refs = [g.macro('to {t}', t=g.global_reference(e, creative_zeal=0)) for e in (left, either)]
+    top_frame = g.sequence([g.bunch([either], size=5), *refs])
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     children = 0
@@ -85,10 +85,10 @@ def test_references_survive_a_new_macro_form() -> None:
 
 
 def test_shared_and_frame_parameters_leave_with_their_form() -> None:
-    shared = f.make_shared_parameter(f.integer_parameter(0, 1_000_000))
-    text = f.frame_parameter(f.sequence([f.macro('{v}', v=f.integer_parameter(0, 9))]))
-    forms = f.macro('s {v}', v=shared) | f.macro('t {v}', v=text) | 'u'
-    top_frame = f.sequence([f.bunch([forms], size=4)])
+    shared = g.make_shared_parameter(g.integer_parameter(0, 1_000_000))
+    text = g.frame_parameter(g.sequence([g.macro('{v}', v=g.integer_parameter(0, 9))]))
+    forms = g.macro('s {v}', v=shared) | g.macro('t {v}', v=text) | 'u'
+    top_frame = g.sequence([g.bunch([forms], size=4)])
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     for _ in range(100):
@@ -102,9 +102,9 @@ def test_shared_and_frame_parameters_leave_with_their_form() -> None:
 
 
 def test_frame_form_always_changes() -> None:
-    value = f.macro('{v}', v=f.integer_parameter(0, 1_000_000))
-    forms = 'a' + value | 'b' + value + value | 'c' + f.sequence([value])
-    top_frame = f.sequence([f.bunch([forms], size=3)])
+    value = g.macro('{v}', v=g.integer_parameter(0, 1_000_000))
+    forms = 'a' + value | 'b' + value + value | 'c' + g.sequence([value])
+    top_frame = g.sequence([g.bunch([forms], size=3)])
     assert issubclass(forms, FrameAlternative)
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
@@ -123,14 +123,14 @@ def test_frame_form_always_changes() -> None:
 
 def test_frame_mutation_respects_the_depth_limit() -> None:
     limit = 3
-    rule = f.bnf([['x'], ['(', f.SELF, ')'], [f.SELF, '+', f.SELF]], depth_limit=limit)
+    rule = g.bnf([['x'], ['(', g.SELF, ')'], [g.SELF, '+', g.SELF]], depth_limit=limit)
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=rule)
     texts = set()
     for _ in range(300):
         for child in frame_alternative_mutation(individual):
             check(child)
-            tree = child.structure_tree
+            tree = child.syntactic_tree
             stack = [(0, 0)]
             while stack:
                 node, depth = stack.pop()
@@ -143,10 +143,10 @@ def test_frame_mutation_respects_the_depth_limit() -> None:
 
 
 def test_references_into_a_replaced_frame_get_a_target() -> None:
-    label = f.macro('here', _label='')
-    forms = f.sequence([label, label]) | f.sequence([label, 'x', label])
-    jump = f.macro('jump {t}', t=f.global_reference(label, creative_zeal=0))
-    top_frame = f.sequence([f.bunch([forms], size=2), jump, jump])
+    label = g.macro('here', _label='')
+    forms = g.sequence([label, label]) | g.sequence([label, 'x', label])
+    jump = g.macro('jump {t}', t=g.global_reference(label, creative_zeal=0))
+    top_frame = g.sequence([g.bunch([forms], size=2), jump, jump])
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     for _ in range(50):
@@ -157,10 +157,10 @@ def test_references_into_a_replaced_frame_get_a_target() -> None:
 
 @pytest.mark.parametrize('strength', [0.01, 1.0])
 def test_parameter_form_always_changes(strength: float) -> None:
-    parameter = f.integer_parameter(0, 100) | f.array_parameter('xy', 8) | 'eax'
-    macro = f.macro('m {p} {q}', p=parameter, q=f.integer_parameter(0, 1_000_000))
+    parameter = g.integer_parameter(0, 100) | g.array_parameter('xy', 8) | 'eax'
+    macro = g.macro('m {p} {q}', p=parameter, q=g.integer_parameter(0, 1_000_000))
     byron.rrandom.seed(42)
-    individual = generate_individual(top_frame=f.sequence([f.bunch([macro], size=3)]))
+    individual = generate_individual(top_frame=g.sequence([g.bunch([macro], size=3)]))
     for _ in range(60):
         (child,) = parameter_alternative_mutation(individual, strength=strength)
         check(child)
@@ -175,8 +175,8 @@ def test_parameter_form_always_changes(strength: float) -> None:
 
 @pytest.mark.parametrize('mutation', MUTATIONS, ids=lambda m: m.__name__)
 def test_abort_without_another_form(mutation: object) -> None:
-    single = f.macro('n {p}', p=f.alternative([f.integer_parameter(0, 100)]))
-    top_frame = f.sequence([f.alternative([single]), f.alternative([f.sequence([single])])])
+    single = g.macro('n {p}', p=g.alternative([g.integer_parameter(0, 100)]))
+    top_frame = g.sequence([g.alternative([single]), g.alternative([g.sequence([single])])])
     byron.rrandom.seed(42)
     parent = generate_individual(top_frame=top_frame)
     reasons = mutation.abort_reasons.copy()
@@ -187,12 +187,12 @@ def test_abort_without_another_form(mutation: object) -> None:
 
 def test_kinds_are_not_confused() -> None:
     """Each mutation changes only the alternatives of its kind."""
-    number = f.integer_parameter(0, 1_000_000)
-    top_frame = f.sequence(
+    number = g.integer_parameter(0, 1_000_000)
+    top_frame = g.sequence(
         [
-            f.macro('p {v}', v=number | 'k'),
-            f.macro('m {v}', v=number) | 'n',
-            f.sequence([f.macro('f {v}', v=number)]) | f.sequence(['g']),
+            g.macro('p {v}', v=number | 'k'),
+            g.macro('m {v}', v=number) | 'n',
+            g.sequence([g.macro('f {v}', v=number)]) | g.sequence(['g']),
         ]
     )
     byron.rrandom.seed(42)

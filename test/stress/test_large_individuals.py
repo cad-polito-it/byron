@@ -19,21 +19,21 @@ xovers = [op for op in byron.status.get_operators() if op.num_parents == 2]
 
 def get_base_macros() -> list[object]:
     macros = list()
-    macros.append(byron.f.macro('int 0x{num:X}', num=byron.f.integer_parameter(0, 2**32)))
-    macros.append(byron.f.macro('float 0x{num:X}', num=byron.f.float_parameter(-1, 1)))
-    macros.append(byron.f.macro('array 0x{num:X}', num=byron.f.array_parameter('01-', 64)))
-    macros.append(byron.f.macro('choice 0x{num:X}', num=byron.f.choice_parameter('ABCDEFG')))
+    macros.append(byron.g.macro('int 0x{num:X}', num=byron.g.integer_parameter(0, 2**32)))
+    macros.append(byron.g.macro('float 0x{num:X}', num=byron.g.float_parameter(-1, 1)))
+    macros.append(byron.g.macro('array 0x{num:X}', num=byron.g.array_parameter('01-', 64)))
+    macros.append(byron.g.macro('choice 0x{num:X}', num=byron.g.choice_parameter('ABCDEFG')))
     return macros
 
 
 @pytest.mark.avoidable
 @pytest.mark.parametrize('generator,size', itertools.product(generators, test_sizes))
 def test_individual_creation(individuals: defaultdict, generator: str, size: int) -> None:
-    bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{generator}_{size}', first_macro=False))
-    bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{generator}_{size}', first_macro=True))
-    bunch1 = byron.f.bunch(get_base_macros() + [bar2], size=size // 2, name=f'bunch1_{generator}_{size}')
-    bunch2 = byron.f.bunch(get_base_macros() + [bar1], size=size // 2, name=f'bunch2_{generator}_{size}')
-    body = byron.f.sequence([bunch1, bunch2])
+    bar1 = byron.g.macro('bar {ref}', ref=byron.g.global_reference(f'bunch1_{generator}_{size}', first_macro=False))
+    bar2 = byron.g.macro('bar {ref}', ref=byron.g.global_reference(f'bunch2_{generator}_{size}', first_macro=True))
+    bunch1 = byron.g.bunch(get_base_macros() + [bar2], size=size // 2, name=f'bunch1_{generator}_{size}')
+    bunch2 = byron.g.bunch(get_base_macros() + [bar1], size=size // 2, name=f'bunch2_{generator}_{size}')
+    body = byron.g.sequence([bunch1, bunch2])
     individuals[size].extend(generator(body))
     individuals[size].extend(generator(body))
 
@@ -41,28 +41,28 @@ def test_individual_creation(individuals: defaultdict, generator: str, size: int
 @pytest.mark.avoidable
 @pytest.mark.parametrize('mutation,size', itertools.product(mutations, test_sizes))
 def test_mutation(individuals: defaultdict, mutation: Callable[..., object], size: int) -> None:
-    bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{mutation}_{size}', first_macro=False))
-    bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{mutation}_{size}', first_macro=False))
-    bunch1 = byron.f.bunch(
+    bar1 = byron.g.macro('bar {ref}', ref=byron.g.global_reference(f'bunch1_{mutation}_{size}', first_macro=False))
+    bar2 = byron.g.macro('bar {ref}', ref=byron.g.global_reference(f'bunch2_{mutation}_{size}', first_macro=False))
+    bunch1 = byron.g.bunch(
         get_base_macros() + [bar2], size=(round(size * 0.8), round(size * 1.2)), name=f'bunch1_{mutation}_{size}'
     )
-    bunch2 = byron.f.bunch(
+    bunch2 = byron.g.bunch(
         get_base_macros() + [bar1], size=(round(size * 0.8), round(size * 1.2)), name=f'bunch2_{mutation}_{size}'
     )
-    _body = byron.f.sequence([bunch1, bunch2])
+    _body = byron.g.sequence([bunch1, bunch2])
     _offspring = mutation(individuals[size][0])
 
 
 @pytest.mark.avoidable
 @pytest.mark.parametrize('xover,size', itertools.product(xovers, test_sizes))
 def test_crossover(individuals: defaultdict, xover: Callable[..., object], size: int) -> None:
-    bar1 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch1_{xover}_{size}', first_macro=False))
-    bar2 = byron.f.macro('bar {ref}', ref=byron.f.global_reference(f'bunch2_{xover}_{size}', first_macro=False))
-    bunch1 = byron.f.bunch(
+    bar1 = byron.g.macro('bar {ref}', ref=byron.g.global_reference(f'bunch1_{xover}_{size}', first_macro=False))
+    bar2 = byron.g.macro('bar {ref}', ref=byron.g.global_reference(f'bunch2_{xover}_{size}', first_macro=False))
+    bunch1 = byron.g.bunch(
         get_base_macros() + [bar2], size=(round(size * 0.8), round(size * 1.2)), name=f'bunch1_{xover}_{size}'
     )
-    bunch2 = byron.f.bunch(
+    bunch2 = byron.g.bunch(
         get_base_macros() + [bar1], size=(round(size * 0.8), round(size * 1.2)), name=f'bunch2_{xover}_{size}'
     )
-    _body = byron.f.sequence([bunch1, bunch2])
+    _body = byron.g.sequence([bunch1, bunch2])
     _offspring = xover(individuals[size][0], individuals[size][1])

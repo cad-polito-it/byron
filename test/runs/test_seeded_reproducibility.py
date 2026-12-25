@@ -25,14 +25,14 @@ if warmup:
     junk = [[object() for _ in range(k % 7)] for k in range(5000)]
     del junk
     gc.collect()
-bits = byron.f.macro('bits {b}', b=byron.f.array_parameter('01', 8))
-num = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
-subroutine = byron.f.sequence([byron.f.macro('proc_{_node}:', _label=''), byron.f.bunch([bits, num], size=(1, 4))],
+bits = byron.g.macro('bits {b}', b=byron.g.array_parameter('01', 8))
+num = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 256))
+subroutine = byron.g.sequence([byron.g.macro('proc_{_node}:', _label=''), byron.g.bunch([bits, num], size=(1, 4))],
                               name='proc_seeded')
-call = byron.f.macro('call {p}', p=byron.f.global_reference('proc_seeded', creative_zeal=0.5, first_macro=True))
-packed = byron.f.sequence([byron.f.bunch([bits, num], size=(1, 3))])
-tree = byron.f.macro('tree {t}', t=byron.f.frame_parameter(packed, creative_zeal=0.5))
-top = byron.f.sequence([byron.f.bunch([bits, num, call, tree], size=(3, 10))])
+call = byron.g.macro('call {p}', p=byron.g.global_reference('proc_seeded', creative_zeal=0.5, first_macro=True))
+packed = byron.g.sequence([byron.g.bunch([bits, num], size=(1, 3))])
+tree = byron.g.macro('tree {t}', t=byron.g.frame_parameter(packed, creative_zeal=0.5))
+top = byron.g.sequence([byron.g.bunch([bits, num, call, tree], size=(3, 10))])
 @byron.fitness_function
 def ones(text): return float(text.count('1'))
 evaluator = byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True)

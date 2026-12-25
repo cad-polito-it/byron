@@ -5,7 +5,7 @@
 | **Source** | [`operators/macro_bunch_xovers.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/macro_bunch_xovers.py) |
 | **Code time** | 21-Dec-2026 13:26:57 |
 | **Commit** | [`7766d17`](https://github.com/cad-polito-it/byron/commit/7766d176e4bd287c18941c715d10004530121a4e) *feat(operators)!: replace the crossovers with macro-bunch and frame xovers* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
@@ -39,7 +39,7 @@ def _assemble(G, bunch, own, donor, donor_children, receiver, plan, offsets) -> 
     remove_nodes(G, [n for c in own if c not in kept for n in _subtree(G, c)])
     # [step 4]
     for node in new:
-        G.add_edge(bunch, node, _type=FRAMEWORK)
+        G.add_edge(bunch, node, _type=SYNTAX)
     # [step 5]
     copy_of = dict(zip(taken, new))
     new_children = [own[i] if p == receiver else copy_of[i] for p, i in plan]

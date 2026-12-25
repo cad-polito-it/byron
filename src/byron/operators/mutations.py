@@ -82,7 +82,7 @@ from byron.classes import (
     ParameterABC,
     ParameterAlternative,
 )
-from byron.global_symbols import FRAMEWORK, PARANOIA_VALUE_ERROR
+from byron.global_symbols import PARANOIA_VALUE_ERROR, SYNTAX
 from byron.operators.graph_tools import change_macro_form, initialize_subtree, unroll_selement
 from byron.operators.xover_tools import (
     _change_frame_form,
@@ -136,7 +136,7 @@ def add_macro_to_bunch(parent: Individual, strength: float = 1.0) -> list[Indivi
     new_macro_type = rrandom.choice(G.nodes[node]['_selement'].POOL)
     new_macro = unroll_selement(new_macro_type, G)
 
-    G.add_edge(node, new_macro.node, _type=FRAMEWORK)
+    G.add_edge(node, new_macro.node, _type=SYNTAX)
     # NOTE[CC]: move the new macro to its place before initializing it, so
     # that its local references see their true siblings (18-dec-2026)
     if len(macros_in_bunch) > 0:
@@ -580,7 +580,7 @@ def _parameter_kinds() -> list[tuple[str, type[ParameterABC]]]:
     their definition, each named by `<Name>` in snake case, e.g.,
     `local_reference` for `ParameterLocalReferenceABC`; then `any`, for
     `ParameterABC`. Only that module is read: the subclasses of
-    `ParameterABC` also include the classes the framework creates while a
+    `ParameterABC` also include the classes the factories create while a
     script runs, in an order that depends on the script.
 
     Returns

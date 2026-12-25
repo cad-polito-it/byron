@@ -30,15 +30,15 @@ TEMPLATE = CHECKPOINTS / 'checkpoint_{generation}.json'
 
 
 @byron.fitness_function
-def fitness(genotype: str) -> int:
+def fitness(phenotype: str) -> int:
     """Vanilla 1-max."""
-    return genotype.count('1')
+    return phenotype.count('1')
 
 
 def grammar() -> type:
     """Builds the grammar; it must be the same in every session."""
-    macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS))
-    return byron.f.sequence([macro])
+    macro = byron.g.macro('{v}', v=byron.g.array_parameter('01', NUM_BITS))
+    return byron.g.sequence([macro])
 
 
 def latest_generation(top_frame: type) -> int | None:

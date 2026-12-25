@@ -38,7 +38,7 @@ def mock_graph() -> nx.MultiDiGraph:
     G = nx.MultiDiGraph()
     G.add_node(0, _type='Type', _selement=MockSElement(), param=MockParameter(42))
     G.add_node(1, _type='Type', _selement=MockSElement())
-    G.add_edge(0, 1, _type='FRAMEWORK')
+    G.add_edge(0, 1, _type='SYNTAX')
     return G
 
 

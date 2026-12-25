@@ -9,7 +9,7 @@
 
 ## Overview
 
-The metaclass of all the syntactic elements ([`SElement`](SElement.md)). Each class gets a name (`BYRON_CLASS_NAME`), an id (`BYRON_CLASS_ID`, from a counter, so that ids are the same from run to run), tags (`BYRON_CLASS_TAGS`) and a forced parent (`FORCED_PARENT`). It allows comparing a class with a string, which is its id (`type(e) == 'name'`), makes the classes hashable by id, and gives a math-like notation for the elements (see [`docs/notation.md`](../../../notation.md)): `A | B` is an alternative and `A + B` a sequence (operands that are not elements of a framework fall back to Python, e.g., `SElement | None` is still a union).
+The metaclass of all the syntactic elements ([`SElement`](SElement.md)). Each class gets a name (`BYRON_CLASS_NAME`), an id (`BYRON_CLASS_ID`, from a counter, so that ids are the same from run to run), tags (`BYRON_CLASS_TAGS`) and a forced parent (`FORCED_PARENT`). It allows comparing a class with a string, which is its id (`type(e) == 'name'`), makes the classes hashable by id, and gives a math-like notation for the elements (see [`docs/notation.md`](../../../notation.md)): `A | B` is an alternative and `A + B` a sequence (operands that are not elements of a grammar fall back to Python, e.g., `SElement | None` is still a union).
 
 ## name
 
@@ -71,11 +71,11 @@ Magic method: the hash of the id.
 
 ## \_\_or\_\_, \_\_ror\_\_
 
-Build the alternative of the operands ([`combine_elements('|', ...)`](../../framework/framework/combine_elements.md)); if the operands are not elements of a framework, they fall back to Python, e.g., a union.
+Build the alternative of the operands ([`combine_elements('|', ...)`](../../grammar/frame/combine_elements.md)); if the operands are not elements of a grammar, they fall back to Python, e.g., a union.
 
 ```python
 def __or__(cls, other: Any) -> Any:
-    from byron.framework.framework import combine_elements
+    from byron.grammar.frame import combine_elements
 
     frame = combine_elements('|', cls, other)
     return frame if frame is not NotImplemented else super().__or__(other)
@@ -83,7 +83,7 @@ def __or__(cls, other: Any) -> Any:
 
 ## \_\_add\_\_, \_\_radd\_\_
 
-Build the sequence of the two operands ([`combine_elements('+', ...)`](../../framework/framework/combine_elements.md)).
+Build the sequence of the two operands ([`combine_elements('+', ...)`](../../grammar/frame/combine_elements.md)).
 
 ## \_\_repr\_\_
 
@@ -91,7 +91,7 @@ Magic method: the name of the class.
 
 ## baptize
 
-Gives the class a custom name, which becomes its id as well, so that it can be referenced by that string, e.g., in [`global_reference(target='name')`](../../framework/parameter_structural_global/global_reference.md). If the class is in `SE_DIRECTORY` (the set where frames are looked up by name), it is listed again under its new id, since the set hashes the classes by their ids. Giving a class its own name again does nothing. It raises [`ByronError`](../../user_messages/exception/ByronError.md), with or without `-O`, if another element of `SE_DIRECTORY` already has that name.
+Gives the class a custom name, which becomes its id as well, so that it can be referenced by that string, e.g., in [`global_reference(target='name')`](../../grammar/parameter_structural_global/global_reference.md). If the class is in `SE_DIRECTORY` (the set where frames are looked up by name), it is listed again under its new id, since the set hashes the classes by their ids. Giving a class its own name again does nothing. It raises [`ByronError`](../../user_messages/exception/ByronError.md), with or without `-O`, if another element of `SE_DIRECTORY` already has that name.
 
 ### Pseudocode
 
@@ -133,7 +133,7 @@ def baptize(cls, name: str) -> None:
 
 ## \_patch\_info
 
-Sets the name, the kind and the tags of the class, used by the factories of the framework and by the ready-made classes. With `custom_class_id` the id is replaced (the name is then that id, in `❰ ❱`, otherwise in `❬ ❭`); a name that ends with `#` gets a number from the counters (`FrameSequence#3`). The kind defaults to [`Macro`](../macro/Macro.md) or `Frame`, the tag to `framework` (`parameter` for a parameter), and the tags always start with `byron`.
+Sets the name, the kind and the tags of the class, used by the factories of the grammar and by the ready-made classes. With `custom_class_id` the id is replaced (the name is then that id, in `❰ ❱`, otherwise in `❬ ❭`); a name that ends with `#` gets a number from the counters (`FrameSequence#3`). The kind defaults to [`Macro`](../macro/Macro.md) or `Frame`, the tag to `grammar` (`parameter` for a parameter), and the tags always start with `byron`.
 
 ### Pseudocode
 
@@ -179,12 +179,12 @@ def _patch_info(
         if not kind:
             kind = 'Macro'
         if not tag:
-            tag = FRAMEWORK
+            tag = SYNTAX
     elif issubclass(cls, FrameABC):
         if not kind:
             kind = 'Frame'
         if not tag:
-            tag = FRAMEWORK
+            tag = SYNTAX
     elif issubclass(cls, ParameterABC):
         if not tag:
             tag = 'parameter'
@@ -205,4 +205,4 @@ def _patch_info(
 
 ## force\_parent
 
-Sets the class that must be the parent of the element in the structure tree (`FORCED_PARENT`).
+Sets the class that must be the parent of the element in the syntactic tree (`FORCED_PARENT`).

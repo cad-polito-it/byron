@@ -38,8 +38,8 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC
 from byron.classes.selement import SElement
 from byron.classes.value_bag import ValueBag
-from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, FRAMEWORK, MACRO
-from byron.tools.graph import get_structure
+from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, MACRO, SYNTAX
+from byron.tools.graph import get_syntactic_tree
 
 # NOTE[GX]: Rewritten almost from scratch taking advantage of 'dataclasses'
 # (py>=3.7) and '@cached_property' (py>=3.8)
@@ -118,22 +118,22 @@ class NodeView:
 
     @cached_property
     def tree(self) -> nx.DiGraph:
-        """The structural tree of the genome."""
-        return get_structure(self.ref.graph)
+        """The syntactic tree of the genome."""
+        return get_syntactic_tree(self.ref.graph)
 
     @cached_property
     def parent(self) -> NodeView:
-        """NodeView of the parent in the structure tree"""
-        parent = next((u for u, v, k in self.ref.graph.in_edges(self.ref.node, data='_type') if k == FRAMEWORK), 0)
+        """NodeView of the parent in the syntactic tree"""
+        parent = next((u for u, v, k in self.ref.graph.in_edges(self.ref.node, data='_type') if k == SYNTAX), 0)
         return NodeView(NodeReference(self.ref.graph, parent))
 
     @property
     def children(self) -> list[NodeView]:
-        """NodeViews of all children in the structure tree"""
+        """NodeViews of all children in the syntactic tree"""
         return [
             NodeView(NodeReference(self.ref.graph, v))
             for u, v, d in self.ref.graph.out_edges(self.ref.node, data='_type')
-            if d == FRAMEWORK
+            if d == SYNTAX
         ]
 
     @cached_property
@@ -143,7 +143,7 @@ class NodeView:
         node = self.ref.node
         while node > 0:
             path.append(NodeView(NodeReference(self.ref.graph, node)))
-            node = next(u for u, v, k in self.ref.graph.in_edges(node, data='_type') if k == FRAMEWORK)
+            node = next(u for u, v, k in self.ref.graph.in_edges(node, data='_type') if k == SYNTAX)
         path.append(NodeView(NodeReference(self.ref.graph, node)))
         return tuple(reversed(path))
 
@@ -154,8 +154,8 @@ class NodeView:
 
     @cached_property
     def out_degree(self) -> int:
-        """Number of successors in the structure tree"""
-        return sum(1 for u, v, k in self.ref.graph.out_edges(self.ref.node, data='_type') if k == FRAMEWORK)
+        """Number of successors in the syntactic tree"""
+        return sum(1 for u, v, k in self.ref.graph.out_edges(self.ref.node, data='_type') if k == SYNTAX)
 
     @property
     def fields(self) -> list[str]:

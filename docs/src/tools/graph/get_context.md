@@ -5,7 +5,7 @@
 | **Source** | [`tools/graph.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/tools/graph.py) |
 | **Code time** | 13-Dec-2026 15:00:14 |
 | **Commit** | [`84735bf`](https://github.com/cad-polito-it/byron/commit/84735bfe1ab781621164b1f9a8a7a372a78fa9aa) *feat(tools): add get_context, the neighborhood of a node* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
@@ -14,7 +14,7 @@ Returns the neighborhood of a node in the tree and in the graph, as a [`NodeCont
 ## Pseudocode
 
 ```text
-T ← get_structure(G)                                                           # [1]
+T ← get_syntactic_tree(G)                                                           # [1]
 siblings ← ∅ if the node is NODE_ZERO else the children of its parent − {node}  # [2]
 return NodeContext(ancestors, descendants, siblings, LINK sources, LINK targets)   # [3]
 ```
@@ -25,7 +25,7 @@ return NodeContext(ancestors, descendants, siblings, LINK sources, LINK targets)
 def get_context(ref: NodeReference) -> NodeContext:
     # [step 1]
     G = ref.graph
-    T = get_structure(G)
+    T = get_syntactic_tree(G)
     # [step 2]
     if ref.node == NODE_ZERO:
         siblings = frozenset()

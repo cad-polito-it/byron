@@ -29,8 +29,8 @@
 Installed as the command ``byron`` (it needs the extra ``cli``, i.e., Typer).
 Without arguments, it lists the checkpoints in the current directory; see
 ``byron --help`` for the other commands. It needs no grammar written in
-Python (``x = byron.f....``): a checkpoint is the whole state of a run, and
-holds its grammar (the description of the framework, from the top frame) with
+Python (``x = byron.g....``): a checkpoint is the whole state of a run, and
+holds its grammar (the description of its elements, from the top frame) with
 the population; each command takes the grammar from the file it reads, so
 checkpoints of different grammars can be handled side by side.
 """
@@ -59,7 +59,7 @@ from byron.classes.jsonable import Jsonable
 from byron.classes.population import POPULATION_FORMAT, Population
 from byron.ea.checkpoint import Checkpointer, _fields
 from byron.fitness import fitness_from_json
-from byron.global_symbols import FRAME, FRAMEWORK, LINK, MACRO, matplotlib_available
+from byron.global_symbols import FRAME, LINK, MACRO, SYNTAX, matplotlib_available
 
 app = typer.Typer(
     help="Byron, an evolutionary source-code fuzzer: inspect checkpoints, save and plot their individuals.",
@@ -390,7 +390,7 @@ def _genome(
 
     The genome holds only what the plots need: the `_type` of each node
     (`MACRO` or `FRAME`, from the description of the grammar) and of each
-    edge (`FRAMEWORK` for the children, in order, `LINK` for references).
+    edge (`SYNTAX` for the children, in order, `LINK` for references).
     The nodes are numbered by `ids`; each element of the grammar gets its own
     color.
     """
@@ -409,7 +409,7 @@ def _genome(
             texts[n] = _macro_text(elements, node, ids)
     for node in individual['nodes']:
         for child in node['children']:
-            graph.add_edge(ids[node['id']], ids[child], _type=FRAMEWORK)
+            graph.add_edge(ids[node['id']], ids[child], _type=SYNTAX)
         for parameter in node.get('parameters', dict()).values():
             _, parameter = _current_form(elements, None, parameter)
             if parameter.get('target') is not None:

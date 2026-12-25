@@ -13,7 +13,7 @@ COMMENT = '#'
 
 def define_frame() -> type[byron.classes.FrameABC]:
     """Defines the grammar of the RISC-V assembly programs."""
-    prologue_main = byron.f.macro(
+    prologue_main = byron.g.macro(
         r"""# [prologue_main]
 .global asm_call
 
@@ -62,7 +62,7 @@ asm_call:
 # [end-prologue_main]"""
     )
 
-    epilogue_main = byron.f.macro(
+    epilogue_main = byron.g.macro(
         r"""# [epilogue_main]
 #Store temporaries registers
     pop a0
@@ -107,7 +107,7 @@ asm_call:
 # [end-epilogue_main]"""
     )
 
-    _prologue_sub = byron.f.macro(
+    _prologue_sub = byron.g.macro(
         r"""
 ; [prologue_sub]
 .globl	{_node}             ; -- Begin function {_node}
@@ -117,7 +117,7 @@ push ra
         _label='',  # No automatic creation of the label -- it's embedded as "{_node}:"
     )
 
-    _epilogue_sub = byron.f.macro(
+    _epilogue_sub = byron.g.macro(
         r"""; [epilogue_sub]
 pull ra
 jr ra
@@ -139,24 +139,24 @@ jr ra
     op_pool_weight = riscv_isa.get_operations_pool_weight()
     assert len(op_pool) == len(op_pool_weight), "The size of the poll must be equal to the size of the weight"
     #
-    # core_sub = byron.framework.bunch(
+    # core_sub = byron.grammar.bunch(
     #     op_pool, size=(1, 5 + 1), weights=op_pool_weight
     # )
-    # sub = byron.framework.sequence([prologue_sub, core_sub, epilogue_sub])
-    # op_JL_imm = byron.f.macro(
+    # sub = byron.grammar.sequence([prologue_sub, core_sub, epilogue_sub])
+    # op_JL_imm = byron.g.macro(
     #     "jal {label}",
-    #     label=byron.f.global_reference(
+    #     label=byron.g.global_reference(
     #         sub, creative_zeal=1, first_macro=True
     #     ),
     # )
-    # op_JL_reg = byron.f.macro("jalr {reg}")  # Maybe not feasible
+    # op_JL_reg = byron.g.macro("jalr {reg}")  # Maybe not feasible
 
-    core_main = byron.framework.bunch(
+    core_main = byron.grammar.bunch(
         op_pool,  # + op_JL_imm, op_JL_reg
         size=(2, 4 + 1),
         weights=op_pool_weight,  # +1...
     )
 
-    main = byron.framework.sequence([prologue_main, core_main, epilogue_main])
+    main = byron.grammar.sequence([prologue_main, core_main, epilogue_main])
 
     return main

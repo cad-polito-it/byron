@@ -16,13 +16,13 @@ class RiscvIsa:
 
     def __init__(self, operations: Dict[RiscvInstructionFormat, Collection[str]], registers: Collection[str]) -> None:
         assert len(registers) > 0, "No registers initialized"
-        # self._registers = byron.f.choice_parameter(registers)
+        # self._registers = byron.g.choice_parameter(registers)
         self._registers = registers
 
         self._operations = {}
         for instruction_format, ops in operations.items():
             assert len(ops) > 0, f"{instruction_format} format defined with no instructions"
-            # self._operations[instruction_format] = byron.f.choice_parameter(
+            # self._operations[instruction_format] = byron.g.choice_parameter(
             #     ops
             # )
             self._operations[instruction_format] = ops

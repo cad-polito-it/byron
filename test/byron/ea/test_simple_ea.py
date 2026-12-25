@@ -25,15 +25,15 @@ MU = 5
 
 
 @byron.fitness_function
-def onemax(genotype: str) -> float:
-    """Counts the ones in the genotype."""
-    return float(sum(b == '1' for b in genotype))
+def onemax(phenotype: str) -> float:
+    """Counts the ones in the phenotype."""
+    return float(sum(b == '1' for b in phenotype))
 
 
 @pytest.fixture(scope='module')
 def top_frame() -> type:
     """A single macro holding a binary string."""
-    return byron.f.sequence([byron.f.macro('{v}', v=byron.f.array_parameter('01', GENOME_LENGTH))])
+    return byron.g.sequence([byron.g.macro('{v}', v=byron.g.array_parameter('01', GENOME_LENGTH))])
 
 
 @pytest.fixture(scope='module')

@@ -25,24 +25,24 @@ from byron.classes.parameter import (
     ParameterIntegerABC,
     ParameterLocalReferenceABC,
 )
-from byron.global_symbols import FRAMEWORK, LINK
+from byron.global_symbols import LINK, SYNTAX
 from byron.operators.graph_tools import fasten_subtree_parameters
 from byron.operators.initializers import generate_individual
 from byron.operators.mutations import parameter_alternative_mutation, parameter_mutation_any
 from byron.operators.xover_tools import _copy_subtrees, _has_legal_target
 
-f = byron.f
+g = byron.g
 
 
 def make_grammar() -> type:
     """Jumps to a sibling, to a procedure or to a fixed place, or a number."""
-    number = f.integer_parameter(0, 1_000_000)
-    ret = f.macro('ret')
-    procedure = f.sequence([f.macro('proc_{_node}:', _label=''), f.bunch([f.macro('add {n}', n=number)], size=3), ret])
-    far = f.global_reference(procedure, creative_zeal=1, first_macro=True)
-    jump = f.macro('jump {t}', t=f.local_reference() | far | 'end')
-    nested = f.macro('call {t} {n}', t=number | [f.local_reference(loop=False) | [far | 'nil']], n=number)
-    return f.sequence([f.bunch([jump, nested, f.macro('nop')], size=(3, 9)), 'end:'])
+    number = g.integer_parameter(0, 1_000_000)
+    ret = g.macro('ret')
+    procedure = g.sequence([g.macro('proc_{_node}:', _label=''), g.bunch([g.macro('add {n}', n=number)], size=3), ret])
+    far = g.global_reference(procedure, creative_zeal=1, first_macro=True)
+    jump = g.macro('jump {t}', t=g.local_reference() | far | 'end')
+    nested = g.macro('call {t} {n}', t=number | [g.local_reference(loop=False) | [far | 'nil']], n=number)
+    return g.sequence([g.bunch([jump, nested, g.macro('nop')], size=(3, 9)), 'end:'])
 
 
 @pytest.fixture(scope='module')
@@ -136,7 +136,7 @@ def test_a_saved_target_must_exist(top_frame: type) -> None:
 
 
 def test_fingerprint_sees_the_target() -> None:
-    top_frame = f.sequence([f.macro('to {t}', t=f.alternative([f.local_reference()])), 'a', 'b'])
+    top_frame = g.sequence([g.macro('to {t}', t=g.alternative([g.local_reference()])), 'a', 'b'])
     (individual,) = individuals(top_frame, 1)
     (parameter,) = individual.parameters
     fingerprints = set()
@@ -156,7 +156,7 @@ def test_copy_in_another_genome(top_frame: type) -> None:
                 p.value = int(root)
         receiver = Individual(top_frame)
         (new_root,) = _copy_subtrees(G, [root], receiver.genome)
-        receiver.genome.add_edge(0, new_root, _type=FRAMEWORK)
+        receiver.genome.add_edge(0, new_root, _type=SYNTAX)
         old = [p for n in _nodes(G, root) for p in _alternatives_of(G, n)]
         new = [p for n in _nodes(receiver.genome, new_root) for p in _alternatives_of(receiver.genome, n)]
         assert len(old) == len(new)
@@ -199,8 +199,8 @@ def test_the_old_edge_leaves_with_the_form(top_frame: type) -> None:
 
 def test_abort_without_a_target() -> None:
     """A form without a legal target is a failure, never an unset reference."""
-    only = f.macro('to {t}', t='x' | f.local_reference(backward=True, loop=False, forward=False))
-    top_frame = f.sequence([only])
+    only = g.macro('to {t}', t='x' | g.local_reference(backward=True, loop=False, forward=False))
+    top_frame = g.sequence([only])
     byron.rrandom.seed(42)
     parent = next(i for i in iter(lambda: Individual(top_frame), None) if _unrolled(i, top_frame))
     for _ in range(10):
@@ -256,10 +256,10 @@ def test_every_operator_keeps_the_references_legal(top_frame: type) -> None:
 
 def test_packed_tree_with_references() -> None:
     """A partial mutation of a frame parameter copies the tree."""
-    label = f.macro('l{_node};', _label='')
-    jump = f.macro('j{t}{n};', t=f.local_reference(loop=False) | 'x', n=f.integer_parameter(0, 100))
-    block = f.sequence([f.bunch([label, jump], size=(3, 6))])
-    top_frame = f.sequence([f.macro('do {b}', b=f.frame_parameter(block))])
+    label = g.macro('l{_node};', _label='')
+    jump = g.macro('j{t}{n};', t=g.local_reference(loop=False) | 'x', n=g.integer_parameter(0, 100))
+    block = g.sequence([g.bunch([label, jump], size=(3, 6))])
+    top_frame = g.sequence([g.macro('do {b}', b=g.frame_parameter(block))])
     (individual, *_) = individuals(top_frame, 1)
     made = 0
     for _ in range(100):

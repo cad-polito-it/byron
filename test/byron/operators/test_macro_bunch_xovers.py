@@ -40,10 +40,10 @@ STRENGTH_CROSSOVERS = ('swap', 'uniform')
 @pytest.fixture(scope='module')
 def plain() -> type[FrameABC]:
     """A single bunch of additions, without references."""
-    add = byron.f.macro(
-        'add {v}, {n}', v=byron.f.choice_parameter(['x', 'y', 'z']), n=byron.f.integer_parameter(0, 100)
+    add = byron.g.macro(
+        'add {v}, {n}', v=byron.g.choice_parameter(['x', 'y', 'z']), n=byron.g.integer_parameter(0, 100)
     )
-    return byron.f.sequence([byron.f.bunch([add], size=(2, 9), name='MbxPlainBody')], name='MbxPlain')
+    return byron.g.sequence([byron.g.bunch([add], size=(2, 9), name='MbxPlainBody')], name='MbxPlain')
 
 
 @pytest.fixture(scope='module')
@@ -53,20 +53,20 @@ def assembly() -> type[FrameABC]:
     The same bunch class appears in two different sequences, so its context
     of length 2 differs, while its context of length 1 does not.
     """
-    f = byron.f
-    var = f.macro('{v}', v=f.choice_parameter(['x', 'y']))
-    cond = f.sequence([var, f.macro(' {o} ', o=f.choice_parameter(['<', '>'])), var])
-    add = f.macro('add {v}, {n}', v=f.choice_parameter(['x', 'y']), n=f.integer_parameter(1, 4))
-    jmp = f.macro('jmp {t}', t=f.local_reference(backward=True, loop=False, forward=False))
-    branch = f.macro(
-        'if {c} goto {t}', c=f.frame_parameter(cond), t=f.local_reference(backward=False, loop=False, forward=True)
+    g = byron.g
+    var = g.macro('{v}', v=g.choice_parameter(['x', 'y']))
+    cond = g.sequence([var, g.macro(' {o} ', o=g.choice_parameter(['<', '>'])), var])
+    add = g.macro('add {v}, {n}', v=g.choice_parameter(['x', 'y']), n=g.integer_parameter(1, 4))
+    jmp = g.macro('jmp {t}', t=g.local_reference(backward=True, loop=False, forward=False))
+    branch = g.macro(
+        'if {c} goto {t}', c=g.frame_parameter(cond), t=g.local_reference(backward=False, loop=False, forward=True)
     )
-    proc = f.sequence([f.macro('proc_{_node}:', _label=''), f.bunch([add], size=(1, 3)), f.macro('ret')])
-    call = f.macro('call proc_{p}', p=f.global_reference(proc, creative_zeal=1, first_macro=True))
-    body = f.bunch([add, jmp, branch, call], size=(3, 9), name='MbxAsmBody')
-    first = f.sequence([f.macro('first:'), body], name='MbxAsmFirst')
-    second = f.sequence([f.macro('second:'), body], name='MbxAsmSecond')
-    return f.sequence([first, second, f.macro('halt')], name='MbxAsm')
+    proc = g.sequence([g.macro('proc_{_node}:', _label=''), g.bunch([add], size=(1, 3)), g.macro('ret')])
+    call = g.macro('call proc_{p}', p=g.global_reference(proc, creative_zeal=1, first_macro=True))
+    body = g.bunch([add, jmp, branch, call], size=(3, 9), name='MbxAsmBody')
+    first = g.sequence([g.macro('first:'), body], name='MbxAsmFirst')
+    second = g.sequence([g.macro('second:'), body], name='MbxAsmSecond')
+    return g.sequence([first, second, g.macro('halt')], name='MbxAsm')
 
 
 def _population(top_frame: type[FrameABC], n: int, seed: int) -> list[Individual]:
@@ -249,7 +249,7 @@ def test_uniform(seed: int, plain: type[FrameABC]) -> None:
 
 def test_no_compatible_bunch() -> None:
     """Without macro bunches, every crossover aborts."""
-    top = byron.f.sequence([byron.f.macro('x {v}', v=byron.f.integer_parameter(0, 9))], name='MbxNoBunch')
+    top = byron.g.sequence([byron.g.macro('x {v}', v=byron.g.integer_parameter(0, 9))], name='MbxNoBunch')
     parents = _population(top, 2, 0)
     for name in NAMES:
         assert getattr(mbx, name)(*parents) == []

@@ -9,7 +9,7 @@
 
 ## Overview
 
-Base class of the parameters whose value is built from an array of symbols (`_raw_value`, a list, or `None` before the first assignment); the framework classes created by [`byron.f.array_parameter`](../../framework/parameter/array_parameter.md) derive from it. The value is the text made of the symbols, so the serialization keeps both.
+Base class of the parameters whose value is built from an array of symbols (`_raw_value`, a list, or `None` before the first assignment); the classes created by [`byron.g.array_parameter`](../../grammar/parameter/array_parameter.md) derive from it. The value is the text made of the symbols, so the serialization keeps both.
 
 ## `to_json`
 

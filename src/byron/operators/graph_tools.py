@@ -45,7 +45,7 @@ from byron.classes.node import NODE_ZERO, Node
 from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC, ParameterSharedABC
 from byron.classes.selement import SElement
-from byron.global_symbols import FRAME, FRAMEWORK, MACRO, PARANOIA_VALUE_ERROR, SE_DIRECTORY
+from byron.global_symbols import FRAME, MACRO, PARANOIA_VALUE_ERROR, SE_DIRECTORY, SYNTAX
 from byron.randy import rrandom
 from byron.tools.graph import fasten_subtree_parameters, get_node_parameters
 from byron.user_messages.checks import check_valid_types
@@ -77,7 +77,7 @@ def unroll_individual(individual: Individual, top: type[FrameABC]) -> int | None
     new_node_reference = unroll_selement(top, G)
     if not new_node_reference:
         return None
-    G.add_edge(NODE_ZERO, new_node_reference.node, _type=FRAMEWORK)
+    G.add_edge(NODE_ZERO, new_node_reference.node, _type=SYNTAX)
     initialize_subtree(new_node_reference)
 
     if individual.valid:
@@ -225,7 +225,7 @@ def _unroll_frame(frame_class: type[FrameABC], G: nx.classes.MultiDiGraph, depth
     G.nodes[node_id]['_selement'] = frame_instance
     for f in frame_instance.successors:
         new_node_id = _recursive_unroll(f, G, depths)
-        G.add_edge(node_id, new_node_id, _type=FRAMEWORK)  # Checkout test/paranoia/networkx
+        G.add_edge(node_id, new_node_id, _type=SYNTAX)  # Checkout test/paranoia/networkx
 
     return node_id
 

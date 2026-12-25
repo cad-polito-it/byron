@@ -25,8 +25,8 @@ from byron.operators.mutations import parameter_mutation_any
 @pytest.fixture(scope='module')
 def top_frame() -> type:
     """Two macros with many values, so that random individuals differ."""
-    value = byron.f.integer_parameter(0, 1_000_000)
-    return byron.f.sequence([byron.f.macro('a {v}', v=value), byron.f.macro('b {v}', v=value)])
+    value = byron.g.integer_parameter(0, 1_000_000)
+    return byron.g.sequence([byron.g.macro('a {v}', v=value), byron.g.macro('b {v}', v=value)])
 
 
 @pytest.fixture

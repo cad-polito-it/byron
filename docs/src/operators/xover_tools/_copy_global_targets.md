@@ -5,7 +5,7 @@
 | **Source** | [`operators/xover_tools.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/operators/xover_tools.py) |
 | **Code time** | 21-Dec-2026 13:26:57 |
 | **Commit** | [`7766d17`](https://github.com/cad-polito-it/byron/commit/7766d176e4bd287c18941c715d10004530121a4e) *feat(operators)!: replace the crossovers with macro-bunch and frame xovers* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Doc time** | 25-Dec-2026 18:56:15 |
 
 ## Overview
 
@@ -43,7 +43,7 @@ def _copy_global_targets(donor, old, G, new, copies) -> None:
             # [step 4]
             if root not in copies:
                 (copies[root],) = _copy_subtrees(donor, [root], G, copies=copies)
-                G.add_edge(NODE_ZERO, copies[root], _type=FRAMEWORK)
+                G.add_edge(NODE_ZERO, copies[root], _type=SYNTAX)
             # [step 5]
             param.value = _subtree(G, copies[root])[_subtree(donor, root).index(donor_param.value)]
 ```

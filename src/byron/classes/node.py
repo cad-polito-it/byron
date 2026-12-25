@@ -51,7 +51,7 @@ class Node(int):
         """Sets the graph node labels to unique numbers.
 
         The order of the nodes and of the edges is kept, and so is the order
-        of the children of each node in the structure tree.
+        of the children of each node in the syntactic tree.
         """
         from byron.classes.node_reference import NodeReference
         from byron.tools.graph import fasten_subtree_parameters
@@ -66,14 +66,14 @@ class Node(int):
     def relabel_to_canonic_form(G: nx.MultiDiGraph) -> nx.MultiDiGraph:
         """Sets the graph node labels to canonical labels.
 
-        Nodes are numbered in the depth-first preorder of the structure tree
+        Nodes are numbered in the depth-first preorder of the syntactic tree
         from `NODE_ZERO`, i.e., in the order of the phenotype, then the nodes
         it does not reach, if any, in graph order.
         """
         from byron.classes.node_reference import NodeReference
-        from byron.tools.graph import fasten_subtree_parameters, get_structure
+        from byron.tools.graph import fasten_subtree_parameters, get_syntactic_tree
 
-        order = list(nx.dfs_preorder_nodes(get_structure(G), NODE_ZERO)) if NODE_ZERO in G else list()
+        order = list(nx.dfs_preorder_nodes(get_syntactic_tree(G), NODE_ZERO)) if NODE_ZERO in G else list()
         reached = set(order)
         order += [n for n in G.nodes if n not in reached]
         new_labels = {k: Node(i) for i, k in enumerate(order)}
@@ -90,7 +90,7 @@ def _relabel_nodes_ordered(G: nx.MultiDiGraph, mapping: dict, H: nx.MultiDiGraph
     """Relabels the nodes of a genome, keeping the order of nodes and edges.
 
     The order of the edges in the adjacency of a node is the order of its
-    children in the structure tree, which `nx.relabel_nodes` does not keep
+    children in the syntactic tree, which `nx.relabel_nodes` does not keep
     when it works in place.
 
     Parameters

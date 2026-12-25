@@ -11,14 +11,14 @@ NUM_BITS = 500
 
 
 @byron.fitness_function
-def fitness(genotype):
+def fitness(phenotype):
     """Parametric 1-max"""
-    return sum(b == '1' for b in genotype)
+    return sum(b == '1' for b in phenotype)
 
 
 def main():
-    macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS + 1))
-    top_frame = byron.f.sequence([macro])
+    macro = byron.g.macro('{v}', v=byron.g.array_parameter('01', NUM_BITS + 1))
+    top_frame = byron.g.sequence([macro])
 
     # evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
     # evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend='thread_pool')

@@ -28,7 +28,7 @@
 
 A checkpoint is a `Population` saved with `save_json` (see
 `byron.classes.jsonable`), and always the whole state of a run: the grammar
-(the framework, from the top frame), the individuals with their phenotypes,
+(from the top frame), the individuals with their phenotypes,
 the global and extra parameters, and the state of the run. The EAs save and
 load it through `Checkpointer`; `save_checkpoint` and `load_checkpoint` do the
 same, by hand.

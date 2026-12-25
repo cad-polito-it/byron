@@ -5,11 +5,11 @@
 | **Source** | [`classes/node.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/node.py) |
 | **Code time** | 18-Dec-2026 18:33:57 |
 | **Commit** | [`f7298b6`](https://github.com/cad-polito-it/byron/commit/f7298b6b7caf7a1d689a4b83dcf1e77c1da2ce71) *fix(graph): honor the order of the children everywhere (H5)* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
-Relabels the nodes of a genome keeping the order of the nodes and of the edges. The order of the edges in the adjacency of a node is the order of its children in the structure tree, which `nx.relabel_nodes` does not keep when it works in place. `H` is the graph that receives the relabeled genome: `G` itself to relabel in place, or an empty graph to get a copy; the attribute dictionaries are copied, but the objects in them are shared. Nodes not in the mapping keep their label. Returns `H`. Used by [`Node.reset_labels`](Node.md) and `Node.relabel_to_canonic_form`.
+Relabels the nodes of a genome keeping the order of the nodes and of the edges. The order of the edges in the adjacency of a node is the order of its children in the syntactic tree, which `nx.relabel_nodes` does not keep when it works in place. `H` is the graph that receives the relabeled genome: `G` itself to relabel in place, or an empty graph to get a copy; the attribute dictionaries are copied, but the objects in them are shared. Nodes not in the mapping keep their label. Returns `H`. Used by [`Node.reset_labels`](Node.md) and `Node.relabel_to_canonic_form`.
 
 ## Pseudocode
 

@@ -9,7 +9,7 @@
 
 ## Overview
 
-Generates a valid random individual by calling [`random_individual`](random_individual.md) up to `max_attempts` times (`MAX_ATTEMPTS`, 10,000, by default). It is not a genetic operator: a convenience for code that needs one individual, such as tests, notebooks and `show_element`, now that `random_individual` makes one attempt per call and aborts if it fails (the retries of fix L33 were moved here, 22-dec-2026). Raises [`ByronError`](../../user_messages/exception/ByronError.md) if no call gives a valid individual, e.g., because every production of a [`bnf`](../../framework/bnf/bnf.md) rule is recursive, or a check can never hold; the message names the most frequent reason, taken from the abort reasons recorded since the start of the call.
+Generates a valid random individual by calling [`random_individual`](random_individual.md) up to `max_attempts` times (`MAX_ATTEMPTS`, 10,000, by default). It is not a genetic operator: a convenience for code that needs one individual, such as tests, notebooks and `show_element`, now that `random_individual` makes one attempt per call and aborts if it fails (the retries of fix L33 were moved here, 22-dec-2026). Raises [`ByronError`](../../user_messages/exception/ByronError.md) if no call gives a valid individual, e.g., because every production of a [`bnf`](../../grammar/bnf/bnf.md) rule is recursive, or a check can never hold; the message names the most frequent reason, taken from the abort reasons recorded since the start of the call.
 
 ## Pseudocode
 

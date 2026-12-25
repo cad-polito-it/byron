@@ -34,7 +34,6 @@ __all__ = [
     'DEFAULT_OPTIONS',
     'FITNESS_FUNCTION',
     'FRAME',
-    'FRAMEWORK',
     'FRAME_IS_ALTERNATIVE',
     'FRAME_IS_BNF',
     'FRAME_IS_MACRO_BUNCH',
@@ -52,6 +51,7 @@ __all__ = [
     'PARANOIA_VALUE_ERROR',
     'SE_DIRECTORY',
     'STRIPPED_PARAMETERS',
+    'SYNTAX',
     '__author__',
     '__codename__',
     '__copyright__',
@@ -161,16 +161,17 @@ LOGGING_ERROR = logging.ERROR
 ATTRIBUTE_PROVIDERS = '_providers'
 ATTRIBUTE_SELEMENT = '_selement'
 ATTRIBUTE_SHARED = '_shared'  # the values of the shared parameters of a genome
-ATTRIBUTE_SIGNATURE = '_signature'  # digest of the grammar, see byron.f.signature
+ATTRIBUTE_SIGNATURE = '_signature'  # digest of the grammar, see byron.g.signature
 BYRON_TAG = 'To have joy, one must share it'
 FITNESS_FUNCTION = 'fitness_function'
-FRAMEWORK = 'framework'
 FRAME_IS_ALTERNATIVE = 'alternative'
 FRAME_IS_BNF = 'bunch'
 FRAME_IS_MACRO_BUNCH = 'bunch'
 FRAME_IS_SEQUENCE = 'sequence'
 GENETIC_OPERATOR = 'genetic_operator'
 LINK = 'link'
+# NOTE[CC]: was `FRAMEWORK`; the edges of the syntactic tree (25-dec-2026)
+SYNTAX = 'syntax'
 FRAME = 'frame'
 MACRO = 'macro'
 PARANOIA_SYSTEM_ERROR = 'SystemError (paranoia check)'

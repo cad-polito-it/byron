@@ -61,18 +61,18 @@ def test_threads_get_unique_ids() -> None:
 def test_ids_come_from_the_process_counters() -> None:
     node, key, individual = IDS.last('node'), IDS.last('parameter'), IDS.last('individual')
     assert byron.classes.node.Node() == node + 1
-    assert byron.f.integer_parameter(0, 10)().key == key + 1
-    frame = byron.f.sequence([byron.f.macro('nop')])
+    assert byron.g.integer_parameter(0, 10)().key == key + 1
+    frame = byron.g.sequence([byron.g.macro('nop')])
     assert byron.classes.individual.Individual(frame).id == individual + 1
-    first, second = byron.f.sequence([byron.f.macro('a')]), byron.f.sequence([byron.f.macro('b')])
+    first, second = byron.g.sequence([byron.g.macro('a')]), byron.g.sequence([byron.g.macro('b')])
     assert re.fullmatch(r'⎨\w+\$\d+⎬', first.BYRON_CLASS_ID) and first.BYRON_CLASS_ID != second.BYRON_CLASS_ID
 
 
 GRAMMAR = """
 import byron
-f = byron.f
-var = f.macro('{v}', v=f.choice_parameter(['x', 'y']))
-top = f.sequence([f.bunch([var, f.macro('nop')], size=(1, 4))])
+g = byron.g
+var = g.macro('{v}', v=g.choice_parameter(['x', 'y']))
+top = g.sequence([g.bunch([var, g.macro('nop')], size=(1, 4))])
 print(top.BYRON_CLASS_ID, top.BYRON_CLASS_NAME, var.BYRON_CLASS_ID)
 """
 

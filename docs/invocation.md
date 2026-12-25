@@ -33,12 +33,12 @@ NUM_BITS = 100
 
 
 @byron.fitness_function
-def fitness(genotype: str) -> int:
-    return sum(b == '1' for b in genotype)
+def fitness(phenotype: str) -> int:
+    return sum(b == '1' for b in phenotype)
 
 
-macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS))
-top_frame = byron.f.sequence([macro])
+macro = byron.g.macro('{v}', v=byron.g.array_parameter('01', NUM_BITS))
+top_frame = byron.g.sequence([macro])
 
 evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend=None)
 population = byron.ea.simple_ea(top_frame, evaluator, parameters={'max_generation': 200}, max_fitness=NUM_BITS)

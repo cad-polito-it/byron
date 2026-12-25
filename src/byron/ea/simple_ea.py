@@ -44,8 +44,8 @@ from byron.classes.fitness import FitnessABC
 from byron.classes.macro import Macro
 from byron.classes.population import Population
 from byron.fitness import fitness_like
-from byron.framework.framework import FrameLike, as_frame
 from byron.global_symbols import LOGGING_INFO, PARANOIA_TYPE_ERROR, notebook_mode
+from byron.grammar.frame import FrameLike, as_frame
 from byron.randy import rrandom
 from byron.registry import Statistics
 from byron.status import get_operators

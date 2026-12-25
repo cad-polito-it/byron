@@ -12,26 +12,26 @@ COMMENT = ';'
 
 def define_frame() -> type[byron.classes.FrameABC]:
     """Defines the grammar of the ARM64 assembly programs."""
-    register = byron.f.choice_parameter([f"x{n}" for n in range(4)])
-    int8 = byron.f.integer_parameter(0, 2**8)
-    _int16 = byron.f.integer_parameter(0, 2**16)
+    register = byron.g.choice_parameter([f"x{n}" for n in range(4)])
+    int8 = byron.g.integer_parameter(0, 2**8)
+    _int16 = byron.g.integer_parameter(0, 2**16)
 
-    # operations_rrr = byron.f.choice_parameter(
+    # operations_rrr = byron.g.choice_parameter(
     #     ['add', 'sub', 'and', 'eon', 'eor']
     # )
-    operations_rrr = byron.f.choice_parameter(['add', 'sub'])
-    operations_rri = byron.f.choice_parameter(['add', 'sub'])
-    op_rrr = byron.f.macro('{op} {r1}, {r2}, {r3}', op=operations_rrr, r1=register, r2=register, r3=register)
-    op_rri = byron.f.macro('{op} {r1}, {r2}, #{imm:#x}', op=operations_rri, r1=register, r2=register, imm=int8)
+    operations_rrr = byron.g.choice_parameter(['add', 'sub'])
+    operations_rri = byron.g.choice_parameter(['add', 'sub'])
+    op_rrr = byron.g.macro('{op} {r1}, {r2}, {r3}', op=operations_rrr, r1=register, r2=register, r3=register)
+    op_rri = byron.g.macro('{op} {r1}, {r2}, #{imm:#x}', op=operations_rri, r1=register, r2=register, imm=int8)
 
-    conditions = byron.f.choice_parameter(
+    conditions = byron.g.choice_parameter(
         ['eq', 'ne', 'cs', 'hs', 'cc', 'lo', 'mi', 'pl', 'vs', 'vc', 'hi', 'ls', 'ge', 'lt', 'gt', 'le', 'al']
     )
-    branch = byron.f.macro(
-        'b{cond} {label}', cond=conditions, label=byron.f.local_reference(backward=True, loop=False, forward=True)
+    branch = byron.g.macro(
+        'b{cond} {label}', cond=conditions, label=byron.g.local_reference(backward=True, loop=False, forward=True)
     )
 
-    prologue_main = byron.f.macro(
+    prologue_main = byron.g.macro(
         r"""; [prologue_main]
 .section	__TEXT,__text,regular,pure_instructions
 .globl	_onemax                         ; -- Begin function onemax
@@ -46,10 +46,10 @@ mov x2, #{init}
 mov x3, #{init}
 add x0, x0, #0
 ; [end-prologue_main]""",
-        init=byron.f.integer_parameter(-15, 16),
+        init=byron.g.integer_parameter(-15, 16),
     )
 
-    epilogue_main = byron.f.macro(
+    epilogue_main = byron.g.macro(
         r"""; [epilogue_main]
 ldp	x29, x30, [sp], #16             ; 16-byte Folded Reload
 ret
@@ -57,7 +57,7 @@ ret
 ; [end-epilogue_main]"""
     )
 
-    prologue_sub = byron.f.macro(
+    prologue_sub = byron.g.macro(
         r"""
 ; [prologue_sub]
 .globl	{_node}             ; -- Begin function {_node}
@@ -69,7 +69,7 @@ sub	sp, sp, #16
         _label='',  # No automatic creation of the label -- it's embedded as "{_node}:"
     )
 
-    epilogue_sub = byron.f.macro(
+    epilogue_sub = byron.g.macro(
         r"""; [epilogue_sub]
 str	x8, [sp, #8]
 add	sp, sp, #16
@@ -78,19 +78,19 @@ ret
 ; [end-epilogue_sub]"""
     )
 
-    core_sub = byron.framework.bunch(
+    core_sub = byron.grammar.bunch(
         [op_rrr, op_rri, branch],
         size=(1, 5 + 1),
         weights=[operations_rrr.NUM_ALTERNATIVES, operations_rri.NUM_ALTERNATIVES, 1],
     )
-    sub = byron.framework.sequence([prologue_sub, core_sub, epilogue_sub])
-    branch_link = byron.f.macro("bl {label}", label=byron.f.global_reference(sub, creative_zeal=1, first_macro=True))
+    sub = byron.grammar.sequence([prologue_sub, core_sub, epilogue_sub])
+    branch_link = byron.g.macro("bl {label}", label=byron.g.global_reference(sub, creative_zeal=1, first_macro=True))
 
-    core_main = byron.framework.bunch(
+    core_main = byron.grammar.bunch(
         [op_rrr, op_rri, branch, branch_link],
         size=(10, 15 + 1),
         weights=[operations_rrr.NUM_ALTERNATIVES, operations_rri.NUM_ALTERNATIVES, 1, 1],
     )
-    main = byron.framework.sequence([prologue_main, core_main, epilogue_main])
+    main = byron.grammar.sequence([prologue_main, core_main, epilogue_main])
 
     return main

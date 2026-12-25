@@ -35,20 +35,20 @@ def assembly() -> type[FrameABC]:
     The same bunch class appears in two different sequences, so its context
     of length 2 differs, while its context of length 1 does not.
     """
-    f = byron.f
-    var = f.macro('{v}', v=f.choice_parameter(['x', 'y', 'z', 'w']))
-    cond = f.sequence([var, f.macro(' {o} ', o=f.choice_parameter(['<', '>', '=='])), var])
-    add = f.macro('add {v}, {n}', v=f.choice_parameter(['x', 'y']), n=f.integer_parameter(1, 100))
-    jmp = f.macro('jmp {t}', t=f.local_reference(backward=True, loop=False, forward=False))
-    branch = f.macro(
-        'if {c} goto {t}', c=f.frame_parameter(cond), t=f.local_reference(backward=False, loop=False, forward=True)
+    g = byron.g
+    var = g.macro('{v}', v=g.choice_parameter(['x', 'y', 'z', 'w']))
+    cond = g.sequence([var, g.macro(' {o} ', o=g.choice_parameter(['<', '>', '=='])), var])
+    add = g.macro('add {v}, {n}', v=g.choice_parameter(['x', 'y']), n=g.integer_parameter(1, 100))
+    jmp = g.macro('jmp {t}', t=g.local_reference(backward=True, loop=False, forward=False))
+    branch = g.macro(
+        'if {c} goto {t}', c=g.frame_parameter(cond), t=g.local_reference(backward=False, loop=False, forward=True)
     )
-    proc = f.sequence([f.macro('proc_{_node}:', _label=''), f.bunch([add], size=(1, 3)), f.macro('ret')])
-    call = f.macro('call proc_{p}', p=f.global_reference(proc, creative_zeal=1, first_macro=True))
-    body = f.bunch([add, jmp, branch, call], size=(3, 9), name='FxAsmBody')
-    first = f.sequence([f.macro('first:'), body], name='FxAsmFirst')
-    second = f.sequence([f.macro('second:'), body], name='FxAsmSecond')
-    return f.sequence([first, second, f.macro('halt')], name='FxAsm')
+    proc = g.sequence([g.macro('proc_{_node}:', _label=''), g.bunch([add], size=(1, 3)), g.macro('ret')])
+    call = g.macro('call proc_{p}', p=g.global_reference(proc, creative_zeal=1, first_macro=True))
+    body = g.bunch([add, jmp, branch, call], size=(3, 9), name='FxAsmBody')
+    first = g.sequence([g.macro('first:'), body], name='FxAsmFirst')
+    second = g.sequence([g.macro('second:'), body], name='FxAsmSecond')
+    return g.sequence([first, second, g.macro('halt')], name='FxAsm')
 
 
 def _population(top_frame: type[FrameABC], n: int, seed: int) -> list[Individual]:
@@ -147,8 +147,8 @@ def test_swap_of_a_single_macro_exchanges_its_values() -> None:
     Two macros, so that a child is never a copy of the other parent, which
     the wrapper would drop as a no-op.
     """
-    value = byron.f.integer_parameter(0, 1_000_000)
-    top = byron.f.sequence([byron.f.macro('a {v}', v=value), byron.f.macro('b {v}', v=value)])
+    value = byron.g.integer_parameter(0, 1_000_000)
+    top = byron.g.sequence([byron.g.macro('a {v}', v=value), byron.g.macro('b {v}', v=value)])
     p1, p2 = _population(top, 2, 20)
     (a1, b1), (a2, b2) = lines(p1), lines(p2)
     assert a1 != a2 and b1 != b2
@@ -159,14 +159,14 @@ def test_swap_of_a_single_macro_exchanges_its_values() -> None:
 
 def test_a_swap_that_copies_a_parent_aborts() -> None:
     """With a single macro, each child would be a copy of the other parent."""
-    top = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
+    top = byron.g.sequence([byron.g.macro('{v}', v=byron.g.integer_parameter(0, 1_000_000))])
     p1, p2 = _population(top, 2, 20)
     assert lines(p1) != lines(p2)
     assert fx.swap_frame_exact(p1, p2) == []
 
 
 def test_identical_subtrees_abort() -> None:
-    top = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
+    top = byron.g.sequence([byron.g.macro('{v}', v=byron.g.integer_parameter(0, 1_000_000))])
     (p1,) = _population(top, 1, 21)
     for name in NAMES:
         assert getattr(fx, name)(p1, p1) == []
@@ -174,7 +174,7 @@ def test_identical_subtrees_abort() -> None:
 
 def test_no_candidate_aborts() -> None:
     """Macros without parameters are never swapped, nor is the body."""
-    top = byron.f.sequence([byron.f.macro('nop'), byron.f.macro('halt')])
+    top = byron.g.sequence([byron.g.macro('nop'), byron.g.macro('halt')])
     p1, p2 = _population(top, 2, 0)
     for name in NAMES:
         assert getattr(fx, name)(p1, p2) == []
@@ -196,9 +196,9 @@ def test_the_body_is_never_swapped(assembly: type[FrameABC], chosen: list[tuple[
 
 def test_swap_keeps_the_position() -> None:
     """The new subtree takes the place of the old one, not the last one."""
-    pro = byron.f.alternative([byron.f.macro('pro {x}', x=byron.f.integer_parameter(0, 1000))])
-    mid = byron.f.macro('mid {x}', x=byron.f.integer_parameter(0, 1000))
-    top = byron.f.sequence([pro, mid, byron.f.macro('epilogue')])
+    pro = byron.g.alternative([byron.g.macro('pro {x}', x=byron.g.integer_parameter(0, 1000))])
+    mid = byron.g.macro('mid {x}', x=byron.g.integer_parameter(0, 1000))
+    top = byron.g.sequence([pro, mid, byron.g.macro('epilogue')])
     offspring = 0
     for p1, p2 in zip(*[iter(_population(top, 60, 8))] * 2):
         for o in fx.swap_frame_any(p1, p2):
@@ -209,10 +209,10 @@ def test_swap_keeps_the_position() -> None:
 
 def test_swap_copies_the_called_procedures() -> None:
     """A swapped call, or procedure, gives the donor's procedure."""
-    body = byron.f.macro('proc {x}', x=byron.f.integer_parameter(0, 1_000_000))
-    procedure = byron.f.sequence([body, byron.f.macro('ret')], name='FxSwapProc')
-    call = byron.f.macro('call {p}', p=byron.f.global_reference(procedure, creative_zeal=1, first_macro=True))
-    top = byron.f.sequence([call])
+    body = byron.g.macro('proc {x}', x=byron.g.integer_parameter(0, 1_000_000))
+    procedure = byron.g.sequence([body, byron.g.macro('ret')], name='FxSwapProc')
+    call = byron.g.macro('call {p}', p=byron.g.global_reference(procedure, creative_zeal=1, first_macro=True))
+    top = byron.g.sequence([call])
     for p1, p2 in zip(*[iter(_population(top, 40, 23))] * 2):
         for o, donor in zip(fx.swap_frame_exact(p1, p2), (p2, p1)):
             assert [x for x in lines(o) if x.startswith('proc')] == [x for x in lines(donor) if x.startswith('proc')]
@@ -221,13 +221,13 @@ def test_swap_copies_the_called_procedures() -> None:
 
 def test_root_local_reference_keeps_its_offset(chosen: list[tuple[int, int]]) -> None:
     """A swapped jump points to the sibling at the same offset."""
-    add = byron.f.macro('add {r}', r=byron.f.integer_parameter(0, 1_000_000))
-    jmp = byron.f.macro(
+    add = byron.g.macro('add {r}', r=byron.g.integer_parameter(0, 1_000_000))
+    jmp = byron.g.macro(
         'jmp {t} {r}',
-        t=byron.f.local_reference(backward=True, loop=False, forward=False),
-        r=byron.f.integer_parameter(0, 1_000_000),
+        t=byron.g.local_reference(backward=True, loop=False, forward=False),
+        r=byron.g.integer_parameter(0, 1_000_000),
     )
-    top = byron.f.sequence([byron.f.bunch([add, jmp], size=(6, 7))])
+    top = byron.g.sequence([byron.g.bunch([add, jmp], size=(6, 7))])
     checked = 0
     for p1, p2 in zip(*[iter(_population(top, 120, 6))] * 2):
         try:
@@ -251,9 +251,9 @@ def test_root_local_reference_keeps_its_offset(chosen: list[tuple[int, int]]) ->
 
 def test_referrers_of_the_old_root_reach_the_new_one() -> None:
     """A frame parameter whose packed tree is swapped writes the new tree."""
-    leaf = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
-    tail = byron.f.macro('b = {w}', w=byron.f.integer_parameter(0, 1_000_000))
-    top = byron.f.sequence([byron.f.macro('a = {e}', e=byron.f.frame_parameter(leaf)), tail])
+    leaf = byron.g.sequence([byron.g.macro('{v}', v=byron.g.integer_parameter(0, 1_000_000))])
+    tail = byron.g.macro('b = {w}', w=byron.g.integer_parameter(0, 1_000_000))
+    top = byron.g.sequence([byron.g.macro('a = {e}', e=byron.g.frame_parameter(leaf)), tail])
     checked = 0
     for p1, p2 in zip(*[iter(_population(top, 20, 42))] * 2):
         offspring = fx.swap_frame_exact(p1, p2)

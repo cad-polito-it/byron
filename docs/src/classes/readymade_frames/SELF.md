@@ -9,4 +9,4 @@
 
 ## Overview
 
-A frame that is the placeholder for the BNF frame: in the grammar written with `byron.f.bnf`, it stands for the rule being defined, so that rules may be recursive. The class has no code of its own; after the definition, `SELF._patch_info()` sets its names and tags.
+A frame that is the placeholder for the BNF frame: in the grammar written with `byron.g.bnf`, it stands for the rule being defined, so that rules may be recursive. The class has no code of its own; after the definition, `SELF._patch_info()` sets its names and tags.

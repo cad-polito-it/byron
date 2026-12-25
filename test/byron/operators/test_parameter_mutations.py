@@ -72,22 +72,22 @@ def phenotype(individual: Individual) -> str:
 @pytest.fixture(scope='module')
 def top_frame() -> type:
     """A grammar with a parameter of every kind."""
-    var = byron.f.macro('var {_node}', _label='')
-    shared = byron.f.make_shared_parameter(byron.f.integer_parameter(0, 1_000_000))
-    calc = byron.f.macro(
+    var = byron.g.macro('var {_node}', _label='')
+    shared = byron.g.make_shared_parameter(byron.g.integer_parameter(0, 1_000_000))
+    calc = byron.g.macro(
         'calc {n} {i} {k} {f} {c} {s}',
-        n=byron.f.float_parameter(-1, 1),
-        i=byron.f.integer_parameter(0, 100),
-        k=byron.f.array_parameter('01', 6),
-        f=byron.f.float_array_parameter(-1, 1, 3),
-        c=byron.f.choice_parameter(['x', 'y', 'z']),
+        n=byron.g.float_parameter(-1, 1),
+        i=byron.g.integer_parameter(0, 100),
+        k=byron.g.array_parameter('01', 6),
+        f=byron.g.float_array_parameter(-1, 1, 3),
+        c=byron.g.choice_parameter(['x', 'y', 'z']),
         s=shared,
     )
-    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
-    use = byron.f.macro('use {v}', v=byron.f.global_reference(var, creative_zeal=1))
-    leaf = byron.f.sequence([byron.f.macro('{v}', v=byron.f.integer_parameter(0, 1_000_000))])
-    let = byron.f.macro('let {e}', e=byron.f.frame_parameter(leaf))
-    return byron.f.sequence([byron.f.bunch([var], size=2), byron.f.bunch([calc, jmp, use, let], size=(6, 12))])
+    jmp = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=True))
+    use = byron.g.macro('use {v}', v=byron.g.global_reference(var, creative_zeal=1))
+    leaf = byron.g.sequence([byron.g.macro('{v}', v=byron.g.integer_parameter(0, 1_000_000))])
+    let = byron.g.macro('let {e}', e=byron.g.frame_parameter(leaf))
+    return byron.g.sequence([byron.g.bunch([var], size=2), byron.g.bunch([calc, jmp, use, let], size=(6, 12))])
 
 
 @pytest.fixture
@@ -176,8 +176,8 @@ def test_mutation_draws_only_its_kind(kind: str, parents: list[Individual], monk
 
 def test_mutation_aborts_without_candidates() -> None:
     reset_operator_statistics()
-    num = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
-    top_frame = byron.f.sequence([byron.f.bunch([num], size=(2, 5))])
+    num = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 256))
+    top_frame = byron.g.sequence([byron.g.bunch([num], size=(2, 5))])
     byron.rrandom.seed(42)
     parent = generate_individual(top_frame=top_frame)
     kinds = ('frame', 'local_reference', 'global_reference', 'structural', 'shared', 'choice', 'array')
@@ -191,26 +191,26 @@ def test_mutation_aborts_without_candidates() -> None:
     assert mutations.parameter_mutation_integer(parent) != []
 
 
-def test_framework_parameters_derive_from_the_abcs() -> None:
+def test_grammar_parameters_derive_from_the_abcs() -> None:
     """The kinds of the parameters are told by their ABCs."""
-    choice = byron.f.choice_parameter(['a', 'b'])
-    local = byron.f.local_reference()
-    var = byron.f.macro('var {_node}', _label='')
-    global_ = byron.f.global_reference(var)
-    frame = byron.f.frame_parameter(byron.f.sequence([byron.f.macro('x')]))
+    choice = byron.g.choice_parameter(['a', 'b'])
+    local = byron.g.local_reference()
+    var = byron.g.macro('var {_node}', _label='')
+    global_ = byron.g.global_reference(var)
+    frame = byron.g.frame_parameter(byron.g.sequence([byron.g.macro('x')]))
     assert issubclass(choice, ParameterChoiceABC)
     assert issubclass(local, ParameterLocalReferenceABC) and not issubclass(local, ParameterGlobalReferenceABC)
     assert issubclass(global_, ParameterGlobalReferenceABC) and not issubclass(global_, ParameterLocalReferenceABC)
     assert issubclass(frame, ParameterFrameABC) and not issubclass(frame, ParameterGlobalReferenceABC)
     assert all(issubclass(c, ParameterStructuralABC) for c in (local, global_, frame))
-    assert not issubclass(byron.f.counter_parameter(), ParameterChoiceABC)
+    assert not issubclass(byron.g.counter_parameter(), ParameterChoiceABC)
 
 
 def test_numeric_parameters_derive_from_their_abcs() -> None:
     """Integers, floats and float arrays have an ABC each, and no other."""
-    integer = byron.f.integer_parameter(0, 10)
-    float_ = byron.f.float_parameter(0, 1)
-    array = byron.f.float_array_parameter(0, 1, 3)
+    integer = byron.g.integer_parameter(0, 10)
+    float_ = byron.g.float_parameter(0, 1)
+    array = byron.g.float_array_parameter(0, 1, 3)
     abcs = (ParameterIntegerABC, ParameterFloatABC, ParameterFloatArrayABC)
     for cls, abc in zip((integer, float_, array), abcs, strict=True):
         assert [a for a in abcs if issubclass(cls, a)] == [abc]

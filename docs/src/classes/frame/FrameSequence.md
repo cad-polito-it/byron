@@ -9,4 +9,4 @@
 
 ## Overview
 
-An empty class that marks the frames of type "Sequence", the ones made by the [`sequence`](../../framework/framework/sequence.md) factory function of the framework. It has no code of its own.
+An empty class that marks the frames of type "Sequence", the ones made by the [`sequence`](../../grammar/frame/sequence.md) factory function. It has no code of its own.

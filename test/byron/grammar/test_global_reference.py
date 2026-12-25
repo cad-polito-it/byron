@@ -1,0 +1,85 @@
+# This file is part of Byron v0.8 <https://pypi.org/project/byron/>
+# Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for `global_reference`."""
+
+import pytest
+
+import byron
+from byron.classes.parameter import ParameterStructuralABC
+from byron.global_symbols import LINK
+from byron.operators.initializers import generate_individual
+from byron.operators.mutations import parameter_mutation_any
+from byron.user_messages import ByronOperatorFailure
+
+
+def test_first_macro_targets_the_first_macro() -> None:
+    """A creative `first_macro` reference never targets the body of a frame.
+
+    When it must create a target, the reference used to add a macro to a
+    bunch inside the target frame, which is not the first macro of it.
+    """
+    prologue = byron.g.macro('func {_node}() {{', _label='')
+    line = byron.g.macro('nop')
+    function = byron.g.sequence([prologue, byron.g.bunch([line], size=(1, 10)), byron.g.macro('}}')])
+    call = byron.g.macro('call {f}', f=byron.g.global_reference(function, creative_zeal=1, first_macro=True))
+    top_frame = byron.g.sequence([byron.g.bunch([call, line], size=(5, 10))])
+
+    byron.rrandom.seed(42)
+    individuals = [generate_individual(top_frame=top_frame) for _ in range(10)]
+    for _ in range(50):
+        # mutating the references makes them create more targets
+        individuals += parameter_mutation_any(individuals[-1], strength=1.0)
+    targets = [
+        type(i.genome.nodes[v]['_selement'])
+        for i in individuals
+        for u, v, d in i.genome.edges(data='_type')
+        if d == LINK and type(i.genome.nodes[u]['_selement']) is call
+    ]
+    assert targets, "no call was generated"
+    assert all(t is prologue for t in targets)
+
+
+def test_zeal_one_is_not_one_point_zero() -> None:
+    """The factory is cached, but an int zeal of 1 is not a float zeal of 1.0.
+
+    An int zeal adds creation slots, a float one is a probability: with an
+    untyped cache, `creative_zeal=1.0` returned the class created for `1`.
+    """
+    function = byron.g.sequence([byron.g.macro('nop')])
+    assert byron.g.global_reference(function, creative_zeal=1) is byron.g.global_reference(function, creative_zeal=1)
+    assert byron.g.global_reference(function, creative_zeal=1) is not byron.g.global_reference(
+        function, creative_zeal=1.0
+    )
+    assert byron.g.global_reference(function, creative_zeal=1.0).CREATIVE_ZEAL == 1.0
+    assert isinstance(byron.g.global_reference(function, creative_zeal=1.0).CREATIVE_ZEAL, float)
+
+
+def test_no_zeal_and_a_single_target_fails() -> None:
+    """With zeal 0, a reference to the only target fails (M17).
+
+    It used to create a new target, as if its zeal were positive.
+    """
+    proc = byron.g.sequence([byron.g.macro('proc_{_node}:', _label=''), byron.g.macro('ret')], name='proc_m17')
+    call = byron.g.macro('call {p}', p=byron.g.global_reference('proc_m17', creative_zeal=0, first_macro=True))
+    byron.rrandom.seed(42)
+    individual = generate_individual(top_frame=byron.g.sequence([call]))
+    assert proc is not None
+    size = len(individual.genome)
+    for _ in range(10):
+        clone = individual.clone
+        reference = next(p for p in clone.parameters if isinstance(p, ParameterStructuralABC))
+        with pytest.raises(ByronOperatorFailure):
+            reference.mutate()
+        assert len(clone.genome) == size
+
+
+def test_no_zeal_still_creates_a_missing_target() -> None:
+    """With zeal 0, an individual still gets the target it needs (M17)."""
+    byron.g.sequence([byron.g.macro('sub_{_node}:', _label=''), byron.g.macro('ret')], name='sub_m17')
+    call = byron.g.macro('call {p}', p=byron.g.global_reference('sub_m17', creative_zeal=0, first_macro=True))
+    byron.rrandom.seed(42)
+    individual = generate_individual(top_frame=byron.g.sequence([call]))
+    reference = next(p for p in individual.parameters if isinstance(p, ParameterStructuralABC))
+    assert reference.value is not None

@@ -5,7 +5,7 @@
 | **Source** | [`classes/node.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/node.py) |
 | **Code time** | 19-Dec-2026 10:07:31 |
 | **Commit** | [`f2809cb`](https://github.com/cad-polito-it/byron/commit/f2809cb94e8c306a05d4d4b1978b82c04d74bbc1) *style: annotate src and examples with types* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
@@ -28,7 +28,7 @@ Magic method: `n` and the id.
 
 ## reset\_labels
 
-A static method: sets the labels of the nodes of a genome to new unique numbers (node zero keeps its label), in place. The order of the nodes and of the edges is kept, and so is the order of the children of each node in the structure tree. The old label is stored in the attribute `%old_label`, and the structural parameters are fastened again. Used when cloning, so that two individuals never share a node id.
+A static method: sets the labels of the nodes of a genome to new unique numbers (node zero keeps its label), in place. The order of the nodes and of the edges is kept, and so is the order of the children of each node in the syntactic tree. The old label is stored in the attribute `%old_label`, and the structural parameters are fastened again. Used when cloning, so that two individuals never share a node id.
 
 ### Pseudocode
 
@@ -60,7 +60,7 @@ def reset_labels(G: nx.MultiDiGraph) -> None:
 
 ## relabel\_to\_canonic\_form
 
-A static method: returns a copy of the genome with canonical labels. The nodes are numbered in the depth-first preorder of the structure tree from `NODE_ZERO`, i.e., in the order of the phenotype, then the nodes it does not reach, if any, in graph order, so that the same structure always gets the same labels. The old label is stored in `%old_label`, and the structural parameters are fastened again. The canonic form is the basis of the fingerprint of an individual.
+A static method: returns a copy of the genome with canonical labels. The nodes are numbered in the depth-first preorder of the syntactic tree from `NODE_ZERO`, i.e., in the order of the phenotype, then the nodes it does not reach, if any, in graph order, so that the same structure always gets the same labels. The old label is stored in `%old_label`, and the structural parameters are fastened again. The canonic form is the basis of the fingerprint of an individual.
 
 ### Pseudocode
 
@@ -79,12 +79,12 @@ return G                                                                        
 @staticmethod
 def relabel_to_canonic_form(G: nx.MultiDiGraph) -> nx.MultiDiGraph:
     from byron.classes.node_reference import NodeReference
-    from byron.tools.graph import fasten_subtree_parameters, get_structure
+    from byron.tools.graph import fasten_subtree_parameters, get_syntactic_tree
 
     # [step 1]
     # NOTE[CC]: number the nodes in the order of the phenotype, not in
     # graph order, so that the same structure gets the same labels (18-dec-2026)
-    order = list(nx.dfs_preorder_nodes(get_structure(G), NODE_ZERO)) if NODE_ZERO in G else list()
+    order = list(nx.dfs_preorder_nodes(get_syntactic_tree(G), NODE_ZERO)) if NODE_ZERO in G else list()
     # [step 2]
     reached = set(order)
     order += [n for n in G.nodes if n not in reached]

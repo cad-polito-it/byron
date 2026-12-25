@@ -56,7 +56,7 @@ def _replace_subtree(G, node, donor, donor_node, offsets) -> None:
     # [step 5]
     # the phenotype follows the order of the edges; if the parent is node zero,
     # the trees copied above hang from it too, and stay last, in the order of their creation
-    G.add_edge(parent, root, _type=FRAMEWORK)
+    G.add_edge(parent, root, _type=SYNTAX)
     siblings[position] = root
     placed = set(siblings)
     siblings += [c for c in _children(G, parent) if c not in placed]

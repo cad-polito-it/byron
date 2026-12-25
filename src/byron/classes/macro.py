@@ -119,7 +119,7 @@ class Macro(SElement, Paranoid):
 class MacroAlternative(Macro):
     """Macro that takes the form of one of several macros.
 
-    Classes are created by `byron.f.alternative`, or by `M1 | M2`. An
+    Classes are created by `byron.g.alternative`, or by `M1 | M2`. An
     instance holds its current form, an instance of one of `ALTERNATIVES`,
     and behaves like it: the text, the parameters and the checks are those
     of the form, and so are the extra parameters, added to its own. A form

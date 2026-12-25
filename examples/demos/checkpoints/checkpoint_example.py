@@ -22,9 +22,9 @@ OUTPUT = Path(__file__).resolve().parent / 'output'
 
 
 @byron.fitness_function
-def fitness(genotype: str) -> int:
+def fitness(phenotype: str) -> int:
     """Vanilla 1-max."""
-    return genotype.count('1')
+    return phenotype.count('1')
 
 
 def main() -> None:
@@ -32,8 +32,8 @@ def main() -> None:
     byron.logging.set_level(byron.logging.WARNING)
     byron.rrandom.seed(42)
     OUTPUT.mkdir(exist_ok=True)
-    macro = byron.f.macro('{v}', v=byron.f.array_parameter('01', NUM_BITS))
-    top_frame = byron.f.sequence([macro])
+    macro = byron.g.macro('{v}', v=byron.g.array_parameter('01', NUM_BITS))
+    top_frame = byron.g.sequence([macro])
     evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
 
     def milestone(population: byron.C.Population, generation: int) -> None:

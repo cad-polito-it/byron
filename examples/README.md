@@ -3,7 +3,7 @@
 This folder holds the material that shows how to use Byron, split into two subfolders:
 
 * [demos/](demos/): complete, runnable experiments. Each one sets up a grammar, an evaluator, and an evolutionary run, and it is meant to be run as it is to see Byron at work.
-* [tutorials/](tutorials/): step-by-step introductions to the framework and to the parts of the API. Read them in order, or pick the topic you need.
+* [tutorials/](tutorials/): step-by-step introductions to the grammar and to the parts of the API. Read them in order, or pick the topic you need.
 
 ## Demos
 

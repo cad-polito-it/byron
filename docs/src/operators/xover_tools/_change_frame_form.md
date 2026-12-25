@@ -9,7 +9,7 @@
 
 ## Overview
 
-Gives another form to an alternative of frames, including the rules made by [`bnf`](../../framework/bnf/bnf.md): the subtree of the current form is replaced by a new random one, of a form drawn uniformly among the others. The new subtree is nested in the same frames as far as `DEPTH_LIMIT` is concerned, so a recursive rule respects its limit. The references into the old subtree are left without a target, and the caller then calls [`_repair_references`](_repair_references.md). Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if there is no other form, or if the new subtree would be nested too deep. Used by the genetic operator [`frame_alternative_mutation`](../mutations/frame_alternative_mutation.md), and by the frame parameters ([`_mutate_packed_tree`](../../framework/parameter_structural_global/_mutate_packed_tree.md)).
+Gives another form to an alternative of frames, including the rules made by [`bnf`](../../grammar/bnf/bnf.md): the subtree of the current form is replaced by a new random one, of a form drawn uniformly among the others. The new subtree is nested in the same frames as far as `DEPTH_LIMIT` is concerned, so a recursive rule respects its limit. The references into the old subtree are left without a target, and the caller then calls [`_repair_references`](_repair_references.md). Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if there is no other form, or if the new subtree would be nested too deep. Used by the genetic operator [`frame_alternative_mutation`](../mutations/frame_alternative_mutation.md), and by the frame parameters ([`_mutate_packed_tree`](../../grammar/parameter_structural_global/_mutate_packed_tree.md)).
 
 ## Pseudocode
 
@@ -45,6 +45,6 @@ def _change_frame_form(G: nx.MultiDiGraph, node: int) -> None:
     remove_nodes(G, _subtree(G, child))
     # [step 4]
     new_child = unroll_selement(rrandom.choice(options), G, depths)
-    G.add_edge(node, new_child.node, _type=FRAMEWORK)
+    G.add_edge(node, new_child.node, _type=SYNTAX)
     initialize_subtree(new_child)
 ```

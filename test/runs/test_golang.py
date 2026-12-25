@@ -34,7 +34,7 @@ def test_golang_individuals_compile(tmp_path: Path) -> None:
     spec = importlib.util.spec_from_file_location('golang', EXAMPLE_DIR / 'golang.py')
     golang = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(golang)
-    top_frame = golang.framework()
+    top_frame = golang.grammar()
     shutil.copy(EXAMPLE_DIR / 'main.go', tmp_path / 'main.go')
 
     byron.rrandom.seed(42)

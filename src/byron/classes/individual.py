@@ -67,18 +67,18 @@ from byron.global_symbols import (
     DEFAULT_EXTRA_PARAMETERS,
     DEFAULT_OPTIONS,
     FRAME,
-    FRAMEWORK,
     LINK,
     MACRO,
     PARANOIA_TYPE_ERROR,
     PARANOIA_VALUE_ERROR,
     STRIPPED_PARAMETERS,
+    SYNTAX,
 )
 from byron.tools.graph import (
     fasten_subtree_parameters,
     get_node_parameters,
-    get_structure,
     get_successors,
+    get_syntactic_tree,
     remove_nodes,
 )
 from byron.tools.selector import select_nodes
@@ -168,13 +168,13 @@ class Individual(Paranoid, Jsonable):
     An individual, that is, a genotype and its fitness
 
     An Individual is a forest stored in a NetworkX MultiDiGraph, each tree
-    representing a chunk of code, plus the framework definition to check its
-    structural correctness.
+    representing a chunk of code, plus the grammar, i.e., the rules, to check
+    its structural correctness.
 
     All tree root nodes are connected to "Node Zero" -- thus, technically, it is
     not a forest, but a single tree :$
 
-    Edges of `_type=FRAMEWORK` store the structure, while edges of `_type=LINK`
+    Edges of `_type=SYNTAX` form the syntactic tree; edges of `_type=LINK`
     store parameters and other references -- thus, technically, the individual
     is not even a tree, but a weakly-connected multigraph that may contain loops
     ://)
@@ -221,7 +221,7 @@ class Individual(Paranoid, Jsonable):
             self._genome.add_node(NODE_ZERO, _selement=MacroZero(), _type=MACRO)
             self._genome.graph[ATTRIBUTE_PROVIDERS] = set()
         if ATTRIBUTE_SIGNATURE not in self._genome.graph:
-            from byron.framework.signature import signature
+            from byron.grammar.signature import signature
 
             self._genome.graph[ATTRIBUTE_SIGNATURE] = signature(top_frame).digest
         self._fitness = None
@@ -306,7 +306,7 @@ class Individual(Paranoid, Jsonable):
     @property
     def nodes(self) -> tuple[int, ...]:
         """Returns all node indexes in reliable order."""
-        assert nx.is_arborescence(self.structure_tree), f"{PARANOIA_VALUE_ERROR}: Structure tree is not a tree!?"
+        assert nx.is_arborescence(self.syntactic_tree), f"{PARANOIA_VALUE_ERROR}: Syntactic tree is not a tree!?"
         return tuple(select_nodes(self._genome, include_zero=True))
 
     @property
@@ -362,7 +362,7 @@ class Individual(Paranoid, Jsonable):
         G = self._genome
         nodes = list(select_nodes(G, include_zero=True))
         position = {n: i for i, n in enumerate(nodes)}
-        children = Counter(u for u, _, t in G.edges(data='_type') if t == FRAMEWORK)
+        children = Counter(u for u, _, t in G.edges(data='_type') if t == SYNTAX)
         fingerprint = list()
         for node in nodes:
             parameters = tuple(
@@ -469,10 +469,10 @@ class Individual(Paranoid, Jsonable):
         ]
 
     @property
-    def structure_tree(self) -> nx.classes.DiGraph:
-        """The individual's structure tree (only `kind=FRAMEWORK` edges)."""
-        tree = get_structure(self._genome)
-        assert nx.is_arborescence(tree), f"{PARANOIA_VALUE_ERROR}: Structure tree is not a tree!?"
+    def syntactic_tree(self) -> nx.classes.DiGraph:
+        """The individual's syntactic tree (only `kind=SYNTAX` edges)."""
+        tree = get_syntactic_tree(self._genome)
+        assert nx.is_arborescence(tree), f"{PARANOIA_VALUE_ERROR}: Syntactic tree is not a tree!?"
         return tree
 
     #######################################################################
@@ -500,11 +500,11 @@ class Individual(Paranoid, Jsonable):
         """The individual, as JSON-able data.
 
         Each node names its element by its number in the signature of the
-        grammar (see `byron.f.signature`). The order of the nodes, of their
+        grammar (see `byron.g.signature`). The order of the nodes, of their
         children and of their parameters is kept, since the operators draw
         random choices from lists in that order. Parents are saved by id.
         """
-        from byron.framework.signature import signature
+        from byron.grammar.signature import signature
 
         G = self._genome
         numbers = {id(e): i for i, e in enumerate(signature(self.top_frame).elements)}
@@ -561,7 +561,7 @@ class Individual(Paranoid, Jsonable):
         # NOTE[CC]: elements are matched by number in the signature
         # (13-dec-2026)
         from byron.fitness import fitness_from_json
-        from byron.framework.signature import signature
+        from byron.grammar.signature import signature
         from byron.status import get_operators
 
         assert list(self._genome) == [NODE_ZERO], f"{PARANOIA_VALUE_ERROR}: Can't deserialize into a non-empty genome"
@@ -603,7 +603,7 @@ class Individual(Paranoid, Jsonable):
             for child in d['children']:
                 if Node(child) not in G:
                     raise SerializationError(f"node {d['id']} has a missing child {child}")
-                G.add_edge(Node(d['id']), Node(child), _type=FRAMEWORK)
+                G.add_edge(Node(d['id']), Node(child), _type=SYNTAX)
         # references need their own node, fastened, and their targets in place
         fasten_subtree_parameters(NodeReference(G, NODE_ZERO))
         for parameter, saved in structural:
@@ -641,13 +641,13 @@ class Individual(Paranoid, Jsonable):
             f"{PARANOIA_TYPE_ERROR}: Individual is not a weakly connected graph"
         )
 
-        assert nx.is_branching(self.structure_tree) and nx.is_weakly_connected(self.structure_tree), (
-            f"{PARANOIA_VALUE_ERROR}: Structure_tree of {self!r} is not a tree"
+        assert nx.is_branching(self.syntactic_tree) and nx.is_weakly_connected(self.syntactic_tree), (
+            f"{PARANOIA_VALUE_ERROR}: The syntactic tree of {self!r} is not a tree"
         )
 
-        assert set(self.genome.nodes) == set(self.structure_tree.nodes), (
-            f"{PARANOIA_VALUE_ERROR}: Node mismatch with structure tree: "
-            + f"{set(self.genome.nodes) ^ set(self.structure_tree.nodes)}"
+        assert set(self.genome.nodes) == set(self.syntactic_tree.nodes), (
+            f"{PARANOIA_VALUE_ERROR}: Node mismatch with syntactic tree: "
+            + f"{set(self.genome.nodes) ^ set(self.syntactic_tree.nodes)}"
         )
 
         # ==[check genome (fitness)]=========================================
@@ -658,17 +658,17 @@ class Individual(Paranoid, Jsonable):
         # ==[check edges (semantic)]=========================================
         edges = self._genome.edges(keys=True, data=True)
         assert all('_type' in d for u, v, k, d in edges), f"{PARANOIA_VALUE_ERROR}: missing '_type' attribute"
-        assert all(d['_type'] != FRAMEWORK or len(d) == 1 for u, v, k, d in edges), (
+        assert all(d['_type'] != SYNTAX or len(d) == 1 for u, v, k, d in edges), (
             f"{PARANOIA_VALUE_ERROR}: unknown attribute in tree edge"
         )
-        tree_edges = [(u, v) for u, v, k, d in edges if d['_type'] == FRAMEWORK]
-        assert len(tree_edges) == len(set(tree_edges)), f"{PARANOIA_VALUE_ERROR}: duplicated framework edge"
-        # NOTE[CC]: the key of a FRAMEWORK edge is 0, the first key networkx
+        tree_edges = [(u, v) for u, v, k, d in edges if d['_type'] == SYNTAX]
+        assert len(tree_edges) == len(set(tree_edges)), f"{PARANOIA_VALUE_ERROR}: duplicated syntax edge"
+        # NOTE[CC]: the key of a SYNTAX edge is 0, the first key networkx
         # gives (it cannot store None, which means "choose one"); the keys of
         # the LINK edges are parameter ids, which start at 1, so they never
         # collide with it (20-dec-2026)
-        assert all(k == 0 for u, v, k, d in edges if d['_type'] == FRAMEWORK), (
-            f"{PARANOIA_VALUE_ERROR}: framework edge with a key other than 0: expected key 0"
+        assert all(k == 0 for u, v, k, d in edges if d['_type'] == SYNTAX), (
+            f"{PARANOIA_VALUE_ERROR}: syntax edge with a key other than 0: expected key 0"
             + " — the keys of the structure and of the references must not collide"
         )
         assert all(isinstance(k, int) and k >= 1 for u, v, k, d in edges if d['_type'] == LINK), (
@@ -758,7 +758,7 @@ class Individual(Paranoid, Jsonable):
             n_nodes = len(self.G)
             n_macros = node_types.count(MACRO) - 1
             n_frames = node_types.count(FRAME)
-            n_links = sum(True for _, _, k in self.G.edges(data='_type') if k != FRAMEWORK)
+            n_links = sum(True for _, _, k in self.G.edges(data='_type') if k != SYNTAX)
             n_params = sum(
                 True
                 for p in chain.from_iterable(
@@ -798,7 +798,7 @@ class Individual(Paranoid, Jsonable):
     def discard_useless_components(self) -> None:
         """Removes the nodes that the body of the individual does not reach.
 
-        The body is the first tree under node zero. Following `FRAMEWORK` and
+        The body is the first tree under node zero. Following `SYNTAX` and
         `LINK` edges forward, reaching a node keeps the whole tree under node
         zero that holds it, e.g., a subroutine reached through a reference to
         its first macro, or the tree of a frame parameter.
@@ -806,7 +806,7 @@ class Individual(Paranoid, Jsonable):
         # NOTE[CC]: follow the edges forward, not weakly: a tree that only
         # references a kept tree is not kept any more (17-dec-2026)
         G = self._genome
-        tree = get_structure(G)
+        tree = get_syntactic_tree(G)
         roots = {n: r for r in tree.successors(NODE_ZERO) for n in nx.dfs_preorder_nodes(tree, r)}
         reached = {NODE_ZERO}
         stack = [next(v for _, v in G.edges(NODE_ZERO))]
@@ -832,7 +832,7 @@ class Individual(Paranoid, Jsonable):
             extra_parameters |= STRIPPED_PARAMETERS
 
         # =[Flatten the graph into a list of nodes]==========================
-        tree = get_structure(self._genome).copy()
+        tree = get_syntactic_tree(self._genome).copy()
         # NOTE[CC]: the trees of the frame parameters are written inside their
         # macros, not on their own (17-dec-2026)
         packed = Individual._packed_roots(self._genome)

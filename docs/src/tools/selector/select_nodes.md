@@ -5,13 +5,13 @@
 | **Source** | [`tools/selector.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/tools/selector.py) |
 | **Code time** | 21-Dec-2026 12:17:15 |
 | **Commit** | [`8394282`](https://github.com/cad-polito-it/byron/commit/8394282835a1ac6dddeb7626d975030927ea4dd5) *feat(tools)!: add a generic selector of genome nodes* |
-| **Doc time** | 24-Dec-2026 14:00:13 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
-Yields the nodes of a genome that pass all the given filters; every filter left to `None` is ignored, so with no filter all the nodes are yielded but node zero (unless `include_zero`). The structure tree (`FRAMEWORK` edges) gives the path, the depth and the children of a node; the references (`LINK` edges) tell whether it is referenced. The filters are: `kind` (`MACRO` or `FRAME`, read from `_type`, so it works on a plain genome without elements), `element` (an instance of a class, or a class with a name), `typepath` (a partial TypePath of the ancestors, see [`docs/terminology.md`](../../../terminology.md)), `within` (a node, an element or a class in the path; with a node, only its subtree is visited), `parameter` (holds a parameter of the types), `min_children` and `max_children`, `growable` and `shrinkable` (bunches that can take one more child or lose one), `referenced`, `depth`, and `where` (a predicate on a [`NodeView`](../../classes/node_view/NodeView.md), called last).
+Yields the nodes of a genome that pass all the given filters; every filter left to `None` is ignored, so with no filter all the nodes are yielded but node zero (unless `include_zero`). The syntactic tree (`SYNTAX` edges) gives the path, the depth and the children of a node; the references (`LINK` edges) tell whether it is referenced. The filters are: `kind` (`MACRO` or `FRAME`, read from `_type`, so it works on a plain genome without elements), `element` (an instance of a class, or a class with a name), `typepath` (a partial TypePath of the ancestors, see [`docs/terminology.md`](../../../terminology.md)), `within` (a node, an element or a class in the path; with a node, only its subtree is visited), `parameter` (holds a parameter of the types), `min_children` and `max_children`, `growable` and `shrinkable` (bunches that can take one more child or lose one), `referenced`, `depth`, and `where` (a predicate on a [`NodeView`](../../classes/node_view/NodeView.md), called last).
 
-The filters on the path, the depth, `within` and the order `'preorder'` visit the structure tree, so they only see the nodes reachable from node zero, or from the node given as `within`; otherwise all the nodes of `G` are examined. `order` is `'preorder'` (children in phenotype order), `'genome'` (the order of `G.nodes`) or `'id'`; the operators draw random choices from these lists, so the order is part of the reproducibility of a run. The nodes are yielded lazily: the genome must not change while the iteration goes on, so callers that modify it should build a list first. Used by most of the operators and the tools of `byron.tools.graph`.
+The filters on the path, the depth, `within` and the order `'preorder'` visit the syntactic tree, so they only see the nodes reachable from node zero, or from the node given as `within`; otherwise all the nodes of `G` are examined. `order` is `'preorder'` (children in phenotype order), `'genome'` (the order of `G.nodes`) or `'id'`; the operators draw random choices from these lists, so the order is part of the reproducibility of a run. The nodes are yielded lazily: the genome must not change while the iteration goes on, so callers that modify it should build a list first. Used by most of the operators and the tools of `byron.tools.graph`.
 
 ## Pseudocode
 
@@ -76,7 +76,7 @@ def select_nodes(
         if referenced is not None and referenced != _is_referenced(G, node):
             return False
         if min_children is not None or max_children is not None or growable is not None or shrinkable is not None:
-            children = sum(1 for _, _, t in G.out_edges(node, data='_type') if t == FRAMEWORK)
+            children = sum(1 for _, _, t in G.out_edges(node, data='_type') if t == SYNTAX)
             if min_children is not None and children < min_children:
                 return False
             if max_children is not None and children > max_children:
@@ -94,7 +94,7 @@ def select_nodes(
         return True
 
     # [step 4]
-    # the tests on the path, which only a visit of the structure tree gives
+    # the tests on the path, which only a visit of the syntactic tree gives
     def is_on_path(path: tuple[SElement, ...]) -> bool:
         if depth is not None and len(path) - 1 != depth:
             return False

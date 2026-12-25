@@ -9,7 +9,7 @@
 
 ## Overview
 
-Rebuilds, from the checkpoint alone, the genome of a saved individual for the plots: a `MultiDiGraph` that holds only the `_type` of each node (`MACRO` or `FRAME`, from the description of the grammar) and of each edge (`FRAMEWORK` for the children, in order; `LINK` for the references, those that are the form of an alternative of parameters included, see [`_current_form`](_current_form.md)). It also returns the color of each node (each element of the grammar gets its own) and the text of the macros ([`_macro_text`](_macro_text.md)). The nodes are numbered by `ids`, and node zero is a macro, as in an [`Individual`](../classes/individual/Individual.md). Used by `_draw`.
+Rebuilds, from the checkpoint alone, the genome of a saved individual for the plots: a `MultiDiGraph` that holds only the `_type` of each node (`MACRO` or `FRAME`, from the description of the grammar) and of each edge (`SYNTAX` for the children, in order; `LINK` for the references, those that are the form of an alternative of parameters included, see [`_current_form`](_current_form.md)). It also returns the color of each node (each element of the grammar gets its own) and the text of the macros ([`_macro_text`](_macro_text.md)). The nodes are numbered by `ids`, and node zero is a macro, as in an [`Individual`](../classes/individual/Individual.md). Used by `_draw`.
 
 ## Pseudocode
 
@@ -20,7 +20,7 @@ for node ∈ saved nodes:                                                       
     add the node with its type; its color is the index of its element              # [3]
     if macro and not zero: texts[n] ← _macro_text(...)                              # [4]
 for node ∈ saved nodes:                                                             # [5]
-    FRAMEWORK edge to each child; LINK edge to the target of each reference         # [5]
+    SYNTAX edge to each child; LINK edge to the target of each reference         # [5]
 return G, colors, texts                                                             # [6]
 ```
 
@@ -50,7 +50,7 @@ def _genome(
     # [step 5]
     for node in individual['nodes']:
         for child in node['children']:
-            G.add_edge(ids[node['id']], ids[child], _type=FRAMEWORK)
+            G.add_edge(ids[node['id']], ids[child], _type=SYNTAX)
         for parameter in node.get('parameters', dict()).values():
             _, parameter = _current_form(elements, None, parameter)
             if parameter.get('target') is not None:

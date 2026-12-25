@@ -11,7 +11,7 @@
 
 Copies some subtrees of the donor genome `G2` into `G1` (which may be `G2` itself) and returns the new roots, not linked to any node. New nodes are created in preorder, and the children of each node are linked in the order of the donor, which is the order of the phenotype. Elements, with the current form of an alternative of macros, and plain parameters are copied; shared parameters are bound to `G1` (the first in `G1` takes the state of the donor's, through `to_json` and `from_json`: value, standard deviation of a float, form of an alternative); structural parameters, and those that are the form of an alternative, are rebuilt, fastened to the new nodes, and point to the copy of their target if it was copied too, otherwise they stay unset. Derived tags such as `_path` are not copied.
 
-With `copy_packed` (the default), the packed tree of a frame parameter of the copy is copied too, recursively, hung from `NODE_ZERO` of `G1`, and the parameter points to it; each tree is copied once (`copies` maps donor roots to new roots, and is shared among calls), so frame parameters that share a tree in `G2` share its copy. It is off when copying inside one genome, where the copy may share the trees of the original ([`_copy_packed_tree`](../../framework/parameter_structural_global/_copy_packed_tree.md)). Used by the crossovers and by `_copy_packed_tree`.
+With `copy_packed` (the default), the packed tree of a frame parameter of the copy is copied too, recursively, hung from `NODE_ZERO` of `G1`, and the parameter points to it; each tree is copied once (`copies` maps donor roots to new roots, and is shared among calls), so frame parameters that share a tree in `G2` share its copy. It is off when copying inside one genome, where the copy may share the trees of the original ([`_copy_packed_tree`](../../grammar/parameter_structural_global/_copy_packed_tree.md)). Used by the crossovers and by `_copy_packed_tree`.
 
 ## Pseudocode
 
@@ -19,7 +19,7 @@ With `copy_packed` (the default), the packed tree of a frame parameter of the co
 old_nodes ← preorder nodes of all the subtrees; mapping ← {old: new Node}   # [1]
 for each old node: copy the element class, plain and shared parameters,     # [2]
     rebuild structural parameters and alternatives (remember the targets)   # [2]
-link the copies with FRAMEWORK edges, in the donor's order                  # [3]
+link the copies with SYNTAX edges, in the donor's order                  # [3]
 fasten them; set those whose target was copied         # [4]
 if copy_packed: for each frame parameter whose tree was not copied:         # [5]
     copy that tree once (recursively), hang it from NODE_ZERO, point to it  # [5]
@@ -70,7 +70,7 @@ def _copy_subtrees(
     # [step 3]
     for old in old_nodes:
         for child in _children(G2, old):
-            G1.add_edge(mapping[old], mapping[child], _type=FRAMEWORK)
+            G1.add_edge(mapping[old], mapping[child], _type=SYNTAX)
     # [step 4]
     for node, param, target in references:
         param.fasten(NodeReference(G1, node))
@@ -86,7 +86,7 @@ def _copy_subtrees(
                 # a packed tree never reaches its own frame parameter, so the
                 # recursion ends
                 (copies[target],) = _copy_subtrees(G2, [target], G1, copies=copies)
-                G1.add_edge(NODE_ZERO, copies[target], _type=FRAMEWORK)
+                G1.add_edge(NODE_ZERO, copies[target], _type=SYNTAX)
             param.value = copies[target]
     # [step 6]
     return [mapping[r] for r in roots]

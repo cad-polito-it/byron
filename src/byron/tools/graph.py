@@ -37,7 +37,7 @@ __all__ = [
     'get_parent_frame_dictionary',
     'get_predecessor',
     'get_siblings',
-    'get_structure',
+    'get_syntactic_tree',
     'get_successors',
     'make_digraph_cached',
     'remove_nodes',
@@ -55,7 +55,7 @@ import byron.classes.node  # noqa: F401
 from byron.classes.node import NODE_ZERO
 from byron.classes.node_reference import NodeReference
 from byron.classes.parameter import ParameterABC, ParameterSharedABC
-from byron.global_symbols import FRAMEWORK, LINK, MACRO, PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR
+from byron.global_symbols import LINK, MACRO, PARANOIA_SYSTEM_ERROR, PARANOIA_VALUE_ERROR, SYNTAX
 from byron.tools.selector import select_nodes
 from byron.user_messages import check_valid_type
 
@@ -63,14 +63,14 @@ from byron.user_messages import check_valid_type
 
 
 def get_successors(ref: NodeReference) -> tuple[int]:
-    """Returns the successors of a node along the framework edges."""
+    """Returns the successors of a node along the syntax edges."""
     G = ref.graph
-    return tuple(v for u, v, d in G.out_edges(ref.node, data='_type') if d == FRAMEWORK)
+    return tuple(v for u, v, d in G.out_edges(ref.node, data='_type') if d == SYNTAX)
 
 
 def get_predecessor(ref: NodeReference) -> int:
-    """Returns the predecessor of a node along the framework edges."""
-    return next((u for u, v, k in ref.graph.in_edges(ref.node, data='_type') if k == FRAMEWORK), 0)
+    """Returns the predecessor of a node along the syntax edges."""
+    return next((u for u, v, k in ref.graph.in_edges(ref.node, data='_type') if k == SYNTAX), 0)
 
 
 def get_siblings(ref: NodeReference) -> tuple[int]:
@@ -99,17 +99,17 @@ def get_siblings(ref: NodeReference) -> tuple[int]:
 class NodeContext:
     """The neighborhood of a node in the genome of an individual.
 
-    The first three sets come from the structure tree (`FRAMEWORK` edges),
+    The first three sets come from the syntactic tree (`SYNTAX` edges),
     the last two from the references (`LINK` edges). A node that references
     itself is in both `referenced` and `references`.
 
     Attributes
     ----------
     parents : frozenset[int]
-        The ancestors of the node in the structure tree: its parent, the
+        The ancestors of the node in the syntactic tree: its parent, the
         parent of its parent, and so on, up to `NODE_ZERO`.
     descendants : frozenset[int]
-        All the nodes below the node in the structure tree.
+        All the nodes below the node in the syntactic tree.
     siblings : frozenset[int]
         The other children of the parent of the node, without the node.
     referenced : frozenset[int]
@@ -137,12 +137,12 @@ def get_context(ref: NodeReference) -> NodeContext:
     Returns
     -------
     NodeContext
-        Its ancestors, descendants and siblings in the structure tree, and
+        Its ancestors, descendants and siblings in the syntactic tree, and
         the nodes that reference it or that it references.
     """
 
     G = ref.graph
-    T = get_structure(G)
+    T = get_syntactic_tree(G)
     if ref.node == NODE_ZERO:
         siblings = frozenset()
     else:
@@ -157,10 +157,10 @@ def get_context(ref: NodeReference) -> NodeContext:
 
 
 def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
-    """Reorders the children of a node in the structure tree.
+    """Reorders the children of a node in the syntactic tree.
 
-    The order of the `FRAMEWORK` edges in the adjacency of the genome is the
-    order of the children everywhere: in the structure tree, in the dump, in
+    The order of the `SYNTAX` edges in the adjacency of the genome is the
+    order of the children everywhere: in the syntactic tree, in the dump, in
     clones and in checkpoints.
 
     Parameters
@@ -173,9 +173,9 @@ def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
     assert check_valid_type(new_order, Sequence)
     G = ref.graph
     edges = list(G.out_edges(ref.node, keys=True, data=True))
-    current = [v for _, v, k, d in edges if d['_type'] == FRAMEWORK]
-    assert all(k == 0 for _, _, k, d in edges if d['_type'] == FRAMEWORK), (
-        f"{PARANOIA_VALUE_ERROR}: Found a FRAMEWORK edge with key != 0"
+    current = [v for _, v, k, d in edges if d['_type'] == SYNTAX]
+    assert all(k == 0 for _, _, k, d in edges if d['_type'] == SYNTAX), (
+        f"{PARANOIA_VALUE_ERROR}: Found a SYNTAX edge with key != 0"
     )
     assert sorted(current) == sorted(new_order), (
         f"{PARANOIA_VALUE_ERROR}: Mismatching new order: {current} vs. {new_order}."
@@ -183,20 +183,20 @@ def set_successors_order(ref: NodeReference, new_order: Sequence[int]) -> None:
 
     # NOTE[CC]: remove and add back all the out-edges, the LINK ones too: a
     # target keeps its place in the adjacency while any edge to it is left,
-    # so removing only the FRAMEWORK edges might not move it (18-dec-2026)
-    attributes = {v: d for _, v, _, d in edges if d['_type'] == FRAMEWORK}
+    # so removing only the SYNTAX edges might not move it (18-dec-2026)
+    attributes = {v: d for _, v, _, d in edges if d['_type'] == SYNTAX}
     G.remove_edges_from([(u, v, k) for u, v, k, _ in edges])
     G.add_edges_from((ref.node, v, 0, attributes[v]) for v in new_order)
-    G.add_edges_from((u, v, k, d) for u, v, k, d in edges if d['_type'] != FRAMEWORK)
+    G.add_edges_from((u, v, k, d) for u, v, k, d in edges if d['_type'] != SYNTAX)
 
 
 def reorder(G: nx.MultiDiGraph) -> None:
-    """Sorts the children of every node of the structure tree by `_order`.
+    """Sorts the children of every node of the syntactic tree by `_order`.
 
-    Visits the structure tree from `NODE_ZERO` and, at every node with more
+    Visits the syntactic tree from `NODE_ZERO` and, at every node with more
     than one child, sorts the children by the extra parameter `_order` of
-    their own element (e.g. `byron.f.macro('nop', _order=1)`, or
-    `byron.f.sequence([...], _order=1)` on a frame); the values inherited
+    their own element (e.g. `byron.g.macro('nop', _order=1)`, or
+    `byron.g.sequence([...], _order=1)` on a frame); the values inherited
     from the ancestors and the defaults are ignored. The sort is stable:
     children with an _order come first, in increasing _order;
     children without one come after; ties keep their current order.
@@ -273,10 +273,10 @@ def get_node_parameters(G: nx.classes.MultiDiGraph, root: int | None = None) -> 
     Parameters
     ----------
     G
-        The MultiDiGraph with both the framework tree and the structural links
+        The MultiDiGraph with both the syntactic tree and the structural links
     root
         If specified, only the parameters of the subtree of `root`, in the
-        preorder of the structure tree; otherwise, those of all the nodes,
+        preorder of the syntactic tree; otherwise, those of all the nodes,
         in the order of `G.nodes`.
 
     Returns
@@ -328,35 +328,35 @@ def discard_useless_components(G: nx.MultiDiGraph) -> None:
         h.add_edge(node_zero, first_tree)
         return h
 
-    # generate the 2 multi di graph (the second only with framework edges)
+    # generate the 2 multi di graph (the second only with syntax edges)
     H = multi_di_graph_with_unconnected_zero(G.out_edges(keys=False))
-    H_framework = multi_di_graph_with_unconnected_zero(
-        (u, v) for u, v, d in G.out_edges(keys=False, data='_type') if d == FRAMEWORK
+    H_syntax = multi_di_graph_with_unconnected_zero(
+        (u, v) for u, v, d in G.out_edges(keys=False, data='_type') if d == SYNTAX
     )
 
     # remove unconnected nodes
     G.remove_nodes_from(G.nodes - H.nodes)
 
-    # add recursively to the H and H_framework graph the connections to the
+    # add recursively to the H and H_syntax graph the connections to the
     # subroutine subtrees
-    while len(nodes_to_connect := nx.descendants(H, NODE_ZERO) - nx.descendants(H_framework, NODE_ZERO)) != 0:
+    while len(nodes_to_connect := nx.descendants(H, NODE_ZERO) - nx.descendants(H_syntax, NODE_ZERO)) != 0:
         # NOTE[CC]: fix, the nodes were visited in the order of a set, and the
         # tree parent was an arbitrary ancestor, so the order of the subtrees
         # depended on how the sets were built; now the nodes are sorted, and
-        # the tree parent is the root of the framework tree (18-dec-2026)
+        # the tree parent is the root of the syntactic tree (18-dec-2026)
         for n in sorted(nodes_to_connect):
-            if n in H_framework.nodes:
+            if n in H_syntax.nodes:
                 # the ancestors form a chain, with a single root with no
-                # framework parent, but NODE_ZERO, once it is connected
+                # parent in the tree, but NODE_ZERO, once it is connected
                 (tree_parent,) = [
                     a
-                    for a in nx.ancestors(H_framework, n) | {n}
-                    if a != NODE_ZERO and not set(H_framework.predecessors(a)) - {NODE_ZERO}
+                    for a in nx.ancestors(H_syntax, n) | {n}
+                    if a != NODE_ZERO and not set(H_syntax.predecessors(a)) - {NODE_ZERO}
                 ]
             else:
                 tree_parent = n
             H.add_edge(NODE_ZERO, tree_parent)
-            H_framework.add_edge(NODE_ZERO, tree_parent)
+            H_syntax.add_edge(NODE_ZERO, tree_parent)
 
     # removes the nodes not useful (nodes that are not descendants of the first
     # tree or there are not part of subroutines called by the first tree)
@@ -370,7 +370,7 @@ def get_parent_frame_dictionary(genome: nx.MultiDiGraph) -> dict:
     @lru_cache(1024)
     def get_parent_frame_dictionary_cached(G: nx.MultiDiGraph, nodes_list: tuple[int, ...]) -> dict:
         """Returns the (cached) parent frames of the nodes."""
-        tree = make_digraph_cached(tuple(G.nodes), tuple((u, v) for u, v, k in G.edges(data='_type') if k == FRAMEWORK))
+        tree = make_digraph_cached(tuple(G.nodes), tuple((u, v) for u, v, k in G.edges(data='_type') if k == SYNTAX))
         assert nx.is_branching(tree) and nx.is_weakly_connected(tree), f"{PARANOIA_SYSTEM_ERROR}: Not a valid genome"
         parent_frames = dict()
         for node, path in nx.single_source_dijkstra_path(tree, NODE_ZERO).items():
@@ -391,15 +391,15 @@ def make_digraph_cached(nodes: tuple[int, ...], edges: tuple[tuple[int, int], ..
     return tree
 
 
-def get_structure(G: nx.MultiDiGraph) -> nx.DiGraph:
-    r"""Returns the framework of a genome. Might be a tree or not.
+def get_syntactic_tree(G: nx.MultiDiGraph) -> nx.DiGraph:
+    r"""Returns the syntactic tree of a genome. Might not be a tree, if invalid.
 
-    The children of each node are in the order of the `FRAMEWORK` edges in
+    The children of each node are in the order of the `SYNTAX` edges in
     the adjacency of the genome (see `set_successors_order`). The graph is
     cached and shared by all the callers: it must not be modified.
     """
     nodes = tuple(G.nodes)
-    edges = tuple((u, v) for u, v, k in G.edges(data='_type') if k == FRAMEWORK)
+    edges = tuple((u, v) for u, v, k in G.edges(data='_type') if k == SYNTAX)
     tree = _mk_digraph_cached(nodes, edges)
     return tree
 

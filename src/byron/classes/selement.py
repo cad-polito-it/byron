@@ -35,7 +35,7 @@ from typing import TYPE_CHECKING, Any
 
 from byron import logging as byron_logging
 from byron.classes.ids import IDS
-from byron.global_symbols import FRAMEWORK, PARANOIA_VALUE_ERROR, SE_DIRECTORY
+from byron.global_symbols import PARANOIA_VALUE_ERROR, SE_DIRECTORY, SYNTAX
 from byron.user_messages import ByronError
 
 if TYPE_CHECKING:
@@ -90,33 +90,33 @@ class SElementMeta(type):
     def __hash__(cls) -> int:
         return hash(cls.BYRON_CLASS_ID)
 
-    # NOTE[CC]: a math-like notation for the framework: `A | B` is an
+    # NOTE[CC]: a math-like notation for the grammar: `A | B` is an
     # alternative and `A + B` a sequence (it was `A - B`); operands that are
-    # not elements of a framework fall back to Python, e.g., `SElement | None`
+    # not elements of the grammar fall back to Python, e.g., `SElement | None`
     # is still a union (25-dec-2026)
     def __or__(cls, other: Any) -> Any:
         """Builds the alternative of the operands (see `combine_elements`)."""
-        from byron.framework.framework import combine_elements
+        from byron.grammar.frame import combine_elements
 
         frame = combine_elements('|', cls, other)
         return frame if frame is not NotImplemented else super().__or__(other)
 
     def __ror__(cls, other: Any) -> Any:
         """Builds the alternative of the operands (see `combine_elements`)."""
-        from byron.framework.framework import combine_elements
+        from byron.grammar.frame import combine_elements
 
         frame = combine_elements('|', other, cls)
         return frame if frame is not NotImplemented else super().__ror__(other)
 
     def __add__(cls, other: Any) -> Any:
         """Builds the sequence of the two operands (see `combine_elements`)."""
-        from byron.framework.framework import combine_elements
+        from byron.grammar.frame import combine_elements
 
         return combine_elements('+', cls, other)
 
     def __radd__(cls, other: Any) -> Any:
         """Builds the sequence of the two operands (see `combine_elements`)."""
-        from byron.framework.framework import combine_elements
+        from byron.grammar.frame import combine_elements
 
         return combine_elements('+', other, cls)
 
@@ -190,12 +190,12 @@ class SElementMeta(type):
             if not kind:
                 kind = 'Macro'
             if not tag:
-                tag = FRAMEWORK
+                tag = SYNTAX
         elif issubclass(cls, FrameABC):
             if not kind:
                 kind = 'Frame'
             if not tag:
-                tag = FRAMEWORK
+                tag = SYNTAX
         elif issubclass(cls, ParameterABC):
             if not tag:
                 tag = 'parameter'

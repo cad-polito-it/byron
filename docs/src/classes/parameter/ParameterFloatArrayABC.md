@@ -5,11 +5,11 @@
 | **Source** | [`classes/parameter.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/parameter.py) |
 | **Code time** | 24-Dec-2026 12:56:41 |
 | **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
-Base class of the parameters whose value is a fixed-length array of floats. The classes are created by [`byron.f.float_array_parameter`](../../framework/parameter/float_array_parameter.md) and mutate as the float parameters, with a single standard deviation, `_sigma`, for all the elements. The value is the string of the elements joined by `SEP`; `_raw_value` keeps the list of floats. The class attributes are `RANGE`, `LENGTH`, `SEP` and `SIGMA`.
+Base class of the parameters whose value is a fixed-length array of floats. The classes are created by [`byron.g.float_array_parameter`](../../grammar/parameter/float_array_parameter.md) and mutate as the float parameters, with a single standard deviation, `_sigma`, for all the elements. The value is the string of the elements joined by `SEP`; `_raw_value` keeps the list of floats. The class attributes are `RANGE`, `LENGTH`, `SEP` and `SIGMA`.
 
 ## `to_json`
 

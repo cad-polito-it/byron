@@ -73,13 +73,13 @@ def test_save_status_and_load_status(name: str, tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     'parameter',
     [
-        byron.f.integer_parameter(0, 2**64),
-        byron.f.float_parameter(-1, 1),
-        byron.f.choice_parameter([(1, 'a'), (2, 'b'), (3, 'c')]),  # not JSON values
-        byron.f.array_parameter('01', 8),
-        byron.f.array_parameter(range(0, 9), 4),
-        byron.f.float_array_parameter(-1, 1, 4),
-        byron.f.counter_parameter(),
+        byron.g.integer_parameter(0, 2**64),
+        byron.g.float_parameter(-1, 1),
+        byron.g.choice_parameter([(1, 'a'), (2, 'b'), (3, 'c')]),  # not JSON values
+        byron.g.array_parameter('01', 8),
+        byron.g.array_parameter(range(0, 9), 4),
+        byron.g.float_array_parameter(-1, 1, 4),
+        byron.g.counter_parameter(),
     ],
     ids=lambda p: p.__name__,
 )
@@ -97,15 +97,15 @@ def test_parameter_round_trip(parameter: type) -> None:
 
 @pytest.mark.paranoia
 def test_invalid_parameter_data() -> None:
-    parameter = byron.f.integer_parameter(0, 8)()
+    parameter = byron.g.integer_parameter(0, 8)()
     with pytest.raises(SerializationError):
         parameter.from_json({'value': 99})
     with pytest.raises(SerializationError):
-        byron.f.choice_parameter(['x', 'y'])().from_json({'index': 5})
+        byron.g.choice_parameter(['x', 'y'])().from_json({'index': 5})
 
 
 def test_value_that_is_not_json() -> None:
-    parameter = byron.f.choice_parameter([(1, 'a'), (2, 'b')])()
+    parameter = byron.g.choice_parameter([(1, 'a'), (2, 'b')])()
     parameter.mutate(1.0)
     # the base class would save the value itself, which JSON can't hold
     with pytest.raises(SerializationError, match="define 'to_json'"):
@@ -144,9 +144,9 @@ def test_save_json_and_load_json_are_inherited(tmp_path: Path) -> None:
 
 @pytest.mark.paranoia
 def test_individual_round_trip() -> None:
-    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
-    add = byron.f.macro('add {r}', r=byron.f.integer_parameter(0, 8))
-    top_frame = byron.f.sequence([byron.f.bunch([add, jmp], size=(4, 8))])
+    jmp = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=True))
+    add = byron.g.macro('add {r}', r=byron.g.integer_parameter(0, 8))
+    top_frame = byron.g.sequence([byron.g.bunch([add, jmp], size=(4, 8))])
     byron.rrandom.seed(42)
     original = generate_individual(top_frame=top_frame)
     copy = Individual(top_frame)

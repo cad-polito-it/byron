@@ -336,10 +336,10 @@ def test_simple_ea_leaves_an_operator_that_always_aborts() -> None:
         return []
 
     @byron.fitness_function
-    def ones(genotype: str) -> float:
-        return float(genotype.count('1'))
+    def ones(phenotype: str) -> float:
+        return float(phenotype.count('1'))
 
-    top_frame = byron.f.sequence([byron.f.macro('{v}', v=byron.f.array_parameter('01', 16))])
+    top_frame = byron.g.sequence([byron.g.macro('{v}', v=byron.g.array_parameter('01', 16))])
     byron.rrandom.seed(42)
     byron.ea.simple_ea(
         top_frame,

@@ -19,10 +19,10 @@ from byron.tools.graph import NodeContext, get_context, get_successors
 @pytest.fixture(scope='module')
 def program() -> tuple[Individual, dict[str, type]]:
     """A program with a backward-only jump, and its grammar elements."""
-    add = byron.f.macro('add r{r}', r=byron.f.integer_parameter(0, 8))
-    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=False))
-    body = byron.f.bunch([add, jmp], size=(3, 6))
-    prog = byron.f.sequence([byron.f.macro('start'), body, byron.f.macro('end')])
+    add = byron.g.macro('add r{r}', r=byron.g.integer_parameter(0, 8))
+    jmp = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=False))
+    body = byron.g.bunch([add, jmp], size=(3, 6))
+    prog = byron.g.sequence([byron.g.macro('start'), body, byron.g.macro('end')])
     byron.rrandom.seed(7)
     # a jump needs a macro before it, so some programs have none
     individual = next(
@@ -83,9 +83,9 @@ def test_context_is_frozen(program: tuple[Individual, dict[str, type]]) -> None:
 
 def test_context_of_a_self_reference() -> None:
     """Two parameters referencing their own macro: parallel self-loops."""
-    me = byron.f.local_reference(backward=False, loop=True, forward=False)
-    twice = byron.f.macro('loop {a} {b}', a=me, b=me)
-    top_frame = byron.f.sequence([twice])
+    me = byron.g.local_reference(backward=False, loop=True, forward=False)
+    twice = byron.g.macro('loop {a} {b}', a=me, b=me)
+    top_frame = byron.g.sequence([twice])
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     (node,) = find(individual, twice)
@@ -102,13 +102,13 @@ def programs_with_globals() -> list[Individual]:
     procedure is a separate tree below `NODE_ZERO`, so the calls cross
     subtrees.
     """
-    variable = byron.f.macro('var {_node}', _label='')
-    procedure = byron.f.sequence([byron.f.macro('proc {_node}', _label=''), byron.f.macro('ret')])
-    use = byron.f.macro('use {v}', v=byron.f.global_reference(variable, creative_zeal=1))
-    copy = byron.f.macro('{a} = {b}', a=byron.f.global_reference(variable), b=byron.f.global_reference(variable))
-    call = byron.f.macro('call {p}', p=byron.f.global_reference(procedure, creative_zeal=1, first_macro=True))
-    top_frame = byron.f.sequence(
-        [byron.f.bunch([variable], size=(2, 10)), byron.f.bunch([use, copy, call], size=(5, 15))]
+    variable = byron.g.macro('var {_node}', _label='')
+    procedure = byron.g.sequence([byron.g.macro('proc {_node}', _label=''), byron.g.macro('ret')])
+    use = byron.g.macro('use {v}', v=byron.g.global_reference(variable, creative_zeal=1))
+    copy = byron.g.macro('{a} = {b}', a=byron.g.global_reference(variable), b=byron.g.global_reference(variable))
+    call = byron.g.macro('call {p}', p=byron.g.global_reference(procedure, creative_zeal=1, first_macro=True))
+    top_frame = byron.g.sequence(
+        [byron.g.bunch([variable], size=(2, 10)), byron.g.bunch([use, copy, call], size=(5, 15))]
     )
     byron.rrandom.seed(42)
     return [generate_individual(top_frame=top_frame) for _ in range(10)]

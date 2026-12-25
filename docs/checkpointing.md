@@ -23,7 +23,7 @@ A run that does not resume starts by deleting the existing checkpoints that matc
 
 - `checkpoint_file` names the checkpoints. The name is a `str.format` template filled with the symbols below, eg. `{generation}`, the generation; when the name of a checkpoint differs from the previous one, the previous file is deleted once the new one is saved, while, if the name has no symbols, the file is simply replaced at each generation. A file whose name ends with `.gz` is compressed with gzip. `None`, `False`, or `''` saves no checkpoints. A malformed name, or an unknown symbol, stops the run at once with an error.
 - `resume=True` resumes from the latest checkpoint among the files that match the name: the one with the highest generation, if the name contains `{generation}`, and, among equals, the most recently modified; `resume='some/file.json'` resumes from the given one.
-- The default name is the global option `$checkpoint_file`, `checkpoint_{generation}.json` in the current directory. [`byron.f.set_global_option('$checkpoint_file', 'runs/exp1_{generation}.json.gz')`](src/framework/defaults/set_global_option.md) changes it for every run; `byron.f.set_global_option('$checkpoint_file', None)` turns checkpoints off by default (the test suite does so).
+- The default name is the global option `$checkpoint_file`, `checkpoint_{generation}.json` in the current directory. [`byron.g.set_global_option('$checkpoint_file', 'runs/exp1_{generation}.json.gz')`](src/grammar/defaults/set_global_option.md) changes it for every run; `byron.g.set_global_option('$checkpoint_file', None)` turns checkpoints off by default (the test suite does so).
 - A checkpoint that cannot be saved produces a warning, and the run goes on. Each checkpoint is first written to a temporary file and renamed only when complete, so a failure never leaves a truncated checkpoint or replaces a good one.
 
 ### Symbols in the Name
@@ -54,10 +54,12 @@ population = byron.ea.simple_ea(top_frame, evaluator, checkpoint_file='runs/exp1
 
 A checkpoint is always the whole state of a run, the population saved with `save_json`; there is no option to leave anything out:
 
-- the format, the version of Byron, and the description of the grammar (the framework, from the top frame; see `byron.f.signature`);
+- the format, the version of Byron, and the description of the grammar (from the top frame; see `byron.g.signature`);
 - the generation, the extra parameters, and `population.ea_state`, where the EAs keep what they need to resume. For example, [`simple_ea`](src/ea/simple_ea/simple_ea.md) saves there the states of its [`OperatorPicker`](src/ea/operator_picker/OperatorPicker.md) and [`ParameterPicker`](src/ea/parameter_picker/ParameterPicker.md), in `operator_picker` and `parameter_picker`, and, since December 22, 2026, the arguments of the operator picker, in `operator_picker_init`, so that [`Population.picker_stats`](src/classes/population/Population.md) can show the status of the picker. A checkpoint saved before December 21, 2026, holds the state of the `Estimator` (the predecessor of the two pickers) instead and resumes with fresh pickers;
 - each individual: its nodes, in order, each naming its element by its number in the grammar description, with its children and the values of its parameters; its fitness, age, and lineage (parents by id); and its phenotype, for the reader and the command line;
 - the state of the run: the random generator, the global counters of nodes, parameters, and individuals, and the statistics of the operators.
+
+The description of the grammar names the functions of the checks with their module. So, a checkpoint saved before December 25, 2026, when `byron.framework` became `byron.grammar`, still loads, but with a warning that the grammar differs.
 
 Classes and functions are never saved: The grammar, the fitness function, and the evaluator must be built again, by the same code, before loading.
 
@@ -124,7 +126,7 @@ print(data['individuals'][0]['phenotype'])
 
 ## The Command Line
 
-The command `byron`, installed with the extra `cli` (`pip install 'byron[cli]'`; in the repository, `uv run byron`), inspects checkpoints, saves their individuals, and plots them. It needs no grammar written in Python (`x = byron.f.…`): Each checkpoint holds its grammar (the framework, from the top frame, as described by `byron.f.signature`) with the population and the phenotypes, and the command takes the grammar from the file it reads, so checkpoints of different grammars can be inspected side by side.
+The command `byron`, installed with the extra `cli` (`pip install 'byron[cli]'`; in the repository, `uv run byron`), inspects checkpoints, saves their individuals, and plots them. It needs no grammar written in Python (`x = byron.g.…`): Each checkpoint holds its grammar (from the top frame, as described by `byron.g.signature`) with the population and the phenotypes, and the command takes the grammar from the file it reads, so checkpoints of different grammars can be inspected side by side.
 
 ```shell
 byron                                     # list the checkpoints in the current directory

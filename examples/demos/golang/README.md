@@ -16,7 +16,7 @@ Byron evolves Go programs. Each individual defines `evolved_function() uint64`; 
 
 | File | Content |
 |---|---|
-| `golang.py` | The grammar (`framework()`): a Go program with package-level variables, `evolved_function`, and the helper functions it calls. |
+| `golang.py` | The grammar (`grammar()`): a Go program with package-level variables, `evolved_function`, and the helper functions it calls. |
 | `main.go` | The fixed part of every program: `main`, which prints the fitness, and `div`, a division that returns 0 instead of panicking when the divisor is 0. `main` limits the stack to 1 MiB, so that an endless recursion fails at once instead of taking seconds and 1 GB of memory, and stops `evolved_function` when it runs for more than 1 second (`timed out after 1s`). |
 | `onemax-go.py` | The evolution, with `simple_ea` and a `ParallelScriptEvaluator` that runs `go run onemax.go main.go` for each individual. |
 | `onemax-go.ipynb` | The same, step by step: the grammar, a random individual and a short evolution. |

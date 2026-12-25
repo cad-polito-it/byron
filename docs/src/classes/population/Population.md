@@ -5,7 +5,7 @@
 | **Source** | [`classes/population.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/population.py) |
 | **Code time** | 22-Dec-2026 12:51:02 |
 | **Commit** | [`de4cbf1`](https://github.com/cad-polito-it/byron/commit/de4cbf17145b14c2635315bffbe2353449dbf578) *feat(ea): show the operator picker table, inactive operators on request* |
-| **Doc time** | 24-Dec-2026 14:00:13 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
@@ -34,7 +34,7 @@ def __init__(self, top_frame, extra_parameters=None, *, memory=False) -> None:
 
 ### Known bugs
 
-- **W2** (Weird): `DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS` are snapshotted here, so [`set_global_parameter()`](../../framework/defaults/set_global_parameter.md) called after the population exists has no effect on it.
+- **W2** (Weird): `DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS` are snapshotted here, so [`set_global_parameter()`](../../grammar/defaults/set_global_parameter.md) called after the population exists has no effect on it.
 
 ## `operators_gen0`
 
@@ -167,7 +167,7 @@ return {format, version, grammar, generation, scalar extras,   # [3]
 
 ```python
 def to_json(self) -> dict:
-    from byron.framework.signature import signature
+    from byron.grammar.signature import signature
     from byron.status import state_to_json
 
     # [step 1]
@@ -213,7 +213,7 @@ state_from_json(state, nodes, individuals)                    # [7]
 ```python
 def from_json(self, data: dict) -> None:
     import weakref
-    from byron.framework.signature import GrammarSignature, signature
+    from byron.grammar.signature import GrammarSignature, signature
     from byron.status import state_from_json
 
     # [step 1]
@@ -269,7 +269,7 @@ Warns (does not fail) about the individuals whose recorded grammar signature dif
 
 ```python
 def _check_signatures(self, individuals) -> None:
-    from byron.framework.signature import signature
+    from byron.grammar.signature import signature
 
     current = signature(self._top_frame).digest
     strangers = [i for i in individuals if i.signature != current]

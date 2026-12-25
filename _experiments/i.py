@@ -4,17 +4,17 @@
 
 import byron
 
-asm_instruction = byron.f.macro(
+asm_instruction = byron.g.macro(
     "{inst} {reg}, 0x{imm:04x}",
-    inst=byron.f.choice_parameter(["add", "sub", "and", "or", "xor"]),
-    reg=byron.f.choice_parameter(["ax", "bx", "cx", "dx"]),
-    imm=byron.f.integer_parameter(0, 2**16),
+    inst=byron.g.choice_parameter(["add", "sub", "and", "or", "xor"]),
+    reg=byron.g.choice_parameter(["ax", "bx", "cx", "dx"]),
+    imm=byron.g.integer_parameter(0, 2**16),
 )
 
-section_proc = byron.f.sequence(
-    [byron.f.macro("proc {_node} near:"), byron.f.bunch(asm_instruction, 3), byron.f.macro("ret")], name="zap"
+section_proc = byron.g.sequence(
+    [byron.g.macro("proc {_node} near:"), byron.g.bunch(asm_instruction, 3), byron.g.macro("ret")], name="zap"
 )
 
-asm_call = byron.f.macro("call {target}", target=byron.f.global_reference("zap", creative_zeal=1))
+asm_call = byron.g.macro("call {target}", target=byron.g.global_reference("zap", creative_zeal=1))
 
-byron.f.as_forest(asm_call)
+byron.g.as_forest(asm_call)

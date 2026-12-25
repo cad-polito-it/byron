@@ -16,10 +16,10 @@ warnings.simplefilter('ignore')
 import byron
 byron.logging.set_level(byron.logging.CRITICAL)
 name, mode, path = sys.argv[1:4]
-num = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
-bits = byron.f.macro('bits {b}', b=byron.f.array_parameter('01', 8))
-sub = byron.f.sequence([byron.f.bunch([bits, num], size=(1, 4))])
-top = byron.f.sequence([byron.f.bunch([bits, num], size=(3, 10)), byron.f.bunch([sub], size=(1, 4))])
+num = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 256))
+bits = byron.g.macro('bits {b}', b=byron.g.array_parameter('01', 8))
+sub = byron.g.sequence([byron.g.bunch([bits, num], size=(1, 4))])
+top = byron.g.sequence([byron.g.bunch([bits, num], size=(3, 10)), byron.g.bunch([sub], size=(1, 4))])
 @byron.fitness_function
 def ones(text): return float(text.count('1'))
 evaluator = byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True)

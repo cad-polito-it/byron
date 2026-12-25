@@ -9,7 +9,7 @@
 
 ## Overview
 
-Base class of the parameters stored in the nodes of a macro. A parameter has a `key`, unique in the run (from the `parameter` counter of `IDS`), and a `value`, checked on assignment with `is_correct` (defined by the subclasses). It compares and hashes on class, key and value, and prints and formats as its value. Subclasses implement `mutate`; the ones created by the framework derive from one of the ABCs of `src/byron/classes/parameter.py`, and `byron.operators.mutations` makes one parameter mutation for each ABC.
+Base class of the parameters stored in the nodes of a macro. A parameter has a `key`, unique in the run (from the `parameter` counter of `IDS`), and a `value`, checked on assignment with `is_correct` (defined by the subclasses). It compares and hashes on class, key and value, and prints and formats as its value. Subclasses implement `mutate`; the ones created by the factories derive from one of the ABCs of `src/byron/classes/parameter.py`, and `byron.operators.mutations` makes one parameter mutation for each ABC.
 
 ## `generate_new_key`
 

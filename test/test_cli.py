@@ -31,8 +31,8 @@ def run_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A directory with the checkpoint of a short run, as the current one."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setitem(DEFAULT_OPTIONS, '$checkpoint_file', 'checkpoint_{generation}.json')
-    bits = byron.f.macro('bits {b}', b=byron.f.array_parameter('01', 8))
-    top_frame = byron.f.sequence([byron.f.bunch([bits], size=(1, 4))])
+    bits = byron.g.macro('bits {b}', b=byron.g.array_parameter('01', 8))
+    top_frame = byron.g.sequence([byron.g.bunch([bits], size=(1, 4))])
     byron.rrandom.seed(42)
     evaluator = byron.evaluator.PythonEvaluator(ones, strip_phenotypes=True)
     byron.ea.simple_ea(top_frame, evaluator, parameters={'mu': 6, 'lambda_': 4, 'max_generation': 3}, max_fitness=999.0)
@@ -207,14 +207,14 @@ def test_export_rejects_an_unknown_format(run_dir: Path, format_: str) -> None:
 def references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[byron.classes.population.Population, dict]:
     """A population with references and choices, and its checkpoint."""
     monkeypatch.chdir(tmp_path)
-    var = byron.f.macro('var {_node} = {v}', v=byron.f.integer_parameter(0, 10))
-    use = byron.f.macro(
+    var = byron.g.macro('var {_node} = {v}', v=byron.g.integer_parameter(0, 10))
+    use = byron.g.macro(
         '{x} {op}= {y}',
-        x=byron.f.global_reference(var),
-        op=byron.f.choice_parameter(['+', '-', '*']),
-        y=byron.f.integer_parameter(0, 9),
+        x=byron.g.global_reference(var),
+        op=byron.g.choice_parameter(['+', '-', '*']),
+        y=byron.g.integer_parameter(0, 9),
     )
-    top_frame = byron.f.sequence([byron.f.bunch([var], size=(1, 3)), byron.f.bunch([use], size=(1, 4))])
+    top_frame = byron.g.sequence([byron.g.bunch([var], size=(1, 3)), byron.g.bunch([use], size=(1, 4))])
     byron.rrandom.seed(7)
     evaluator = byron.evaluator.PythonEvaluator(ones)
     population = byron.ea.simple_ea(
@@ -239,7 +239,7 @@ def test_genome_matches_the_canonic_individual(references: tuple[byron.classes.p
         canonic = twin.G
         G, colors, texts = _genome(data, saved, _canonic_ids(saved))
         assert set(G.nodes) == set(canonic.nodes)
-        for kind in ('framework', 'link'):
+        for kind in ('syntax', 'link'):
             expected = sorted((u, v) for u, v, k in canonic.edges(data='_type') if k == kind)
             assert sorted((u, v) for u, v, k in G.edges(data='_type') if k == kind) == expected
         macros = [n for n in canonic if n and canonic.nodes[n]['_type'] == MACRO]
@@ -255,12 +255,12 @@ def test_genome_reads_the_forms_of_the_alternatives() -> None:
     from byron.classes.node_reference import NodeReference
     from byron.classes.node_view import NodeView
     from byron.cli import _genome
-    from byron.framework.signature import signature
+    from byron.grammar.signature import signature
     from byron.operators.initializers import generate_individual
 
-    var = byron.f.macro('var {_node}')
-    form = byron.f.global_reference(var) | [byron.f.integer_parameter(0, 100) | byron.f.choice_parameter(['a', 'b'])]
-    top_frame = byron.f.sequence([byron.f.bunch([var], size=(1, 3)), byron.f.macro('use {x}', x=form)])
+    var = byron.g.macro('var {_node}')
+    form = byron.g.global_reference(var) | [byron.g.integer_parameter(0, 100) | byron.g.choice_parameter(['a', 'b'])]
+    top_frame = byron.g.sequence([byron.g.bunch([var], size=(1, 3)), byron.g.macro('use {x}', x=form)])
     data = {'grammar': signature(top_frame).description}
     byron.rrandom.seed(42)
     kinds = set()

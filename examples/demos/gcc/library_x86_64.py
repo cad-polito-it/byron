@@ -11,7 +11,7 @@ COMMENT = '#'
 
 def define_frame() -> type[byron.classes.FrameABC]:
     """Defines the grammar of the x86-64 assembly programs."""
-    prologue = byron.f.macro(
+    prologue = byron.g.macro(
         """
     .text
     .globl	onemax
@@ -21,14 +21,14 @@ onemax:
         """
     )
 
-    epilogue = byron.f.macro(
+    epilogue = byron.g.macro(
         """
 	popq	%rbp
 	ret
         """
     )
 
-    op = byron.f.macro("	movl	${val:#x}, %eax", val=byron.f.integer_parameter(0, 2**32))
+    op = byron.g.macro("	movl	${val:#x}, %eax", val=byron.g.integer_parameter(0, 2**32))
 
-    core = byron.framework.bunch(op, size=(10, 50 + 1))
-    return byron.framework.sequence([prologue, core, epilogue])
+    core = byron.grammar.bunch(op, size=(10, 50 + 1))
+    return byron.grammar.sequence([prologue, core, epilogue])

@@ -16,18 +16,18 @@ from byron.classes.node_reference import NodeReference
 from byron.classes.node_view import NodeView
 from byron.classes.parameter import ParameterStructuralABC
 from byron.classes.readymade_macros import MacroZero
-from byron.global_symbols import FRAME, FRAMEWORK, LINK, MACRO
+from byron.global_symbols import FRAME, LINK, MACRO, SYNTAX
 from byron.tools.selector import select_nodes
 
 
 @pytest.fixture(scope='module')
 def grammar() -> type[FrameABC]:
     """A program of two functions, each a label and a body with jumps."""
-    nop = byron.f.macro('nop')
-    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
-    body = byron.f.bunch([nop, jmp], size=(2, 6), name='SelBody')
-    function = byron.f.sequence([byron.f.macro('fn:'), body], name='SelFunction')
-    return byron.f.sequence([function, function], name='SelProgram')
+    nop = byron.g.macro('nop')
+    jmp = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=True))
+    body = byron.g.bunch([nop, jmp], size=(2, 6), name='SelBody')
+    function = byron.g.sequence([byron.g.macro('fn:'), body], name='SelFunction')
+    return byron.g.sequence([function, function], name='SelProgram')
 
 
 @pytest.fixture
@@ -73,9 +73,9 @@ def test_kind_on_a_plain_genome() -> None:
     G.add_node(1, _type=FRAME)
     G.add_node(2, _type=MACRO)
     G.add_node(3, _type=MACRO)
-    G.add_edge(NODE_ZERO, 1, _type=FRAMEWORK)
-    G.add_edge(1, 3, _type=FRAMEWORK)
-    G.add_edge(1, 2, _type=FRAMEWORK)
+    G.add_edge(NODE_ZERO, 1, _type=SYNTAX)
+    G.add_edge(1, 3, _type=SYNTAX)
+    G.add_edge(1, 2, _type=SYNTAX)
     assert list(select_nodes(G, kind=MACRO)) == [3, 2]
     assert list(select_nodes(G, kind=MACRO, order='id')) == [2, 3]
     assert list(select_nodes(G, kind=FRAME, within=1)) == [1]
@@ -101,7 +101,7 @@ def test_within(individuals: list[Individual]) -> None:
     for individual in individuals:
         G = individual.genome
         function = next(select_nodes(G, element='SelFunction'))
-        subtree = list(nx.dfs_preorder_nodes(individual.structure_tree, function))
+        subtree = list(nx.dfs_preorder_nodes(individual.syntactic_tree, function))
         assert list(select_nodes(G, within=function)) == subtree
         assert list(select_nodes(G, within=G.nodes[function]['_selement'])) == subtree
         # a class selects the nodes of its instances, and their subtrees
@@ -123,7 +123,7 @@ def test_parameter_and_referenced(individuals: list[Individual]) -> None:
 def test_structure(individuals: list[Individual]) -> None:
     for individual in individuals:
         G = individual.genome
-        children = {n: len(individual.structure_tree[n]) for n in G}
+        children = {n: len(individual.syntactic_tree[n]) for n in G}
         for n in select_nodes(G, element=MacroBunch, growable=True):
             assert children[n] + 1 < G.nodes[n]['_selement'].SIZE[1]
         for n in select_nodes(G, element=MacroBunch, growable=False):
@@ -135,7 +135,7 @@ def test_structure(individuals: list[Individual]) -> None:
         assert not set(select_nodes(G, element=Macro, shrinkable=True))
         assert set(select_nodes(G, min_children=2)) == {n for n in G if n != NODE_ZERO and children[n] >= 2}
         assert set(select_nodes(G, max_children=0)) == {n for n in G if n != NODE_ZERO and children[n] == 0}
-        assert list(select_nodes(G, depth=1)) == list(individual.structure_tree.successors(NODE_ZERO))
+        assert list(select_nodes(G, depth=1)) == list(individual.syntactic_tree.successors(NODE_ZERO))
         assert list(select_nodes(G, depth=0, include_zero=True)) == [NODE_ZERO]
 
 

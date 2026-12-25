@@ -26,7 +26,7 @@
 
 """Helpers shared by the crossovers of `macro_bunch_xovers` and `frame_xovers`.
 
-They copy subtrees of the structure tree, i.e., they follow `FRAMEWORK`
+They copy subtrees of the syntactic tree, i.e., they follow `SYNTAX`
 edges only, between genomes or inside one: a copied subtree gets fresh
 nodes, numbered in preorder, so its phenotype keeps the order of the donor.
 Its structural parameters are rebuilt, and keep their targets inside the
@@ -34,7 +34,7 @@ copied part; the trees that its global references need can be copied as
 well. Then every reference whose target is missing, or is no longer a legal
 one, gets a new target through the `mutate` of its parameter. The global
 references and the frame parameters use some of them too, in
-`byron/framework/parameter_structural_global.py`.
+`byron/grammar/parameter_structural_global.py`.
 
 The module exports nothing: its names are private to Byron.
 """
@@ -62,29 +62,29 @@ from byron.classes.parameter import (
     ParameterStructuralABC,
 )
 from byron.classes.selement import SElement
-from byron.global_symbols import ATTRIBUTE_PROVIDERS, FRAMEWORK, PARANOIA_VALUE_ERROR
+from byron.global_symbols import ATTRIBUTE_PROVIDERS, PARANOIA_VALUE_ERROR, SYNTAX
 from byron.operators.graph_tools import initialize_subtree, unroll_selement
 from byron.randy import rrandom
-from byron.tools.graph import get_node_parameters, get_predecessor, get_structure, get_successors, remove_nodes
+from byron.tools.graph import get_node_parameters, get_predecessor, get_successors, get_syntactic_tree, remove_nodes
 from byron.tools.selector import select_nodes
 from byron.user_messages import ByronOperatorFailure
 
-# =[ THE STRUCTURE TREE ]=====================================================
+# =[ THE SYNTACTIC TREE ]=====================================================
 
 
 def _children(G: nx.MultiDiGraph, node: int) -> list[int]:
-    """The children of a node in the structure tree, in phenotype order.
+    """The children of a node in the syntactic tree, in phenotype order.
 
     The phenotype lists the children in the order of the edges (see
-    `get_structure` and `set_successors_order`).
+    `get_syntactic_tree` and `set_successors_order`).
     """
     return list(get_successors(NodeReference(G, node)))
 
 
 def _subtree(G: nx.MultiDiGraph, root: int) -> list[int]:
-    """The nodes of a subtree of the structure tree, in preorder.
+    """The nodes of a subtree of the syntactic tree, in preorder.
 
-    Only `FRAMEWORK` edges are followed, never the `LINK` edges of the
+    Only `SYNTAX` edges are followed, never the `LINK` edges of the
     structural parameters.
     """
     return list(select_nodes(G, within=root, include_zero=True))
@@ -192,7 +192,7 @@ def _copy_subtrees(
                 G1.nodes[new][key] = deepcopy(value)
     for old in old_nodes:
         for child in _children(G2, old):
-            G1.add_edge(mapping[old], mapping[child], _type=FRAMEWORK)
+            G1.add_edge(mapping[old], mapping[child], _type=SYNTAX)
     for node, param, target in references:
         param.fasten(NodeReference(G1, node))
         if target in mapping:
@@ -206,7 +206,7 @@ def _copy_subtrees(
                 # a packed tree never reaches its own frame parameter, so the
                 # recursion ends
                 (copies[target],) = _copy_subtrees(G2, [target], G1, copies=copies)
-                G1.add_edge(NODE_ZERO, copies[target], _type=FRAMEWORK)
+                G1.add_edge(NODE_ZERO, copies[target], _type=SYNTAX)
             param.value = copies[target]
     return [mapping[r] for r in roots]
 
@@ -250,7 +250,7 @@ def _copy_global_targets(
                 continue
             if root not in copies:
                 (copies[root],) = _copy_subtrees(donor, [root], G, copies=copies)
-                G.add_edge(NODE_ZERO, copies[root], _type=FRAMEWORK)
+                G.add_edge(NODE_ZERO, copies[root], _type=SYNTAX)
             param.value = _subtree(G, copies[root])[_subtree(donor, root).index(donor_param.value)]
 
 
@@ -278,7 +278,7 @@ def _has_legal_target(param: ParameterStructuralABC) -> bool:
     if isinstance(param, ParameterLocalReferenceABC):
         return target in param.potential_targets
     if isinstance(param, (ParameterGlobalReferenceABC, ParameterFrameABC)):
-        return target in param.get_potential_targets(get_structure(param.graph))
+        return target in param.get_potential_targets(get_syntactic_tree(param.graph))
     return True
 
 
@@ -367,5 +367,5 @@ def _change_frame_form(G: nx.MultiDiGraph, node: int) -> None:
     (child,) = _children(G, node)
     remove_nodes(G, _subtree(G, child))
     new_child = unroll_selement(rrandom.choice(options), G, depths)
-    G.add_edge(node, new_child.node, _type=FRAMEWORK)
+    G.add_edge(node, new_child.node, _type=SYNTAX)
     initialize_subtree(new_child)

@@ -8,7 +8,7 @@ Like `golang.py`, but the code also contains `if` (with an optional `else`),
 `while` loops (`for` with a condition) and `switch` statements, and the
 helper functions take zero, one or two parameters. The only data type is the
 scalar `uint64`. The file name is not a valid module name: load it with
-`importlib`, or copy `framework()` into a module.
+`importlib`, or copy `grammar()` into a module.
 """
 
 import byron
@@ -28,46 +28,46 @@ def _assignments(variable: type, parameters: tuple[str, ...]) -> list[type]:
     """
 
     # constants are never 0: '/= 0' and '%= 0' do not compile
-    small_int = byron.f.integer_parameter(1, 256)
-    const_op = byron.f.choice_parameter(['+', '-', '*', '/', '%', '&', '|', '^', '>>', '<<'])
+    small_int = byron.g.integer_parameter(1, 256)
+    const_op = byron.g.choice_parameter(['+', '-', '*', '/', '%', '&', '|', '^', '>>', '<<'])
     # between variables, '/' and '%' could divide by 0: 'div' in main.go
     # returns 0 instead
-    var_op = byron.f.choice_parameter(['+', '-', '*', '&', '|', '^', '>>', '<<'])
+    var_op = byron.g.choice_parameter(['+', '-', '*', '&', '|', '^', '>>', '<<'])
     statements = [
-        byron.f.macro(
+        byron.g.macro(
             '{var} {op}= {num}',
-            var=byron.f.global_reference(variable, creative_zeal=1),
+            var=byron.g.global_reference(variable, creative_zeal=1),
             op=const_op,
             num=small_int,
         ),
-        byron.f.macro(
+        byron.g.macro(
             '{var1} = {var2} {op} {var3}',
-            var1=byron.f.global_reference(variable, creative_zeal=1),
+            var1=byron.g.global_reference(variable, creative_zeal=1),
             op=var_op,
-            var2=byron.f.global_reference(variable),
-            var3=byron.f.global_reference(variable),
+            var2=byron.g.global_reference(variable),
+            var3=byron.g.global_reference(variable),
         ),
-        byron.f.macro(
+        byron.g.macro(
             '{var1} = div({var2}, {var3})',
-            var1=byron.f.global_reference(variable, creative_zeal=1),
-            var2=byron.f.global_reference(variable),
-            var3=byron.f.global_reference(variable),
+            var1=byron.g.global_reference(variable, creative_zeal=1),
+            var2=byron.g.global_reference(variable),
+            var3=byron.g.global_reference(variable),
         ),
     ]
     if parameters:
         # parameters are local variables: they can be read and assigned
-        parameter = byron.f.choice_parameter(parameters)
+        parameter = byron.g.choice_parameter(parameters)
         statements += [
-            byron.f.macro('{par} {op}= {num}', par=parameter, op=const_op, num=small_int),
-            byron.f.macro(
+            byron.g.macro('{par} {op}= {num}', par=parameter, op=const_op, num=small_int),
+            byron.g.macro(
                 '{var} = {par} {op} {var}',
-                var=byron.f.global_reference(variable),
+                var=byron.g.global_reference(variable),
                 op=var_op,
                 par=parameter,
             ),
-            byron.f.macro(
+            byron.g.macro(
                 '{par} = {var} {op} {par}',
-                var=byron.f.global_reference(variable),
+                var=byron.g.global_reference(variable),
                 op=var_op,
                 par=parameter,
             ),
@@ -82,20 +82,20 @@ def _condition(variable: type, text: str) -> type:
     a variable and a constant.
     """
 
-    compare_op = byron.f.choice_parameter(['==', '!=', '<', '<=', '>', '>='])
-    return byron.f.alternative(
+    compare_op = byron.g.choice_parameter(['==', '!=', '<', '<=', '>', '>='])
+    return byron.g.alternative(
         [
-            byron.f.macro(
+            byron.g.macro(
                 text.replace('{cond}', '{var1} {op} {var2}'),
-                var1=byron.f.global_reference(variable),
+                var1=byron.g.global_reference(variable),
                 op=compare_op,
-                var2=byron.f.global_reference(variable),
+                var2=byron.g.global_reference(variable),
             ),
-            byron.f.macro(
+            byron.g.macro(
                 text.replace('{cond}', '{var} {op} {num}'),
-                var=byron.f.global_reference(variable),
+                var=byron.g.global_reference(variable),
                 op=compare_op,
-                num=byron.f.integer_parameter(0, 256),
+                num=byron.g.integer_parameter(0, 256),
             ),
         ]
     )
@@ -113,18 +113,18 @@ def _body(variable: type, parameters: tuple[str, ...], calls: list[type], size: 
 
     def block(min_size: int) -> type:
         """Returns a block of simple statements inside a compound one."""
-        return byron.f.bunch(simple, size=(min_size, 5), _text_before_macro='\t\t')
+        return byron.g.bunch(simple, size=(min_size, 5), _text_before_macro='\t\t')
 
-    if_statement = byron.f.sequence(
+    if_statement = byron.g.sequence(
         [
             _condition(variable, 'if {cond} {{'),
             block(1),
-            byron.f.alternative(['}', byron.f.sequence(['} else {', block(1), '}'])]),
+            byron.g.alternative(['}', byron.g.sequence(['} else {', block(1), '}'])]),
         ]
     )
     # Go has no 'while': a 'for' with a condition is the same; the counter
     # 'n' stops the loop if the condition does not
-    while_statement = byron.f.sequence(
+    while_statement = byron.g.sequence(
         [
             _condition(variable, 'for n := 0; {cond} && n < ' + str(MAX_ITERATIONS) + '; n++ {{'),
             block(1),
@@ -133,9 +133,9 @@ def _body(variable: type, parameters: tuple[str, ...], calls: list[type], size: 
     )
     # case labels must be distinct constants; a case may be empty, as Go
     # does not fall through
-    switch_statement = byron.f.sequence(
+    switch_statement = byron.g.sequence(
         [
-            byron.f.macro('switch {var} % 3 {{', var=byron.f.global_reference(variable)),
+            byron.g.macro('switch {var} % 3 {{', var=byron.g.global_reference(variable)),
             'case 0:',
             block(0),
             'case 1:',
@@ -146,7 +146,7 @@ def _body(variable: type, parameters: tuple[str, ...], calls: list[type], size: 
         ]
     )
     weights = [4] * len(simple) + [1, 1, 1]
-    return byron.f.bunch(
+    return byron.g.bunch(
         simple + [if_statement, while_statement, switch_statement],
         weights=weights,
         size=size,
@@ -154,7 +154,7 @@ def _body(variable: type, parameters: tuple[str, ...], calls: list[type], size: 
     )
 
 
-def framework() -> type:
+def grammar() -> type:
     """Returns the richer grammar of a Go program returning a uint64.
 
     The program declares a few package-level variables, then defines
@@ -172,31 +172,31 @@ def framework() -> type:
         The top frame of the grammar.
     """
 
-    byron.f.set_global_parameter('_comment', '//')
-    byron.f.set_global_option('$dump_node_info', False)
+    byron.g.set_global_parameter('_comment', '//')
+    byron.g.set_global_option('$dump_node_info', False)
 
-    variable = byron.f.macro('var {_node} uint64 = {val}', val=byron.f.integer_parameter(0, 256), _label='')
+    variable = byron.g.macro('var {_node} uint64 = {val}', val=byron.g.integer_parameter(0, 256), _label='')
     # the global references create the new variables in this bunch, which
     # must have room for them; it is defined first, as they look for it
-    variables = byron.f.bunch([variable], size=(2, 20))
+    variables = byron.g.bunch([variable], size=(2, 20))
 
     # helper functions: 'func nNN(a, b uint64) uint64 { ... return ... }'
     functions = list()
     for parameters in PARAMETERS:
         signature = ', '.join(parameters) + ' uint64' if parameters else ''
         if parameters:
-            epilogue = byron.f.macro(
+            epilogue = byron.g.macro(
                 '\treturn {par} {op} {var}\n}}',
-                par=byron.f.choice_parameter(parameters),
-                op=byron.f.choice_parameter(['+', '-', '*', '&', '|', '^']),
-                var=byron.f.global_reference(variable),
+                par=byron.g.choice_parameter(parameters),
+                op=byron.g.choice_parameter(['+', '-', '*', '&', '|', '^']),
+                var=byron.g.global_reference(variable),
             )
         else:
-            epilogue = byron.f.macro('\treturn {var}\n}}', var=byron.f.global_reference(variable))
+            epilogue = byron.g.macro('\treturn {var}\n}}', var=byron.g.global_reference(variable))
         functions.append(
-            byron.f.sequence(
+            byron.g.sequence(
                 [
-                    byron.f.macro('func {_node}(' + signature + ') uint64 {{', _label=''),
+                    byron.g.macro('func {_node}(' + signature + ') uint64 {{', _label=''),
                     _body(variable, parameters, [], size=(1, 10)),
                     epilogue,
                 ],
@@ -206,22 +206,22 @@ def framework() -> type:
 
     # calls to the helper functions, existing ones or new ones
     calls = [
-        byron.f.macro(
+        byron.g.macro(
             '{var} = {sub}(' + ', '.join('{' + p + '}' for p in parameters) + ')',
-            var=byron.f.global_reference(variable, creative_zeal=1),
-            sub=byron.f.global_reference(function, creative_zeal=1, first_macro=True),
-            **{p: byron.f.global_reference(variable) for p in parameters},
+            var=byron.g.global_reference(variable, creative_zeal=1),
+            sub=byron.g.global_reference(function, creative_zeal=1, first_macro=True),
+            **{p: byron.g.global_reference(variable) for p in parameters},
         )
         for parameters, function in zip(PARAMETERS, functions)
     ]
 
-    return byron.f.sequence(
+    return byron.g.sequence(
         [
             'package main',
             variables,
             'func evolved_function() uint64 {',
             _body(variable, (), calls, size=(2, 20)),
-            byron.f.macro('\treturn {var}\n}}', var=byron.f.global_reference(variable)),
+            byron.g.macro('\treturn {var}\n}}', var=byron.g.global_reference(variable)),
         ],
         max_instances=1,
     )

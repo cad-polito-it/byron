@@ -9,7 +9,7 @@
 
 ## Overview
 
-Lists the forms that the node of an alternative of frames could take instead of its current one, i.e., the class of its only child. The list is empty if the node is not a [`FrameAlternative`](../../classes/frame/FrameAlternative.md), or if it has a single form. Used by [`_change_frame_form`](_change_frame_form.md), by the genetic operator [`frame_alternative_mutation`](../mutations/frame_alternative_mutation.md), and by the frame parameters ([`_mutate_packed_tree`](../../framework/parameter_structural_global/_mutate_packed_tree.md)).
+Lists the forms that the node of an alternative of frames could take instead of its current one, i.e., the class of its only child. The list is empty if the node is not a [`FrameAlternative`](../../classes/frame/FrameAlternative.md), or if it has a single form. Used by [`_change_frame_form`](_change_frame_form.md), by the genetic operator [`frame_alternative_mutation`](../mutations/frame_alternative_mutation.md), and by the frame parameters ([`_mutate_packed_tree`](../../grammar/parameter_structural_global/_mutate_packed_tree.md)).
 
 ## Implementation
 

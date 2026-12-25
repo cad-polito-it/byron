@@ -5,8 +5,8 @@
 import byron
 
 
-def test_framework() -> None:
-    assert 'framework' == byron.FRAMEWORK
+def test_syntax() -> None:
+    assert 'syntax' == byron.SYNTAX
 
 
 def test_link() -> None:

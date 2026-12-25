@@ -13,7 +13,7 @@ import byron
 from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO
 from byron.classes.readymade_macros import MacroZero
-from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, DEFAULT_OPTIONS, FRAMEWORK
+from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS, DEFAULT_OPTIONS, SYNTAX
 from byron.operators.initializers import generate_individual
 
 
@@ -25,18 +25,18 @@ def body(individual: Individual, extra_parameters: dict | None = None) -> list[s
 @pytest.fixture
 def individual() -> Individual:
     """A random individual with a bunch of integer macros."""
-    integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
-    top_frame = byron.f.sequence([byron.f.macro('begin'), byron.f.bunch([integer], size=(3, 6)), byron.f.macro('end')])
+    integer = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 256))
+    top_frame = byron.g.sequence([byron.g.macro('begin'), byron.g.bunch([integer], size=(3, 6)), byron.g.macro('end')])
     byron.rrandom.seed(42)
     return generate_individual(top_frame=top_frame)
 
 
 def test_structure(individual: Individual) -> None:
-    tree = individual.structure_tree
+    tree = individual.syntactic_tree
     assert nx.is_arborescence(tree)
     assert next(n for n, d in tree.in_degree() if d == 0) == NODE_ZERO
     assert isinstance(individual.genome.nodes[NODE_ZERO]['_selement'], MacroZero)
-    assert all(individual.genome.edges[e]['_type'] == FRAMEWORK for e in individual.genome.edges(keys=True))
+    assert all(individual.genome.edges[e]['_type'] == SYNTAX for e in individual.genome.edges(keys=True))
     assert individual.macros and individual.frames and individual.parameters
 
 
@@ -80,7 +80,7 @@ def test_clone(individual: Individual) -> None:
 
 def test_describe_without_lineage() -> None:
     """An individual built directly has no lineage, hence no parents."""
-    individual = Individual(byron.f.sequence([byron.f.macro('nop')]))
+    individual = Individual(byron.g.sequence([byron.g.macro('nop')]))
     assert individual.lineage is None
     description = individual.describe(include_fitness=False, max_recursion=None)
     assert '\n' not in description and description.endswith(' / None')
@@ -128,8 +128,8 @@ def test_stripped_global_option(individual: Individual, monkeypatch: pytest.Monk
 
 
 def test_stripped_keeps_the_extra_parameters_of_the_frames() -> None:
-    integer = byron.f.macro('{v}', v=byron.f.integer_parameter(0, 10))
-    top_frame = byron.f.bunch([integer], size=3, _text_after_macro=' ')
+    integer = byron.g.macro('{v}', v=byron.g.integer_parameter(0, 10))
+    top_frame = byron.g.bunch([integer], size=3, _text_after_macro=' ')
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     assert individual.dump({'$stripped': True}) == ' '.join(body(individual)).strip() + ' '
@@ -137,28 +137,28 @@ def test_stripped_keeps_the_extra_parameters_of_the_frames() -> None:
 
 def test_stripped_in_the_top_frame() -> None:
     """Declared by a frame, it strips its subtree and drops the header."""
-    integer = byron.f.macro('{v}', v=byron.f.integer_parameter(0, 10))
-    top_frame = byron.f.bunch([integer], size=3, extra_parameters={'$stripped': True})
+    integer = byron.g.macro('{v}', v=byron.g.integer_parameter(0, 10))
+    top_frame = byron.g.bunch([integer], size=3, extra_parameters={'$stripped': True})
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     assert re.fullmatch(r'\d{3}', individual.dump())
     assert individual.dump({'$dump_node_info': True}) == individual.dump()
-    assert byron.f.as_text(individual) == individual.dump()
+    assert byron.g.as_text(individual) == individual.dump()
 
 
 def test_stripped_in_an_inner_frame() -> None:
     """Only the subtree of the frame is stripped; the header stays."""
-    integer = byron.f.macro('{v}', v=byron.f.integer_parameter(0, 10))
-    inner = byron.f.bunch([integer], size=3, extra_parameters={'$stripped': True})
-    top_frame = byron.f.sequence([byron.f.macro('begin'), inner, byron.f.macro('end')])
+    integer = byron.g.macro('{v}', v=byron.g.integer_parameter(0, 10))
+    inner = byron.g.bunch([integer], size=3, extra_parameters={'$stripped': True})
+    top_frame = byron.g.sequence([byron.g.macro('begin'), inner, byron.g.macro('end')])
     byron.rrandom.seed(42)
     lines = body(generate_individual(top_frame=top_frame))
     assert lines[0] == 'begin' and re.fullmatch(r'\d{3}end', lines[1]) and lines[2:] == ['']
 
 
 def test_macro_extra_parameters() -> None:
-    indented = byron.f.macro('nop', _text_before_macro='    ')
-    top_frame = byron.f.sequence([byron.f.macro('label:'), indented, indented])
+    indented = byron.g.macro('nop', _text_before_macro='    ')
+    top_frame = byron.g.sequence([byron.g.macro('label:'), indented, indented])
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     assert body(individual) == ['label:', '    nop', '    nop', '']
@@ -166,16 +166,16 @@ def test_macro_extra_parameters() -> None:
 
 @pytest.mark.paranoia
 def test_edge_keys_are_checked() -> None:
-    """FRAMEWORK edges have key 0; LINK edges, the key of a parameter (>= 1)."""
-    target = byron.f.macro('t_keys')
-    ref = byron.f.macro('r_keys {p}', p=byron.f.global_reference(target, first_macro=False))
-    top_frame = byron.f.sequence([byron.f.bunch([target], size=2), byron.f.bunch([ref], size=1)])
+    """SYNTAX edges have key 0; LINK edges, the key of a parameter (>= 1)."""
+    target = byron.g.macro('t_keys')
+    ref = byron.g.macro('r_keys {p}', p=byron.g.global_reference(target, first_macro=False))
+    top_frame = byron.g.sequence([byron.g.bunch([target], size=2), byron.g.bunch([ref], size=1)])
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
     assert individual.run_paranoia_checks()
     G = individual.genome
 
-    u, v, k = next((u, v, k) for u, v, k, d in G.edges(keys=True, data='_type') if d == FRAMEWORK and u != 0)
+    u, v, k = next((u, v, k) for u, v, k, d in G.edges(keys=True, data='_type') if d == SYNTAX and u != 0)
     data = G.edges[u, v, k]
     G.remove_edge(u, v, k)
     G.add_edge(u, v, key=3, **data)

@@ -5,7 +5,7 @@
 | **Source** | [`classes/node_view.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/node_view.py) |
 | **Code time** | 24-Dec-2026 12:56:41 |
 | **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Doc time** | 25-Dec-2026 18:44:14 |
 
 ## Overview
 
@@ -80,15 +80,15 @@ A cached property: a [`ValueBag`](../value_bag/ValueBag.md) of the values of the
 
 ## tree
 
-A cached property: the structure tree of the genome ([`get_structure`](../../tools/graph/get_structure.md)), shared, to be treated as read-only.
+A cached property: the syntactic tree of the genome ([`get_syntactic_tree`](../../tools/graph/get_syntactic_tree.md)), shared, to be treated as read-only.
 
 ## parent
 
-A cached property: the view of the parent in the structure tree (node 0 for the root).
+A cached property: the view of the parent in the syntactic tree (node 0 for the root).
 
 ## children
 
-A property: the views of all the children in the structure tree.
+A property: the views of all the children in the syntactic tree.
 
 ## path
 
@@ -98,7 +98,7 @@ A cached property: the views of the nodes from the top frame, i.e., node zero, t
 
 ```text
 path ← []; node ← this node                                                         # [1]
-while node > 0: add its view; node ← its FRAMEWORK predecessor                     # [2]
+while node > 0: add its view; node ← its SYNTAX predecessor                     # [2]
 add the view of node zero                                                           # [3]
 return the path, reversed, as a tuple                                               # [4]
 ```
@@ -114,7 +114,7 @@ def path(self) -> tuple[NodeView]:
     # [step 2]
     while node > 0:
         path.append(NodeView(NodeReference(self.ref.graph, node)))
-        node = next(u for u, v, k in self.ref.graph.in_edges(node, data='_type') if k == FRAMEWORK)
+        node = next(u for u, v, k in self.ref.graph.in_edges(node, data='_type') if k == SYNTAX)
     # [step 3]
     path.append(NodeView(NodeReference(self.ref.graph, node)))
     # [step 4]
@@ -127,7 +127,7 @@ A cached property: the TypePath, i.e., the classes of the elements along the pat
 
 ## out\_degree
 
-A cached property: the number of successors in the structure tree.
+A cached property: the number of successors in the syntactic tree.
 
 ## fields
 

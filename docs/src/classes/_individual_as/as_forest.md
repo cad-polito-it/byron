@@ -9,7 +9,7 @@
 
 ## Overview
 
-Draws an individual as a forest: the structure tree (frames and macros, with `NODE_ZERO` left out) laid out in layers with NetworkX's `multipartite_layout`, and the references drawn as arrows in the colors of their sources. If `filename` is given the figure is saved with pyplot's `savefig` (format from the extension) and closed; otherwise it is left for pyplot to display.
+Draws an individual as a forest: the syntactic tree (frames and macros, with `NODE_ZERO` left out) laid out in layers with NetworkX's `multipartite_layout`, and the references drawn as arrows in the colors of their sources. If `filename` is given the figure is saved with pyplot's `savefig` (format from the extension) and closed; otherwise it is left for pyplot to display.
 
 The function is attached to [`Individual`](../individual/Individual.md) as a method. It always draws the canonical representation of the individual, so equivalent genomes give the same figure.
 

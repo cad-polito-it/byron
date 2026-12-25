@@ -69,7 +69,7 @@ def check_consistency(individual: Individual, top_frame: type) -> None:
     assert individual.valid
     assert individual.run_paranoia_checks()
     assert individual.top_frame == top_frame
-    assert nx.is_arborescence(individual.structure_tree)
+    assert nx.is_arborescence(individual.syntactic_tree)
 
 
 @pytest.fixture(scope='module')
@@ -80,15 +80,15 @@ def top_frame() -> type:
     gives `shuffle_frame` a section to work on, without adding a
     second bunch of macros.
     """
-    integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
-    array = byron.f.macro('bits {v}', v=byron.f.array_parameter('01', 8))
-    choice = byron.f.macro('op {v}', v=byron.f.choice_parameter(['add', 'sub', 'mul']))
-    subsections = [byron.f.sequence([integer]), byron.f.sequence([choice])]
-    either = byron.f.macro('or {v}', v=byron.f.integer_parameter(0, 256) | byron.f.array_parameter('01', 8))
-    return byron.f.sequence(
+    integer = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 256))
+    array = byron.g.macro('bits {v}', v=byron.g.array_parameter('01', 8))
+    choice = byron.g.macro('op {v}', v=byron.g.choice_parameter(['add', 'sub', 'mul']))
+    subsections = [byron.g.sequence([integer]), byron.g.sequence([choice])]
+    either = byron.g.macro('or {v}', v=byron.g.integer_parameter(0, 256) | byron.g.array_parameter('01', 8))
+    return byron.g.sequence(
         [
-            byron.f.bunch([integer, array, choice], size=(3, 10)),
-            byron.f.bunch(subsections, size=(2, 5)),
+            byron.g.bunch([integer, array, choice], size=(3, 10)),
+            byron.g.bunch(subsections, size=(2, 5)),
             either,
             integer | array,
             subsections[0] | subsections[1],
@@ -245,9 +245,9 @@ def test_shuffle_macrobunch_strength(
 
 
 def test_shuffle_macrobunch_keeps_references() -> None:
-    jump = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
-    nop = byron.f.macro('nop')
-    top_frame = byron.f.sequence([byron.f.bunch([jump, nop], size=(5, 10))])
+    jump = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=True))
+    nop = byron.g.macro('nop')
+    top_frame = byron.g.sequence([byron.g.bunch([jump, nop], size=(5, 10))])
     byron.rrandom.seed(42)
     for _ in range(NUM_PARENTS):
         parent = generate_individual(top_frame=top_frame)
@@ -269,9 +269,9 @@ def test_shuffle_macrobunch_keeps_references() -> None:
 
 
 def test_shuffle_macrobunch_fails_on_broken_references() -> None:
-    jump = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=False))
-    nop = byron.f.macro('nop')
-    top_frame = byron.f.sequence([byron.f.bunch([jump, nop], size=(5, 10))])
+    jump = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=False))
+    nop = byron.g.macro('nop')
+    top_frame = byron.g.sequence([byron.g.bunch([jump, nop], size=(5, 10))])
     byron.rrandom.seed(42)
     reset_operator_statistics()
     for _ in range(20):
@@ -285,11 +285,11 @@ def test_shuffle_macrobunch_fails_on_broken_references() -> None:
 
 @pytest.mark.parametrize('grammar', ['single_macro', 'no_bunch'])
 def test_shuffle_macrobunch_fails(grammar: str) -> None:
-    integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
+    integer = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 256))
     if grammar == 'single_macro':
-        top_frame = byron.f.sequence([byron.f.bunch([integer], size=(1, 2))])
+        top_frame = byron.g.sequence([byron.g.bunch([integer], size=(1, 2))])
     else:
-        top_frame = byron.f.sequence([integer, integer])
+        top_frame = byron.g.sequence([integer, integer])
     byron.rrandom.seed(42)
     parent = generate_individual(top_frame=top_frame)
     reset_operator_statistics()
@@ -328,11 +328,11 @@ def test_shuffle_frame_reorders_only(strength: float, parents: list[Individual])
 
 
 def test_shuffle_frame_keeps_sequence_order() -> None:
-    integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
-    nop = byron.f.macro('nop')
-    first, second = byron.f.sequence([integer]), byron.f.sequence([nop])
+    integer = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 256))
+    nop = byron.g.macro('nop')
+    first, second = byron.g.sequence([integer]), byron.g.sequence([nop])
     # only the two `first` frames can trade places; `nop` stays at index 1
-    top_frame = byron.f.sequence([first, nop, first, second])
+    top_frame = byron.g.sequence([first, nop, first, second])
     byron.rrandom.seed(42)
     reset_operator_statistics()
     for _ in range(20):
@@ -346,8 +346,8 @@ def test_shuffle_frame_keeps_sequence_order() -> None:
 
 def test_shuffle_frame_swaps_macros_of_a_sequence() -> None:
     """Two macros of the same class in a sequence may trade places."""
-    integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 1_000_000))
-    top_frame = byron.f.sequence([integer, byron.f.macro('nop'), integer])
+    integer = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 1_000_000))
+    top_frame = byron.g.sequence([integer, byron.g.macro('nop'), integer])
     byron.rrandom.seed(42)
     parent = generate_individual(top_frame=top_frame)
     (child,) = shuffle_frame(parent, strength=1.0)
@@ -357,16 +357,16 @@ def test_shuffle_frame_swaps_macros_of_a_sequence() -> None:
 
 @pytest.mark.parametrize('grammar', ['no_frames', 'distinct_frames', 'backward_reference'])
 def test_shuffle_frame_fails(grammar: str) -> None:
-    integer = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
-    first, second = byron.f.sequence([integer]), byron.f.sequence([byron.f.macro('nop')])
+    integer = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 256))
+    first, second = byron.g.sequence([integer]), byron.g.sequence([byron.g.macro('nop')])
     if grammar == 'no_frames':
-        top_frame = byron.f.sequence([byron.f.bunch([integer], size=(2, 5))])
+        top_frame = byron.g.sequence([byron.g.bunch([integer], size=(2, 5))])
     elif grammar == 'distinct_frames':
-        top_frame = byron.f.sequence([first, second])
+        top_frame = byron.g.sequence([first, second])
     else:
         # the jump can only target the first frame, which every swap moves
-        jump = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=False))
-        top_frame = byron.f.sequence([first, jump, first])
+        jump = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=False))
+        top_frame = byron.g.sequence([first, jump, first])
     byron.rrandom.seed(42)
     parents = [generate_individual(top_frame=top_frame) for _ in range(5)]
     reset_operator_statistics()

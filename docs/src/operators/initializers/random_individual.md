@@ -9,7 +9,7 @@
 
 ## Overview
 
-Initializer (`num_parents=None`): generates a random individual from the top frame, by unrolling it into a new individual, once. The caller retries if the call aborts: [`simple_ea`](../../ea/simple_ea/simple_ea.md) gives up after many aborts in a row and names the most frequent reason, which the `@genetic_operator` wrapper records in `abort_reasons`. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if the unrolling fails (e.g., a recursive [`bnf`](../../framework/bnf/bnf.md) rule goes deeper than its `depth_limit`) or if the individual is not valid; the message names the reason, e.g., the first check that fails ([`_failed_check`](_failed_check.md)). It returns a list with the new individual.
+Initializer (`num_parents=None`): generates a random individual from the top frame, by unrolling it into a new individual, once. The caller retries if the call aborts: [`simple_ea`](../../ea/simple_ea/simple_ea.md) gives up after many aborts in a row and names the most frequent reason, which the `@genetic_operator` wrapper records in `abort_reasons`. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) if the unrolling fails (e.g., a recursive [`bnf`](../../grammar/bnf/bnf.md) rule goes deeper than its `depth_limit`) or if the individual is not valid; the message names the reason, e.g., the first check that fails ([`_failed_check`](_failed_check.md)). It returns a list with the new individual.
 
 ## Pseudocode
 

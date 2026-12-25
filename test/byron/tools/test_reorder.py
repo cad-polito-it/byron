@@ -43,7 +43,7 @@ def edges(individual: Individual) -> list[tuple]:
 
 
 def test_children_are_sorted_by_order() -> None:
-    top_frame = byron.f.sequence([byron.f.macro(f'p{p}', _order=p) for p in (3, 1, 2)])
+    top_frame = byron.g.sequence([byron.g.macro(f'p{p}', _order=p) for p in (3, 1, 2)])
     individual = scrambled(individual_of(top_frame))
     assert body(individual) == ['p3', 'p2', 'p1']
     reorder(individual.genome)
@@ -51,13 +51,13 @@ def test_children_are_sorted_by_order() -> None:
 
 
 def test_sort_is_stable_and_missing_order_go_last() -> None:
-    top_frame = byron.f.sequence(
+    top_frame = byron.g.sequence(
         [
-            byron.f.macro('none_a'),
-            byron.f.macro('two_a', _order=2),
-            byron.f.macro('none_b'),
-            byron.f.macro('one', _order=1),
-            byron.f.macro('two_b', _order=2),
+            byron.g.macro('none_a'),
+            byron.g.macro('two_a', _order=2),
+            byron.g.macro('none_b'),
+            byron.g.macro('one', _order=1),
+            byron.g.macro('two_b', _order=2),
         ]
     )
     individual = individual_of(top_frame)
@@ -68,10 +68,10 @@ def test_sort_is_stable_and_missing_order_go_last() -> None:
 
 def test_grandchildren_are_sorted_too() -> None:
     def inner(name: str, order: int) -> type:
-        macros = [byron.f.macro(f'{name}{p}', _order=p) for p in (2, 1)]
-        return byron.f.sequence(macros, _order=order)
+        macros = [byron.g.macro(f'{name}{p}', _order=p) for p in (2, 1)]
+        return byron.g.sequence(macros, _order=order)
 
-    top_frame = byron.f.sequence([inner('a', 2), inner('b', 1)])
+    top_frame = byron.g.sequence([inner('a', 2), inner('b', 1)])
     individual = scrambled(individual_of(top_frame))
     assert body(individual) == ['b1', 'b2', 'a1', 'a2'][::-1]
     reorder(individual.genome)
@@ -81,14 +81,14 @@ def test_grandchildren_are_sorted_too() -> None:
 def test_order_of_the_parent_is_not_inherited() -> None:
     # `x` has no order of its own, so it goes after `y`, even if its frame
     # has a lower _order than that of `y`
-    top_frame = byron.f.sequence([byron.f.macro('x'), byron.f.macro('y', _order=5)], _order=1)
+    top_frame = byron.g.sequence([byron.g.macro('x'), byron.g.macro('y', _order=5)], _order=1)
     individual = individual_of(top_frame)
     reorder(individual.genome)
     assert body(individual) == ['y', 'x']
 
 
 def test_without_order_nothing_changes() -> None:
-    top_frame = byron.f.bunch([byron.f.macro('n{v}', v=byron.f.integer_parameter(0, 10**6))], size=(4, 9))
+    top_frame = byron.g.bunch([byron.g.macro('n{v}', v=byron.g.integer_parameter(0, 10**6))], size=(4, 9))
     individual = scrambled(individual_of(top_frame))
     before = edges(individual)
     reorder(individual.genome)
@@ -96,15 +96,15 @@ def test_without_order_nothing_changes() -> None:
 
 
 def test_order_values_that_cannot_be_compared_raise() -> None:
-    top_frame = byron.f.sequence([byron.f.macro('a', _order='A'), byron.f.macro('b', _order=(2, 3))])
+    top_frame = byron.g.sequence([byron.g.macro('a', _order='A'), byron.g.macro('b', _order=(2, 3))])
     with pytest.raises(TypeError):
         individual_of(top_frame)
 
 
 def test_references_survive() -> None:
-    nop = byron.f.macro('nop', _order=2)
-    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=True, forward=True), _order=1)
-    top_frame = byron.f.bunch([nop, jmp], size=(6, 9))
+    nop = byron.g.macro('nop', _order=2)
+    jmp = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=True, forward=True), _order=1)
+    top_frame = byron.g.bunch([nop, jmp], size=(6, 9))
     individual = scrambled(individual_of(top_frame))
     G = individual.genome
     links = {(u, v, k) for u, v, k, t in G.edges(keys=True, data='_type') if t == LINK}
@@ -120,14 +120,14 @@ def test_references_survive() -> None:
 
 
 def test_initializers_give_sorted_individuals() -> None:
-    top_frame = byron.f.sequence([byron.f.macro(f'p{p}', _order=p) for p in (3, 1, 2)])
+    top_frame = byron.g.sequence([byron.g.macro(f'p{p}', _order=p) for p in (3, 1, 2)])
     assert body(individual_of(top_frame)) == ['p1', 'p2', 'p3']
 
 
 def test_mutations_give_sorted_offspring() -> None:
-    low = byron.f.macro('low{v}', v=byron.f.integer_parameter(0, 10**6), _order=1)
-    high = byron.f.macro('high{v}', v=byron.f.integer_parameter(0, 10**6), _order=2)
-    top_frame = byron.f.bunch([low, high], size=(3, 12))
+    low = byron.g.macro('low{v}', v=byron.g.integer_parameter(0, 10**6), _order=1)
+    high = byron.g.macro('high{v}', v=byron.g.integer_parameter(0, 10**6), _order=2)
+    top_frame = byron.g.bunch([low, high], size=(3, 12))
     parent = individual_of(top_frame)
     offspring = [o for _ in range(20) for o in add_macro_to_bunch(parent)]
     assert offspring
@@ -138,7 +138,7 @@ def test_mutations_give_sorted_offspring() -> None:
 
 def test_operators_leave_grammars_without_order_alone() -> None:
     # the order the operator built is already the one `reorder` leaves
-    top_frame = byron.f.bunch([byron.f.macro('n{v}', v=byron.f.integer_parameter(0, 10**6))], size=(4, 9))
+    top_frame = byron.g.bunch([byron.g.macro('n{v}', v=byron.g.integer_parameter(0, 10**6))], size=(4, 9))
     individual = individual_of(top_frame)
     before = edges(individual)
     reorder(individual.genome)

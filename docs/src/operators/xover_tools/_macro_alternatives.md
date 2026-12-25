@@ -9,7 +9,7 @@
 
 ## Overview
 
-Lists the alternatives of macros of a node that can change form: the element of the node ([`MacroAlternative`](../../classes/macro/MacroAlternative.md)) and the alternatives nested in its current form, if they have at least another form. The list is empty for any other element. Used by the genetic operator [`macro_alternative_mutation`](../mutations/macro_alternative_mutation.md), and by the frame parameters ([`_mutate_packed_tree`](../../framework/parameter_structural_global/_mutate_packed_tree.md)).
+Lists the alternatives of macros of a node that can change form: the element of the node ([`MacroAlternative`](../../classes/macro/MacroAlternative.md)) and the alternatives nested in its current form, if they have at least another form. The list is empty for any other element. Used by the genetic operator [`macro_alternative_mutation`](../mutations/macro_alternative_mutation.md), and by the frame parameters ([`_mutate_packed_tree`](../../grammar/parameter_structural_global/_mutate_packed_tree.md)).
 
 ## Implementation
 

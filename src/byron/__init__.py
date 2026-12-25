@@ -24,12 +24,12 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-from byron import classes, ea, framework, logging, operators, profiles, status, user_messages  # noqa: F401
+from byron import classes, ea, grammar, logging, operators, profiles, status, user_messages  # noqa: F401
 from byron import classes as C  # noqa: F401
 from byron import evaluator_ as evaluator  # noqa: F401
 from byron import fitness_ as fit  # noqa: F401
 from byron import fitness_ as fitness  # noqa: F401
-from byron import framework as f  # noqa: F401
+from byron import grammar as g  # noqa: F401
 from byron import operators as op  # noqa: F401
 from byron.classes.node import NODE_ZERO  # noqa: F401
 from byron.ea import checkpoint  # noqa: F401
@@ -47,7 +47,6 @@ from byron.global_symbols import FRAME_IS_ALTERNATIVE as FRAME_IS_ALTERNATIVE
 from byron.global_symbols import FRAME_IS_BNF as FRAME_IS_BNF
 from byron.global_symbols import FRAME_IS_MACRO_BUNCH as FRAME_IS_MACRO_BUNCH
 from byron.global_symbols import FRAME_IS_SEQUENCE as FRAME_IS_SEQUENCE
-from byron.global_symbols import FRAMEWORK as FRAMEWORK
 from byron.global_symbols import GENETIC_OPERATOR as GENETIC_OPERATOR
 from byron.global_symbols import LINK as LINK
 from byron.global_symbols import LOG_LAPSES as LOG_LAPSES
@@ -61,6 +60,7 @@ from byron.global_symbols import PARANOIA_TYPE_ERROR as PARANOIA_TYPE_ERROR
 from byron.global_symbols import PARANOIA_VALUE_ERROR as PARANOIA_VALUE_ERROR
 from byron.global_symbols import SE_DIRECTORY as SE_DIRECTORY
 from byron.global_symbols import STRIPPED_PARAMETERS as STRIPPED_PARAMETERS
+from byron.global_symbols import SYNTAX as SYNTAX
 from byron.global_symbols import __author__ as __author__
 from byron.global_symbols import __codename__ as __codename__
 from byron.global_symbols import __copyright__ as __copyright__

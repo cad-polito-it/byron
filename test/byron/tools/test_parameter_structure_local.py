@@ -2,7 +2,7 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for local references (`byron.f.local_reference`).
+"""Tests for local references (`byron.g.local_reference`).
 
 A local reference must point to a sibling macro in the same bunch, and only
 in the directions it allows: backward, to itself (loop), or forward.
@@ -34,9 +34,9 @@ def _directions_id(directions: tuple[bool, bool, bool]) -> str:
 def make_individuals(directions: tuple[bool, bool, bool]) -> list[Individual]:
     """Generates random individuals with jumps in the given directions."""
     backward, loop, forward = directions
-    add = byron.f.macro('add {r}', r=byron.f.integer_parameter(0, 8))
-    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=backward, loop=loop, forward=forward))
-    top_frame = byron.f.sequence([byron.f.bunch([add, jmp], size=(5, 12))])
+    add = byron.g.macro('add {r}', r=byron.g.integer_parameter(0, 8))
+    jmp = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=backward, loop=loop, forward=forward))
+    top_frame = byron.g.sequence([byron.g.bunch([add, jmp], size=(5, 12))])
     byron.rrandom.seed(42)
     return [generate_individual(top_frame=top_frame) for _ in range(NUM_INDIVIDUALS)]
 

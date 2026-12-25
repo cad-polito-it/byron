@@ -9,7 +9,7 @@
 
 ## Overview
 
-An individual: a genotype and its fitness. The genotype is a forest stored in a NetworkX `MultiDiGraph`, each tree a chunk of code, plus the grammar needed to check its structural correctness. All the roots hang from `NODE_ZERO`, so technically it is a single tree. Edges of `_type=FRAMEWORK` store the structure; edges of `_type=LINK` store the structural parameters (references), so the genome is a weakly connected multigraph that may contain loops. Frames are classes; their instances live as the `_selement` attribute of the nodes.
+An individual: a genotype and its fitness. The genotype is a forest stored in a NetworkX `MultiDiGraph`, each tree a chunk of code, plus the grammar needed to check its structural correctness. All the roots hang from `NODE_ZERO`, so technically it is a single tree. Edges of `_type=SYNTAX` form the syntactic tree; edges of `_type=LINK` store the structural parameters (references), so the genome is a weakly connected multigraph that may contain loops. Frames are classes; their instances live as the `_selement` attribute of the nodes.
 
 An individual is created from the top frame, and managed by a [`Population`](../population/Population.md). Its fitness is set once (the setter also updates the statistics of the operator that created it, through its [`Lineage`](Lineage.md) and [`Brood`](Brood.md)); `genome` replaces the graph and resets the fitness. The part of the drawing methods lives in `src/byron/classes/_individual_as.py` (`as_forest`, `as_lgp`, [`_draw_forest`](../_individual_as/_draw_forest.md), [`_draw_lgp`](../_individual_as/_draw_lgp.md), [`_lgp_columns`](../_individual_as/_lgp_columns.md)) and is imported into the class body. Deleting an individual clears its genome (`__del__`), so tests must keep it referenced while they use its genome.
 
@@ -43,7 +43,7 @@ def __init__(self, top_frame, genome=None):
     # [step 3]
     # imported here to avoid a circular import
     if ATTRIBUTE_SIGNATURE not in self._genome.graph:
-        from byron.framework.signature import signature
+        from byron.grammar.signature import signature
 
         self._genome.graph[ATTRIBUTE_SIGNATURE] = signature(top_frame).digest
     # [step 4]
@@ -179,7 +179,7 @@ def canonic_representation(self) -> Individual:
 
 ## `nodes`
 
-Property: all the node indexes, `NODE_ZERO` included, in reliable order ([`select_nodes`](../../tools/selector/select_nodes.md)); asserts first that the structure tree is a tree.
+Property: all the node indexes, `NODE_ZERO` included, in reliable order ([`select_nodes`](../../tools/selector/select_nodes.md)); asserts first that the syntactic tree is a tree.
 
 ## `nx_nodes`
 
@@ -221,7 +221,7 @@ Property: what the genome holds regardless of the ids of its nodes. For each nod
 ```text
 nodes ← select_nodes(G, include_zero)                    # [1]
 position ← {n: preorder index}                           # [1]
-children ← number of FRAMEWORK edges out of each node    # [2]
+children ← number of SYNTAX edges out of each node    # [2]
 for node in nodes:                                       # [3]
     parameters ← sorted (key, position(target) | repr(value))   # [3]
     append (class of element, form, children, parameters)   # [3]
@@ -238,7 +238,7 @@ def fingerprint(self) -> tuple:
     nodes = list(select_nodes(G, include_zero=True))
     position = {n: i for i, n in enumerate(nodes)}
     # [step 2]
-    children = Counter(u for u, _, t in G.edges(data='_type') if t == FRAMEWORK)
+    children = Counter(u for u, _, t in G.edges(data='_type') if t == SYNTAX)
     fingerprint = list()
     # [step 3]
     for node in nodes:
@@ -367,9 +367,9 @@ Property: the frame instances, in genome order.
 
 Property: all the parameter instances of the nodes, in genome order.
 
-## `structure_tree`
+## `syntactic_tree`
 
-Property: the structure tree (only `FRAMEWORK` edges), after asserting that it is an arborescence.
+Property: the syntactic tree (only `SYNTAX` edges), after asserting that it is an arborescence.
 
 ## `select`
 
@@ -400,7 +400,7 @@ return {id, signature, fitness, age, lineage, nodes}         # [5]
 
 ```python
 def to_json(self) -> dict:
-    from byron.framework.signature import signature
+    from byron.grammar.signature import signature
 
     G = self._genome
     # [step 1]
@@ -457,7 +457,7 @@ for each saved node (not zero):                               # [2]
     for each declared parameter (no saved value: raise):      # [3]
         create it; bind shared ones;                          # [3]
         defer structural ones and alternatives, load the others   # [3]
-add FRAMEWORK edges for the saved children (missing: raise)   # [4]
+add SYNTAX edges for the saved children (missing: raise)   # [4]
 fasten the subtree parameters                                 # [5]
 load the deferred parameters                                  # [5]
 id, fitness, age ← saved                                      # [6]
@@ -513,7 +513,7 @@ def from_json(self, data: dict) -> None:
         for child in d['children']:
             if Node(child) not in G:
                 raise SerializationError(f"node {d['id']} has a missing child {child}")
-            G.add_edge(Node(d['id']), Node(child), _type=FRAMEWORK)
+            G.add_edge(Node(d['id']), Node(child), _type=SYNTAX)
     # [step 5]
     # references need their own node, fastened, and their targets in place
     fasten_subtree_parameters(NodeReference(G, NODE_ZERO))
@@ -540,7 +540,7 @@ def aging(self, step: int = 1) -> None:
 
 ## `run_paranoia_checks`
 
-Checks the consistency of the individual with `assert`s (they vanish under `-O`), and returns `True`. The checks are in four groups: the structure of the genome (nodes are [`Node`](../node/Node.md)s, the graph is weakly connected also without `NODE_ZERO`, the structure tree is a tree spanning all the nodes); the agreement of the fitness and `finalized`; the edges (every edge has a `_type`, a `FRAMEWORK` edge has no other attribute, no duplicates, key 0; a `LINK` edge has an integer key of at least 1, so the two never collide); the nodes (each has an `_selement` of the kind of its `_type`, node 0 is a [`MacroZero`](../readymade_macros/MacroZero.md)); and the structural parameters (each has exactly one outgoing edge with its key, no `LINK` edge has an unknown key, each parameter points to its own node, keys are unique, and edges and parameters correspond one to one; the references that are the form of an alternative count too).
+Checks the consistency of the individual with `assert`s (they vanish under `-O`), and returns `True`. The checks are in four groups: the structure of the genome (nodes are [`Node`](../node/Node.md)s, the graph is weakly connected also without `NODE_ZERO`, the syntactic tree is a tree spanning all the nodes); the agreement of the fitness and `finalized`; the edges (every edge has a `_type`, a `SYNTAX` edge has no other attribute, no duplicates, key 0; a `LINK` edge has an integer key of at least 1, so the two never collide); the nodes (each has an `_selement` of the kind of its `_type`, node 0 is a [`MacroZero`](../readymade_macros/MacroZero.md)); and the structural parameters (each has exactly one outgoing edge with its key, no `LINK` edge has an unknown key, each parameter points to its own node, keys are unique, and edges and parameters correspond one to one; the references that are the form of an alternative count too).
 
 ### Implementation
 
@@ -555,20 +555,20 @@ def run_paranoia_checks(self) -> bool:
     G.add_edges_from(self.G.edges)
     G.remove_node(NODE_ZERO)
     assert sum(1 for _ in nx.weakly_connected_components(G)) == 1, (...)
-    assert nx.is_branching(self.structure_tree) and nx.is_weakly_connected(self.structure_tree), (...)
-    assert set(self.genome.nodes) == set(self.structure_tree.nodes), (...)
+    assert nx.is_branching(self.syntactic_tree) and nx.is_weakly_connected(self.syntactic_tree), (...)
+    assert set(self.genome.nodes) == set(self.syntactic_tree.nodes), (...)
     # ==[check genome (fitness)]==
     assert (self._fitness is None and not self.finalized) or (self._fitness is not None and self.finalized), (...)
     # ==[check edges (semantic)]==
     edges = self._genome.edges(keys=True, data=True)
     assert all('_type' in d for u, v, k, d in edges), (...)
-    assert all(d['_type'] != FRAMEWORK or len(d) == 1 for u, v, k, d in edges), (...)
-    tree_edges = [(u, v) for u, v, k, d in edges if d['_type'] == FRAMEWORK]
+    assert all(d['_type'] != SYNTAX or len(d) == 1 for u, v, k, d in edges), (...)
+    tree_edges = [(u, v) for u, v, k, d in edges if d['_type'] == SYNTAX]
     assert len(tree_edges) == len(set(tree_edges)), (...)
-    # NOTE[CC]: the key of a FRAMEWORK edge is 0, the first key networkx
+    # NOTE[CC]: the key of a SYNTAX edge is 0, the first key networkx
     # gives; the keys of the LINK edges are parameter ids, which start at 1,
     # so they never collide with it (20-dec-2026)
-    assert all(k == 0 for u, v, k, d in edges if d['_type'] == FRAMEWORK), (...)
+    assert all(k == 0 for u, v, k, d in edges if d['_type'] == SYNTAX), (...)
     assert all(isinstance(k, int) and k >= 1 for u, v, k, d in edges if d['_type'] == LINK), (...)
     # ==[check nodes (semantic)]==
     assert all('_selement' in d for n, d in self._genome.nodes(data=True)), (...)
@@ -625,7 +625,7 @@ def describe(
         n_nodes = len(self.G)
         n_macros = node_types.count(MACRO) - 1
         n_frames = node_types.count(FRAME)
-        n_links = sum(True for _, _, k in self.G.edges(data='_type') if k != FRAMEWORK)
+        n_links = sum(True for _, _, k in self.G.edges(data='_type') if k != SYNTAX)
         n_params = sum(
             True
             for p in chain.from_iterable(
@@ -659,12 +659,12 @@ def describe(
 
 ## `discard_useless_components`
 
-Removes the nodes that the body of the individual does not reach. The body is the first tree under `NODE_ZERO`; following `FRAMEWORK` and `LINK` edges forward, reaching a node keeps the whole tree under `NODE_ZERO` that holds it (e.g., a subroutine reached through a reference to its first macro, or the tree of a frame parameter). A tree that only references a kept tree is not kept.
+Removes the nodes that the body of the individual does not reach. The body is the first tree under `NODE_ZERO`; following `SYNTAX` and `LINK` edges forward, reaching a node keeps the whole tree under `NODE_ZERO` that holds it (e.g., a subroutine reached through a reference to its first macro, or the tree of a frame parameter). A tree that only references a kept tree is not kept.
 
 ### Pseudocode
 
 ```text
-tree ← structure tree; roots[n] ← the root under NODE_ZERO of the tree holding n   # [1]
+tree ← syntactic tree; roots[n] ← the root under NODE_ZERO of the tree holding n   # [1]
 reached ← {NODE_ZERO}; stack ← [first child of NODE_ZERO]                         # [2]
 while stack:                                                                       # [3]
     nodes ← DFS of the popped tree; reached ∪= nodes                               # [3]
@@ -678,7 +678,7 @@ remove the nodes not in reached                                                 
 def discard_useless_components(self) -> None:
     G = self._genome
     # [step 1]
-    tree = get_structure(G)
+    tree = get_syntactic_tree(G)
     roots = {n: r for r in tree.successors(NODE_ZERO) for n in nx.dfs_preorder_nodes(tree, r)}
     # [step 2]
     reached = {NODE_ZERO}
@@ -702,7 +702,7 @@ Returns the text (phenotype) of the individual. The extra parameters are the def
 
 ```text
 extra ← defaults | options | given; if $stripped: extra |= STRIPPED   # [1]
-tree ← copy of the structure tree                                    # [2]
+tree ← copy of the syntactic tree                                    # [2]
 packed ← roots of the trees of frame parameters; detach them         # [2]
 move the children of NODE_ZERO with FORCED_PARENT under the first    # [3]
     node of that frame                                               # [3]
@@ -722,7 +722,7 @@ def dump(self, extra_parameters=None) -> str:
     if extra_parameters['$stripped']:
         extra_parameters |= STRIPPED_PARAMETERS
     # [step 2]
-    tree = get_structure(self._genome).copy()
+    tree = get_syntactic_tree(self._genome).copy()
     packed = Individual._packed_roots(self._genome)
     tree.remove_edges_from(list(tree.in_edges(packed)))
     # [step 3]

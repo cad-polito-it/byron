@@ -6,7 +6,7 @@
 
 Byron is an evolutionary source-code fuzzer (successor of MicroGP): it generates random programs from a user-declared grammar, encodes them as typed directed multigraphs, and improves them with an evolutionary algorithm. Alpha software; `alpha` is the main branch, `exp/*` branches are experimental.
 
-Before changing a subsystem, read its section in `.claude/architecture.md` (framework, individuals, operator registry, evaluators, EA and checkpoints, logging, profiles, the `docs/src/` tree, release) and the relevant pages in `docs/`: `data.md` (genome, nodes, edges, parameters), `references.md` (references, frame parameters, dump order), `paranoia.md`, `checkpointing.md`, `operators.md`, `evolution.md` (terminology). Keep them in line with the code you change.
+Before changing a subsystem, read its section in `.claude/architecture.md` (grammar, individuals, operator registry, evaluators, EA and checkpoints, logging, profiles, the `docs/src/` tree, release) and the relevant pages in `docs/`: `data.md` (genome, nodes, edges, parameters), `references.md` (references, frame parameters, dump order), `paranoia.md`, `checkpointing.md`, `operators.md`, `evolution.md` (terminology). Keep them in line with the code you change.
 
 ## Commands
 
@@ -45,4 +45,4 @@ Known defects are in `extras/known-bugs.md` with stable IDs (`C1`…, `W` for we
   - NumPy docstring style, descriptive mood, formal American English. Annotate every function (ty is the checker).
   - Prefer builtins, generators and comprehensions: few lines of code, plenty of comments.
 - Apply the rules to new and changed code; don't do drive-by rewrites of untouched code.
-- Mark bug fixes and substantial or algorithmic changes Claude makes to existing code with a note that starts with `NOTE[CC]:` and ends with the date in parentheses, `dd-mon-yyyy` (e.g. `# NOTE[CC]: pick the donor among compatible bunches (13-dec-2026)`). For a bug fix, say what was wrong and name the known-bug ID if any (`# NOTE[CC]: fix C1, follow only FRAMEWORK edges (13-dec-2026)`). Not for small patches, reformatting, lint fixes or comment-only edits. At the end of the line only if extremely short; otherwise a full-line comment at the start of the changed block, date at the end of its last line, formal English, ≤80 characters per line.
+- Mark bug fixes and substantial or algorithmic changes Claude makes to existing code with a note that starts with `NOTE[CC]:` and ends with the date in parentheses, `dd-mon-yyyy` (e.g. `# NOTE[CC]: pick the donor among compatible bunches (13-dec-2026)`). For a bug fix, say what was wrong and name the known-bug ID if any (`# NOTE[CC]: fix C1, follow only SYNTAX edges (13-dec-2026)`). Not for small patches, reformatting, lint fixes or comment-only edits. At the end of the line only if extremely short; otherwise a full-line comment at the start of the changed block, date at the end of its last line, formal English, ≤80 characters per line.

@@ -9,7 +9,7 @@
 
 ## Overview
 
-Base class of the parameters that take one of several forms, their `ALTERNATIVES`, which are parameters too, possibly alternatives. The classes are made by [`_parameter_alternative`](../../framework/parameter/_parameter_alternative.md), through [`alternative([P1, P2])`](../../framework/framework/alternative.md) or `P1 | P2`. An instance holds a parameter of the current form, unset until the first `mutate`, and takes its value from it. `mutate` is defined by the framework.
+Base class of the parameters that take one of several forms, their `ALTERNATIVES`, which are parameters too, possibly alternatives. The classes are made by [`_parameter_alternative`](../../grammar/parameter/_parameter_alternative.md), through [`alternative([P1, P2])`](../../grammar/frame/alternative.md) or `P1 | P2`. An instance holds a parameter of the current form, unset until the first `mutate`, and takes its value from it. `mutate` is defined by the grammar.
 
 A form may be a local or a global reference (since 25-dec-2026). A reference stores its target in an edge of the genome, so the alternative is fastened to its node as well, whatever its form, and fastens each new form. The rest of the code finds the reference with the property `reference`.
 

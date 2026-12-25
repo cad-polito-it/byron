@@ -9,4 +9,4 @@
 
 ## Overview
 
-An empty class that marks the frames of type "Alternative", the ones made by the [`alternative`](../../framework/framework/alternative.md) factory function of the framework. It has no code of its own. At least one of the forms is a frame: an alternative of macros only is a [`MacroAlternative`](../macro/MacroAlternative.md), and one of parameters a [`ParameterAlternative`](../parameter/ParameterAlternative.md).
+An empty class that marks the frames of type "Alternative", the ones made by the [`alternative`](../../grammar/frame/alternative.md) factory function. It has no code of its own. At least one of the forms is a frame: an alternative of macros only is a [`MacroAlternative`](../macro/MacroAlternative.md), and one of parameters a [`ParameterAlternative`](../parameter/ParameterAlternative.md).

@@ -6,11 +6,11 @@ All the examples cross the same two programs, `a` and `b`, both generated on the
 
 ## Variants: `_exact`, `_approx_1`, `_approx_2`, `_any`
 
-A crossover takes something from one parent and puts it into the other, so it first has to decide which parts of the two parents may be exchanged: two macro bunches for the `macro_bunch` crossovers, two nodes for `swap_frame`. Each node has a **type path**, i.e., the classes of the nodes met going down the tree from node zero to the node itself. Two nodes are compatible when the *ends* of their type paths are equal, and the suffix of the operator says how long that end is.
+A crossover takes something from one parent and puts it into the other, so it first has to decide which parts of the two parents may be exchanged: two macro bunches for the `macro_bunch` crossovers, two nodes for `swap_frame`. Each node has a **type path**, i.e., the classes of the nodes met going down the syntactic tree from node zero to the node itself. Two nodes are compatible when the *ends* of their type paths are equal, and the suffix of the operator says how long that end is.
 
 | Suffix | What must be equal | In short |
 |---|---|---|
-| `_exact` | the whole type path | same place in the grammar |
+| `_exact` | the whole type path | same place in the syntactic tree |
 | `_approx_2` | the last three classes | same class, parent, and grandparent |
 | `_approx_1` | the last two classes | same class and parent |
 | `_any` | the last class | same class, anywhere |

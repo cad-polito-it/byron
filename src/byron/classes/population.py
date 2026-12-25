@@ -248,7 +248,7 @@ class Population(Iterable, Jsonable):
         phenotype, for the convenience of the reader.
         """
         # NOTE[CC]: everything needed to resume a run (13-dec-2026)
-        from byron.framework.signature import signature
+        from byron.grammar.signature import signature
         from byron.status import state_to_json
 
         extra_parameters = self.population_extra_parameters
@@ -290,7 +290,7 @@ class Population(Iterable, Jsonable):
         # NOTE[CC]: warn on a different grammar, drop what fails (13-dec-2026)
         import weakref
 
-        from byron.framework.signature import GrammarSignature, signature
+        from byron.grammar.signature import GrammarSignature, signature
         from byron.status import state_from_json
 
         if not isinstance(data, dict) or data.get('format') != POPULATION_FORMAT:
@@ -343,7 +343,7 @@ class Population(Iterable, Jsonable):
         """Warns about individuals created from a different grammar."""
         # NOTE[CC]: compare the grammar recorded in each individual with the
         # current one; a mismatch is only a warning (13-dec-2026)
-        from byron.framework.signature import signature
+        from byron.grammar.signature import signature
 
         current = signature(self._top_frame).digest
         strangers = [i for i in individuals if i.signature != current]

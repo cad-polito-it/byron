@@ -9,11 +9,11 @@
 
 ## Overview
 
-The syntactic element (SElement): the building block of the syntax of an individual, the common ancestor of the macros, the frames and the parameters. Its metaclass is [`SElementMeta`](SElementMeta.md). An element can check the validity of the references to nodes through checks added dynamically to the class with `add_node_check` (`NODE_CHECKS`, an immutable tuple, to avoid aliasing between classes); all of them are called from an instance with `is_valid(node_reference)`. The class attribute `BYRON_OPERATOR` holds the operator, `|` or `+`, and the id of an element built by [`combine_elements`](../../framework/framework/combine_elements.md), and is `None` for the others.
+The syntactic element (SElement): the building block of the syntax of an individual, the common ancestor of the macros, the frames and the parameters. Its metaclass is [`SElementMeta`](SElementMeta.md). An element can check the validity of the references to nodes through checks added dynamically to the class with `add_node_check` (`NODE_CHECKS`, an immutable tuple, to avoid aliasing between classes); all of them are called from an instance with `is_valid(node_reference)`. The class attribute `BYRON_OPERATOR` holds the operator, `|` or `+`, and the id of an element built by [`combine_elements`](../../grammar/frame/combine_elements.md), and is `None` for the others.
 
 ## \_\_repr\_\_
 
-Magic method: the tags, the class and the address, e.g., `<byron.framework.Macro❬x❭ at 0x…>`.
+Magic method: the tags, the class and the address, e.g., `<byron.grammar.Macro❬x❭ at 0x…>`.
 
 ## \_\_eq\_\_, \_\_hash\_\_
 

@@ -1,6 +1,6 @@
 # Mutations by Example
 
-A mutation clones its parent and changes the clone. This page shows what each built-in mutation of Byron does; the [Genetic Operators](../operators.md) page is the reference, with the abort conditions and the ignored arguments. See also the pages of [initializers](initializers), which explains the three views of an individual and the grammar of the toy programs, and of [crossovers](crossovers).
+A mutation clones its parent and changes the clone: it works on the genotype, i.e., the syntactic tree (the *forest* in the figures) and its references, and the phenotype, i.e., the text (the *dump*), changes as a consequence. This page shows what each built-in mutation of Byron does; the [Genetic Operators](../operators.md) page is the reference, with the abort conditions and the ignored arguments. See also the pages of [initializers](initializers), which explains the three views of an individual and the grammar of the toy programs, and of [crossovers](crossovers).
 
 Most examples start from the program `a`, generated on the page of [initializers](initializers). The others need a different grammar, or a different individual:
 
@@ -181,9 +181,9 @@ The same as `shuffle_macrobunch`, one level up: it swaps children of a frame tha
 The grammar of this example is a bunch of exactly four blocks:
 
 ```python
-loop = byron.f.sequence(['repeat', inc, 'until zero'])
-test = byron.f.sequence(['if zero', dec, 'endif'])
-program = byron.f.sequence([byron.f.bunch([loop, test], size=4), 'halt'])
+loop = byron.g.sequence(['repeat', inc, 'until zero'])
+test = byron.g.sequence(['if zero', dec, 'endif'])
+program = byron.g.sequence([byron.g.bunch([loop, test], size=4), 'halt'])
 ```
 
 Here all four blocks change place, each with its content.
@@ -370,7 +370,7 @@ push 69</pre></td></tr>
 
 ## Parameter mutations
 
-A parameter mutation changes the value of one parameter, and leaves the structure of the individual to the other operators (references excepted, since their value *is* part of the structure).
+A parameter mutation changes the value of one parameter, and leaves the syntactic tree to the other operators (references excepted, since a new target may add or remove a whole subtree).
 
 ### Specializing functions
 

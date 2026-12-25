@@ -32,33 +32,33 @@ EAS = ['simple_ea']
 
 def make_grammar(text: str = 'add {c} {r:.3f} {k}') -> type:
     """A grammar with every kind of parameter, and references."""
-    var = byron.f.macro('var {_node}', _label='')
-    add = byron.f.macro(
+    var = byron.g.macro('var {_node}', _label='')
+    add = byron.g.macro(
         text,
-        c=byron.f.choice_parameter(['x', 'y', 'z']),
-        r=byron.f.float_parameter(-1, 1),
-        k=byron.f.array_parameter('01', 6),
+        c=byron.g.choice_parameter(['x', 'y', 'z']),
+        r=byron.g.float_parameter(-1, 1),
+        k=byron.g.array_parameter('01', 6),
     )
-    jmp = byron.f.macro('jmp {t}', t=byron.f.local_reference(backward=True, loop=False, forward=True))
-    use = byron.f.macro(
-        'use {v} {a}', v=byron.f.global_reference(var, creative_zeal=1), a=byron.f.array_parameter(range(0, 9), 3)
+    jmp = byron.g.macro('jmp {t}', t=byron.g.local_reference(backward=True, loop=False, forward=True))
+    use = byron.g.macro(
+        'use {v} {a}', v=byron.g.global_reference(var, creative_zeal=1), a=byron.g.array_parameter(range(0, 9), 3)
     )
-    either = byron.f.macro('or {v}', v=byron.f.integer_parameter(0, 9) | byron.f.float_parameter(0, 1))
-    return byron.f.sequence(
+    either = byron.g.macro('or {v}', v=byron.g.integer_parameter(0, 9) | byron.g.float_parameter(0, 1))
+    return byron.g.sequence(
         [
-            byron.f.bunch([var], size=2),
-            byron.f.bunch([add, jmp, use, either | 'nop'], size=(3, 8)),
-            either + 'end' | byron.f.sequence(['end']),
+            byron.g.bunch([var], size=2),
+            byron.g.bunch([add, jmp, use, either | 'nop'], size=(3, 8)),
+            either + 'end' | byron.g.sequence(['end']),
         ]
     )
 
 
 def make_plain_grammar() -> type:
     """A grammar without references."""
-    num = byron.f.macro('int {v}', v=byron.f.integer_parameter(0, 256))
-    bits = byron.f.macro('bits {b}', b=byron.f.array_parameter('01', 8))
-    sub = byron.f.sequence([byron.f.bunch([bits, num], size=(1, 4))])
-    return byron.f.sequence([byron.f.bunch([bits, num], size=(3, 10)), byron.f.bunch([sub], size=(1, 4))])
+    num = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 256))
+    bits = byron.g.macro('bits {b}', b=byron.g.array_parameter('01', 8))
+    sub = byron.g.sequence([byron.g.bunch([bits, num], size=(1, 4))])
+    return byron.g.sequence([byron.g.bunch([bits, num], size=(3, 10)), byron.g.bunch([sub], size=(1, 4))])
 
 
 @byron.fitness_function
@@ -112,7 +112,7 @@ def test_round_trip(name: str, run: tuple[type, Population], tmp_path: Path) -> 
         links = sorted((u, v) for u, v, d in original.genome.edges(data='_type') if d == LINK)
         assert sorted((u, v) for u, v, d in copy.genome.edges(data='_type') if d == LINK) == links
         assert copy.valid
-        assert copy.signature == byron.f.signature(top_frame).digest
+        assert copy.signature == byron.g.signature(top_frame).digest
     assert any(i.lineage.parents for i in loaded.individuals)
     if name.endswith('.gz'):
         with gzip.open(tmp_path / name, 'rt') as file:
@@ -123,7 +123,7 @@ def test_checkpoint_is_readable_json(run: tuple[type, Population], tmp_path: Pat
     _, population = run
     save_checkpoint(population, tmp_path / 'checkpoint.json')
     data = json.loads((tmp_path / 'checkpoint.json').read_text())
-    assert data['grammar'] == byron.f.signature(population.top_frame).description
+    assert data['grammar'] == byron.g.signature(population.top_frame).description
     assert [d['phenotype'] for d in data['individuals']] == [
         i.dump(population.population_extra_parameters) for i in population.individuals
     ]
@@ -204,7 +204,7 @@ def test_different_grammar_warns(run: tuple[type, Population], tmp_path: Path) -
 def test_incompatible_grammar_drops_individuals(run: tuple[type, Population], tmp_path: Path) -> None:
     _, population = run
     save_checkpoint(population, tmp_path / 'checkpoint.json')
-    other = byron.f.sequence([byron.f.bunch([byron.f.macro('nop')], size=(3, 8))])
+    other = byron.g.sequence([byron.g.bunch([byron.g.macro('nop')], size=(3, 8))])
     with pytest.warns(UserWarning) as record:
         loaded = load_checkpoint(tmp_path / 'checkpoint.json', other)
     messages = [str(w.message) for w in record]
