@@ -1,0 +1,256 @@
+{
+  "versions": {
+    "byron": "0.8a2.dev1",
+    "python": "3.15.3",
+    "matplotlib": "3.11.2"
+  },
+  "figures": {
+    "lgp_width": [
+      1.5,
+      2.2
+    ],
+    "lgp_height": [
+      0.8,
+      0.55
+    ],
+    "forest_min_width": 5.0,
+    "forest_macro_width": 0.45,
+    "forest_height": 3.5,
+    "svg.fonttype": "none",
+    "svg.hashsalt": "byron"
+  },
+  "examples": {
+    "A": {
+      "seed": 19932,
+      "operator": "random_individual",
+      "parents": [],
+      "arguments": {}
+    },
+    "B": {
+      "seed": 21071,
+      "operator": "random_individual",
+      "parents": [],
+      "arguments": {}
+    },
+    "N": {
+      "seed": 0,
+      "operator": "random_individual",
+      "parents": [],
+      "arguments": {}
+    },
+    "C": {
+      "seed": 1,
+      "operator": "random_individual",
+      "parents": [],
+      "arguments": {}
+    },
+    "D": {
+      "seed": 1,
+      "operator": "random_individual",
+      "parents": [],
+      "arguments": {}
+    },
+    "add_macro_to_bunch": {
+      "seed": 1,
+      "operator": "add_macro_to_bunch",
+      "parents": [
+        "A"
+      ],
+      "arguments": {}
+    },
+    "remove_macro_from_bunch": {
+      "seed": 2,
+      "operator": "remove_macro_from_bunch",
+      "parents": [
+        "A"
+      ],
+      "arguments": {}
+    },
+    "shuffle_macrobunch": {
+      "seed": 15,
+      "operator": "shuffle_macrobunch",
+      "parents": [
+        "A"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_integer": {
+      "seed": 1,
+      "operator": "parameter_mutation_integer",
+      "parents": [
+        "A"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_choice": {
+      "seed": 1,
+      "operator": "parameter_mutation_choice",
+      "parents": [
+        "A"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_local_reference": {
+      "seed": 1,
+      "operator": "parameter_mutation_local_reference",
+      "parents": [
+        "A"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_global_reference": {
+      "seed": 0,
+      "operator": "parameter_mutation_global_reference",
+      "parents": [
+        "A"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_structural": {
+      "seed": 5,
+      "operator": "parameter_mutation_structural",
+      "parents": [
+        "A"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_any": {
+      "seed": 0,
+      "operator": "parameter_mutation_any",
+      "parents": [
+        "A"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_float": {
+      "seed": 0,
+      "operator": "parameter_mutation_float",
+      "parents": [
+        "N"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_float_array": {
+      "seed": 1,
+      "operator": "parameter_mutation_float_array",
+      "parents": [
+        "N"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_array": {
+      "seed": 1,
+      "operator": "parameter_mutation_array",
+      "parents": [
+        "N"
+      ],
+      "arguments": {
+        "strength": 0.3
+      }
+    },
+    "parameter_mutation_shared": {
+      "seed": 1,
+      "operator": "parameter_mutation_shared",
+      "parents": [
+        "N"
+      ],
+      "arguments": {}
+    },
+    "shuffle_frame": {
+      "seed": 0,
+      "operator": "shuffle_frame",
+      "parents": [
+        "C"
+      ],
+      "arguments": {}
+    },
+    "macro_alternative_mutation": {
+      "seed": 1,
+      "operator": "macro_alternative_mutation",
+      "parents": [
+        "C"
+      ],
+      "arguments": {}
+    },
+    "frame_alternative_mutation": {
+      "seed": 0,
+      "operator": "frame_alternative_mutation",
+      "parents": [
+        "C"
+      ],
+      "arguments": {}
+    },
+    "parameter_alternative_mutation": {
+      "seed": 1,
+      "operator": "parameter_alternative_mutation",
+      "parents": [
+        "C"
+      ],
+      "arguments": {}
+    },
+    "parameter_mutation_frame": {
+      "seed": 6,
+      "operator": "parameter_mutation_frame",
+      "parents": [
+        "D"
+      ],
+      "arguments": {}
+    },
+    "macro_bunch_swap_exact": {
+      "seed": 3,
+      "operator": "macro_bunch_swap_exact",
+      "parents": [
+        "A",
+        "B"
+      ],
+      "arguments": {
+        "strength": 0.3
+      }
+    },
+    "macro_bunch_one_cut_equal_exact": {
+      "seed": 0,
+      "operator": "macro_bunch_one_cut_equal_exact",
+      "parents": [
+        "A",
+        "B"
+      ],
+      "arguments": {}
+    },
+    "macro_bunch_one_cut_different_exact": {
+      "seed": 8,
+      "operator": "macro_bunch_one_cut_different_exact",
+      "parents": [
+        "A",
+        "B"
+      ],
+      "arguments": {}
+    },
+    "macro_bunch_two_cut_exact": {
+      "seed": 8,
+      "operator": "macro_bunch_two_cut_exact",
+      "parents": [
+        "A",
+        "B"
+      ],
+      "arguments": {}
+    },
+    "macro_bunch_uniform_exact": {
+      "seed": 4,
+      "operator": "macro_bunch_uniform_exact",
+      "parents": [
+        "A",
+        "B"
+      ],
+      "arguments": {}
+    },
+    "swap_frame_exact": {
+      "seed": 0,
+      "operator": "swap_frame_exact",
+      "parents": [
+        "A",
+        "B"
+      ],
+      "arguments": {}
+    }
+  }
+}
