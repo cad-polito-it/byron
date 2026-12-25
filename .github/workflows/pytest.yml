@@ -11,8 +11,11 @@ jobs:
     name: Run tests
     runs-on: ubuntu-latest
     strategy:
+      # a failure of one version must not hide the results of the others
+      fail-fast: false
       matrix:
-        python-version: ["3.14", "3.15"]
+        # NOTE[GX]: the free-threaded builds too (25-dec-2026)
+        python-version: ["3.14", "3.15", "3.14t", "3.15t"]
 
     steps:
       - name: Set system timezone
