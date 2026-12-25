@@ -19,6 +19,9 @@
       /* a slim banner: the theme's is much taller */
       .page-header { padding: 0.8rem 1rem; }
       .page-header .project-name { margin: 0; font-size: 1.6rem; }
+      /* a code block drawn as a notebook cell: add {: .nb-cell} after it */
+      .nb-cell { position: relative; padding-left: 4rem; border-left: 4px solid #1976d2; }
+      .nb-cell::before { content: "[1]:"; position: absolute; left: 0.8rem; top: 0.8rem; font: 0.9rem Consolas, Menlo, monospace; color: #307fc1; }
     </style>
     <header class="page-header" role="banner">
       <h2 class="project-name">Byron 🖋️</h2>

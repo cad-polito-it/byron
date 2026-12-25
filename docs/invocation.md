@@ -18,9 +18,16 @@ pip install --upgrade "byron[all]"
 
 The command `byron` (see below) needs only `typer`: `pip install --upgrade "byron[cli]"`.
 
-The latest development version is on [GitHub](https://github.com/cad-polito-it/byron): `pip install --upgrade git+https://github.com/cad-polito-it/byron.git@alpha`.
+From within a notebook, run `%pip` in a cell: it installs into the environment of the kernel. Restart the kernel afterwards if Byron was already imported.
 
-## From a Script
+```python
+%pip install --upgrade "byron[all]"
+```
+{: .nb-cell}
+
+The latest development version is on [GitHub](https://github.com/cad-polito-it/byron): `git+https://github.com/cad-polito-it/byron.git@alpha`.
+
+## A First Run
 
 Import the package, describe the grammar, and run an evolutionary algorithm. The example below solves the [OneMax](https://github.com/cad-polito-it/byron/blob/alpha/examples/demos/classics/onemax.py) problem, whose individuals are strings of 0 and 1:
 
@@ -44,34 +51,16 @@ evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, back
 population = byron.ea.simple_ea(top_frame, evaluator, parameters={'max_generation': 200}, max_fitness=NUM_BITS)
 ```
 
-Then run it as any Python program:
+Run it as any Python program, or paste it into a notebook cell: the code is the same.
 
 ```shell
 python onemax.py
 python -O onemax.py  # without the paranoia checks: faster, see below
 ```
 
-The folder [`examples/`](https://github.com/cad-polito-it/byron/tree/alpha/examples) of the repository has more: the classic toy problems, assembly for x86-64, ARM64, MIPS, and RISC-V, Go programs, and the PSB2 benchmarks. Their grammars are described with [factories and Python containers](notation). The [terminology](terminology) page explains the terms, and the [data structures](data) page what an individual is made of.
+> **Note on profiles.** A plain `import byron` lets Byron guess how it is used: in a notebook, while developing, or in production (`python -O`). To choose yourself, import a profile instead, e.g. `from byron.notebook import byron`: it sets the log level, the friendly hints about likely mistakes, and the output width. The [profiles](profiles) page shows what each one sets, and why the production profile wants `python -O`; the [paranoia](paranoia) checks that `-O` turns off are explained on their own page.
 
-## From a Notebook
-
-The code is the same. Install Byron in the environment of the kernel (`pip install byron`, or `%pip install --upgrade byron` in a cell), then import the `notebook` profile:
-
-```python
-from byron.notebook import byron
-```
-
-The `notebook` profile sets a log level and an output width suited to a notebook. The tutorial [`basic.ipynb`](https://github.com/cad-polito-it/byron/blob/alpha/examples/tutorials/basic.ipynb) goes from the import of the package to the first run.
-
-## Profiles
-
-A plain import lets Byron guess how it is used:
-
-```python
-import byron
-```
-
-The [profiles](profiles) page shows how to choose a profile with the import, what each one sets, and why the production profile wants `python -O`. The [paranoia](paranoia) checks that `-O` turns off are explained on their own page.
+The folder [`examples/`](https://github.com/cad-polito-it/byron/tree/alpha/examples) of the repository has more: the classic toy problems, assembly for x86-64, ARM64, MIPS, and RISC-V, Go programs, and the PSB2 benchmarks. Their grammars are described with [factories and Python containers](notation). The [terminology](terminology) page explains the terms, and the [data structures](data) page what an individual is made of. The tutorial [`basic.ipynb`](https://github.com/cad-polito-it/byron/blob/alpha/examples/tutorials/basic.ipynb) goes from the import of the package to the first run.
 
 ## From the Command Line
 
