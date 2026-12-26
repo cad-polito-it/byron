@@ -17,6 +17,7 @@ Find every `*.md` file in the project (the current git root, or the working dire
 
 ## 2. Answer
 
+- Tip: to find the answer, Grep `docs/` (from the top of the repository) for the key words of the question, and their synonyms.
 - Base the answer only on what the Markdown says. If it does not say, say so, with a joke, and do not invent facts.
 - Name the file (as a relative link) for each claim that matters.
 - Keep it short: a few sentences, plus a one-line joke at most.
