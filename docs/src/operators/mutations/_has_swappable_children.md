@@ -15,5 +15,5 @@ Tells whether a frame has two children that may trade places: the node filter (`
 
 ```python
 def _has_swappable_children(view: NodeView) -> bool:
-    return bool(_swappable_groups(view.graph, view.node))
+    return bool(_swappable_groups(view.graph, view.id))
 ```

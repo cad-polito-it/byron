@@ -52,7 +52,7 @@ class NodeView:
     ref: NodeReference
 
     def __str__(self) -> str:
-        return str(self.node)
+        return str(self.ref.node)
 
     @property
     def safe_dump(self) -> str:
@@ -79,10 +79,12 @@ class NodeView:
         """The genome the node belongs to."""
         return self.ref.graph
 
+    # NOTE[GX]: was `node`, which returned the `Node` and printed as `n2`; a
+    # plain `int` takes a format spec, e.g., `{_node.id:04d}` (26-dec-2026)
     @property
-    def node(self) -> int:
-        """The node."""
-        return self.ref.node
+    def id(self) -> int:
+        """The id of the node, as a plain number."""
+        return int(self.ref.node)
 
     @property
     def selement(self) -> SElement:

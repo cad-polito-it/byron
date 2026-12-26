@@ -13,7 +13,12 @@ A lazy, read-only view to almost all the information of a node, as a frozen data
 
 ## \_\_str\_\_
 
-Magic method: the id of the node.
+Magic method: the node as a label, e.g., `n2`.
+
+```python
+def __str__(self) -> str:
+    return str(self.ref.node)
+```
 
 ## safe\_dump
 
@@ -62,9 +67,9 @@ def safe_dump(self) -> str:
     return dumped
 ```
 
-## graph, node, selement, type\_, node\_type
+## graph, id, selement, type\_, node\_type
 
-Properties: the genome; the id of the node; its syntactic element; the class of its element; and its type (`MACRO` or `FRAME`).
+Properties: the genome; the id of the node, a plain `int` that takes a format spec, e.g., `{_node.id:04d}`; its syntactic element; the class of its element; and its type (`MACRO` or `FRAME`).
 
 ## path\_string
 

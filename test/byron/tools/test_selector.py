@@ -157,10 +157,10 @@ def test_individual_select_and_typepath(individuals: list[Individual]) -> None:
         G = individual.genome
         views = list(individual.select(element=Macro))
         assert all(isinstance(v, NodeView) for v in views)
-        assert [v.node for v in views] == list(select_nodes(G, element=Macro))
+        assert [v.id for v in views] == list(select_nodes(G, element=Macro))
         assert [v.selement for v in views] == [G.nodes[n]['_selement'] for n in select_nodes(G, element=Macro)]
         for v in views:
-            assert list(v.typepath) == _path_classes(G, v.node)
+            assert list(v.typepath) == _path_classes(G, v.id)
             assert v.typepath[0] is MacroZero
 
 

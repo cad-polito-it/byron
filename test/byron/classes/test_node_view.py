@@ -50,15 +50,19 @@ def node_view_instance(mock_graph: nx.MultiDiGraph) -> NodeView:
 def test_node_view_initialization(mock_graph: nx.MultiDiGraph) -> None:
     nv = NodeView(NodeReference(mock_graph, Node(0)))
     assert isinstance(nv, NodeView)
-    assert nv.node == 0
+    assert nv.id == 0
 
 
 def test_graph_property(node_view_instance: NodeView) -> None:
     assert isinstance(node_view_instance.graph, nx.MultiDiGraph)
 
 
-def test_node_property(node_view_instance: NodeView) -> None:
-    assert node_view_instance.node == 0
+def test_id_property(node_view_instance: NodeView) -> None:
+    assert node_view_instance.id == 0
+    assert type(node_view_instance.id) is int
+    # the view prints as a label, its id as a number
+    assert f'{node_view_instance}' == 'n0'
+    assert f'{node_view_instance.id:04d}' == '0000'
 
 
 def test_selement_property(node_view_instance: NodeView) -> None:
@@ -99,7 +103,7 @@ def test_tree_property(node_view_instance: NodeView) -> None:
 def test_parent_property(node_view_instance: NodeView) -> None:
     parent = node_view_instance.parent
     assert isinstance(parent, NodeView)
-    assert parent.node == 0
+    assert parent.id == 0
 
 
 def test_children_property(node_view_instance: NodeView) -> None:
@@ -125,13 +129,13 @@ def test_fields_property(node_view_instance: NodeView) -> None:
     fields = node_view_instance.fields
     assert isinstance(fields, list)
     assert 'graph' in fields
-    assert 'node' in fields
+    assert 'id' in fields
 
 
 def test_make_static_method(mock_graph: nx.MultiDiGraph) -> None:
     nv = NodeView.make(mock_graph, 0)
     assert isinstance(nv, NodeView)
-    assert nv.node == 0
+    assert nv.id == 0
 
 
 def test_safe_dump(node_view_instance: NodeView) -> None:

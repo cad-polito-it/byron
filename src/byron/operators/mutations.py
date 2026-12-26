@@ -519,7 +519,7 @@ def _swappable_groups(G: MultiDiGraph, node: int) -> list[list[int]]:
 def _has_swappable_children(view: NodeView) -> bool:
     """Tells whether a frame has two children that may trade places."""
 
-    return bool(_swappable_groups(view.graph, view.node))
+    return bool(_swappable_groups(view.graph, view.id))
 
 
 # =[ PARAMETER MUTATIONS ]====================================================

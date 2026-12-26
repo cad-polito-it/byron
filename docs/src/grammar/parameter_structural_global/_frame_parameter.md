@@ -52,7 +52,7 @@ def _frame_parameter(target_frame, creative_zeal, strip):
                     element=target_frame,
                     depth=1,
                     referenced=True,
-                    where=lambda v: not nx.has_path(view, v.node, self.node),
+                    where=lambda v: not nx.has_path(view, v.id, self.node),
                 )
             )
 
