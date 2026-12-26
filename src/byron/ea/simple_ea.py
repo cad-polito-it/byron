@@ -37,7 +37,7 @@ from collections.abc import Callable, Sequence
 from datetime import timedelta
 from inspect import signature
 from pathlib import Path
-from time import perf_counter_ns, process_time_ns
+from time import perf_counter_ns
 
 import byron.classes.frame  # noqa: F401
 import byron.operators  # noqa: F401
@@ -63,34 +63,77 @@ from .selection import tournament_selection
 MAX_ATTEMPTS = 10_000
 
 
-def _elapsed(start: Sequence[int], *, process: bool = False, steps: int = 0) -> str:
-    """Formats the time elapsed since `start` (and the steps per second)."""
-    data = list()
-    end = [process_time_ns(), perf_counter_ns()][::-1]
-    e = str(timedelta(microseconds=(end[0] - start[0]) // 1e3)) + '.0000000000'
-    s = e[: e.index('.') + 3] + ' [t]'
-    data.append('⌛ ' + s)
-    if steps:
-        e = str(timedelta(microseconds=(end[0] - start[0]) // 1e3 // steps)) + '.0000000000'
-        s = e[: e.index('.') + 3]
-        data.append('🏃 ' + s)
-    if process:
-        e = str(timedelta(microseconds=(end[1] - start[1]) // 1e3)) + '.0000000000'
-        s = e[: e.index('.') + 3] + ' [byron]'
-        data.append('🕙  ' + s)
-    return ' / '.join(data)
+def _elapsed(start: int) -> str:
+    """Formats the wall-clock time since `start`, as `H:MM:SS.ss`."""
+    # the padding makes the cut at two decimals safe for exact seconds
+    e = str(timedelta(microseconds=(perf_counter_ns() - start) // 1000)) + '.000000'
+    return e[: e.index('.') + 3]
 
 
-def _new_best(population: Population, evaluator: EvaluatorABC) -> None:
+# NOTE[GX]: one format for individuals, one for the population (27-dec-2026)
+def _individual_summary(population: Population) -> str:
+    """Describes the best individual: id, birth, fitness and Δ𝐻."""
+    best = population[0]
+    return (
+        f"𝐢{best.id} ⚝{best.age.birth} ┈ {best.fitness} ┈ Δ𝐻 {population.delta_entropies[0]:+.4f}"
+    )
+
+
+def _population_summary(
+    population: Population,
+    evaluator: EvaluatorABC,
+    strength: float,
+    start: int,
+    generation_start: int | None = None,
+    outcomes: tuple[int, int, int] | None = None,
+) -> str:
+    """Describes the population and the run.
+
+    Parameters
+    ----------
+    population : Population
+        The population at the end of a generation.
+    evaluator : EvaluatorABC
+        The evaluator, for the number of fitness calls.
+    strength : float
+        The strength of the mutations.
+    start : int
+        When the run started, from `perf_counter_ns`.
+    generation_start : int, optional
+        When the generation started; None if none was run.
+    outcomes : tuple of int, optional
+        The successes, failures and aborts of the operator calls of the
+        generation.
+
+    Returns
+    -------
+    str
+        The description, on one line.
+    """
+    data = [
+        f"Gen {population.generation:,}",
+        f"𝐻 {population.entropy:.4f}",
+        f"σ {strength:.3f}",
+        # equal individuals have the same genotype
+        f"🧬 {len(set(population.individuals))}/{len(population)}",
+    ]
+    if outcomes:
+        successes, failures, aborts = outcomes
+        data.append(f"👍{successes:,} 👎{failures:,} ✗{aborts:,}")
+    data.append(f"f() {evaluator.fitness_calls:,}")
+    time = f"⌛ {_elapsed(start)}"
+    if generation_start is not None:
+        time += f" (last {(perf_counter_ns() - generation_start) / 1e9:.2f}s)"
+    data.append(time)
+    return ' ┈ '.join(data)
+
+
+def _new_best(population: Population) -> None:
     """Logs the best individual found."""
+    # describing an individual is costly
     if not byron_logging.is_enabled_for(byron_logging.INFO):
         return
-    byron_logging.info(
-        "SimpleEA: 🍀 %s [🕓 G: %s  f(): %s]",
-        population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=False),
-        f'{population.generation:,}',
-        f'{evaluator.fitness_calls:,}',
-    )
+    byron_logging.info("SimpleEA: 🍀 %s", _individual_summary(population))
 
 
 def simple_ea(
@@ -198,8 +241,6 @@ def simple_ea(
     ... )
     """
 
-    # NOTE[GX]: the top frame may be a macro or a string, used as a sequence
-    # of one macro, with a hint (20-dec-2026)
     if isinstance(top_frame, str) or (isinstance(top_frame, type) and issubclass(top_frame, Macro)):
         assert syntax_warning_hint(
             "top_frame is a macro: expected a frame — it is used as a sequence of one macro",
@@ -207,36 +248,39 @@ def simple_ea(
         )
     top_frame = as_frame(top_frame)
 
-    start = perf_counter_ns(), process_time_ns()
+    start = perf_counter_ns()
     silent_pause = 1
     if notebook_mode:
         silent_pause = 5
-    byron_logging.info("SimpleEA: 🧬 [b]SimpleEA started[/] ┈ %s", _elapsed(start, process=True))
+    byron_logging.info("SimpleEA: 🧬 [b]SimpleEA started[/]")
     byron_logging.info("SimpleEA: runs in different processes may differ, even with the same seed")
 
-    # NOTE[GX]: a checkpoint at each generation, and resuming (13-dec-2026)
     checkpoint = Checkpointer(checkpoint_file, 'SimpleEA')
     population = checkpoint.start(top_frame, population, resume)
 
-    def _end_generation(pop: Population, calls: int = 0, aborts: int = 0, successes: int = 0) -> None:
+    def _end_generation(
+        pop: Population, calls: int = 0, aborts: int = 0, successes: int = 0
+    ) -> None:
         """Updates the pickers, then saves the checkpoint, with their state."""
         operator_picker.update()
         parameter_picker.update(pop, calls=calls, aborts=aborts, successes=successes)
         pop.ea_state['operator_picker'] = operator_picker.to_json()
         pop.ea_state['operator_picker_init'] = OperatorPicker.init_to_json(operator_picker_init)
         pop.ea_state['parameter_picker'] = parameter_picker.to_json()
-        # NOTE[GX]: the statistics of the evaluator, for the command line
-        # (23-dec-2026)
         pop.ea_state['evaluator_stats'] = evaluator.stats_to_json()
         checkpoint.save(pop)
 
     # initialize population or resume from checkpoint
     if population is None:
-        population = Population(top_frame, extra_parameters=population_extra_parameters, memory=False)
+        population = Population(
+            top_frame, extra_parameters=population_extra_parameters, memory=False
+        )
         is_resuming = False
     else:
         is_resuming = True
-        byron_logging.info("SimpleEA: Resuming from checkpoint at generation %s", population.generation)
+        byron_logging.info(
+            "SimpleEA: Resuming from checkpoint at generation %s", population.generation
+        )
         if population_extra_parameters:
             population.update_extra_parameters(population_extra_parameters)
 
@@ -255,10 +299,15 @@ def simple_ea(
         stopping_conditions.append(lambda: stopper(population))
     # (the limit is a parameter of the picker, created below)
     stopping_conditions.append(
-        lambda: parameter_picker.max_generation is not None and population.generation >= parameter_picker.max_generation
+        lambda: (
+            parameter_picker.max_generation is not None
+            and population.generation >= parameter_picker.max_generation
+        )
     )
     if max_fitness is not None:
-        stopping_conditions.append(lambda: best.fitness == max_fitness or best.fitness >> max_fitness)
+        stopping_conditions.append(
+            lambda: best.fitness == max_fitness or best.fitness >> max_fitness
+        )
 
     def _set_target(sample: FitnessABC) -> None:
         """Makes max_fitness of the type of the fitness values (see M2)."""
@@ -282,13 +331,7 @@ def simple_ea(
 
     population.operators_gen0 = [op for op in operators if op.num_parents is None]
     population.operators = [op for op in operators if op.num_parents is not None]
-    # NOTE[GX]: the Estimator is replaced by two pickers, one for the
-    # operators (a dynamic outcome bandit) and one for the parameters, set
-    # through their init dictionaries; a checkpoint of the Estimator gives
-    # fresh pickers (21-dec-2026)
-    # NOTE[GX]: the arguments of the operator picker are saved with the
-    # population, so that its table can be shown later; when resuming, those
-    # given to the call replace the saved ones (22-dec-2026)
+
     if is_resuming:
         saved_init = OperatorPicker.init_from_json(
             population.operators, population.ea_state.get('operator_picker_init', dict())
@@ -310,13 +353,11 @@ def simple_ea(
         if 'evaluator_stats' in population.ea_state and not evaluator._eval_times:
             evaluator.stats_from_json(population.ea_state['evaluator_stats'])
 
-    # NOTE[GX]: a progress bar of the generations, at level INFO; without
-    # max_generation it pulses (16-dec-2026)
-    # NOTE[GX]: the bar starts before generation 0, which may take long, so
-    # that it shows at once; a new population is at generation -1 until then
-    # (20-dec-2026)
+    summary = ''  # of the last generation
     with byron_logging.start_progress(
-        "SimpleEA: Generations", total=parameter_picker.max_generation, completed=max(population.generation, 0)
+        "SimpleEA: Generations",
+        total=parameter_picker.max_generation,
+        completed=max(population.generation, 0),
     ):
         # Only initialize population if not resuming from checkpoint
         if not is_resuming:
@@ -347,7 +388,7 @@ def simple_ea(
             population.sort()
             best = population[0]
             _set_target(best.fitness)
-            _new_best(population, evaluator)
+            _new_best(population)
 
             _end_generation(population)
 
@@ -357,32 +398,43 @@ def simple_ea(
                     checkpoint_callback(population, population.generation)
                 except Exception as e:
                     byron_logging.error("SimpleEA: Checkpoint callback error: %s", e)
+
+            if byron_logging.is_enabled_for(byron_logging.INFO):
+                summary = _population_summary(
+                    population, evaluator, parameter_picker.strength, start, start
+                )
+                byron_logging.hesitant_log(silent_pause, LOGGING_INFO, "SimpleEA: %s", summary)
         else:
             # When resuming, best is already in population[0] after loading
             best = population[0]
             _set_target(best.fitness)
-            byron_logging.info("SimpleEA: Resumed with best fitness: %s", best.fitness)
+            if byron_logging.is_enabled_for(byron_logging.INFO):
+                byron_logging.info(
+                    "SimpleEA: Resumed with best %s", _individual_summary(population)
+                )
+                summary = _population_summary(
+                    population, evaluator, parameter_picker.strength, start
+                )
 
         # begin evolution!
         while not any(s() for s in stopping_conditions):
+            generation_start = perf_counter_ns()
             new_individuals = list()
             strength = parameter_picker.strength
             lambda_ = parameter_picker.lambda_
             calls, aborts, failures = 0, 0, 0
-            # NOTE[GX]: the successes are counted by the operators when the
-            # offspring are evaluated; the generation's are the difference
-            # (22-dec-2026)
+
             successes_before = sum(op.stats.successes for op in operator_picker.operators)
+            failures_before = sum(op.stats.failures for op in operator_picker.operators)
             reasons = Counter()
-            # NOTE[GX]: lambda_ is the number of operator calls that worked,
-            # i.e., that created something, however many individuals: a call
-            # that aborts is counted for the parameter picker and redrawn,
-            # so that a generation is never empty (22-dec-2026)
+
             while calls - aborts < lambda_:
                 op = operator_picker.pick()
                 parents = list()
                 for _ in range(op.num_parents):
-                    parents.append(tournament_selection(population, parameter_picker.tournament_size))
+                    parents.append(
+                        tournament_selection(population, parameter_picker.tournament_size)
+                    )
                 before = Counter(op.abort_reasons)
                 if 'strength' in signature(op).parameters:
                     new = op(*parents, strength=strength)
@@ -415,9 +467,11 @@ def simple_ea(
 
             if best.fitness << population[0].fitness:
                 best = population[0]
-                _new_best(population, evaluator)
+                _new_best(population)
 
-            successes = sum(op.stats.successes for op in operator_picker.operators) - successes_before
+            successes = (
+                sum(op.stats.successes for op in operator_picker.operators) - successes_before
+            )
             _end_generation(population, calls, aborts, successes)
 
             # Custom callback
@@ -428,24 +482,19 @@ def simple_ea(
                     byron_logging.error("SimpleEA: Checkpoint callback error: %s", e)
 
             byron_logging.progress(completed=population.generation)
-            byron_logging.hesitant_log(
-                silent_pause,
-                LOGGING_INFO,
-                "SimpleEA: Gen: %s (𝐻: %.4f, σ: %.3f) ┈ %s",
-                population.generation,
-                population.entropy,
-                strength,
-                _elapsed(start, steps=evaluator.fitness_calls),
-            )
+            if byron_logging.is_enabled_for(byron_logging.INFO):
+                outcomes = (
+                    successes,
+                    sum(op.stats.failures for op in operator_picker.operators) - failures_before,
+                    aborts,
+                )
+                summary = _population_summary(
+                    population, evaluator, strength, start, generation_start, outcomes
+                )
+                byron_logging.hesitant_log(silent_pause, LOGGING_INFO, "SimpleEA: %s", summary)
 
-    # NOTE[GX]: unused, kept for the unfinished statistics (24-dec-2026)
-    # end = process_time_ns()
+    if byron_logging.is_enabled_for(byron_logging.INFO):
+        byron_logging.info("SimpleEA: 🍦 [b]SimpleEA completed[/] ┈ %s", summary)
+        byron_logging.info("SimpleEA: 🏆 %s", _individual_summary(population))
 
-    byron_logging.info("SimpleEA: 🍦 [b]SimpleEA completed[/] ┈ %s", _elapsed(start, process=True))
-    byron_logging.info(
-        "SimpleEA: 🏆 %s",
-        population[0].describe(include_fitness=True, include_structure=False, include_age=True, include_lineage=True),
-    )
-    # NOTE[GX]: no statistics of the operators at the end: see
-    # byron.status.operators_stats (20-dec-2026)
     return population

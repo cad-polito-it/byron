@@ -9,41 +9,13 @@
 
 ## Overview
 
-Formats the time elapsed since `start` (a pair of nanosecond counters, wall time and process time) for the log of [`simple_ea`](simple_ea.md): the wall time, optionally the time per step (`steps`) and optionally the process time of Byron (`process`). The fields are joined by `/`; durations are cut to two decimals of a second.
-
-## Pseudocode
-
-```text
-end ← (perf_counter, process_time)                                 # [1]
-data ← [⌛ wall time since start]                                  # [2]
-if steps: data += [🏃 that time / steps]                           # [3]
-if process: data += [🕙 process time since start]                  # [4]
-return ' / '.join(data)                                            # [5]
-```
+Formats the wall-clock time elapsed since `start`, a value of `perf_counter_ns`, as `H:MM:SS.ss`, cut to two decimals of a second. Used by [`_population_summary`](_population_summary.md).
 
 ## Implementation
 
 ```python
-def _elapsed(start: Sequence[int], *, process: bool = False, steps: int = 0) -> str:
-    data = list()
-    # [step 1]
-    # the order is reversed: end[0] is the wall time, end[1] the process time
-    end = [process_time_ns(), perf_counter_ns()][::-1]
-    # [step 2]
+def _elapsed(start: int) -> str:
     # the padding makes the cut at two decimals safe for exact seconds
-    e = str(timedelta(microseconds=(end[0] - start[0]) // 1e3)) + '.0000000000'
-    s = e[: e.index('.') + 3] + ' [t]'
-    data.append('⌛ ' + s)
-    # [step 3]
-    if steps:
-        e = str(timedelta(microseconds=(end[0] - start[0]) // 1e3 // steps)) + '.0000000000'
-        s = e[: e.index('.') + 3]
-        data.append('🏃 ' + s)
-    # [step 4]
-    if process:
-        e = str(timedelta(microseconds=(end[1] - start[1]) // 1e3)) + '.0000000000'
-        s = e[: e.index('.') + 3] + ' [byron]'
-        data.append('🕙  ' + s)
-    # [step 5]
-    return ' / '.join(data)
+    e = str(timedelta(microseconds=(perf_counter_ns() - start) // 1000)) + '.000000'
+    return e[: e.index('.') + 3]
 ```

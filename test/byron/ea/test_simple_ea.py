@@ -9,6 +9,8 @@ are covered by `test/known_bugs/test_known_bugs.py`.
 """
 
 import json
+import logging
+import re
 
 import pytest
 from conftest import reset_operator_statistics
@@ -216,3 +218,33 @@ def test_max_generation_counts_generations(
 def test_no_max_generation_runs_until_the_fitness(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     population = run(top_frame, evaluator, max_fitness=float(GENOME_LENGTH), parameters={'max_generation': None})
     assert float(population.individuals[0].fitness) == GENOME_LENGTH
+
+
+INDIVIDUAL = r"𝐢\d+ ⚝\d+ ┈ \S+Ƒ ┈ Δ𝐻 [+-]\d+\.\d{4}$"
+POPULATION = r"Gen \d+ ┈ 𝐻 \d+\.\d{4} ┈ σ \d+\.\d{3} ┈ 🧬 \d+/\d+ ┈ .*f\(\) [\d,]+ ┈ ⌛ \d+:\d\d:\d\d\.\d\d"
+
+
+def logged(caplog: pytest.LogCaptureFixture, mark: str) -> list[str]:
+    """Returns the messages logged by `simple_ea` that contain `mark`."""
+    return [m for m in (r.getMessage() for r in caplog.records) if m.startswith('SimpleEA: ') and mark in m]
+
+
+def test_simple_ea_log(
+    top_frame: type, evaluator: byron.evaluator.PythonEvaluator, caplog: pytest.LogCaptureFixture
+) -> None:
+    """One format for an individual and one for the population."""
+    with caplog.at_level(logging.INFO, logger='byron'):
+        population = run(top_frame, evaluator, max_fitness=None, parameters={'max_generation': 2})
+    assert re.search(INDIVIDUAL, logged(caplog, '🍀')[0])
+    [completed] = logged(caplog, '🍦')
+    assert re.search(POPULATION + r" \(last \d+\.\d\ds\)$", completed)
+    assert "Gen 2 " in completed and "👍" in completed
+    [best] = logged(caplog, '🏆')
+    assert re.search(INDIVIDUAL, best) and f"𝐢{population[0].id} " in best
+
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger='byron'):
+        run(top_frame, evaluator, population=population, max_fitness=None, parameters={'max_generation': 2})
+    assert re.search(INDIVIDUAL, logged(caplog, 'Resumed')[0])
+    # no generation is run: no outcomes, and no time of the last one
+    assert re.search(POPULATION + "$", logged(caplog, '🍦')[0])
