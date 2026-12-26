@@ -11,10 +11,12 @@ from typing import Any
 
 import pytest
 
+import byron
 from byron.classes.fitness import FitnessABC
 from byron.classes.individual import Individual
 from byron.classes.population import Population
 from byron.classes.selement import SElement
+from byron.operators.initializers import generate_individual
 
 
 class MockFitness(FitnessABC):
@@ -115,8 +117,31 @@ def test_iteration(mock_population: Population) -> None:
 
 
 def test_entropy(mock_population: Population) -> None:
-    mock_population._individuals = [MockIndividual(), MockIndividual()]
-    assert isinstance(mock_population.entropy, float)
+    """A mock individual is only node zero: two symbols, once each."""
+    assert mock_population.entropy == 0 and mock_population.delta_entropies == []
+    mock_population._individuals = [MockIndividual()]
+    assert mock_population.entropy == pytest.approx(1)
+    assert mock_population.delta_entropies == pytest.approx([1])
+
+
+def test_entropy_measures_diversity() -> None:
+    """Clones add no entropy, as they share all their symbols."""
+    macro = byron.g.macro('int {v}', v=byron.g.integer_parameter(0, 256))
+    top_frame = byron.g.sequence([macro, macro])
+    byron.rrandom.seed(42)
+    individual, stranger = (generate_individual(top_frame=top_frame) for _ in range(2))
+    assert individual != stranger
+    population = Population(top_frame)
+    population += [individual]
+    entropy = population.entropy
+    population += [individual.clone for _ in range(9)]
+    assert population.entropy == pytest.approx(entropy)
+    assert population.delta_entropies == pytest.approx([0] * 10)
+    population += [stranger]
+    assert population.entropy > entropy
+    deltas = population.delta_entropies
+    assert deltas[-1] == pytest.approx(population.entropy - entropy)
+    assert all(d < 0 for d in deltas[:-1])
 
 
 def test_getitem_and_len(mock_population: Population) -> None:

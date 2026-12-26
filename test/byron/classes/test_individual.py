@@ -418,3 +418,44 @@ def test_the_phenotype_is_what_is_evaluated(individual: Individual) -> None:
     assert clone.finalized and not clone.has_fitness
     byron.evaluator.PythonEvaluator(fitness)(population)
     assert clone.has_fitness and len(received) == 1 and received[0] is clone.phenotype
+
+
+def test_symbols_of_a_clone(individual: Individual) -> None:
+    clone = individual.clone
+    assert clone.symbols == individual.symbols
+    _change(clone)
+    assert clone.symbols != individual.symbols
+
+
+def test_number_of_symbols(individual: Individual) -> None:
+    """A node gives a symbol for each of its ancestors, itself, and one more."""
+    depth = nx.single_source_shortest_path_length(individual.syntactic_tree, NODE_ZERO)
+    assert individual.symbols.total() == sum(d + 2 for d in depth.values())
+
+
+def test_symbols_of_moved_code(individual: Individual) -> None:
+    """Swapping two macros changes only the symbols with their positions."""
+    clones = individual.clone, individual.clone
+    for clone, values in zip(clones, [(1, 2), (2, 1)], strict=True):
+        first, second = [p for p in clone.parameters if isinstance(p.value, int)][:2]
+        first.value, second.value = values
+    one, two = (c.symbols for c in clones)
+    assert (one - two).total() == (two - one).total() == 2
+
+
+def test_symbols_ignore_the_position_of_a_target(labeled: Individual) -> None:
+    """A reference to another node of the same class changes one symbol."""
+    clone = labeled.clone
+    parameter = next(p for p in clone.parameters if p.reference is not None)
+    target = parameter.value
+    type_ = type(clone.genome.nodes[target]['_selement'])
+    parameter.value = next(n for n, d in clone.genome.nodes(data=True) if n != target and type(d['_selement']) is type_)
+    assert (clone.symbols - labeled.symbols).total() == 1
+
+
+def test_symbols_are_cached_once_finalized(individual: Individual) -> None:
+    symbols = individual.symbols
+    assert individual.symbols is symbols
+    clone = individual.clone
+    assert individual.symbols is symbols  # cloning keeps it
+    assert clone.symbols is not symbols and clone.symbols is not clone.symbols

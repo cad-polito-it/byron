@@ -9,29 +9,40 @@
 
 ## Overview
 
-Returns the Shannon entropy (natural logarithm) of the symbols in a set of messages, where each message is a sequence of integers and a symbol counts once per message, however many times it occurs in it. The more the messages differ, the higher the entropy; identical messages give the entropy of a single one. [`Population.entropy`](../../classes/population/Population.md) uses it for the entropy shown in the logs (see the known bug about it in `extras/known-bugs.md`).
+Returns the Shannon entropy, in bits, of a set of messages put together. Each message is a `Counter` of symbols, and the occurrences add up. With no symbols, the entropy is 0. [`Population.entropy`](../../classes/population/Population.md#entropy) uses it on the symbols of the individuals, for the 𝐻 shown in the logs.
+
+With *N* occurrences in all, −Σ (c / N) · log₂(c / N) is log₂ N − (Σ c · log₂ c) / N: the second form needs only two sums, which [`calculate_delta_entropies`](calculate_delta_entropies.md) updates cheaply.
 
 ## Pseudocode
 
 ```text
-cnt ← Counter()                                         # [1]
-for m ∈ messages: cnt[k] += 1 for each distinct k ∈ m  # [2]
-tot ← Σ cnt                                             # [3]
-return −Σ (c / tot) · ln(c / tot) for c ∈ cnt           # [4]
+whole ← sum of the messages                             # [1]
+N ← Σ c;  W ← Σ c · log₂ c   for c ∈ whole              # [2]
+return log₂ N − W / N, or 0 if N = 0                    # [2]
 ```
 
 ## Implementation
 
 ```python
-def calculate_entropy(messages: Sequence[Sequence[int]]) -> float:
+def calculate_entropy(messages: Iterable[Counter[int]]) -> float:
     # [step 1]
-    cnt = Counter()
+    whole = _merge(messages)
     # [step 2]
-    # {k: 1 ...} counts each symbol once per message
+    return _entropy(whole.total(), math.fsum(_weight(c) for c in whole.values()))
+
+
+def _merge(messages: Iterable[Counter[int]]) -> Counter[int]:
+    whole = Counter()
     for m in messages:
-        cnt.update({k: 1 for k in m})
-    # [step 3]
-    tot = cnt.total()
-    # [step 4]
-    return -sum(c / tot * math.log(c / tot) for c in cnt.values())
+        whole.update(m)
+    return whole
+
+
+def _weight(count: int) -> float:
+    return count * math.log2(count) if count else 0.0
+
+
+def _entropy(total: int, weights: float) -> float:
+    # never negative, not even because of the rounding
+    return max(0.0, math.log2(total) - weights / total) if total else 0.0
 ```

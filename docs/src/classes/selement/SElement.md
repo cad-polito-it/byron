@@ -41,7 +41,3 @@ def is_valid(self, node: NodeReference | None = None) -> bool:
 ## \_is\_valid\_debug
 
 Like `is_valid`, but it runs all the checks and logs, at DEBUG, each one that fails.
-
-## shannon
-
-A property that the subclasses define: the list of the symbols of the element for the entropy of the population; the base raises `NotImplementedError`.

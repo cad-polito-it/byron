@@ -86,11 +86,6 @@ class FrameABC(SElement, Paranoid):
         """Runs the paranoia checks of the frame."""
         return super().run_paranoia_checks()
 
-    @property
-    def shannon(self) -> list[int]:
-        """Returns the Shannon message of the frame."""
-        return [hash(self.__class__)]
-
 
 class FrameSequence:
     r"""Empty class to mark frames of type "Sequence"

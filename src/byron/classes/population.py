@@ -48,7 +48,7 @@ from byron.global_symbols import (
     PARANOIA_VALUE_ERROR,
     __version__,
 )
-from byron.tools.entropy import calculate_entropy
+from byron.tools.entropy import calculate_delta_entropies, calculate_entropy
 from byron.user_messages.checks import check_valid_type, check_valid_types
 from byron.user_messages.messaging import user_warning
 
@@ -76,7 +76,9 @@ class Population(Iterable, Jsonable):
     generation
         The current generation.
     entropy
-        The Shannon entropy of the population.
+        The Shannon entropy of the population, in bits.
+    delta_entropies
+        The variation of the entropy caused by each individual.
     """
 
     _top_frame: type[SElement]
@@ -182,9 +184,23 @@ class Population(Iterable, Jsonable):
 
     @property
     def entropy(self) -> float:
-        """The Shannon entropy of the population."""
-        # calculate_delta_entropy(i.as_message for i in self._individuals)
-        return calculate_entropy(i.as_message for i in self._individuals)
+        """The Shannon entropy of the population, in bits.
+
+        The population is a single message: the symbols of all its individuals
+        (`Individual.symbols`), with their repetitions.
+        """
+        return calculate_entropy(i.symbols for i in self._individuals)
+
+    @property
+    def delta_entropies(self) -> list[float]:
+        """The variation of the entropy caused by each individual, in order.
+
+        It is the entropy of the population minus the entropy without the
+        individual: the higher, the more diversity the individual adds.
+        """
+        # NOTE[GX]: a list, as a dictionary would hold only one of the
+        # individuals with the same genotype (26-dec-2026)
+        return calculate_delta_entropies([i.symbols for i in self._individuals])
 
     @overload
     def __getitem__(self, item: int) -> Individual: ...

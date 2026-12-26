@@ -24,7 +24,7 @@ id ← next individual id                                   # [1]
 if genome given: use it                                   # [2]
 else: new graph, NODE_ZERO ← MacroZero, no providers      # [2]
 if no signature: record signature(top_frame).digest       # [3]
-fitness, lineage, fingerprint, phenotype ← ∅; age ← Age(); not finalized   # [4]
+fitness, lineage, fingerprint, symbols, phenotype ← ∅; age ← Age(); not finalized   # [4]
 ```
 
 ### Implementation
@@ -52,6 +52,7 @@ def __init__(self, top_frame, genome=None):
     self._age = Age()
     self._finalized = False
     self._fingerprint = None
+    self._symbols = None
     self._phenotype = None
 ```
 
@@ -160,12 +161,12 @@ reset the labels of the genome of new; return new        # [5]
 @property
 def clone(self) -> Individual:
     # [step 1]
-    scratch = self._fitness, self._lineage, self._fingerprint
-    self._fitness, self._lineage, self._fingerprint = None, None, None
+    scratch = self._fitness, self._lineage, self._fingerprint, self._symbols
+    self._fitness, self._lineage, self._fingerprint, self._symbols = None, None, None, None
     # [step 2]
     new = deepcopy(self)
     # [step 3]
-    self._fitness, self._lineage, self._fingerprint = scratch
+    self._fitness, self._lineage, self._fingerprint, self._symbols = scratch
     # [step 4]
     new._id = IDS.next('individual')
     new._age = Age()
@@ -245,18 +246,15 @@ def fingerprint(self) -> tuple:
 
 ## `_compute_fingerprint`
 
-Builds the [`fingerprint`](#fingerprint) from the genome, ignoring the cached one. Used by the property, by [`finalize`](#finalize), and by [`_check_unchanged`](#_check_unchanged).
+Builds the [`fingerprint`](#fingerprint) from the genome, ignoring the cached one: the entries of the nodes ([`_node_fingerprint`](#_node_fingerprint)), in preorder, with the targets of the references given by their positions. Used by the property, by [`finalize`](#finalize), and by [`_check_unchanged`](#_check_unchanged).
 
 ### Pseudocode
 
 ```text
 nodes ← select_nodes(G, include_zero)                    # [1]
 position ← {n: preorder index}                           # [1]
-children ← number of SYNTAX edges out of each node    # [2]
-for node in nodes:                                       # [3]
-    parameters ← sorted (key, None | position | repr(value))    # [3]
-    append (class of element, form, children, parameters)   # [3]
-return tuple                                             # [4]
+children ← number of SYNTAX edges out of each node       # [2]
+return the entry of each node, targets by position       # [3]
 ```
 
 ### Implementation
@@ -269,20 +267,93 @@ def _compute_fingerprint(self) -> tuple:
     position = {n: i for i, n in enumerate(nodes)}
     # [step 2]
     children = Counter(u for u, _, t in G.edges(data='_type') if t == SYNTAX)
-    fingerprint = list()
     # [step 3]
+    return tuple(self._node_fingerprint(n, children[n], position.get) for n in nodes)
+```
+
+## `_node_fingerprint`
+
+Builds the entry of a node: the class of its element, the form it takes if it is an alternative of macros, its number of children, and its parameters sorted by key. `describe_target` tells how to write the target of a reference: [`_compute_fingerprint`](#_compute_fingerprint) gives its position, [`_compute_symbols`](#_compute_symbols) the class of its element.
+
+```python
+def _node_fingerprint(self, node: int, num_children: int, describe_target: Callable[[int], Any]) -> tuple:
+    attributes = self._genome.nodes[node]
+    parameters = tuple(
+        # NOTE[GX]: a number assigned by the dump tells nothing
+        # about the program (26-dec-2026)
+        (k, None if p.is_numbered_at_dump else repr(p.value) if p.reference is None else describe_target(p.value))
+        for k, p in sorted(attributes.items())
+        if isinstance(p, ParameterABC)
+    )
+    selement = attributes['_selement']
+    # NOTE[GX]: the form of an alternative of macros too (25-dec-2026)
+    form = tuple(selement.form_path) if isinstance(selement, MacroAlternative) else ()
+    return type(selement), form, num_children, parameters
+```
+
+## `symbols`
+
+Property: the individual as a message, i.e., a `Counter` with the number of occurrences of each symbol, for the [entropy of the population](../population/Population.md#entropy). Each node, `NODE_ZERO` included, gives:
+
+- the hash of its *full* fingerprint: its position in preorder, and its entry in the [`fingerprint`](#fingerprint);
+- one symbol for each path that goes up from it: the node, the node and its parent, and so on up to `NODE_ZERO`. In a path, the entries hold no positions: neither that of the node nor those of the targets of its references, given by the class of their elements.
+
+So a node at depth *d* gives *d* + 2 symbols, two clones have the same symbols, and code that is moved keeps some of them. The symbols are hashes, and change from one process to another; the entropy does not. The counter is cached only if the individual is finalized, and must not be modified.
+
+```python
+@property
+def symbols(self) -> Counter[int]:
+    if not self._finalized:
+        return self._compute_symbols()
+    if self._symbols is None:
+        self._symbols = self._compute_symbols()
+    return self._symbols
+```
+
+## `_compute_symbols`
+
+Builds the [`symbols`](#symbols) from the genome, ignoring the cached ones. The hash of a path is made of the entry of the node and the hash of the shorter path that starts from its parent, so the tuples of entries are never built.
+
+### Pseudocode
+
+```text
+nodes ← select_nodes(G, include_zero)                                    # [1]
+parent, children, type_ ← from the SYNTAX edges and the elements         # [1]
+symbols ← hash of (position, entry) for each entry of the fingerprint    # [2]
+for node in nodes:                                                       # [3]
+    fp ← entry of the node, targets by class                             # [3]
+    paths[node] ← hash(fp), and hash(fp, p) for p ∈ paths[parent]        # [4]
+    symbols += paths[node]                                               # [4]
+return symbols
+```
+
+### Implementation
+
+```python
+def _compute_symbols(self) -> Counter[int]:
+    # NOTE[GX]: fix M3, the symbols held the ids of the nodes, which are
+    # unique, so not even two clones shared them (26-dec-2026)
+    # [step 1]
+    G = self._genome
+    nodes = list(select_nodes(G, include_zero=True))
+    syntax = [(u, v) for u, v, t in G.edges(data='_type') if t == SYNTAX]
+    parent = {v: u for u, v in syntax}
+    children = Counter(u for u, _ in syntax)
+    type_ = {n: type(G.nodes[n]['_selement']) for n in nodes}
+    # [step 2]
+    symbols = Counter(hash(entry) for entry in enumerate(self.fingerprint))
+    # the symbols of the paths from each node, the shortest first; a path
+    # is the node and a path of its parent, which comes first in preorder,
+    # so chaining the hashes avoids building the tuples
+    paths: dict[int, list[int]] = dict()
     for node in nodes:
-        parameters = tuple(
-            (k, None if p.is_numbered_at_dump else repr(p.value) if p.reference is None else position.get(p.value))
-            for k, p in sorted(G.nodes[node].items())
-            if isinstance(p, ParameterABC)
-        )
-        selement = G.nodes[node]['_selement']
-        # NOTE[GX]: the form of an alternative of macros too (25-dec-2026)
-        form = tuple(selement.form_path) if isinstance(selement, MacroAlternative) else ()
-        fingerprint.append((type(selement), form, children[node], parameters))
-    # [step 4]
-    return tuple(fingerprint)
+        # [step 3]
+        fingerprint = self._node_fingerprint(node, children[node], type_.get)
+        # [step 4]
+        above = paths[parent[node]] if node in parent else []
+        paths[node] = [hash((fingerprint,)), *(hash((fingerprint, path)) for path in above)]
+        symbols.update(paths[node])
+    return symbols
 ```
 
 ## `age`
@@ -386,25 +457,6 @@ def fitness(self, value) -> None:
     # [step 7]
     byron_logging.debug("Individual: Fitness of %s/%s is %s", self, self.lineage, value)
 ```
-
-## `as_message`
-
-Property: the genome as a list of integers (Shannon symbols of each element, and a hash of every alphanumeric parameter with its node), for the entropy tools.
-
-```python
-@property
-def as_message(self) -> list[int]:
-    message = list()
-    for node, data in [(n, e) for n, e in self._genome.nodes(data=True)]:
-        message.extend(data['_selement'].shannon)
-        for k in filter(lambda k: k.isalnum(), data):
-            message.extend([hash((node, data[k].value))])
-    return message
-```
-
-### Known bugs
-
-- **M3** (Medium): each parameter contributes `hash((node, value))` and node ids are unique across individuals, so identical individuals never share symbols and the entropy does not measure diversity; parameters whose names contain `_` are skipped.
 
 ## `macros`
 

@@ -281,8 +281,3 @@ class SElement(metaclass=SElementMeta):
                 byron_logging.debug("is_valid: Failed check on %s: %s", node_ref, f)
                 check_result = False
         return check_result
-
-    @property
-    def shannon(self) -> list[int]:
-        """The Shannon message of the element."""
-        raise NotImplementedError

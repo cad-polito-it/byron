@@ -99,10 +99,6 @@ A property: the flag of the current form.
 
 A property: the template of the current form, as `TEXT`.
 
-## shannon
-
-A property: the symbols for the entropy of the population, i.e., the hash of the class of the alternative and the symbols of the current form.
-
 ## is\_valid
 
 Runs the checks of the alternative, then those of the current form.

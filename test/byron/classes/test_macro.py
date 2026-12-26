@@ -47,11 +47,6 @@ def test_macro_is_correct_valid() -> None:
     assert m.is_correct(nv) == True
 
 
-def test_macro_shannon() -> None:
-    m = Macro()
-    assert isinstance(m.shannon, list)
-
-
 def test_macro_is_name_valid_true() -> None:
     assert Macro.is_name_valid("valid_name123") == True
 

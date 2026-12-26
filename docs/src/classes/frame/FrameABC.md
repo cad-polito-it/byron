@@ -30,7 +30,3 @@ An abstract property: the classes of the elements that may follow the frame in t
 ## run\_paranoia\_checks
 
 Delegates to the parent: always `True`.
-
-## shannon
-
-A property: the hash of the class, as a list.

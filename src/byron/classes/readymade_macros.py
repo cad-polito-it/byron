@@ -57,11 +57,6 @@ class MacroZero(Macro):
         """Tells whether the macro is valid (always)."""
         return True
 
-    @property
-    def shannon(self) -> list[int]:
-        """The Shannon message of the macro."""
-        return [hash(self.__class__)]
-
 
 class Info(Macro):
     """A macro that dumps the information about Byron and the system."""
@@ -82,11 +77,6 @@ class Info(Macro):
     def valid(self) -> bool:
         """Tells whether the macro is valid (always)."""
         return True
-
-    @property
-    def shannon(self) -> list[int]:
-        """The Shannon message of the macro."""
-        return [hash(self.__class__)]
 
 
 MacroZero._patch_info()

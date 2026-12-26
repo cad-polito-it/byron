@@ -201,6 +201,7 @@ class Individual(Paranoid, Jsonable):
         '_id',
         '_finalized',
         '_fingerprint',
+        '_symbols',
         '_phenotype',
         '__weakref__',
     ]  # weakref: the lineage keeps proxies
@@ -211,6 +212,7 @@ class Individual(Paranoid, Jsonable):
     _age: Age
     _finalized: bool
     _fingerprint: tuple | None  # cached once finalized
+    _symbols: Counter[int] | None  # cached once finalized
     _phenotype: tuple[dict, str] | None  # the parameters used, and the text
 
     BYRON: Byron = Byron()
@@ -240,6 +242,7 @@ class Individual(Paranoid, Jsonable):
         self._age = Age()
         self._finalized = False
         self._fingerprint = None
+        self._symbols = None
         self._phenotype = None
 
     # NOTE[GX]: fix L27, no `__del__`: it emptied the genome, even when the
@@ -336,11 +339,11 @@ class Individual(Paranoid, Jsonable):
 
         The copy is not finalized, so it can be modified.
         """
-        scratch = self._fitness, self._lineage, self._fingerprint
-        self._fitness, self._lineage, self._fingerprint = None, None, None
+        scratch = self._fitness, self._lineage, self._fingerprint, self._symbols
+        self._fitness, self._lineage, self._fingerprint, self._symbols = None, None, None, None
         new = deepcopy(self)
         new._id = IDS.next('individual')  # NOTE[GX]: see ids.py (17-dec-2026)
-        self._fitness, self._lineage, self._fingerprint = scratch
+        self._fitness, self._lineage, self._fingerprint, self._symbols = scratch
         new._age = Age()
         new._lineage = Lineage(None, (self,))
         new._finalized, new._phenotype = False, None
@@ -428,20 +431,67 @@ class Individual(Paranoid, Jsonable):
         nodes = list(select_nodes(G, include_zero=True))
         position = {n: i for i, n in enumerate(nodes)}
         children = Counter(u for u, _, t in G.edges(data='_type') if t == SYNTAX)
-        fingerprint = list()
+        return tuple(self._node_fingerprint(n, children[n], position.get) for n in nodes)
+
+    def _node_fingerprint(self, node: int, num_children: int, describe_target: Callable[[int], Any]) -> tuple:
+        """Builds the entry of a node in the fingerprint.
+
+        `describe_target` tells how to write the target of a reference: by its
+        position in `fingerprint`, by the class of its element in `symbols`.
+        """
+        attributes = self._genome.nodes[node]
+        parameters = tuple(
+            # NOTE[GX]: a number assigned by the dump tells nothing
+            # about the program (26-dec-2026)
+            (k, None if p.is_numbered_at_dump else repr(p.value) if p.reference is None else describe_target(p.value))
+            for k, p in sorted(attributes.items())
+            if isinstance(p, ParameterABC)
+        )
+        selement = attributes['_selement']
+        # NOTE[GX]: the form of an alternative of macros too (25-dec-2026)
+        form = tuple(selement.form_path) if isinstance(selement, MacroAlternative) else ()
+        return type(selement), form, num_children, parameters
+
+    @property
+    def symbols(self) -> Counter[int]:
+        """The individual as a message: its symbols, and how many of each.
+
+        Each node gives the hash of its full fingerprint, position included,
+        and one symbol for each path that goes up from it: the node alone, the
+        node and its parent, and so on up to node zero. In a path, the
+        fingerprints hold no positions, neither of the node nor of the targets
+        of its references, so code that is moved keeps some of its symbols.
+        The symbols are hashes: they change from one process to another. The
+        counter is cached if the individual is finalized: do not modify it.
+        """
+        if not self._finalized:
+            return self._compute_symbols()
+        if self._symbols is None:
+            self._symbols = self._compute_symbols()
+        return self._symbols
+
+    def _compute_symbols(self) -> Counter[int]:
+        """Builds the symbols from the genome, ignoring the cached ones."""
+        # NOTE[GX]: fix M3, the symbols held the ids of the nodes, which are
+        # unique, so not even two clones shared them (26-dec-2026)
+        G = self._genome
+        nodes = list(select_nodes(G, include_zero=True))
+        syntax = [(u, v) for u, v, t in G.edges(data='_type') if t == SYNTAX]
+        parent = {v: u for u, v in syntax}
+        children = Counter(u for u, _ in syntax)
+        type_ = {n: type(G.nodes[n]['_selement']) for n in nodes}
+
+        symbols = Counter(hash(entry) for entry in enumerate(self.fingerprint))
+        # the symbols of the paths from each node, the shortest first; a path
+        # is the node and a path of its parent, which comes first in preorder,
+        # so chaining the hashes avoids building the tuples
+        paths: dict[int, list[int]] = dict()
         for node in nodes:
-            parameters = tuple(
-                # NOTE[GX]: a number assigned by the dump tells nothing
-                # about the program (26-dec-2026)
-                (k, None if p.is_numbered_at_dump else repr(p.value) if p.reference is None else position.get(p.value))
-                for k, p in sorted(G.nodes[node].items())
-                if isinstance(p, ParameterABC)
-            )
-            selement = G.nodes[node]['_selement']
-            # NOTE[GX]: the form of an alternative of macros too (25-dec-2026)
-            form = tuple(selement.form_path) if isinstance(selement, MacroAlternative) else ()
-            fingerprint.append((type(selement), form, children[node], parameters))
-        return tuple(fingerprint)
+            fingerprint = self._node_fingerprint(node, children[node], type_.get)
+            above = paths[parent[node]] if node in parent else []
+            paths[node] = [hash((fingerprint,)), *(hash((fingerprint, path)) for path in above)]
+            symbols.update(paths[node])
+        return symbols
 
     @property
     def age(self) -> Age:
@@ -515,16 +565,6 @@ class Individual(Paranoid, Jsonable):
             elif brood.evaluated == brood.size and brood.all_worse:
                 self._lineage.operator.stats.failures += 1
         byron_logging.debug("Individual: Fitness of %s/%s is %s", self, self.lineage, value)
-
-    @property
-    def as_message(self) -> list[int]:
-        """The individual, as a message for the Shannon entropy."""
-        message = list()
-        for node, data in [(n, e) for n, e in self._genome.nodes(data=True)]:
-            message.extend(data['_selement'].shannon)
-            for k in filter(lambda k: k.isalnum(), data):
-                message.extend([hash((node, data[k].value))])
-        return message
 
     #######################################################################
     # CACHED PROPERTIES

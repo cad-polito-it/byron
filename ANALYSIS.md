@@ -178,7 +178,7 @@ Evaluators dump the canonic representation of each individual, so phenotypes do 
 
 - `graph.py` extracts syntactic trees, successors, siblings, and parameters, re-fastens structural parameters, and reorders children; syntactic trees are cached and shared, so callers must copy them before modifying them;
 - `providers.py` computes derived node tags, such as paths and type paths, and records which tags have been computed;
-- `entropy.py` computes the entropy of the population's symbols as a diversity measure (the symbols currently overestimate diversity; see `extras/known-bugs.md`);
+- `entropy.py` computes the entropy of the population's symbols as a diversity measure, and the variation caused by each individual;
 - `names.py` extracts base names from generated class names.
 
 Checkpoints are handled by `ea/checkpoint.py`: at the end of each generation, the EAs save the full status of the run as JSON, through the `Jsonable` interface of `classes/jsonable.py`, in `checkpoint_{generation}.json`, and then delete the checkpoint of the previous generation; see `docs/checkpointing.md`.

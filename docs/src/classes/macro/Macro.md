@@ -27,10 +27,6 @@ A property: the template of the macro.
 
 A property: the dictionary of the parameter classes.
 
-## shannon
-
-A property: the symbols of the macro for the entropy of the population, i.e., the hash of its class.
-
 ## dump
 
 Fills the template with the values of the parameters (a [`ValueBag`](../value_bag/ValueBag.md), in paranoia mode checked). With `SAFE_FORMAT` only the placeholders of known names are replaced: `{v}`, `{v!r}` or `{v:#x}`. One with a specification that is not valid for the value is likely literal text, such as `{v: "x"}`, and is left as it is, as are attributes (`{_node.type_}`) and nested specifications (`{v:{w}}`). Otherwise `str.format` is used.

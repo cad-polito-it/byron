@@ -9,7 +9,7 @@
 
 ## Overview
 
-The macro of node zero, the header of the phenotype: a comment line `Automagically written by Byron v<version>` followed by the date and the time of the dump (taken when the text is read). It has no parameters, it is always valid, and its entropy symbol is its class. The comment is the `_comment` extra parameter of the grammar.
+The macro of node zero, the header of the phenotype: a comment line `Automagically written by Byron v<version>` followed by the date and the time of the dump (taken when the text is read). It has no parameters, and it is always valid. The comment is the `_comment` extra parameter of the grammar.
 
 ## text
 
@@ -25,7 +25,3 @@ def text(self) -> str:
 ## valid
 
 A property: always `True`.
-
-## shannon
-
-A property: the hash of the class, as a list.

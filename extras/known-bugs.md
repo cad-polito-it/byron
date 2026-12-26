@@ -26,14 +26,6 @@ None at the moment.
 
 ## Medium
 
-### M3. Population entropy does not measure diversity
-
-**Where:** `as_message` in [individual.py:314-320](src/byron/classes/individual.py#L314-L320), and [entropy.py](src/byron/tools/entropy.py).
-
-**What happens:** Each parameter contributes `hash((node, value))`. Node ids are unique across individuals, so identical individuals never share parameter symbols: a population of 10 clones of one individual has entropy 3.231 while the single individual has 2.079 (reproduced). Parameters whose names contain `_` are skipped by the `k.isalnum()` filter. This affects the logged 𝐻 value and `entropy=True` in `simple_ea`.
-
-**Fix:** hash the node's path in the syntactic tree instead of the node id, and select parameters with `isinstance(value, ParameterABC)`.
-
 ### M13. Seeded runs differ between processes
 
 **Where:** unknown. The ids that `SElementMeta.__new__` gives to the classes (`src/byron/classes/selement.py:63`) contained a `uuid1()` until 17-Dec-2026; classes hash by these ids, as strings, so they hash differently in every process.
@@ -105,7 +97,7 @@ __rmul__ = __mul__
 
 ### L12. Broken, duplicated, or debugging helpers are still exported
 
-`discard_useless_components` in [graph.py:312-358](src/byron/tools/graph.py#L312-L358) is a second, unused implementation of the `Individual` method. `get_parent_frame_dictionary` and `make_digraph_cached` ([graph.py:361-382](src/byron/tools/graph.py#L361-L382)) are unused and cache by graph identity, so they return stale results after edits. `calculate_delta_entropy` in [entropy.py:42-54](src/byron/tools/entropy.py#L42-L54) prints its results and returns `None`. Each `@fitness_function` keeps a `FitnessLog` of its last 10,000 results ([registry.py:129-135](src/byron/registry.py#L129-L135)) that nothing reads and no API exposes, since it is a default argument of the wrapper. None of them is used by the package.
+`discard_useless_components` in [graph.py:312-358](src/byron/tools/graph.py#L312-L358) is a second, unused implementation of the `Individual` method. `get_parent_frame_dictionary` and `make_digraph_cached` ([graph.py:361-382](src/byron/tools/graph.py#L361-L382)) are unused and cache by graph identity, so they return stale results after edits. Each `@fitness_function` keeps a `FitnessLog` of its last 10,000 results ([registry.py:129-135](src/byron/registry.py#L129-L135)) that nothing reads and no API exposes, since it is a default argument of the wrapper. None of them is used by the package.
 
 ### L30. Performance hot spots
 
@@ -134,14 +126,6 @@ By reading the code: `Individual._dump_node_recursive` ([individual.py:968](src/
 **What happens:** The `SEPARATOR` of the parent bunch is added to the phenotype before `$omit_from_dump` is tested, and the first child is told by its position among all the children, omitted ones included. So an omitted child writes no text but leaves its separator, and if the first child is omitted the text of the bunch starts with a separator. Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.
 
 **Fix:** add the separator only when the node is written and an earlier child of the same bunch was written.
-
-### L39. `calculate_delta_entropy` miscounts repeated symbols
-
-**Where:** `calculate_delta_entropy` in [entropy.py](src/byron/tools/entropy.py).
-
-**What happens:** The total counts each symbol once per message, but each message is subtracted, and then added back, as a `Counter` with all its repetitions. If a message holds a symbol more than once, the entropy without it is wrong, and the total is not restored, so the values printed for the messages that follow are wrong too. The function is unused (L12). Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.
-
-**Fix:** count each symbol once in the messages too, `Counter(set(m))`, or delete the function (L12).
 
 ### L40. `check_no_duplicates` fails on duplicates that are unhashable or not comparable
 

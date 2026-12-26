@@ -78,11 +78,6 @@ class Macro(SElement, Paranoid):
         """The types of the parameters of the macro, by name."""
         return self.PARAMETERS
 
-    @property
-    def shannon(self) -> list[int]:
-        """The Shannon message of the macro."""
-        return [hash(self.__class__)]
-
     def dump(self, parameters: ValueBag) -> str:
         """Dumps the macro, filling the placeholders with the parameters."""
         assert check_valid_type(parameters, ValueBag)
@@ -225,11 +220,6 @@ class MacroAlternative(Macro):
     def text(self) -> str:
         """The text of the current form, with its placeholders."""
         return self.form.text
-
-    @property
-    def shannon(self) -> list[int]:
-        """The Shannon message of the alternative and of its form."""
-        return [hash(self.__class__), *self.form.shannon]
 
     def is_valid(self, node: NodeReference | None = None) -> bool:
         """Runs the checks of the alternative and those of its form."""

@@ -49,11 +49,6 @@ def test_frame_name_class_method() -> None:
     assert TestFrame.name == "TestFrame"
 
 
-def test_frame_shannon_property() -> None:
-    frame = TestFrame()
-    assert frame.shannon == [hash(frame.__class__)]
-
-
 def test_frame_sequence_instantiation() -> None:
     assert FrameSequence() is not None
 

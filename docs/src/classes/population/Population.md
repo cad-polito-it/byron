@@ -84,11 +84,23 @@ Property: the `(index, individual)` pairs of the individuals with a fitness.
 
 ## `entropy`
 
-Property: the entropy of the population, calculated on the messages ([`Individual.as_message`](../individual/Individual.md)) of all the individuals.
+Property: the Shannon entropy of the population, in bits ([`calculate_entropy`](../../tools/entropy/calculate_entropy.md)). The population is a single message: the symbols ([`Individual.symbols`](../individual/Individual.md#symbols)) of all the individuals, with their repetitions. A population of clones has the entropy of one of them.
 
-### Known bugs
+```python
+@property
+def entropy(self) -> float:
+    return calculate_entropy(i.symbols for i in self._individuals)
+```
 
-- **M3** (Medium): the entropy does not measure diversity (see [`Individual.as_message`](../individual/Individual.md)).
+## `delta_entropies`
+
+Property: the variation of the entropy caused by each individual, in the order of the individuals: the entropy of the population minus the entropy without that individual ([`calculate_delta_entropies`](../../tools/entropy/calculate_delta_entropies.md)). The higher, the more diversity the individual adds; it may be negative. It is calculated at each access from the current population.
+
+```python
+@property
+def delta_entropies(self) -> list[float]:
+    return calculate_delta_entropies([i.symbols for i in self._individuals])
+```
 
 ## `__getitem__`
 
