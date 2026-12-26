@@ -157,5 +157,5 @@ ret
 - **Packed trees on their own**, and the labels of their roots: their text appears only in their macros.
 - **Trees that nobody reaches**: a subroutine no longer called, or the old tree of a frame parameter after a mutation. They are removed by [`discard_useless_components`](src/tools/graph/discard_useless_components.md) after each genetic operator, before evaluation.
 - **The header**, when `$dump_header` is false or the dump is stripped; **node information**, unless `$dump_node_info` is set, and not inside a stripped packed tree, unless one of its elements sets it again.
-- **Nodes marked `$omit_from_dump`**, which only [`byron.g.as_text`](src/grammar/show_element/as_text.md) uses, to hide the header.
+- **Nodes marked `$omit_from_dump`**, which only [`byron.as_text`](src/show_element/as_text.md) uses, to hide the header.
 - **The ids of the nodes that no reference targets**: names appear only in labels and in the text of references, or where a macro writes `{_node}` itself.

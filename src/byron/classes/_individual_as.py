@@ -144,6 +144,8 @@ def as_lgp(self, filename: str | None = None, *, zoom: float = 1.0, numbers: boo
 
 def _macro_texts(individual: Any) -> dict[int, str]:  # (Any: an Individual)
     """Returns the text of each macro of an individual, by node."""
+    # NOTE[GX]: a dump numbers the counters, as in the phenotype (26-dec-2026)
+    individual.dump()
     return {
         n: NodeView(NodeReference(individual.genome, n)).safe_dump
         for n in select_nodes(individual.G, kind=MACRO, include_zero=True, order='genome')

@@ -276,9 +276,6 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
     elif issubclass(element, ParameterArrayABC) and hasattr(element, 'DIGITS'):
         d['kind'] = 'array'
         d['symbols'], d['length'], d['sep'] = list(element.DIGITS), element.LENGTH, element.SEP
-    elif issubclass(element, ParameterArrayABC) and hasattr(element, 'RANGE'):
-        d['kind'] = 'array'
-        d['range'], d['length'], d['sep'] = list(element.RANGE), element.LENGTH, element.SEP
     elif issubclass(element, ParameterAlternative):
         # before choices, as it has ALTERNATIVES too
         d['kind'] = 'parameter_alternative'
@@ -288,6 +285,9 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
         d['alternatives'] = _jsonable(list(element.ALTERNATIVES))
     elif issubclass(element, ParameterABC) and hasattr(element, 'COUNTER'):
         d['kind'] = 'counter'
+        # written only when not the default, as the scope of a reference
+        if not element.NUMBERED_AT_DUMP:
+            d['numbered_at_dump'] = False
     else:
         d['kind'] = 'custom'
         d['class'] = f'{element.__module__}.{element.__qualname__}'

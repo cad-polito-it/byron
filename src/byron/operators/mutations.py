@@ -563,7 +563,8 @@ def _parameter_mutation(
         p
         for n in select_nodes(G, parameter=parameter, include_zero=True, order='genome')
         for p in G.nodes[n].values()
-        if isinstance(p, parameter)
+        # NOTE[GX]: a counter numbered at dump can't change (26-dec-2026)
+        if isinstance(p, parameter) and not p.NUMBERED_AT_DUMP
     ]
     if not candidates:
         raise ByronOperatorFailure(f"No {parameter.__name__} parameter")

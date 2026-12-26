@@ -20,29 +20,6 @@ top_frame = byron.g.sequence([prologue, core, epilogue])
 
 Here `op` is a macro class, `core` a frame class, and `top_frame` the top frame (`examples/demos/gcc/library_x86_64.py`).
 
-## Grammar, Syntactic Tree, Text
-
-The three words come from linguistics, and should not be confused: the grammar is what *may* be generated, a syntactic tree is how *one* program was generated, and the text is what the program looks like.
-
-| Byron | Linguistics | Computer science |
-|---|---|---|
-| grammar | generative grammar | formal grammar |
-| frame | syntactic category, such as a noun phrase | nonterminal symbol |
-| macro, with the values of its parameters | word | terminal symbol |
-| top frame | sentence, the initial symbol *S* | start symbol |
-| syntactic tree (genotype) | syntactic tree, or *phrase marker* | derivation tree, or parse tree |
-| text dump (phenotype) | the sentence, as a string of words | yield of the tree: its leaves, in order |
-| all the possible dumps | language | formal language |
-
-In the work of Chomsky ([*Syntactic Structures*](https://en.wikipedia.org/wiki/Syntactic_Structures), 1957) a generative grammar is a finite set of rules that generates all the sentences of a language, and a tree describes the structure that the rules give to one of them. The frames of Byron are such rules: [`sequence`](src/grammar/frame/sequence.md), [`alternative`](src/grammar/frame/alternative.md) and [`bnf`](src/grammar/bnf/bnf.md) are the productions of a [context-free grammar](https://en.wikipedia.org/wiki/Context-free_grammar), and a [`bunch`](src/grammar/frame/bunch.md) is a repetition, as in the extended Backus–Naur form.
-
-The analogy has limits:
-
-- **The genotype is more than a tree.** References connect nodes far apart in the syntactic tree, such as a jump and its target. They are stored as `LINK` edges, so the data structure that holds the genotype, the **genome**, is a multigraph.
-- **The grammar is more than context-free.** References depend on the rest of the program, and checks such as `max_instances` look at the whole individual: they discard finished trees, like the *filters* that linguists add to the rules.
-- **Generation is random.** A grammar only tells which programs are legal; Byron also draws one, with probabilities that depend on the frames.
-- **Genotype and phenotype are terms of biology**, not of linguistics. Using the tree as genotype and the text as phenotype is common in *grammar-guided genetic programming*. In *grammatical evolution*, instead, the genotype is a string of integers that selects the rules.
-
 ## Syntactic Elements
 
 **Syntactic element (SElement).** The common ancestor of macros and frames ([`src/byron/classes/selement.py`](files.md#byron.classes.selement)). Each class created by a factory gets a unique ID (`BYRON_CLASS_ID`) and a readable name (`BYRON_CLASS_NAME`, such as `User#3` or `MacroBunch#2`). An SElement class compares equal to its ID or its custom name, so a frame can be referred to by a string.
@@ -103,9 +80,9 @@ A rule like `expr`, with two `SELF` in one alternative, can grow very large: `bn
 - `integer_parameter(min_, max_)`: an integer in `[min_, max_)`. It mutates by a *creep*: a push of ±1, repeated while a random draw is below the strength.
 - [`float_parameter(min_, max_, sigma=0.8)`](src/grammar/parameter/float_parameter.md): a float in `[min_, max_)`. It mutates as in an *evolution strategy* (ES): Each instance has its own standard deviation, sigma, which is multiplied by `exp(strength · N(0, 1))` before the value takes a normal step of that sigma, so that the step size adapts itself.
 - [`choice_parameter([...])`](src/grammar/parameter/choice_parameter.md): one element from a fixed list, such as an opcode or a register name.
-- [`array_parameter(symbols, length, sep=None)`](src/grammar/parameter/array_parameter.md): a fixed-length string of symbols, eg. `array_parameter('01', 16)` for a 16-bit string in OneMax. With a `range` as `symbols`, it is a list of integers separated by `sep` (default a space).
+- [`array_parameter(symbols, length, sep=None)`](src/grammar/parameter/array_parameter.md): a fixed-length string of symbols, eg. `array_parameter('01', 16)` for a 16-bit string in OneMax. `symbols` is any iterable, such as a string, a list, a generator or a `range`, and its items are converted to strings; unless all of them are strings, the default separator is a space.
 - [`float_array_parameter(min_, max_, length, sep=' ', sigma=0.8)`](src/grammar/parameter/float_array_parameter.md): a fixed-length list of floats in `[min_, max_)`, separated by `sep`. It mutates as a float parameter, with one sigma for all the elements, which all move.
-- [`counter_parameter()`](src/grammar/parameter/counter_parameter.md): a value that increments at each mutation.
+- [`counter_parameter(numbered_at_dump=True)`](src/grammar/parameter/counter_parameter.md): an increasing integer. Each dump numbers the counters 1, 2, 3, … from the top of the text; with `numbered_at_dump=False` a counter keeps its number and takes a new one at each mutation.
 - `P1 | P2`: a parameter that is either `P1` or `P2` (see **Alternative** above).
 - A string used in place of a parameter, eg. `macro('mov {x}', x='ax')`, is cast by [`byron.g.as_parameter`](src/grammar/parameter/as_parameter.md) to a parameter with that fixed value.
 

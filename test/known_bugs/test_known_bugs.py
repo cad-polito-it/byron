@@ -448,8 +448,8 @@ def test_l7_size_of_an_individual(capsys: pytest.CaptureFixture[str]) -> None:
     top_frame = byron.g.sequence([byron.g.macro('a {n}', n=byron.g.integer_parameter(0, 10)), byron.g.macro('b')])
     individual = generate_individual(top_frame=top_frame)
     assert individual.size > sys.getsizeof(individual) + sys.getsizeof(individual.genome.nodes[NODE_ZERO]['_selement'])
-    byron.g.estimate_size(individual)
-    byron.g.estimate_size(top_frame)
+    byron.estimate_size(individual)
+    byron.estimate_size(top_frame)
     assert re.fullmatch(r'(≈\d+(Ki)?B\n){2}', capsys.readouterr().out)
 
 

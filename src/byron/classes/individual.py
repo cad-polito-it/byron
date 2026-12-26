@@ -30,12 +30,13 @@
 __all__ = ['Age', 'Brood', 'Individual', 'Lineage']
 
 import operator
+import re
 import sys
 from collections import Counter
 from collections.abc import Callable, Iterator
 from copy import copy, deepcopy
 from dataclasses import dataclass
-from itertools import chain
+from itertools import chain, count
 from typing import Any, Self
 
 import networkx as nx
@@ -366,7 +367,9 @@ class Individual(Paranoid, Jsonable):
         fingerprint = list()
         for node in nodes:
             parameters = tuple(
-                (k, repr(p.value) if p.reference is None else position.get(p.value))
+                # NOTE[GX]: a number assigned by the dump tells nothing
+                # about the program (26-dec-2026)
+                (k, None if p.is_numbered_at_dump else repr(p.value) if p.reference is None else position.get(p.value))
                 for k, p in sorted(G.nodes[node].items())
                 if isinstance(p, ParameterABC)
             )
@@ -855,7 +858,37 @@ class Individual(Paranoid, Jsonable):
             # skips the text after it
             frame_list = [(nr, path) for nr, path in frame_list if nr.node != NODE_ZERO]
 
+        # NOTE[GX]: number the counters before any text is written, as a macro
+        # may show the parameters of a later one (26-dec-2026)
+        Individual._number_counters(self._genome, tree, frame_list, count(1))
         return Individual._dump_frame_list(frame_list, tree, extra_parameters, packed)
+
+    @staticmethod
+    def _number_counters(G: nx.MultiDiGraph, tree: nx.DiGraph, frame_list: list, numbers: Iterator[int]) -> None:
+        """Stores the numbers of the parameters numbered at dump.
+
+        The numbers are taken from `numbers` in the order of the phenotype:
+        node by node as in `frame_list`, within a macro in the order of the
+        placeholders in its text, and the tree of a frame parameter where its
+        placeholder is.
+        """
+        for nr, _ in frame_list:
+            data = G.nodes[nr.node]
+            names = [k for k, p in data.items() if isinstance(p, ParameterABC)]
+            # parameters are stored by name, not in the order of the text
+            if len(names) > 1:
+                text = data['_selement'].text
+                start = {k: m.start() if (m := re.search(rf'\{{{k}\b', text)) else len(text) for k in names}
+                names.sort(key=start.__getitem__)
+            for name in names:
+                parameter = data[name]
+                if isinstance(parameter, ParameterFrameABC):
+                    if parameter.value is not None:
+                        root = NodeReference(G, parameter.value)
+                        packed_list = Individual._recursive_flatten_frames(root, tree, dict(), tuple(), list())
+                        Individual._number_counters(G, tree, packed_list, numbers)
+                elif parameter.is_numbered_at_dump:
+                    parameter.value = next(numbers)
 
     @staticmethod
     def _dump_frame_list(frame_list: list, tree: nx.DiGraph, extra_parameters: dict, packed: set) -> str:

@@ -36,7 +36,7 @@ __all__ = [
 ]
 
 import math
-from collections.abc import Collection, Hashable
+from collections.abc import Collection, Hashable, Iterable
 from functools import cache, lru_cache
 from numbers import Number
 from typing import Any, SupportsInt
@@ -361,6 +361,7 @@ def choice_parameter(alternatives: Collection[Hashable]) -> type[ParameterChoice
 @cache
 def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[ParameterABC]:
     """Returns an array-of-symbols parameter class."""
+    valid, sizes = frozenset(symbols), frozenset(len(s) for s in symbols)
 
     class T(ParameterArrayABC):
         """The array parameter class built by `_array_parameter_str`."""
@@ -376,11 +377,15 @@ def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[Par
             self._raw_value = None
 
         def is_correct(self, obj: Any) -> bool:
-            """Tells whether `obj` has the right length and symbols."""
-            items = obj.split(sep) if sep else obj
-            if len(items) != length:
-                return False
-            return all(e in set(symbols) for e in items)
+            """Tells whether `obj` is `length` symbols joined by `sep`."""
+            # NOTE[GX]: fix, match the symbols one after the other, as `obj`
+            # cannot be split reliably, e.g. with no separator (26-dec-2026)
+            ends = {0}  # where the symbols read so far may end in `obj`
+            for n in range(length):
+                glue = sep if n else ''
+                starts = [end + len(glue) for end in ends if obj.startswith(glue, end)]
+                ends = {i + k for i in starts for k in sizes if obj[i : i + k] in valid}
+            return len(obj) in ends
 
         def run_paranoia_checks(self) -> bool:
             """Checks that the value is a valid array."""
@@ -398,72 +403,30 @@ def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[Par
                 ]
             self.value = sep.join(self._raw_value)
 
-    T._patch_info(name="Array[" + "".join(str(a) for a in symbols) + f"ｘ{length}]")
+    shown = sep.join(symbols) if len(symbols) <= 16 else f"{symbols[0]}…{symbols[-1]}"
+    T._patch_info(name=f"Array[{shown}ｘ{length}]")
     return T
 
 
-@cache
-def _array_parameter_range(min_: int, max_: int, length: int, sep: str) -> type[ParameterABC]:
-    """Returns an array-of-integers parameter class."""
+def array_parameter(symbols: Iterable[Any], length: SupportsInt, sep: str | None = None) -> type[ParameterABC]:
+    r"""An Array parameter: a fixed-length array of symbols.
 
-    class T(ParameterArrayABC):
-        """The array parameter class built by `_array_parameter_range`."""
-
-        __slots__ = []  # Preventing the automatic creation of __dict__
-
-        RANGE = (min_, max_)
-        LENGTH = length
-        SEP = sep
-
-        def __init__(self) -> None:
-            super().__init__()
-            self._raw_value = None
-
-        def is_correct(self, obj: Any) -> bool:
-            """Tells whether all the integers of `obj` are in the range."""
-            return all(min_ <= int(e) < max_ for e in obj.split(sep))
-
-        def run_paranoia_checks(self) -> bool:
-            """Checks that the value is a valid array."""
-            # TODO: improve message
-            assert self.is_correct(self.value), f"{PARANOIA_VALUE_ERROR}: {self.value} not a valid array"
-            return super().run_paranoia_checks()
-
-        def mutate(self, strength: float = 1.0) -> None:
-            """Mutates the integers, each with probability `strength`."""
-            if strength == 1:
-                self._raw_value = [rrandom.random_int(min_, max_) for _ in range(length)]
-            else:
-                self._raw_value = [
-                    rrandom.random_int(min_, max_) if rrandom.boolean(strength) else old for old in self._raw_value
-                ]
-                self.value = sep.join(str(_) for _ in self._raw_value)
-            self.value = sep.join(str(_) for _ in self._raw_value)
-
-    T._patch_info(name=f"Array[range({min_}, {max_})]ｘ{length}]")
-    return T
-
-
-def array_parameter(
-    symbols: Collection[str] | range, length: SupportsInt, sep: str | None = None
-) -> type[ParameterABC]:
-    r"""An Array parameter: a fixed-length array of symbols."""
+    `symbols` is any iterable, e.g. a string, a list, a generator or a
+    `range`; its items are converted to strings.
+    """
 
     assert check_valid_type(length, SupportsInt)
     assert check_value_range(int(length), 1)
-    if isinstance(symbols, range):
-        assert check_value_range(symbols.stop - symbols.start, min_=1)
-        if sep is None:
-            sep = ' '
-        return _array_parameter_range(symbols.start, symbols.stop, int(length), sep=sep)
-    else:
-        assert check_valid_type(symbols, Collection)
-        assert check_valid_length(symbols, 1)
-        assert all(check_valid_type(d, str) for d in symbols)
-        assert check_no_duplicates(symbols)
-        if sep is None:
-            sep = ''
-        return _array_parameter_str(tuple(sorted(symbols)), int(length), sep=sep)
+    assert check_valid_type(symbols, Iterable)
+    # NOTE[GX]: any iterable is accepted, ranges included, and they no longer
+    # need a class of their own, which ignored the length (26-dec-2026)
+    items = list(symbols)  # a generator can be read only once
+    assert check_valid_length(items, 1)
+    if sep is None:
+        sep = '' if all(isinstance(s, str) for s in items) else ' '
+    digits = tuple(str(s) for s in sorted(items))  # sorted first: numeric order
+    assert check_no_duplicates(digits)
+    return _array_parameter_str(digits, int(length), sep=sep)
 
 
 @cache
@@ -544,15 +507,38 @@ def float_array_parameter(
     return _float_array_parameter(float(min_), float(max_), int(length), sep, float(sigma))
 
 
+# NOTE[GX]: the dump numbers the counters, so that they grow from top to bottom
+# whatever the history of the run; before, a mutation took the next number,
+# as `numbered_at_dump=False` still does (26-dec-2026)
+def counter_parameter(numbered_at_dump: bool = True) -> type[ParameterABC]:
+    r"""A Counter parameter: an increasing integer.
+
+    Parameters
+    ----------
+    numbered_at_dump : bool
+        If true, each dump numbers the counters 1, 2, 3, ... in the order in
+        which they appear in the text. If false, a counter keeps its number
+        and takes a new one, never used before, at each mutation.
+
+    Returns
+    -------
+    type[ParameterABC]
+        The parameter class, the same for equal arguments.
+    """
+    assert check_valid_type(numbered_at_dump, bool)
+    return _counter(numbered_at_dump)
+
+
 @cache
-def counter_parameter() -> type[ParameterABC]:
-    r"""A simple counter, increments at each mutation"""
+def _counter(numbered_at_dump: bool) -> type[ParameterABC]:
+    """Returns a counter parameter class."""
 
     class T(ParameterABC):
-        """A parameter that takes a new increasing integer at each mutation."""
+        """The counter parameter class built by `_counter`."""
 
         __slots__ = []  # Preventing the automatic creation of __dict__
         COUNTER = 0
+        NUMBERED_AT_DUMP = numbered_at_dump
 
         def __init__(self) -> None:
             super().__init__()
@@ -562,7 +548,11 @@ def counter_parameter() -> type[ParameterABC]:
             return True
 
         def mutate(self, strength: float = 1.0) -> None:
-            """Takes the next integer of the counter."""
+            """Takes the next integer of the counter; if the dump numbers the
+            parameter, only when it has no value yet.
+            """
+            if numbered_at_dump and self._value is not None:
+                return
             T.COUNTER += 1
             self.value = T.COUNTER
 

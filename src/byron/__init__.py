@@ -82,6 +82,10 @@ from byron.registry import Statistics as Statistics  # noqa: F403
 from byron.registry import fitness_function as fitness_function
 from byron.registry import genetic_operator as genetic_operator
 from byron.registry import get_byron_type as get_byron_type
+from byron.show_element import as_forest as as_forest
+from byron.show_element import as_lgp as as_lgp
+from byron.show_element import as_text as as_text
+from byron.show_element import estimate_size as estimate_size
 from byron.status import REGISTERED as registered  # noqa: F401
 from byron.tools.graph import fasten_subtree_parameters  # noqa: F401
 from byron.tools.providers import provide_tags as provide_tags  # noqa: F403

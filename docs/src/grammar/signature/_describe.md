@@ -5,11 +5,11 @@
 | **Source** | [`grammar/signature.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/grammar/signature.py) |
 | **Code time** | 22-Dec-2026 15:10:12 |
 | **Commit** | [`a9b88ab`](https://github.com/cad-polito-it/byron/commit/a9b88ab9e9d4e497750d848bd2bc121c453d2dc6) *feat(parameters)!: split numeric parameters into integer and float (plus uncommitted changes)* |
-| **Doc time** | 25-Dec-2026 14:29:22 |
+| **Doc time** | 26-Dec-2026 09:56:07 |
 
 ## Overview
 
-Describes an element as a JSON-able dict, referring to the other elements by number (through `ref`). The kind is one of [`macro`](../macro/macro.md) (text, parameters, `safe_format`), [`sequence`](../frame/sequence.md), [`alternative`](../frame/alternative.md) (an alternative of frames), `macro_alternative` (with its own extra parameters and `max_instances`; tested before macros, as the text and the parameters depend on the form of an instance), `parameter_alternative` (tested before choices, as it has `ALTERNATIVES` too), `macro_bunch` and `frame_bunch` (pool, size, separator), [`local_reference`](../parameter_structural_local/local_reference.md), [`frame_parameter`](../parameter_structural_global/frame_parameter.md) (tested before global references, as it has a `TARGET_FRAME` too), [`global_reference`](../parameter_structural_global/global_reference.md) (target, `first_macro`, zeal, and the scope only when given, so signatures of grammars without scopes do not change, 20-dec-2026), `shared`, `numeric` (integers and floats keep one kind, so integer signatures do not change; floats add sigma, 22-dec-2026), `float_array`, `array`, `choice`, `counter` and `custom` (the class name). Macros and frames add their extra parameters; frames add `max_instances`; every element adds its forced parent and the descriptions of its node checks, and a hook `SIGNATURE` of a user-defined element is included. Used by [`signature`](signature.md).
+Describes an element as a JSON-able dict, referring to the other elements by number (through `ref`). The kind is one of [`macro`](../macro/macro.md) (text, parameters, `safe_format`), [`sequence`](../frame/sequence.md), [`alternative`](../frame/alternative.md) (an alternative of frames), `macro_alternative` (with its own extra parameters and `max_instances`; tested before macros, as the text and the parameters depend on the form of an instance), `parameter_alternative` (tested before choices, as it has `ALTERNATIVES` too), `macro_bunch` and `frame_bunch` (pool, size, separator), [`local_reference`](../parameter_structural_local/local_reference.md), [`frame_parameter`](../parameter_structural_global/frame_parameter.md) (tested before global references, as it has a `TARGET_FRAME` too), [`global_reference`](../parameter_structural_global/global_reference.md) (target, `first_macro`, zeal, and the scope only when given, so signatures of grammars without scopes do not change, 20-dec-2026), `shared`, `numeric` (integers and floats keep one kind, so integer signatures do not change; floats add sigma, 22-dec-2026), `float_array`, `array`, `choice`, `counter` (with `numbered_at_dump` only when false, 26-dec-2026) and `custom` (the class name). Macros and frames add their extra parameters; frames add `max_instances`; every element adds its forced parent and the descriptions of its node checks, and a hook `SIGNATURE` of a user-defined element is included. Used by [`signature`](signature.md).
 
 ## Pseudocode
 
@@ -84,9 +84,6 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
     elif issubclass(element, ParameterArrayABC) and hasattr(element, 'DIGITS'):
         d['kind'] = 'array'
         d['symbols'], d['length'], d['sep'] = list(element.DIGITS), element.LENGTH, element.SEP
-    elif issubclass(element, ParameterArrayABC) and hasattr(element, 'RANGE'):
-        d['kind'] = 'array'
-        d['range'], d['length'], d['sep'] = list(element.RANGE), element.LENGTH, element.SEP
     elif issubclass(element, ParameterAlternative):
         # before choices, as it has ALTERNATIVES too
         d['kind'] = 'parameter_alternative'
@@ -96,6 +93,8 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
         d['alternatives'] = _jsonable(list(element.ALTERNATIVES))
     elif issubclass(element, ParameterABC) and hasattr(element, 'COUNTER'):
         d['kind'] = 'counter'
+        if not element.NUMBERED_AT_DUMP:
+            d['numbered_at_dump'] = False
     else:
         d['kind'] = 'custom'
         d['class'] = f'{element.__module__}.{element.__qualname__}'

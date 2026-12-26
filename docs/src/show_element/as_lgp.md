@@ -2,14 +2,14 @@
 
 | 🖌️ |  |
 | --- | --- |
-| **Source** | [`grammar/show_element.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/grammar/show_element.py) |
+| **Source** | [`show_element.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/show_element.py) |
 | **Code time** | 24-Dec-2026 12:56:41 |
 | **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes (plus uncommitted changes)* |
 | **Doc time** | 25-Dec-2026 16:47:57 |
 
 ## Overview
 
-Draws an individual, or a random individual made from an element of the grammar (with a fixed `seed`), as an LGP genome (see [`Individual.as_lgp`](../../classes/individual/Individual.md)). `numbers` labels the macros with their number instead of their text. In a notebook the figure is shown; otherwise it is saved in `byron_lgp.svg`.
+Draws an individual, or a random individual made from an element of the grammar (with a fixed `seed`), as an LGP genome (see [`Individual.as_lgp`](../classes/individual/Individual.md)). `numbers` labels the macros with their number instead of their text. In a notebook the figure is shown; otherwise it is saved in `byron_lgp.svg`.
 
 ## Known bugs
 

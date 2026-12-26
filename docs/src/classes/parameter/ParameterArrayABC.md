@@ -5,7 +5,7 @@
 | **Source** | [`classes/parameter.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/parameter.py) |
 | **Code time** | 24-Dec-2026 12:56:41 |
 | **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Doc time** | 26-Dec-2026 09:56:07 |
 
 ## Overview
 
@@ -25,12 +25,12 @@ def to_json(self) -> dict:
 
 ## `from_json`
 
-Restores the symbols first, then the value (which is checked). A missing key or an invalid value raises [`SerializationError`](../jsonable/SerializationError.md).
+Restores the symbols first, then the value (which is checked). The symbols are converted to strings, as older checkpoints saved the integers of a range as such. A missing key or an invalid value raises [`SerializationError`](../jsonable/SerializationError.md).
 
 ```python
 def from_json(self, data: dict) -> None:
     try:
-        self._raw_value = None if data['raw'] is None else list(data['raw'])
+        self._raw_value = None if data['raw'] is None else [str(s) for s in data['raw']]
         self.value = data['value']
     except (KeyError, AssertionError, TypeError) as problem:
         raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem

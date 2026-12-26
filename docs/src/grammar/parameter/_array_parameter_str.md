@@ -5,11 +5,11 @@
 | **Source** | [`grammar/parameter.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/grammar/parameter.py) |
 | **Code time** | 19-Dec-2026 10:07:31 |
 | **Commit** | [`f2809cb`](https://github.com/cad-polito-it/byron/commit/f2809cb94e8c306a05d4d4b1978b82c04d74bbc1) *style: annotate src and examples with types* |
-| **Doc time** | 24-Dec-2026 14:00:13 |
+| **Doc time** | 26-Dec-2026 09:56:07 |
 
 ## Overview
 
-Creates, and caches, the class of an array parameter of `length` symbols (strings), deriving from [`ParameterArrayABC`](../../classes/parameter/ParameterArrayABC.md), named `Array[symbolsｘlength]`. The value is the symbols joined by `sep`; `_raw_value` keeps the list. `is_correct` checks the length and that each item is a symbol. A mutation at full strength draws every symbol; otherwise each symbol is redrawn with probability `strength` and the others stay. Used by [`array_parameter`](array_parameter.md).
+Creates, and caches, the class of an array parameter of `length` symbols (strings), deriving from [`ParameterArrayABC`](../../classes/parameter/ParameterArrayABC.md), named `Array[symbolsｘlength]`, or `Array[first…lastｘlength]` with more than 16 symbols. The value is the symbols joined by `sep`; `_raw_value` keeps the list. `is_correct` matches the symbols one after the other, keeping every position where they may end, so it needs no splitting of the value; only the substrings as long as some symbol are looked up in the set of the symbols. A mutation at full strength draws every symbol; otherwise each symbol is redrawn with probability `strength` and the others stay. Used by [`array_parameter`](array_parameter.md).
 
 ## Pseudocode
 
@@ -25,6 +25,8 @@ mutate(strength):                                                            # [
 ```python
 @cache
 def _array_parameter_str(symbols, length, sep):
+    valid, sizes = frozenset(symbols), frozenset(len(s) for s in symbols)
+
     class T(ParameterArrayABC):
         __slots__ = []
         DIGITS = tuple(symbols)
@@ -36,10 +38,12 @@ def _array_parameter_str(symbols, length, sep):
             self._raw_value = None
 
         def is_correct(self, obj: Any) -> bool:
-            items = obj.split(sep) if sep else obj
-            if len(items) != length:
-                return False
-            return all(e in set(symbols) for e in items)
+            ends = {0}
+            for n in range(length):
+                glue = sep if n else ''
+                starts = [end + len(glue) for end in ends if obj.startswith(glue, end)]
+                ends = {i + k for i in starts for k in sizes if obj[i : i + k] in valid}
+            return len(obj) in ends
 
         def run_paranoia_checks(self) -> bool:
             # TODO: improve message
@@ -58,6 +62,7 @@ def _array_parameter_str(symbols, length, sep):
             # [step 3]
             self.value = sep.join(self._raw_value)
 
-    T._patch_info(name="Array[" + "".join(str(a) for a in symbols) + f"ｘ{length}]")
+    shown = sep.join(symbols) if len(symbols) <= 16 else f"{symbols[0]}…{symbols[-1]}"
+    T._patch_info(name=f"Array[{shown}ｘ{length}]")
     return T
 ```

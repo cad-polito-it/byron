@@ -9,7 +9,7 @@
 
 ## Overview
 
-Base class of the parameters stored in the nodes of a macro. A parameter has a `key`, unique in the run (from the `parameter` counter of `IDS`), and a `value`, checked on assignment with `is_correct` (defined by the subclasses). It compares and hashes on class, key and value, and prints and formats as its value. Subclasses implement `mutate`; the ones created by the factories derive from one of the ABCs of `src/byron/classes/parameter.py`, and `byron.operators.mutations` makes one parameter mutation for each ABC.
+Base class of the parameters stored in the nodes of a macro. A parameter has a `key`, unique in the run (from the `parameter` counter of `IDS`), and a `value`, checked on assignment with `is_correct` (defined by the subclasses). It compares and hashes on class, key and value, and prints and formats as its value. Subclasses implement `mutate`; the ones created by the factories derive from one of the ABCs of `src/byron/classes/parameter.py`, and `byron.operators.mutations` makes one parameter mutation for each ABC. A class that sets `NUMBERED_AT_DUMP` (`False` here) has values that are not evolved: each dump replaces them with their position among those of this kind (26-dec-2026).
 
 ## `generate_new_key`
 
@@ -69,6 +69,10 @@ Abstract: mutates the value, in place.
 ## `reference`
 
 Property: the structural parameter that holds a target, if there is one; `None` here. A [`ParameterStructuralABC`](ParameterStructuralABC.md) returns itself, and a [`ParameterAlternative`](ParameterAlternative.md) the reference that is its current form. The code that looks for the references of a genome reads this property, not the class of the parameter, so it also finds those inside the alternatives (25-dec-2026).
+
+## `is_numbered_at_dump`
+
+Property: tells whether the dump assigns the value, i.e., `NUMBERED_AT_DUMP`; a [`ParameterAlternative`](ParameterAlternative.md) answers for its current form.
 
 ## `fasten`
 

@@ -151,10 +151,6 @@ Fixed since the first review: the claim that all factories are cached, and the c
 
 [macro.py:72-94](src/byron/classes/macro.py#L72-L94). The regex only matches `{name}`, so a placeholder with a format spec such as `{v:#x}` is left verbatim in the phenotype (reproduced: `{v:#x} 104`), while the same macro without `safe_format` renders it.
 
-### L20. `array_parameter(range(...))` ignores its length
-
-[parameter.py:251-252](src/byron/grammar/parameter.py#L251-L252) only checks that every element is in range: `array_parameter(range(0, 10), 4)` accepts the value `'1 2'` (reproduced). With `sep=''`, the check calls `split('')`, so in paranoia mode every value raises `ValueError: empty separator` (reproduced). [:264-267](src/byron/grammar/parameter.py#L264-L267) assigns the value twice.
-
 ### L22. `macro()` fails on unhashable extra parameters
 
 [grammar/macro.py:43-44](src/byron/grammar/macro.py#L43-L44), [:131-133](src/byron/grammar/macro.py#L131-L133). The factory is cached on a tuple of the extra parameters, so `macro('x', _foo=[1])` raises `TypeError: unhashable type: 'list'` from `functools.lru_cache` (reproduced) instead of a message about the parameter.
@@ -223,7 +219,7 @@ By reading the code: `Individual._dump_node_recursive` ([individual.py:968](src/
 
 ### W3. Plot helpers write files silently
 
-[show_element.py:112-115](src/byron/grammar/show_element.py#L112-L115), [:127-130](src/byron/grammar/show_element.py#L127-L130). Outside a notebook, `g.as_lgp()` and `g.as_forest()` write `byron_lgp.svg` / `byron_forest.svg` into the current directory without saying so, overwriting previous files. `f.estimate_size()` is broken (L7).
+[show_element.py:127-130](src/byron/show_element.py#L127-L130), [:144-147](src/byron/show_element.py#L144-L147). Outside a notebook, `byron.as_lgp()` and `byron.as_forest()` write `byron_lgp.svg` / `byron_forest.svg` into the current directory without saying so, overwriting previous files.
 
 
 ### W5. Two evaluators do not record statistics

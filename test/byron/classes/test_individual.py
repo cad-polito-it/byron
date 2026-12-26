@@ -143,7 +143,7 @@ def test_stripped_in_the_top_frame() -> None:
     individual = generate_individual(top_frame=top_frame)
     assert re.fullmatch(r'\d{3}', individual.dump())
     assert individual.dump({'$dump_node_info': True}) == individual.dump()
-    assert byron.g.as_text(individual) == individual.dump()
+    assert byron.as_text(individual) == individual.dump()
 
 
 def test_stripped_in_an_inner_frame() -> None:

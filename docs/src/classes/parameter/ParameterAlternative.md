@@ -49,6 +49,10 @@ def levels(self) -> list[ParameterAlternative]:
 
 A property: the reference that is the current form, at any level, or `None` if the form is not a reference.
 
+## is\_numbered\_at\_dump
+
+A property: whether the current form is numbered at dump.
+
 ## fasten
 
 Binds the alternative and its current form, if any, to a node of a genome. A reference gets a new key, as in [`ParameterStructuralABC`](ParameterStructuralABC.md).

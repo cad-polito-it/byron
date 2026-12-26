@@ -61,6 +61,10 @@ class ParameterABC(SElement, Paranoid, Jsonable):
 
     __slots__ = ['_key', '_value']  # Preventing the automatic creation of __dict__
 
+    # NOTE[GX]: such a value is not evolved: each dump replaces it with the
+    # position of the parameter among those of its kind (26-dec-2026)
+    NUMBERED_AT_DUMP: bool = False
+
     @staticmethod
     def generate_new_key() -> int:
         """Returns a new unique key for a parameter."""
@@ -112,6 +116,11 @@ class ParameterABC(SElement, Paranoid, Jsonable):
     def reference(self) -> ParameterStructuralABC | None:
         """The structural parameter that holds the target, if there is one."""
         return None
+
+    @property
+    def is_numbered_at_dump(self) -> bool:
+        """Tells whether the dump assigns the value."""
+        return self.NUMBERED_AT_DUMP
 
     def fasten(self, node_reference: NodeReference) -> None:
         """Binds the parameter to a node; only references need it."""
@@ -200,7 +209,8 @@ class ParameterArrayABC(ParameterABC):
     def from_json(self, data: dict) -> None:
         """Restores the value and the symbols from JSON-able data."""
         try:
-            self._raw_value = None if data['raw'] is None else list(data['raw'])
+            # older checkpoints saved the integers of a range as such
+            self._raw_value = None if data['raw'] is None else [str(s) for s in data['raw']]
             self.value = data['value']
         except (KeyError, AssertionError, TypeError) as problem:
             raise SerializationError(f"{type(self)!r}: invalid value: {problem}") from problem
@@ -551,6 +561,11 @@ class ParameterAlternative(ParameterABC):
         new._key = self._key  # as in the copy of a plain parameter
         new._form = None if self._form is None else self._form.unfastened_copy()
         return new
+
+    @property
+    def is_numbered_at_dump(self) -> bool:
+        """Tells whether the dump assigns the value of the current form."""
+        return self._form is not None and self._form.NUMBERED_AT_DUMP
 
     @property
     def value(self) -> Any:  # (Any: the value depends on the form)

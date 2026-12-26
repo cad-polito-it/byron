@@ -150,7 +150,7 @@ def picker_stats(self, console=None, inactive=False) -> None:
 
 ## `to_json`
 
-Returns the population and the state of the run as JSON-able data: format tag (`byron-population/1`), version, description of the grammar, generation, the extra parameters that are JSON scalars, `ea_state`, the individuals (each with its phenotype, for the reader) and the global state (random generator, counters, operator statistics). Extra parameters that are not scalars are not saved, and a user warning names them once.
+Returns the population and the state of the run as JSON-able data: format tag (`byron-population/1`), version, description of the grammar, generation, the extra parameters that are JSON scalars, `ea_state`, the individuals (each with its phenotype, for the reader; dumped first, as a dump numbers the counters that are saved) and the global state (random generator, counters, operator statistics). Extra parameters that are not scalars are not saved, and a user warning names them once.
 
 ### Pseudocode
 
@@ -159,8 +159,9 @@ extra ← population extra parameters                            # [1]
 unsaved ← sorted names of the non-scalar ones                  # [1]
 if unsaved ≠ ∅ and unsaved ≠ last unsaved: user_warning        # [2]
 last unsaved ← unsaved                                         # [2]
-return {format, version, grammar, generation, scalar extras,   # [3]
-        ea_state, individuals + phenotypes, global state}      # [3]
+phenotypes ← dump of each individual                           # [3]
+return {format, version, grammar, generation, scalar extras,   # [4]
+        ea_state, individuals + phenotypes, global state}      # [4]
 ```
 
 ### Implementation
@@ -179,6 +180,8 @@ def to_json(self) -> dict:
         user_warning(f"Population: the extra parameters {', '.join(unsaved)} are not saved: ...")
     self._unsaved_parameters = unsaved
     # [step 3]
+    phenotypes = [i.dump(extra_parameters) for i in self._individuals]
+    # [step 4]
     return {
         'format': POPULATION_FORMAT,
         'byron_version': __version__,
@@ -186,7 +189,9 @@ def to_json(self) -> dict:
         'generation': self._generation,
         'extra_parameters': {k: v for k, v in extra_parameters.items() if _is_json_scalar(v)},
         'ea_state': self.ea_state,
-        'individuals': [i.to_json() | {'phenotype': i.dump(extra_parameters)} for i in self._individuals],
+        'individuals': [
+            i.to_json() | {'phenotype': p} for i, p in zip(self._individuals, phenotypes, strict=True)
+        ],
         'state': state_to_json(),
     }
 ```

@@ -260,6 +260,9 @@ class Population(Iterable, Jsonable):
                 + " — after loading, they take the global defaults, unless given again"
             )
         self._unsaved_parameters = unsaved
+        # NOTE[GX]: dump first, as a dump numbers the counters that are saved
+        # (26-dec-2026)
+        phenotypes = [i.dump(extra_parameters) for i in self._individuals]
         return {
             'format': POPULATION_FORMAT,
             'byron_version': __version__,
@@ -267,7 +270,7 @@ class Population(Iterable, Jsonable):
             'generation': self._generation,
             'extra_parameters': {k: v for k, v in extra_parameters.items() if _is_json_scalar(v)},
             'ea_state': self.ea_state,
-            'individuals': [i.to_json() | {'phenotype': i.dump(extra_parameters)} for i in self._individuals],
+            'individuals': [i.to_json() | {'phenotype': p} for i, p in zip(self._individuals, phenotypes, strict=True)],
             'state': state_to_json(),
         }
 

@@ -9,13 +9,13 @@
 
 ## Overview
 
-The core of all the parameter mutations: mutates one random parameter of a given type of a clone of the parent. It picks a parameter uniformly among the instances of `parameter` in the clone and calls its `mutate` once with the given strength. If the value does not change, the offspring equals the parent and the `@genetic_operator` wrapper drops it: the call aborts. With the default [`ParameterABC`](../../classes/parameter/ParameterABC.md) the candidates are those of [`Individual.parameters`](../../classes/individual/Individual.md), in the same order. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) ("No <Name> parameter") if there is none; a `mutate` that cannot change (e.g., a reference with no legal target) raises it too.
+The core of all the parameter mutations: mutates one random parameter of a given type of a clone of the parent; the parameters numbered at dump, which cannot change, are not candidates. It picks a parameter uniformly among the instances of `parameter` in the clone and calls its `mutate` once with the given strength. If the value does not change, the offspring equals the parent and the `@genetic_operator` wrapper drops it: the call aborts. With the default [`ParameterABC`](../../classes/parameter/ParameterABC.md) the candidates are those of [`Individual.parameters`](../../classes/individual/Individual.md), in the same order. Raises [`ByronOperatorFailure`](../../user_messages/exception/ByronOperatorFailure.md) ("No <Name> parameter") if there is none; a `mutate` that cannot change (e.g., a reference with no legal target) raises it too.
 
 ## Pseudocode
 
 ```text
 offspring ← clone of parent                                             # [1]
-candidates ← parameters of type `parameter`, in genome order            # [2]
+candidates ← evolvable parameters of type `parameter`, in genome order  # [2]
 if none: fail "No <name> parameter"                                     # [3]
 random choice of the candidates .mutate(strength)                       # [4]
 return [offspring]                                                      # [5]
@@ -33,7 +33,7 @@ def _parameter_mutation(parent, strength=1.0, *, parameter=ParameterABC) -> list
         p
         for n in select_nodes(G, parameter=parameter, include_zero=True, order='genome')
         for p in G.nodes[n].values()
-        if isinstance(p, parameter)
+        if isinstance(p, parameter) and not p.NUMBERED_AT_DUMP
     ]
     # [step 3]
     if not candidates:

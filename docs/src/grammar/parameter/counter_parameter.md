@@ -3,33 +3,27 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`grammar/parameter.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/grammar/parameter.py) |
-| **Code time** | 24-Dec-2026 12:56:41 |
-| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Code time** | — |
+| **Commit** | — *not committed (plus uncommitted changes)* |
+| **Doc time** | 26-Dec-2026 |
 
 ## Overview
 
-Class factory: a simple counter, cached so that there is only one class. The class counter (`COUNTER`) is shared by all the instances; a mutation increments it and takes the new value, so every mutation gives a different value, whatever the strength. Any value is correct. Unlike the other parameters it does not derive from one of the ABCs of `src/byron/classes/parameter.py` other than [`ParameterABC`](../../classes/parameter/ParameterABC.md), so `byron.operators.mutations` makes no mutation for it.
+Class factory: a counter, an increasing integer. With `numbered_at_dump` (the default) the number is not evolved: each [`dump`](../../classes/individual/Individual.md) numbers the counters of the individual 1, 2, 3, … in the order in which they appear in the text, so they grow from top to bottom whatever the history of the run, as line numbers must. Before the first dump a counter holds a provisional number, which node checks see. With `numbered_at_dump=False` a counter keeps its number and takes a new one, never used before, at each mutation (the only behavior until 26-dec-2026). The classes are built by [`_counter`](_counter.md), one for each value of the option. A counter wrapped by [`make_shared_parameter`](../shared/make_shared_parameter.md) is not numbered at dump.
+
+## Pseudocode
+
+```text
+assert numbered_at_dump is a bool          # [1]
+return _counter(numbered_at_dump)          # [2]
+```
 
 ## Implementation
 
 ```python
-@cache
-def counter_parameter() -> type[ParameterABC]:
-    class T(ParameterABC):
-        __slots__ = []  # Preventing the automatic creation of __dict__
-        COUNTER = 0
-
-        def __init__(self) -> None:
-            super().__init__()
-
-        def is_correct(self, obj: Any) -> bool:
-            return True
-
-        def mutate(self, strength: float = 1.0) -> None:
-            T.COUNTER += 1
-            self.value = T.COUNTER
-
-    T._patch_info(name='Counter[]')
-    return T
+def counter_parameter(numbered_at_dump: bool = True) -> type[ParameterABC]:
+    # [step 1]
+    assert check_valid_type(numbered_at_dump, bool)
+    # [step 2]
+    return _counter(numbered_at_dump)
 ```

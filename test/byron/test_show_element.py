@@ -13,7 +13,7 @@ import byron as byron
 from byron.classes.frame import FrameABC
 from byron.classes.parameter import ParameterABC
 from byron.global_symbols import FRAME, LINK, MACRO
-from byron.grammar.show_element import (
+from byron.show_element import (
     Individual,
     _generate_random_individual,
     as_forest,
@@ -30,7 +30,7 @@ class TestShowElement:
     # ==========================================
     # 1. Tests for estimate_size
     # ==========================================
-    @patch('byron.grammar.show_element._generate_random_individual')
+    @patch('byron.show_element._generate_random_individual')
     def test_estimate_size_bytes(self, mock_gen: MagicMock, capsys: pytest.CaptureFixture[str]) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_ind.size = 500
@@ -42,7 +42,7 @@ class TestShowElement:
         captured = capsys.readouterr()
         assert "≈500B" in captured.out
 
-    @patch('byron.grammar.show_element._generate_random_individual')
+    @patch('byron.show_element._generate_random_individual')
     def test_estimate_size_kib(self, mock_gen: MagicMock, capsys: pytest.CaptureFixture[str]) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_gen.return_value = mock_ind
@@ -58,7 +58,7 @@ class TestShowElement:
     # ==========================================
     # 2. Tests for Visualizers (as_lgp, as_forest)
     # ==========================================
-    @patch('byron.grammar.show_element.notebook_mode', False)
+    @patch('byron.show_element.notebook_mode', False)
     def test_as_lgp_file_mode(self) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_ind.as_lgp.return_value = "saved_to_file"
@@ -68,7 +68,7 @@ class TestShowElement:
         mock_ind.as_lgp.assert_called_once_with('byron_lgp.svg', numbers=False)
         assert result == "saved_to_file"
 
-    @patch('byron.grammar.show_element.notebook_mode', True)
+    @patch('byron.show_element.notebook_mode', True)
     def test_as_forest_notebook_mode(self) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_ind.as_forest.return_value = "notebook_display"
@@ -81,15 +81,15 @@ class TestShowElement:
     # ==========================================
     # 3. Tests for as_text
     # ==========================================
-    @patch('byron.grammar.show_element.notebook_mode', False)
-    @patch('byron.grammar.show_element.DEFAULT_EXTRA_PARAMETERS', {})
-    @patch('byron.grammar.show_element.DEFAULT_OPTIONS', {})
+    @patch('byron.show_element.notebook_mode', False)
+    @patch('byron.show_element.DEFAULT_EXTRA_PARAMETERS', {})
+    @patch('byron.show_element.DEFAULT_OPTIONS', {})
     def test_as_text_with_individual(self) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_ind.dump.return_value = "DUMP_TEXT"
         mock_ind.canonic_representation = mock_ind
 
-        from byron.grammar.show_element import NODE_ZERO
+        from byron.show_element import NODE_ZERO
 
         mock_ind.genome.nodes = {NODE_ZERO: {}}
 
@@ -98,14 +98,14 @@ class TestShowElement:
         mock_ind.dump.assert_called_once_with({'$dump_node_info': True})
         assert result == "DUMP_TEXT"
 
-    @patch('byron.grammar.show_element._generate_random_individual')
-    @patch('byron.grammar.show_element.macro')
+    @patch('byron.show_element._generate_random_individual')
+    @patch('byron.show_element.macro')
     def test_as_text_with_parameter(self, mock_macro: MagicMock, mock_gen: MagicMock) -> None:
         mock_ind = MagicMock(spec=Individual)
         mock_ind.dump.return_value = "PARAM_DUMP"
         mock_ind.canonic_representation = mock_ind
 
-        from byron.grammar.show_element import NODE_ZERO
+        from byron.show_element import NODE_ZERO
 
         mock_ind.genome.nodes = {NODE_ZERO: {}}
         mock_gen.return_value = mock_ind
@@ -122,8 +122,8 @@ class TestShowElement:
     # ==========================================
     # 4. Tests for _generate_random_individual
     # ==========================================
-    @patch('byron.grammar.show_element.rrandom')
-    @patch('byron.grammar.show_element.random_individual')
+    @patch('byron.show_element.rrandom')
+    @patch('byron.show_element.random_individual')
     def test_generate_random_individual(self, mock_random_ind: MagicMock, mock_rrandom: MagicMock) -> None:
         mock_rrandom.state = "OLD_STATE"
 
@@ -147,7 +147,7 @@ def test_as_text_numbers_the_nodes_canonically() -> None:
     sub = byron.g.sequence(['proc_st {_node}:', byron.g.bunch(['A', 'B'], size=2), 'end'])
     call = byron.g.macro('CALL {p}', p=byron.g.global_reference(sub, creative_zeal=1.0))
     program = byron.g.bunch([call], size=2)
-    with patch('byron.grammar.show_element.notebook_mode', False):
+    with patch('byron.show_element.notebook_mode', False):
         first = as_text(program, node_info=False)
         second = as_text(program, node_info=False)
     assert first == second
@@ -159,7 +159,7 @@ def test_as_lgp_does_not_warn() -> None:
     from byron.user_messages.messaging import ByronKnownBugWarning
 
     mock_ind = MagicMock(spec=Individual)
-    with patch('byron.grammar.show_element.notebook_mode', True):
+    with patch('byron.show_element.notebook_mode', True):
         with warnings.catch_warnings():
             warnings.simplefilter('error', ByronKnownBugWarning)
             as_lgp(mock_ind)
@@ -226,7 +226,7 @@ def test_as_text_follows_dump_node_info(option: bool, node_info: bool | None, ex
     """`node_info` wins; without it, `$dump_node_info` decides."""
 
     with (
-        patch('byron.grammar.show_element.notebook_mode', False),
+        patch('byron.show_element.notebook_mode', False),
         patch.dict('byron.global_symbols.DEFAULT_OPTIONS'),
     ):
         byron.g.set_global_option('$dump_node_info', option)
@@ -235,6 +235,6 @@ def test_as_text_follows_dump_node_info(option: bool, node_info: bool | None, ex
 
 
 def test_as_text_follows_extra_parameters() -> None:
-    with patch('byron.grammar.show_element.notebook_mode', False):
+    with patch('byron.show_element.notebook_mode', False):
         text = as_text(_node_info_program(), extra_parameters={'$dump_node_info': True})
     assert '🖋' in text

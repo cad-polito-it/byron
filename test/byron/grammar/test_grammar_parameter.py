@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import math
+from collections.abc import Iterable
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -264,52 +265,40 @@ class TestChoiceParameterInstance:
         assert p.value == 20
 
 
-class TestArrayParameterRange:
-    def test_initialization_constants(self) -> None:
-        ArrayParam = parameter._array_parameter_range(min_=0, max_=10, length=3, sep=',')
-        assert ArrayParam.RANGE == (0, 10)
-        assert ArrayParam.LENGTH == 3
-        assert ArrayParam.SEP == ','
+class TestArrayParameterIterables:
+    @pytest.mark.parametrize(
+        'symbols, digits',
+        [
+            ((c for c in 'cab'), ('a', 'b', 'c')),
+            (range(8, 12), ('8', '9', '10', '11')),
+            (range(10, 0, -3), ('1', '4', '7', '10')),
+            ([3, 1, 2], ('1', '2', '3')),
+        ],
+    )
+    def test_symbols(self, symbols: Iterable, digits: tuple[str, ...]) -> None:
+        assert parameter.array_parameter(symbols=symbols, length=2).DIGITS == digits
 
-    def test_is_correct(self) -> None:
-        ArrayParam = parameter._array_parameter_range(min_=0, max_=10, length=3, sep=',')
-        p = ArrayParam()
+    def test_numbers_are_joined_by_a_space(self) -> None:
+        p = parameter.array_parameter(symbols=(n * n for n in range(5)), length=4)()
+        p.mutate()
+        assert len(p.value.split(' ')) == 4
+        assert p.is_correct('16 0 4 1')
 
-        assert p.is_correct("5,0,9") is True
+    def test_length_of_a_range_is_checked(self) -> None:
+        p = parameter.array_parameter(symbols=range(10), length=4)()
+        assert p.is_correct('1 2 3 4')
+        assert not p.is_correct('1 2')
+        assert not p.is_correct('1 2 3 10')
+        assert not p.is_correct('1 2 3 A')
 
-        assert p.is_correct("10,2,3") is False
+    def test_name_of_many_symbols_is_abbreviated(self) -> None:
+        assert str(parameter.array_parameter(symbols=range(1000), length=4)).count('…') == 1
 
-        assert p.is_correct("-1,5,5") is False
-
-        with pytest.raises(ValueError):
-            p.is_correct("A,2,3")
-
-    @patch('byron.grammar.parameter.rrandom')
-    def test_mutate_full_strength(self, mock_rrandom: MagicMock) -> None:
-
-        ArrayParam = parameter._array_parameter_range(min_=0, max_=10, length=3, sep=',')
-        p = ArrayParam()
-        mock_rrandom.random_int.side_effect = [5, 2, 8]
-
-        p.mutate(strength=1.0)
-
-        assert p.value == "5,2,8"
-        assert mock_rrandom.random_int.call_count == 3
-
-    @patch('byron.grammar.parameter.rrandom')
-    def test_mutate_partial_strength(self, mock_rrandom: MagicMock) -> None:
-
-        ArrayParam = parameter._array_parameter_range(min_=0, max_=10, length=3, sep=',')
-        p = ArrayParam()
-        p._raw_value = [1, 1, 1]
-        mock_rrandom.boolean.side_effect = [False, True, False]
-
-        mock_rrandom.random_int.side_effect = [9]
-
+    def test_old_checkpoint_with_integers(self) -> None:
+        p = parameter.array_parameter(symbols=range(10), length=3)()
+        p.from_json({'value': '1 2 3', 'raw': [1, 2, 3]})
         p.mutate(strength=0.5)
-
-        assert p._raw_value == [1, 9, 1]
-        assert p.value == "1,9,1"
+        assert p.is_correct(p.value)
 
 
 class TestArrayParameterStr:
@@ -322,10 +311,10 @@ class TestArrayParameterStr:
         ArrayParam = parameter._array_parameter_str(symbols=('A', 'B', 'C'), length=3, sep='')
         p = ArrayParam()
 
-        assert p.is_correct(['A', 'B', 'A']) is True
-        assert p.is_correct(['A', 'B']) is False
-        assert p.is_correct(['A', 'B', 'C', 'A']) is False
-        assert p.is_correct(['A', 'X', 'C']) is False
+        assert p.is_correct('ABA') is True
+        assert p.is_correct('AB') is False
+        assert p.is_correct('ABCA') is False
+        assert p.is_correct('AXC') is False
 
     @patch('byron.grammar.parameter.rrandom')
     def test_mutate_full_strength(self, mock_rrandom: MagicMock) -> None:
@@ -359,8 +348,7 @@ class TestArrayParameterRouter:
     def test_array_parameter_with_range(self) -> None:
         ArrayParam = parameter.array_parameter(symbols=range(0, 5), length=4)
 
-        assert hasattr(ArrayParam, 'RANGE')
-        assert ArrayParam.RANGE == (0, 5)
+        assert ArrayParam.DIGITS == ('0', '1', '2', '3', '4')
         assert ArrayParam.LENGTH == 4
         assert ArrayParam.SEP == ' '
 
@@ -370,6 +358,18 @@ class TestArrayParameterRouter:
         assert hasattr(ArrayParam, 'DIGITS')
         assert ArrayParam.DIGITS == ('A', 'B')
         assert ArrayParam.LENGTH == 2
+
+    @pytest.mark.parametrize('sep', ['', ' ', 'a'])
+    def test_array_parameter_with_word_symbols(self, sep: str) -> None:
+        ArrayParam = parameter.array_parameter(symbols=['a', 'aa', 'mov'], length=5, sep=sep)
+        p = ArrayParam()
+        for _ in range(20):
+            p.mutate(strength=0.5 if p.value is not None else 1.0)
+            assert p.is_correct(p.value)
+        assert p.is_correct(sep.join(['aa', 'a', 'mov', 'aa', 'a']))
+        assert not p.is_correct(sep.join(['mov'] * 4))
+        assert not p.is_correct(sep.join(['mov'] * 6))
+        assert not p.is_correct(sep.join(['mov'] * 4 + ['mo']))
 
     def test_array_parameter_custom_sep(self) -> None:
         ArrayParam = parameter.array_parameter(symbols=range(0, 5), length=4, sep='-')
@@ -384,8 +384,16 @@ class TestCounterParameter:
         assert p.is_correct(100) is True
         assert p.is_correct("anything") is True
 
+    def test_mutate_keeps_the_number(self) -> None:
+        p = parameter.counter_parameter()()
+
+        p.mutate()
+        number = p.value
+        p.mutate()
+        assert p.value == number
+
     def test_mutate_increments(self) -> None:
-        CounterParam = parameter.counter_parameter()
+        CounterParam = parameter.counter_parameter(numbered_at_dump=False)
 
         CounterParam.COUNTER = 0
 

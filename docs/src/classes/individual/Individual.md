@@ -214,7 +214,7 @@ Property: the [`Lineage`](Lineage.md), or `None`.
 
 ## `fingerprint`
 
-Property: what the genome holds regardless of the ids of its nodes. For each node, in preorder of the trees hung from `NODE_ZERO`, it is the class of the element, the form it takes if it is an alternative of macros (`form_path`), the number of children, and the parameters sorted by key: a plain value by its `repr`, a reference by the preorder position of its target. Two individuals with the same fingerprint encode the same program, so an operator whose offspring has the fingerprint of a parent made a no-op.
+Property: what the genome holds regardless of the ids of its nodes. For each node, in preorder of the trees hung from `NODE_ZERO`, it is the class of the element, the form it takes if it is an alternative of macros (`form_path`), the number of children, and the parameters sorted by key: a plain value by its `repr`, a reference by the preorder position of its target, and `None` for a number assigned by the dump. Two individuals with the same fingerprint encode the same program, so an operator whose offspring has the fingerprint of a parent made a no-op.
 
 ### Pseudocode
 
@@ -223,7 +223,7 @@ nodes ← select_nodes(G, include_zero)                    # [1]
 position ← {n: preorder index}                           # [1]
 children ← number of SYNTAX edges out of each node    # [2]
 for node in nodes:                                       # [3]
-    parameters ← sorted (key, position(target) | repr(value))   # [3]
+    parameters ← sorted (key, None | position | repr(value))    # [3]
     append (class of element, form, children, parameters)   # [3]
 return tuple                                             # [4]
 ```
@@ -243,7 +243,7 @@ def fingerprint(self) -> tuple:
     # [step 3]
     for node in nodes:
         parameters = tuple(
-            (k, repr(p.value) if p.reference is None else position.get(p.value))
+            (k, None if p.is_numbered_at_dump else repr(p.value) if p.reference is None else position.get(p.value))
             for k, p in sorted(G.nodes[node].items())
             if isinstance(p, ParameterABC)
         )
@@ -696,7 +696,7 @@ def discard_useless_components(self) -> None:
 
 ## `dump`
 
-Returns the text (phenotype) of the individual. The extra parameters are the defaults, `DEFAULT_OPTIONS`, and the given ones, which override them; `$stripped` adds `STRIPPED_PARAMETERS`. The tree of a frame parameter is written inside its macro, not on its own; an element with a `FORCED_PARENT` is moved under the node of that frame. Node 0 (the header) is skipped unless `$dump_header` is true in the extra parameters at the top frame.
+Returns the text (phenotype) of the individual. The extra parameters are the defaults, `DEFAULT_OPTIONS`, and the given ones, which override them; `$stripped` adds `STRIPPED_PARAMETERS`. The tree of a frame parameter is written inside its macro, not on its own; an element with a `FORCED_PARENT` is moved under the node of that frame. Node 0 (the header) is skipped unless `$dump_header` is true in the extra parameters at the top frame. Before the text is written, the parameters numbered at dump, such as the counters, get their numbers ([`_number_counters`](#_number_counters)), which are stored in the genome.
 
 ### Pseudocode
 
@@ -708,7 +708,8 @@ move the children of NODE_ZERO with FORCED_PARENT under the first    # [3]
     node of that frame                                               # [3]
 frame_list ← flatten the tree from NODE_ZERO, depth first            # [4]
 if not $dump_header at the top frame: drop NODE_ZERO                 # [5]
-return _dump_frame_list(frame_list, tree, extra, packed)             # [6]
+_number_counters(G, tree, frame_list, 1, 2, 3, …)                    # [6]
+return _dump_frame_list(frame_list, tree, extra, packed)             # [7]
 ```
 
 ### Implementation
@@ -743,8 +744,49 @@ def dump(self, extra_parameters=None) -> str:
         # node 0 holds the header, a MacroZero; skipping the node also skips the text after it
         frame_list = [(nr, path) for nr, path in frame_list if nr.node != NODE_ZERO]
     # [step 6]
+    Individual._number_counters(self._genome, tree, frame_list, count(1))
+    # [step 7]
     return Individual._dump_frame_list(frame_list, tree, extra_parameters, packed)
 ```
+
+## `_number_counters`
+
+Static method: stores the numbers of the parameters numbered at dump, taken from `numbers` in the order of the phenotype: node by node as in the flattened list, within a macro in the order of the placeholders in its text (the genome stores the parameters by name), and the tree of a frame parameter where its placeholder is. The numbers are all assigned before any text is written, so a macro may show the values of a later one.
+
+### Pseudocode
+
+```text
+for node in frame_list:                                          # [1]
+    names ← parameters, sorted by the position of {name in text  # [2]
+    for p in parameters in that order:                           # [3]
+        if p is a frame parameter: recurse on its tree           # [4]
+        elif p is numbered at dump: p.value ← next number        # [5]
+```
+
+### Implementation
+
+{% raw %}
+```python
+@staticmethod
+def _number_counters(G: nx.MultiDiGraph, tree: nx.DiGraph, frame_list: list, numbers: Iterator[int]) -> None:
+    for (nr, _) in frame_list:
+        data = G.nodes[nr.node]
+        names = [k for (k, p) in data.items() if isinstance(p, ParameterABC)]
+        if len(names) > 1:
+            text = data['_selement'].text
+            start = {k: m.start() if (m := re.search(f'\\{{{k}\\b', text)) else len(text) for k in names}
+            names.sort(key=start.__getitem__)
+        for name in names:
+            parameter = data[name]
+            if isinstance(parameter, ParameterFrameABC):
+                if parameter.value is not None:
+                    root = NodeReference(G, parameter.value)
+                    packed_list = Individual._recursive_flatten_frames(root, tree, dict(), tuple(), list())
+                    Individual._number_counters(G, tree, packed_list, numbers)
+            elif parameter.is_numbered_at_dump:
+                parameter.value = next(numbers)
+```
+{% endraw %}
 
 ## `_dump_frame_list`
 

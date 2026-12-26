@@ -17,4 +17,4 @@ section_proc = byron.g.sequence(
 
 asm_call = byron.g.macro("call {target}", target=byron.g.global_reference("zap", creative_zeal=1))
 
-byron.g.as_forest(asm_call)
+byron.as_forest(asm_call)
