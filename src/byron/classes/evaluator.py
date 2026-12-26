@@ -665,12 +665,12 @@ class PythonEvaluator(EvaluatorABC):
             raise NotImplementedError
 
     def evaluate_population(self, population: Population) -> None:
-        """Evaluates the individuals of the population not yet finalized."""
+        """Evaluates the individuals of the population without a fitness."""
         individuals = [
-            (i, ind, self.cook(population.dump_individual(i))) for i, ind in population.not_finalized_individuals
+            (i, ind, self.cook(population.dump_individual(i))) for i, ind in population.individuals_without_fitness
         ]
         if not individuals:
-            byron_logging.debug("PythonEvaluator: All individuals in the population have already been finalized")
+            byron_logging.debug("PythonEvaluator: All individuals in the population have already been evaluated")
             return
 
         if self._max_workers == 1 or not self._backend:
@@ -842,15 +842,15 @@ class MakefileEvaluator(EvaluatorABC):
             return _run([self._make_command, *self._make_flags], cwd=tmp_dir, timeout=self._timeout)
 
     def evaluate_population(self, population: Population) -> None:
-        """Evaluates the individuals of the population not yet finalized."""
+        """Evaluates the individuals of the population without a fitness."""
         indexes = list()
         phenotypes = list()
         for i, g in population:
-            if not g.finalized:
+            if not g.has_fitness:
                 indexes.append(i)
                 phenotypes.append(self.cook(population.dump_individual(i)))
         if not indexes:
-            byron_logging.debug("MakefileEvaluator: All individuals in the population have already been finalized")
+            byron_logging.debug("MakefileEvaluator: All individuals in the population have already been evaluated")
             return
 
         with ThreadPoolExecutor(max_workers=self._max_workers, thread_name_prefix="byron$") as pool:
@@ -945,10 +945,10 @@ class ScriptEvaluator(EvaluatorABC):
         return f"{self.__class__.__name__}❬{self._script_name}❭"
 
     def evaluate_population(self, population: Population) -> None:
-        """Evaluates the individuals of the population not yet finalized."""
-        individuals = population.not_finalized_individuals
+        """Evaluates the individuals of the population without a fitness."""
+        individuals = population.individuals_without_fitness
         if not individuals:
-            byron_logging.debug("ScriptEvaluator: All individuals in the population have already been finalized")
+            byron_logging.debug("ScriptEvaluator: All individuals in the population have already been evaluated")
             return
         files = list()
         try:
@@ -1091,16 +1091,16 @@ class ParallelScriptEvaluator(EvaluatorABC):
             )
 
     def evaluate_population(self, population: Population) -> None:
-        """Evaluates the individuals of the population not yet finalized."""
+        """Evaluates the individuals of the population without a fitness."""
         indexes = list()
         phenotypes = list()
         for i, g in population:
-            if not g.finalized:
+            if not g.has_fitness:
                 indexes.append(i)
                 phenotypes.append(self.cook(population.dump_individual(i)))
         if not indexes:
             byron_logging.debug(
-                "ParallelScriptEvaluator: All individuals in the population have already been finalized"
+                "ParallelScriptEvaluator: All individuals in the population have already been evaluated"
             )
             return
 

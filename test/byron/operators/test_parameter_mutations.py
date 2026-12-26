@@ -66,7 +66,7 @@ class ChoiceSpy:
 
 def phenotype(individual: Individual) -> str:
     """Returns the phenotype without the header, which holds a timestamp."""
-    return individual.dump().split('\n', 1)[1]
+    return individual.create_phenotype().split('\n', 1)[1]
 
 
 @pytest.fixture(scope='module')

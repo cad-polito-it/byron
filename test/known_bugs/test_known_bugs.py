@@ -146,7 +146,7 @@ def test_c3_simple_ea_with_lifespan(onemax_frame: type, evaluator: byron.evaluat
 
 def _body(individual: Individual) -> str:
     """The phenotype without the header, which holds the time of the dump."""
-    return individual.dump({'$dump_header': False})
+    return individual.create_phenotype({'$dump_header': False})
 
 
 def _expression(depth_limit: int | None) -> type:
@@ -234,7 +234,7 @@ def test_m12_consecutive_runs_are_reproducible(onemax_frame: type, evaluator: by
         population = byron.ea.simple_ea(
             onemax_frame, evaluator, parameters={'mu': 5, 'lambda_': 10, 'max_generation': 10}, max_fitness=16.0
         )
-        phenotypes.append([i.dump({'$dump_header': False}) for i in population.individuals])
+        phenotypes.append([i.create_phenotype({'$dump_header': False}) for i in population.individuals])
     assert all(p == phenotypes[0] for p in phenotypes)
 
 
@@ -341,9 +341,11 @@ def test_m9_individuals_without_lineage(onemax_frame: type) -> None:
     assert individual.lineage.parents == ()
     individual.fitness = make_fitness(1.0)
     clone = individual.clone  # no operator
+    clone.finalize()
     clone.fitness = make_fitness(2.0)
     assert str(clone.lineage).startswith('None(')
     built = Individual(onemax_frame)  # no lineage at all
+    built.finalize()
     built.fitness = make_fitness(3.0)
 
 
@@ -408,7 +410,7 @@ def test_l16_header_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
     individual = random_individual(top_frame=byron.g.sequence([byron.g.macro('nop')]))[0]
     for moment in [datetime(2026, 12, 17, 10, 0, 0), datetime(2026, 12, 18, 11, 30, 5)]:
         monkeypatch.setattr(readymade_macros, 'datetime', type('Clock', (), {'today': staticmethod(lambda: moment)}))
-        assert individual.dump().splitlines()[0].endswith(f"on {moment:%d-%b-%Y} at {moment:%H:%M:%S}")
+        assert individual.create_phenotype().splitlines()[0].endswith(f"on {moment:%d-%b-%Y} at {moment:%H:%M:%S}")
 
 
 def test_l16_describe_counts_macros() -> None:
@@ -486,7 +488,7 @@ def test_l32_validity_is_checked_after_the_discard() -> None:
     byron.rrandom.seed(42)
     parent = generate_individual(top_frame=top_frame)
     (child,) = renew_tree(parent)
-    assert child.valid and child.dump() != parent.dump()
+    assert child.valid and child.create_phenotype() != parent.create_phenotype()
 
 
 def _hopeless(kind: str) -> tuple[type, str]:

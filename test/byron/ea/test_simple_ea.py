@@ -76,7 +76,7 @@ def test_simple_ea_run(top_frame: type, evaluator: byron.evaluator.PythonEvaluat
     assert isinstance(population, Population)
     assert len(population.individuals) == MU
     assert 0 < population.generation <= 5
-    assert all(i.finalized and i.valid for i in population.individuals)
+    assert all(i.finalized and i.has_fitness and i.valid for i in population.individuals)
     assert all(i.run_paranoia_checks() for i in population.individuals)
 
 
@@ -120,8 +120,8 @@ def test_simple_ea_progress_bar(
 def test_simple_ea_is_reproducible(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
     reference = run(top_frame, evaluator)
     other = run(top_frame, evaluator)
-    assert [i.dump({'$dump_header': False}) for i in reference.individuals] == [
-        i.dump({'$dump_header': False}) for i in other.individuals
+    assert [i.create_phenotype({'$dump_header': False}) for i in reference.individuals] == [
+        i.create_phenotype({'$dump_header': False}) for i in other.individuals
     ]
     assert [i.fitness for i in reference.individuals] == [i.fitness for i in other.individuals]
 

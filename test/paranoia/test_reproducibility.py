@@ -42,7 +42,7 @@ def phenotype(individual: Individual) -> str:
     Labels are derived from node ids, which come from a global counter and
     thus differ between otherwise identical individuals.
     """
-    text = individual.dump().split('\n', 1)[1]
+    text = individual.create_phenotype().split('\n', 1)[1]
     labels: dict[str, str] = {}
     return re.sub(r'\bn[0-9]+\b', lambda m: labels.setdefault(m[0], f"L{len(labels)}"), text)
 

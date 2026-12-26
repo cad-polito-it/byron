@@ -47,4 +47,4 @@ def fitness(phenotype):
 evaluator = byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True)
 population = byron.ea.vanilla_ea(full_prog, evaluator, max_generation=1_000, lambda_=20, mu=30)
 
-print(population[0].dump())
+print(population[0].phenotype)

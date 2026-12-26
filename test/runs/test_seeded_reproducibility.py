@@ -45,7 +45,7 @@ population = byron.ea.simple_ea(
     max_fitness=999.0,
 )
 # the header holds the time of the dump, so it is left out
-texts = ''.join(i.dump({'$dump_header': False}) + '\n' + str(i.fitness) + '\n' for i in population.individuals)
+texts = ''.join(i.create_phenotype({'$dump_header': False}) + '\n' + str(i.fitness) + '\n' for i in population.individuals)
 print(population.generation, hashlib.sha256(texts.encode()).hexdigest())
 '''
 

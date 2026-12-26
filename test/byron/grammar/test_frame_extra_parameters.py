@@ -57,7 +57,7 @@ def test_a_keyword_changes_the_dump() -> None:
     top_frame = byron.g.sequence(['xp_g', 'xp_h'], _text_after_macro=' ')
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
-    assert 'xp_g xp_h ' in individual.dump()
+    assert 'xp_g xp_h ' in individual.create_phenotype()
 
 
 def test_a_keyword_orders_the_frames() -> None:
@@ -65,5 +65,9 @@ def test_a_keyword_orders_the_frames() -> None:
     second = byron.g.sequence(['xp_second'], _order=2)
     top_frame = byron.g.sequence([second, first])
     byron.rrandom.seed(42)
-    lines = [line for line in generate_individual(top_frame=top_frame).dump().splitlines() if line.startswith('xp_')]
+    lines = [
+        line
+        for line in generate_individual(top_frame=top_frame).create_phenotype().splitlines()
+        if line.startswith('xp_')
+    ]
     assert lines == ['xp_first', 'xp_second']

@@ -42,7 +42,7 @@ def body(text: str) -> list[str]:
 
 def test_default_order_is_the_insertion_order(program: tuple[Individual, object]) -> None:
     individual, sequence = program
-    assert body(individual.dump()) == ['first', 'second', 'third']
+    assert body(individual.create_phenotype()) == ['first', 'second', 'third']
 
 
 def test_set_successors_order_changes_the_successors(program: tuple[Individual, object]) -> None:
@@ -66,7 +66,7 @@ def test_dump_follows_the_successors_order(program: tuple[Individual, object]) -
     individual, sequence = program
     children = get_successors(NodeReference(individual.genome, sequence))
     set_successors_order(NodeReference(individual.genome, sequence), tuple(reversed(children)))
-    assert body(individual.dump()) == ['third', 'second', 'first']
+    assert body(individual.create_phenotype()) == ['third', 'second', 'first']
 
 
 def test_clone_keeps_the_successors_order(program: tuple[Individual, object]) -> None:
@@ -74,7 +74,7 @@ def test_clone_keeps_the_successors_order(program: tuple[Individual, object]) ->
     children = get_successors(NodeReference(individual.genome, sequence))
     set_successors_order(NodeReference(individual.genome, sequence), tuple(reversed(children)))
     clone = individual.clone
-    assert body(clone.dump()) == ['third', 'second', 'first']
+    assert body(clone.create_phenotype()) == ['third', 'second', 'first']
 
 
 def test_canonic_representation_keeps_the_successors_order(program: tuple[Individual, object]) -> None:
@@ -82,7 +82,7 @@ def test_canonic_representation_keeps_the_successors_order(program: tuple[Indivi
     children = get_successors(NodeReference(individual.genome, sequence))
     set_successors_order(NodeReference(individual.genome, sequence), tuple(reversed(children)))
     canonic = individual.canonic_representation
-    assert body(canonic.dump()) == ['third', 'second', 'first']
+    assert body(canonic.create_phenotype()) == ['third', 'second', 'first']
     # the labels follow the order of the phenotype
     assert list(nx.dfs_preorder_nodes(canonic.syntactic_tree, NODE_ZERO)) == list(range(len(canonic.genome)))
 
@@ -93,7 +93,7 @@ def test_json_round_trip_keeps_the_successors_order(program: tuple[Individual, o
     set_successors_order(NodeReference(individual.genome, sequence), tuple(reversed(children)))
     copy = Individual(individual.top_frame)
     copy.from_json(json.loads(json.dumps(individual.to_json())))
-    assert body(copy.dump()) == ['third', 'second', 'first']
+    assert body(copy.create_phenotype()) == ['third', 'second', 'first']
 
 
 def test_set_successors_order_with_a_reference_to_a_child() -> None:
@@ -132,8 +132,8 @@ def numbers() -> list[Individual]:
 def test_shuffle_macrobunch_changes_the_phenotype(numbers: list[Individual]) -> None:
     for parent in numbers:
         (offspring,) = shuffle_macrobunch(parent)
-        assert body(offspring.dump()) != body(parent.dump())
-        assert sorted(body(offspring.dump())) == sorted(body(parent.dump()))
+        assert body(offspring.create_phenotype()) != body(parent.create_phenotype())
+        assert sorted(body(offspring.create_phenotype())) == sorted(body(parent.create_phenotype()))
 
 
 def test_add_macro_to_bunch_inserts_anywhere(numbers: list[Individual]) -> None:
@@ -143,7 +143,7 @@ def test_add_macro_to_bunch_inserts_anywhere(numbers: list[Individual]) -> None:
             offspring = add_macro_to_bunch(parent)
             if not offspring:
                 continue  # the bunch is full
-            old, new = body(parent.dump()), body(offspring[0].dump())
+            old, new = body(parent.create_phenotype()), body(offspring[0].create_phenotype())
             (i,) = [i for i in range(len(new)) if new[:i] + new[i + 1 :] == old]
             positions.add(i == len(old))
     assert positions == {False, True}
@@ -171,7 +171,7 @@ def test_swap_frame_keeps_the_position() -> None:
     parents = [generate_individual(top_frame=top_frame) for _ in range(2)]
     for _ in range(10):
         for child in swap_frame_exact(*parents):
-            assert [line[0] for line in body(child.dump())] == ['a', 'b', 'c']
+            assert [line[0] for line in body(child.create_phenotype())] == ['a', 'b', 'c']
 
 
 def _is_bunch(individual: Individual, node: int) -> bool:

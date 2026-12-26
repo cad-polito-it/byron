@@ -29,7 +29,7 @@ MUTATIONS = [macro_alternative_mutation, frame_alternative_mutation, parameter_a
 
 def body(individual: Individual) -> list[str]:
     """The lines of the phenotype, without the header."""
-    return individual.dump().strip().splitlines()[1:]
+    return individual.create_phenotype().strip().splitlines()[1:]
 
 
 def check(individual: Individual) -> None:

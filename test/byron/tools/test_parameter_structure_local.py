@@ -53,7 +53,7 @@ def check_references(individual: Individual, directions: tuple[bool, bool, bool]
         offset = siblings.index(target) - siblings.index(source)
         assert (offset < 0 and backward) or (offset == 0 and loop) or (offset > 0 and forward)
         # the target is labeled, and the reference uses the label
-        assert f"{target}:" in individual.dump()
+        assert f"{target}:" in individual.create_phenotype(real_nodes=True)
     assert len({u for u, _ in links}) == len(links), "a macro has more than one reference"
     return len(links)
 

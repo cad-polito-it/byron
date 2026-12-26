@@ -168,14 +168,14 @@ class Population(Iterable, Jsonable):
         return enumerate(self._individuals)
 
     @property
-    def not_finalized_individuals(self) -> tuple[tuple[int, Individual], ...]:
+    def individuals_without_fitness(self) -> tuple[tuple[int, Individual], ...]:
         """The pairs (index, individual) of the individuals to evaluate."""
-        return tuple(filter(lambda x: not x[1].finalized, enumerate(self._individuals)))
+        return tuple(filter(lambda x: not x[1].has_fitness, enumerate(self._individuals)))
 
     @property
-    def finalized_individuals(self) -> tuple[tuple[int, Individual], ...]:
+    def individuals_with_fitness(self) -> tuple[tuple[int, Individual], ...]:
         """The pairs (index, individual) of the evaluated individuals."""
-        return tuple(filter(lambda x: x[1].finalized, enumerate(self._individuals)))
+        return tuple(filter(lambda x: x[1].has_fitness, enumerate(self._individuals)))
 
     @property
     def entropy(self) -> float:
@@ -260,9 +260,9 @@ class Population(Iterable, Jsonable):
                 + " — after loading, they take the global defaults, unless given again"
             )
         self._unsaved_parameters = unsaved
-        # NOTE[GX]: dump first, as a dump numbers the counters that are saved
-        # (26-dec-2026)
-        phenotypes = [i.dump(extra_parameters) for i in self._individuals]
+        # NOTE[GX]: create the phenotypes first, as it numbers the counters that
+        # are saved; real nodes, as saved with the genome (26-dec-2026)
+        phenotypes = [i.create_phenotype(extra_parameters, real_nodes=True) for i in self._individuals]
         return {
             'format': POPULATION_FORMAT,
             'byron_version': __version__,
@@ -364,6 +364,7 @@ class Population(Iterable, Jsonable):
         self._check_signatures(individual)
         self._generation += 1
         for i in individual:
+            i.finalize()  # no effect on the offspring of the operators
             i.age.birth = self._generation
             i.age.apparent_age = 0
             self._individuals.append(i)
@@ -390,14 +391,20 @@ class Population(Iterable, Jsonable):
         )
 
     def dump_individual(self, ind: int | Individual, extra_parameters: dict | None = None) -> str:
-        """Dumps an individual (or the one at an index) as the program text."""
+        """Dumps an individual (or the one at an index) as the program text.
+
+        The text is `Individual.phenotype`, cached, unless the extra
+        parameters of the population, or those given, are not the standard.
+        """
         if isinstance(ind, int):
             ind = self.individuals[ind]
         if extra_parameters is None:
             extra_parameters = dict()
         assert extra_parameters is None or check_valid_type(extra_parameters, dict)
-        return ind.canonic_representation.dump(self.population_extra_parameters | extra_parameters)
-        # return ind.dump(self.population_extra_parameters | extra_parameters)
+        parameters = self.population_extra_parameters | extra_parameters
+        if parameters == DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS:
+            return ind.phenotype
+        return ind.create_phenotype(parameters)
 
     def evaluate(self) -> None:
         """Not implemented."""

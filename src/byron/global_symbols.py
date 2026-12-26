@@ -180,7 +180,7 @@ PARANOIA_VALUE_ERROR = 'ValueError (paranoia check)'
 
 DEFAULT_OPTIONS = {
     '$dump_node_info': False,
-    '$dump_header': True,  # see Individual.dump
+    '$dump_header': True,  # see Individual.create_phenotype
     '$stripped': False,  # see STRIPPED_PARAMETERS
     '$checkpoint_file': 'checkpoint_{generation}.json',  # see byron.ea.Checkpointer
 }
@@ -195,9 +195,10 @@ DEFAULT_EXTRA_PARAMETERS = {
     '_text_after_node': '',
 }
 
-# what the option $stripped forces in Individual.dump, over the defaults, the
-# population and the caller; declared by a frame or a macro, it applies to its
-# subtree, and the extra parameters it, or an element below, sets still win
+# what the option $stripped forces in Individual.create_phenotype, over the
+# defaults, the population and the caller; declared by a frame or a macro, it
+# applies to its subtree, and the extra parameters it, or an element below,
+# sets still win
 STRIPPED_PARAMETERS = {
     '$dump_header': False,
     '$dump_node_info': False,

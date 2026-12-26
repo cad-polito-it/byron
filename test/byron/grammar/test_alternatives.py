@@ -27,7 +27,7 @@ g = byron.g
 
 def body(individual: Individual) -> list[str]:
     """The lines of the phenotype, without the header."""
-    return individual.dump().strip().splitlines()[1:]
+    return individual.create_phenotype().strip().splitlines()[1:]
 
 
 def individuals(top_frame: type, number: int = 200) -> list[Individual]:

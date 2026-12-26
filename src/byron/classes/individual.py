@@ -185,6 +185,11 @@ class Individual(Paranoid, Jsonable):
     attributes inside the tree nodes.
 
     Individuals are managed by a `Population` class.
+
+    An individual is *finalized* when its genotype is final, that is, when the
+    genetic operator that created it returns it (see `finalize`): from then on
+    its phenotype is cached, its fitness can be set, once, and its genome must
+    not change. To modify an individual, modify its `clone`.
     """
 
     __slots__ = [
@@ -192,8 +197,10 @@ class Individual(Paranoid, Jsonable):
         '_fitness',
         '_lineage',
         '_age',
-        '_str',
         '_id',
+        '_finalized',
+        '_final_hash',
+        '_phenotype',
         '__weakref__',
     ]  # weakref: the lineage keeps proxies
 
@@ -201,7 +208,9 @@ class Individual(Paranoid, Jsonable):
     _fitness: FitnessABC | None
     _lineage: Lineage | None
     _age: Age
-    _str: str
+    _finalized: bool
+    _final_hash: int | None  # of the fingerprint, for the paranoia checks
+    _phenotype: tuple[dict, str] | None  # the parameters used, and the text
 
     BYRON: Byron = Byron()
 
@@ -226,9 +235,11 @@ class Individual(Paranoid, Jsonable):
 
             self._genome.graph[ATTRIBUTE_SIGNATURE] = signature(top_frame).digest
         self._fitness = None
-        self._str = ''
         self._lineage = None
         self._age = Age()
+        self._finalized = False
+        self._final_hash = None
+        self._phenotype = None
 
     def __del__(self) -> None:
         self._genome.clear()  # NOTE[GX]: I guess it's useless...
@@ -273,8 +284,32 @@ class Individual(Paranoid, Jsonable):
 
     @property
     def finalized(self) -> bool:
+        """Tells whether the genotype is final (see `finalize`)."""
+        # NOTE[GX]: it told whether the fitness was set, now `has_fitness`
+        # (26-dec-2026)
+        return self._finalized
+
+    @property
+    def has_fitness(self) -> bool:
         """Tells whether the individual has been evaluated."""
         return self._fitness is not None
+
+    @property
+    def phenotype(self) -> str:
+        """The text of the program, with the standard parameters.
+
+        See `create_phenotype`. The text is cached only if the individual is
+        finalized, and rebuilt if the global parameters change.
+        """
+        # NOTE[GX]: created at the first access, not by `finalize`, as the
+        # grammar may need extra parameters that only the population knows
+        # (26-dec-2026)
+        if not self._finalized:
+            return self.create_phenotype()
+        parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS
+        if self._phenotype is None or self._phenotype[0] != parameters:
+            self._phenotype = parameters, self.create_phenotype()
+        return self._phenotype[1]
 
     @property
     def valid(self) -> bool:
@@ -286,7 +321,10 @@ class Individual(Paranoid, Jsonable):
 
     @property
     def clone(self) -> Individual:
-        """A copy of the individual, with a new id and no fitness."""
+        """A copy of the individual, with a new id and no fitness.
+
+        The copy is not finalized, so it can be modified.
+        """
         scratch = self._fitness, self._lineage
         self._fitness, self._lineage = None, None
         new = deepcopy(self)
@@ -294,14 +332,20 @@ class Individual(Paranoid, Jsonable):
         self._fitness, self._lineage = scratch
         new._age = Age()
         new._lineage = Lineage(None, (self,))
+        new._finalized, new._final_hash, new._phenotype = False, None, None
         Node.reset_labels(new.genome)
         return new
 
     @property
     def canonic_representation(self) -> Individual:
-        """A clone of the individual, with the genome in canonic form."""
+        """A clone of the individual, with the genome in canonic form.
+
+        The clone is finalized if the individual is: its genotype is the same.
+        """
         new = self.clone
         new._genome = Node.relabel_to_canonic_form(new._genome)
+        # the fingerprint does not depend on the ids of the nodes
+        new._finalized, new._final_hash = self._finalized, self._final_hash
         return new
 
     @property
@@ -340,8 +384,8 @@ class Individual(Paranoid, Jsonable):
     @genome.setter
     def genome(self, new_genome: nx.classes.MultiDiGraph) -> None:
         """Sets the individual's genome (i.e., the NetworkX MultiDiGraph)."""
+        assert self._check_not_finalized("replace the genome")
         self._genome = new_genome
-        self._fitness = None
 
     @property
     def lineage(self) -> Lineage | None:
@@ -393,14 +437,31 @@ class Individual(Paranoid, Jsonable):
     @property
     def fitness(self) -> FitnessABC:
         """The fitness of the individual."""
-        assert self.finalized, f"{PARANOIA_VALUE_ERROR}: Individual not marked as final, fitness value not set"
+        assert self.has_fitness, f"{PARANOIA_VALUE_ERROR}: fitness not set: expected an evaluated individual"
         return self._fitness
 
     def _check_fitness(self, value: FitnessABC) -> bool:
-        """Checks that `value` is a fitness and none is set yet."""
+        """Checks that `value` is a fitness, and that it can be set now."""
         check_valid_types(value, FitnessABC)
+        assert self.finalized, (
+            f"{PARANOIA_VALUE_ERROR}: can't set the fitness of {self}: expected a finalized individual"
+            + " — call 'finalize()' or add it to a population"
+        )
+        assert not self.has_fitness, f"{PARANOIA_VALUE_ERROR}: fitness already set to {self._fitness}"
+        return self._check_unchanged()
+
+    def _check_unchanged(self) -> bool:
+        """Checks that the genotype has not changed since it was finalized."""
+        assert self._final_hash is None or self._final_hash == hash(self.fingerprint), (
+            f"{PARANOIA_VALUE_ERROR}: the genotype of {self} changed after it was finalized: expected no changes"
+            + " — modify a clone"
+        )
+        return True
+
+    def _check_not_finalized(self, action: str) -> bool:
+        """Checks that the genotype can still be modified."""
         assert not self.finalized, (
-            f"{PARANOIA_VALUE_ERROR}: Individual marked as final, fitness value already set to {self._fitness}"
+            f"{PARANOIA_VALUE_ERROR}: can't {action} of {self}: expected an individual not finalized — modify a clone"
         )
         return True
 
@@ -415,7 +476,7 @@ class Individual(Paranoid, Jsonable):
         parents = list()
         for parent in self._lineage.parents:
             try:
-                if parent.finalized:
+                if parent.has_fitness:
                     parents.append(parent.fitness)
             except ReferenceError:
                 pass
@@ -617,6 +678,20 @@ class Individual(Paranoid, Jsonable):
         self._age.from_json(data['age'])
         operator = next((op for op in get_operators() if op.__name__ == data['lineage']['operator']), None)
         self._lineage = Lineage(operator, ())
+        self.finalize()
+
+    def finalize(self) -> None:
+        """Marks the genotype as final.
+
+        Genetic operators do it for their offspring, and a population for the
+        individuals it receives. Changing the genotype afterward fails the
+        paranoia checks. Finalizing again has no effect.
+        """
+        # NOTE[GX]: a state of its own: a finalized individual may still have
+        # no fitness (26-dec-2026)
+        if not self._finalized:
+            self._finalized = True
+            self._final_hash = hash(self.fingerprint) if __debug__ else None
 
     def aging(self, step: int = 1) -> None:
         """Makes the individual `step` generations older."""
@@ -654,8 +729,8 @@ class Individual(Paranoid, Jsonable):
         )
 
         # ==[check genome (fitness)]=========================================
-        assert (self._fitness is None and not self.finalized) or (self._fitness is not None and self.finalized), (
-            f"{PARANOIA_VALUE_ERROR}: the fitness and the finalized flag disagree"
+        assert self.finalized or not self.has_fitness, (
+            f"{PARANOIA_VALUE_ERROR}: {self} has a fitness: expected a finalized individual"
         )
 
         # ==[check edges (semantic)]=========================================
@@ -729,7 +804,8 @@ class Individual(Paranoid, Jsonable):
             f"{PARANOIA_VALUE_ERROR}: Inconsistent keys in structural edges"
         )
 
-        return True
+        # the last one, as the checks above tell what is wrong
+        return self._check_unchanged()
 
     def describe(
         self,
@@ -806,6 +882,7 @@ class Individual(Paranoid, Jsonable):
         zero that holds it, e.g., a subroutine reached through a reference to
         its first macro, or the tree of a frame parameter.
         """
+        assert self._check_not_finalized("discard the useless components")
         # NOTE[GX]: follow the edges forward, not weakly: a tree that only
         # references a kept tree is not kept any more (17-dec-2026)
         G = self._genome
@@ -820,14 +897,33 @@ class Individual(Paranoid, Jsonable):
             stack.extend(sorted({roots[v] for u in nodes for _, v in G.out_edges(u) if v in roots} - reached))
         remove_nodes(G, [n for n in G if n not in reached])
 
-    def dump(self, extra_parameters: dict | None = None) -> str:
-        """Dumps the individual as the text of the program.
+    def create_phenotype(self, extra_parameters: dict | None = None, *, real_nodes: bool = False) -> str:
+        """Writes the individual as the text of the program.
+
+        The text is built at every call; `phenotype` caches it. The counters
+        are always numbered from 1.
 
         Parameters
         ----------
         extra_parameters
-            Parameters that override the default ones used by the dump.
+            Parameters that override the standard ones.
+        real_nodes
+            If true, nodes are named after their ids in the genome, and the
+            numbers of the counters are stored in it; by default, nodes are
+            numbered in the order of the phenotype, as in
+            `canonic_representation`, and the genome is not modified.
+
+        Returns
+        -------
+        str
+            The phenotype.
         """
+        # NOTE[GX]: was `dump`, which always wrote the ids of the genome
+        # (26-dec-2026)
+        if not real_nodes:
+            canonic = self.canonic_representation
+            return canonic.create_phenotype(extra_parameters, real_nodes=True)
+
         # NOTE[GX]: fix, a partial dict replaced the defaults and the dump
         # raised KeyError; now it overrides them (16-dec-2026)
         extra_parameters = DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS | (extra_parameters or dict())

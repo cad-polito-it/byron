@@ -100,7 +100,7 @@ class Byron:
             return f'{{_byron.{item}}}'
 ```
 
-With this, `hasattr(b, 'x')` is false, `copy.deepcopy` works, and `{_byron.typo}` raises `AttributeError` inside `str.format`, which the dump turns into its usual error for an unknown field (check `Individual.dump` first: if a header with a typo must not crash, catch `AttributeError` there, not here). The bare `else: raise SyntaxError` is replaced by the guard. Two smaller points: the `try` should wrap only the system probes (`platform`, `psutil`), and the values could be cached, since `psutil` and `platform.processor()` are slow and run on every dump of every individual. Test: `hasattr(Byron(), 'x') is False`, `deepcopy(Byron())` works, `Byron().python` is a non-empty string, and `Byron().machine` falls back to the placeholder when `platform.machine` is patched to raise.
+With this, `hasattr(b, 'x')` is false, `copy.deepcopy` works, and `{_byron.typo}` raises `AttributeError` inside `str.format`, which the dump turns into its usual error for an unknown field (check `Individual.create_phenotype` first: if a header with a typo must not crash, catch `AttributeError` there, not here). The bare `else: raise SyntaxError` is replaced by the guard. Two smaller points: the `try` should wrap only the system probes (`platform`, `psutil`), and the values could be cached, since `psutil` and `platform.processor()` are slow and run on every dump of every individual. Test: `hasattr(Byron(), 'x') is False`, `deepcopy(Byron())` works, `Byron().python` is a non-empty string, and `Byron().machine` falls back to the placeholder when `platform.machine` is patched to raise.
 
 ### L10. `Vector.__mul__` returns a list
 
@@ -165,7 +165,7 @@ Fixed since the first review: the claim that all factories are cached, and the c
 
 ### L30. Performance hot spots
 
-By reading the code: every evaluation clones and relabels each new individual (`Population.dump_individual` → `canonic_representation`, [population.py:290](src/byron/classes/population.py#L290)); `_check_instances_number` ([grammar.py:299-303](src/byron/grammar/frame.py#L299-L303)) scans the whole genome for every node of that class on every validity check, so `max_instances` makes validation quadratic; `get_syntactic_tree` ([graph.py:364-377](src/byron/tools/graph.py#L364-L377)) hashes all the nodes and edges on every call before hitting its cache; `Population.sort()` compares every pair of individuals per front; and the operator wrapper validates every offspring twice ([registry.py:204](src/byron/registry.py#L204), then the paranoia checks in `Population.__iadd__`, [population.py:255](src/byron/classes/population.py#L255)).
+By reading the code: the evaluation clones and relabels each new individual, once if the extra parameters are the standard ones (`Population.dump_individual` → `Individual.phenotype` → `canonic_representation`, [population.py:290](src/byron/classes/population.py#L290)); `_check_instances_number` ([grammar.py:299-303](src/byron/grammar/frame.py#L299-L303)) scans the whole genome for every node of that class on every validity check, so `max_instances` makes validation quadratic; `get_syntactic_tree` ([graph.py:364-377](src/byron/tools/graph.py#L364-L377)) hashes all the nodes and edges on every call before hitting its cache; `Population.sort()` compares every pair of individuals per front; and the operator wrapper validates every offspring twice ([registry.py:204](src/byron/registry.py#L204), then the paranoia checks in `Population.__iadd__`, [population.py:255](src/byron/classes/population.py#L255)).
 
 ### L35. Dead code in `Individual` and `Population`
 
@@ -179,9 +179,9 @@ By reading the code: `Individual._dump_node_recursive` ([individual.py:968](src/
 
 **Where:** `Individual.describe` in [individual.py](src/byron/classes/individual.py).
 
-**What happens:** With `include_fitness=True`, the default, it reads the property `fitness`, whose getter asserts that the individual is finalized. In paranoia mode `describe()` raises `AssertionError` on an individual not evaluated yet, although its first step has a mark (`𝕚`) for such individuals; with `max_recursion`, so does describing one with a parent not evaluated. `__str__` reads `_fitness` for this reason. Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.
+**What happens:** With `include_fitness=True`, the default, it reads the property `fitness`, whose getter asserts that it is set. In paranoia mode `describe()` raises `AssertionError` on an individual not evaluated yet, with `max_recursion`, so does describing one with a parent not evaluated. `__str__` reads `_fitness` for this reason. Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.
 
-**Fix:** read `self._fitness`, or leave the fitness out when the individual is not finalized.
+**Fix:** read `self._fitness`, or leave the fitness out when `has_fitness` is false.
 
 ### L38. An omitted node still writes the separator of its bunch
 
@@ -211,7 +211,7 @@ By reading the code: `Individual._dump_node_recursive` ([individual.py:968](src/
 
 ### W1. Clones consume individual ids and carry an operator-less lineage
 
-[individual.py:207-216](src/byron/classes/individual.py#L207-L216). Every `clone` increments the individual counter, including the temporary `canonic_representation` built for every dump, so ids in logs jump by one per evaluation, and the clone carries `Lineage(None, (parent,))`, which can be printed and evaluated since 17-Dec-2026 (M9, fixed). The parent in that lineage is a strong reference, not a weak proxy as in the lineages set by the operators, so a clone made by the user keeps its parent, and its genome, alive.
+[individual.py:207-216](src/byron/classes/individual.py#L207-L216). Every `clone` increments the individual counter, including the temporary `canonic_representation` built for every phenotype created, so ids in logs jump by one per evaluation, and the clone carries `Lineage(None, (parent,))`, which can be printed and evaluated since 17-Dec-2026 (M9, fixed). The parent in that lineage is a strong reference, not a weak proxy as in the lineages set by the operators, so a clone made by the user keeps its parent, and its genome, alive.
 
 ### W2. Reports and snapshots ignore the caller's configuration
 

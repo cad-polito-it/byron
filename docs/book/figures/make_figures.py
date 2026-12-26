@@ -125,8 +125,7 @@ def _make_block() -> type:
 
 def dump(individual: Any) -> str:
     """The phenotype of an individual, numbered as its figures, no header."""
-    canonic = individual.canonic_representation
-    return canonic.dump({'$dump_header': False}).rstrip()
+    return individual.create_phenotype({'$dump_header': False}).rstrip()
 
 
 def _lines(text: str) -> list[str]:

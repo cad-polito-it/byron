@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/evaluator.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/evaluator.py) |
-| **Code time** | 19-Dec-2026 10:07:31 |
-| **Commit** | [`f2809cb`](https://github.com/cad-polito-it/byron/commit/f2809cb94e8c306a05d4d4b1978b82c04d74bbc1) *style: annotate src and examples with types* |
-| **Doc time** | 24-Dec-2026 13:20:07 |
+| **Code time** | 26-Dec-2026 12:23:50 |
+| **Commit** | [`f2809cb`](https://github.com/cad-polito-it/byron/commit/f2809cb94e8c306a05d4d4b1978b82c04d74bbc1) *style: annotate src and examples with types* (plus uncommitted changes) |
+| **Doc time** | 26-Dec-2026 12:23:50 |
 
 ## Overview
 
@@ -46,7 +46,7 @@ Dumps the phenotypes, runs the script once on the files (always deleting them af
 ### Pseudocode
 
 ```text
-individuals ← not finalized individuals                            # [1]
+individuals ← individuals without fitness                            # [1]
 if none: log DEBUG; return                                         # [2]
 try: count the calls; write one file per individual; run script on all files   # [3]
 finally: delete the files                                          # [4]
@@ -61,10 +61,10 @@ for each (individual, line): fitness ← make_fitness(floats)        # [8]
 ```python
 def evaluate_population(self, population):
     # [step 1]
-    individuals = population.not_finalized_individuals
+    individuals = population.individuals_without_fitness
     # [step 2]
     if not individuals:
-        byron_logging.debug("ScriptEvaluator: All individuals in the population have already been finalized")
+        byron_logging.debug("ScriptEvaluator: All individuals in the population have already been evaluated")
         return
     files = list()
     try:

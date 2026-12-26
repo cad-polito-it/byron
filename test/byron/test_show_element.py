@@ -86,7 +86,7 @@ class TestShowElement:
     @patch('byron.show_element.DEFAULT_OPTIONS', {})
     def test_as_text_with_individual(self) -> None:
         mock_ind = MagicMock(spec=Individual)
-        mock_ind.dump.return_value = "DUMP_TEXT"
+        mock_ind.create_phenotype.return_value = "DUMP_TEXT"
         mock_ind.canonic_representation = mock_ind
 
         from byron.show_element import NODE_ZERO
@@ -95,14 +95,14 @@ class TestShowElement:
 
         result = as_text(mock_ind, node_info=True)
 
-        mock_ind.dump.assert_called_once_with({'$dump_node_info': True})
+        mock_ind.create_phenotype.assert_called_once_with({'$dump_node_info': True}, real_nodes=True)
         assert result == "DUMP_TEXT"
 
     @patch('byron.show_element._generate_random_individual')
     @patch('byron.show_element.macro')
     def test_as_text_with_parameter(self, mock_macro: MagicMock, mock_gen: MagicMock) -> None:
         mock_ind = MagicMock(spec=Individual)
-        mock_ind.dump.return_value = "PARAM_DUMP"
+        mock_ind.create_phenotype.return_value = "PARAM_DUMP"
         mock_ind.canonic_representation = mock_ind
 
         from byron.show_element import NODE_ZERO

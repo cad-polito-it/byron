@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/evaluator.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/evaluator.py) |
-| **Code time** | 22-Dec-2026 12:51:10 |
-| **Commit** | [`9cb168e`](https://github.com/cad-polito-it/byron/commit/9cb168ea1c7a260c4056acc5e5a5473ba89432d7) *feat(evaluator): add evaluation statistics with a fitness and a time table* |
-| **Doc time** | 24-Dec-2026 13:20:07 |
+| **Code time** | 26-Dec-2026 12:23:50 |
+| **Commit** | [`9cb168e`](https://github.com/cad-polito-it/byron/commit/9cb168ea1c7a260c4056acc5e5a5473ba89432d7) *feat(evaluator): add evaluation statistics with a fitness and a time table* (plus uncommitted changes) |
+| **Doc time** | 26-Dec-2026 12:23:50 |
 
 ## Overview
 
@@ -75,12 +75,12 @@ def _evaluate(self, phenotype: str) -> DebugInfo:
 
 ## `evaluate_population`
 
-Runs `_evaluate` on the individuals that are not finalized in a thread pool, and sets their fitness; failures go through `_fallback` and are recorded in the statistics. Returns at once, logging at DEBUG, if there is nothing to do.
+Runs `_evaluate` on the individuals without a fitness in a thread pool, and sets their fitness; failures go through `_fallback` and are recorded in the statistics. Returns at once, logging at DEBUG, if there is nothing to do.
 
 ### Pseudocode
 
 ```text
-indexes, phenotypes ← not finalized individuals, cooked dumps   # [1]
+indexes, phenotypes ← individuals without fitness, cooked dumps   # [1]
 if none: log DEBUG; return                                      # [2]
 for (i, result) in pool.map(_evaluate, phenotypes):             # [3]
     count the call                                              # [4]
@@ -99,12 +99,12 @@ def evaluate_population(self, population):
     indexes = list()
     phenotypes = list()
     for i, g in population:
-        if not g.finalized:
+        if not g.has_fitness:
             indexes.append(i)
             phenotypes.append(self.cook(population.dump_individual(i)))
     # [step 2]
     if not indexes:
-        byron_logging.debug("ParallelScriptEvaluator: All individuals in the population have already been finalized")
+        byron_logging.debug("ParallelScriptEvaluator: All individuals in the population have already been evaluated")
         return
 
     # [step 3]

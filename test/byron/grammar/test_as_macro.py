@@ -16,7 +16,7 @@ def body(top_frame: type) -> list[str]:
     """Returns the lines of the dump of a random individual, but the header."""
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
-    return [line for line in individual.dump().splitlines() if line and not line.startswith(';')]
+    return [line for line in individual.create_phenotype().splitlines() if line and not line.startswith(';')]
 
 
 def test_a_string_becomes_an_auto_macro() -> None:

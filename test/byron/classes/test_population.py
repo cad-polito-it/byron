@@ -46,11 +46,15 @@ class MockIndividual(Individual):
     def __init__(self, fitness: Any = None) -> None:  # MockFitness, ParetoFitness or None: the mocks mix them
         super().__init__(MockSElement)
         self._lineage = MockLineage()
+        self.finalize()
         self.fitness = fitness if fitness is not None else MockFitness()
 
 
-def test_not_finalized_individuals(mock_population: Population) -> None:
-    mock_population._individuals = [MockIndividual(MockFitness()), MockIndividual(MockFitness(1))]
+def test_individuals_with_and_without_fitness(mock_population: Population) -> None:
+    evaluated, new = MockIndividual(MockFitness()), Individual(MockSElement)
+    mock_population._individuals = [evaluated, new]
+    assert mock_population.individuals_with_fitness == ((0, evaluated),)
+    assert mock_population.individuals_without_fitness == ((1, new),)
 
 
 @pytest.fixture
@@ -85,26 +89,26 @@ def test_iteration(mock_population: Population) -> None:
         assert isinstance(individual, MockIndividual)
 
 
-# def test_not_finalized_individuals(mock_population):
+# def test_individuals_without_fitness(mock_population):
 #     # Make sure MockFitness is used correctly
 #     mock_population._individuals = [
 #         MockIndividual(MockFitness()),
 #         MockIndividual(MockFitness(1)),
 #     ]
-#     not_finalized = mock_population.not_finalized_individuals
+#     without_fitness = mock_population.individuals_without_fitness
 #     assert (
-#         len(not_finalized) == 1
+#         len(without_fitness) == 1
 #     )  # Update logic in Population class if necessary
 
 
-# def test_finalized_individuals(mock_population):
+# def test_individuals_with_fitness(mock_population):
 #     # Ensure fitness objects are of the right type
 #     mock_population._individuals = [
 #         MockIndividual(MockFitness(1)),
 #         MockIndividual(),
 #     ]
-#     finalized = mock_population.finalized_individuals
-#     assert len(finalized) == 1
+#     with_fitness = mock_population.individuals_with_fitness
+#     assert len(with_fitness) == 1
 
 
 def test_entropy(mock_population: Population) -> None:

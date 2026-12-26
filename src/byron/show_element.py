@@ -103,7 +103,7 @@ def as_text(
     if node_info is not None:
         parameters['$dump_node_info'] = node_info
     individual.genome.nodes[NODE_ZERO]['$omit_from_dump'] = True
-    dump = individual.dump(parameters)
+    dump = individual.create_phenotype(parameters, real_nodes=True)
     del individual.genome.nodes[NODE_ZERO]['$omit_from_dump']
 
     if notebook_mode:

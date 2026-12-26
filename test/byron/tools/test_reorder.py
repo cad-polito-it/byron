@@ -34,7 +34,7 @@ def scrambled(individual: Individual) -> Individual:
 
 def body(individual: Individual) -> list[str]:
     """Returns the lines of the dump that are not the header."""
-    return [line for line in individual.dump().splitlines() if line and not line.startswith(';')]
+    return [line for line in individual.create_phenotype().splitlines() if line and not line.startswith(';')]
 
 
 def edges(individual: Individual) -> list[tuple]:

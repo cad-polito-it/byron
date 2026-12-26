@@ -59,7 +59,7 @@ def _population(top_frame: type[FrameABC], n: int, seed: int) -> list[Individual
 
 def lines(individual: Individual) -> list[str]:
     """The phenotype, without the header and the empty lines."""
-    text = individual.dump({'$dump_header': False})
+    text = individual.create_phenotype({'$dump_header': False})
     return [line.strip() for line in text.splitlines() if line.strip()]
 
 

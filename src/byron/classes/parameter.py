@@ -453,10 +453,11 @@ class ParameterFrameABC(ParameterStructuralABC):
     """Structural parameter that writes a whole frame in its macro.
 
     The target of a frame parameter is the root of a tree hung from node
-    zero, an instance of `TARGET_FRAME`. `Individual.dump` leaves such a
-    packed tree out of the phenotype, and writes its text, as a single
+    zero, an instance of `TARGET_FRAME`. `Individual.create_phenotype` leaves
+    such a packed tree out of the phenotype, and writes its text, as a single
     string, where the macro has the placeholder of the parameter. Outside a
-    dump, the parameter prints the target node, as any structural parameter.
+    phenotype, the parameter prints the target node, as any structural
+    parameter.
 
     Classes are created by `byron.g.frame_parameter`.
 

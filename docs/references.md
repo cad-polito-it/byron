@@ -1,6 +1,6 @@
 # References and Links
 
-This page explains how one part of a Byron program refers to another: the three kinds of reference, the `LINK` edges that store them, and what [`Individual.dump`](src/classes/individual/Individual.md) writes for them, why, and in what order. It complements [the data structure](data.md), which describes the genome as a whole.
+This page explains how one part of a Byron program refers to another: the three kinds of reference, the `LINK` edges that store them, and what [`Individual.create_phenotype`](src/classes/individual/Individual.md) writes for them, why, and in what order. It complements [the data structure](data.md), which describes the genome as a whole.
 
 ## Table of Contents
 
@@ -68,7 +68,7 @@ The other edges, `SYNTAX`, form the structure: a forest of trees hung from node 
 
 A local or a global reference writes the name of its target node. Node ids are instances of [`Node`](src/classes/node/Node.md), a subclass of `int` that prints as `n` and the number: `{t}` writes `n36`. A format specification is applied to the integer: `{t:d}` writes `36`, `{t:04d}` writes `0036`. A frame parameter writes the text of its packed tree instead (see [Frame parameters](#frame-parameters)).
 
-The numbers depend on how the evaluator gets the phenotype. [`Individual.dump`](src/classes/individual/Individual.md) writes the ids of the genome, which come from a global counter and grow during the run. Evaluators read [`Population.dump_individual`](src/classes/population/Population.md), which dumps the `canonic_representation` of the individual: a copy whose nodes are renumbered from `n0` in the order of the phenotype, i.e., in the order in which `Individual.dump` visits them. The names are then stable from one run to the next, but not consecutive along the text, since every node takes a number, frames and packed trees included.
+By default, the numbers are not the ids of the genome, which come from a global counter and grow during the run: [`Individual.create_phenotype`](src/classes/individual/Individual.md) writes the `canonic_representation` of the individual, a copy whose nodes are renumbered from `n0` in the depth-first preorder of the syntactic tree. Evaluators, which read [`Population.dump_individual`](src/classes/population/Population.md), get the same text. With `real_nodes=True`, the ids of the genome are written instead, as checkpoints do. The names are then stable from one run to the next, but not consecutive along the text, since every node takes a number, frames and packed trees included.
 
 ## Labels
 
@@ -85,14 +85,14 @@ The root of a packed tree never gets a label, although its frame parameters poin
 
 ## What is dumped, in what order
 
-[`Individual.dump`](src/classes/individual/Individual.md) writes the forest depth-first, in preorder: a node, then each of its children with their subtrees. **The children of a node are written in the order of their `SYNTAX` edges** in the genome, which operators set with [`set_successors_order`](src/tools/graph/set_successors_order.md) to insert or move a subtree; cloning, the canonic representation and checkpoints keep it. Until 18-Dec-2026 the children were written in the order of their node ids, and the order of the edges was ignored (H5). The trees come in this order:
+[`Individual.create_phenotype`](src/classes/individual/Individual.md) writes the forest depth-first, in preorder: a node, then each of its children with their subtrees. **The children of a node are written in the order of their `SYNTAX` edges** in the genome, which operators set with [`set_successors_order`](src/tools/graph/set_successors_order.md) to insert or move a subtree; cloning, the canonic representation and checkpoints keep it. Until 18-Dec-2026 the children were written in the order of their node ids, and the order of the edges was ignored (H5). The trees come in this order:
 
 1. **The header**, the text of node zero ([`MacroZero`](src/classes/readymade_macros/MacroZero.md), "Automagically written by Byron ..."), unless the option `$dump_header` is false or `$stripped` is set, by the caller or by the top frame.
 2. **The body**, the tree of the top frame, which is the first child of node zero.
 3. **The other trees hung from node zero**, in the order of their edges, which is the order of creation. These are the instances created by global references, such as subroutines, so they are written after the program, as a list of procedures. A frame whose element declares a `FORCED_PARENT` is moved, for the dump only, under the first node whose element is of that class, after its existing children: this is how subroutines end up inside a given section of the program.
-4. **The packed trees are never written in this list.** `dump` cuts them from its copy of the structure, and each one is written inside the macro of every frame parameter that references it, at the place of its placeholder.
+4. **The packed trees are never written in this list.** `create_phenotype` cuts them from its copy of the structure, and each one is written inside the macro of every frame parameter that references it, at the place of its placeholder.
 
-For each node, the dump writes, in order: `_text_before_node`; the label, if the node is the target of a reference and not the root of a packed tree; for a macro, `_text_before_macro`, its text with the placeholders replaced by the values, an optional comment with the path of the node (option `$dump_node_info`), and `_text_after_macro` (a new line by default); for a frame, `_text_before_frame` and `_text_after_frame`; then `_text_after_node`. Bunches with a `SEPARATOR` write it between their children. Each node reads the extra parameters of the elements along its path, the closest winning; see `docs/src/classes/individual/Individual/dump.md` and `_dump_frame_list.md` for the details.
+For each node, the dump writes, in order: `_text_before_node`; the label, if the node is the target of a reference and not the root of a packed tree; for a macro, `_text_before_macro`, its text with the placeholders replaced by the values, an optional comment with the path of the node (option `$dump_node_info`), and `_text_after_macro` (a new line by default); for a frame, `_text_before_frame` and `_text_after_frame`; then `_text_after_node`. Bunches with a `SEPARATOR` write it between their children. Each node reads the extra parameters of the elements along its path, the closest winning; see `create_phenotype` and `_dump_frame_list` in [`Individual`](src/classes/individual/Individual.md) for the details.
 
 ## Frame parameters
 
@@ -126,7 +126,7 @@ call = g.macro('call proc_{p}', p=g.global_reference(proc, creative_zeal=1, firs
 top = g.sequence([g.macro('main:'), g.bunch([add, jmp, branch, call], size=(5, 8)), g.macro('halt')])
 ```
 
-A random individual (`byron.rrandom.seed(0)`) is dumped as:
+A random individual (`byron.rrandom.seed(0)`) is written, with `real_nodes=True`, as:
 
 ```text
 ; Automagically written by Byron v0.8a1.dev68 on 17-Dec-2026 at 10:07:26

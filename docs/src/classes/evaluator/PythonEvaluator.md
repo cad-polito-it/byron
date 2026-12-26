@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/evaluator.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/evaluator.py) |
-| **Code time** | 22-Dec-2026 12:51:10 |
-| **Commit** | [`9cb168e`](https://github.com/cad-polito-it/byron/commit/9cb168ea1c7a260c4056acc5e5a5473ba89432d7) *feat(evaluator): add evaluation statistics with a fitness and a time table* |
-| **Doc time** | 24-Dec-2026 14:00:13 |
+| **Code time** | 26-Dec-2026 12:23:50 |
+| **Commit** | [`9cb168e`](https://github.com/cad-polito-it/byron/commit/9cb168ea1c7a260c4056acc5e5a5473ba89432d7) *feat(evaluator): add evaluation statistics with a fitness and a time table* (plus uncommitted changes) |
+| **Doc time** | 26-Dec-2026 12:23:50 |
 
 ## Overview
 
@@ -50,12 +50,12 @@ Gives the name of the class, with `/ThreadPool` or `/JobLib` for the parallel ba
 
 ## `evaluate_population`
 
-Evaluates the individuals that are not finalized, with the backend selected, and records time and fitness of each. Returns at once, logging at DEBUG, if there is nothing to evaluate.
+Evaluates the individuals without a fitness, with the backend selected, and records time and fitness of each. Returns at once, logging at DEBUG, if there is nothing to evaluate.
 
 ### Pseudocode
 
 ```text
-individuals ← [(i, ind, cook(dump(i))) for not finalized i]   # [1]
+individuals ← [(i, ind, cook(dump(i))) for i without fitness]   # [1]
 if none: log DEBUG; return                                     # [2]
 if sequential: for each: fitness_calls += 1; fitness, time ← timed_call; record    # [3]
 elif thread_pool: map timed_call over a ThreadPoolExecutor     # [4]
@@ -71,11 +71,11 @@ else: raise NotImplementedError                                # [6]
 def evaluate_population(self, population):
     # [step 1]
     individuals = [
-        (i, ind, self.cook(population.dump_individual(i))) for i, ind in population.not_finalized_individuals
+        (i, ind, self.cook(population.dump_individual(i))) for i, ind in population.individuals_without_fitness
     ]
     # [step 2]
     if not individuals:
-        byron_logging.debug("PythonEvaluator: All individuals in the population have already been finalized")
+        byron_logging.debug("PythonEvaluator: All individuals in the population have already been evaluated")
         return
 
     if self._max_workers == 1 or not self._backend:

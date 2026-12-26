@@ -28,7 +28,7 @@ Byron works on three levels:
 |---|---|---|
 | **Grammar** | The rules: constraints and checks, written as classes | `byron.g`, [`src/byron/grammar/`](src/grammar/) |
 | **Genotype** | A syntactic tree, with the references between its nodes: the genome of an [`Individual`](src/classes/individual/Individual.md), a networkx `MultiDiGraph` | [`src/byron/classes/individual.py`](files.md#byron.classes.individual) |
-| **Phenotype** | The text dump of the program, produced by `Individual.dump()` | `src/byron/classes/individual.py` |
+| **Phenotype** | The text dump of the program, produced by `Individual.create_phenotype()` and cached by `Individual.phenotype` | `src/byron/classes/individual.py` |
 
 The factories of the grammar build *classes*, not objects. Each node of a genome holds an *instance* of one of these classes. Edges of two kinds connect the nodes: `SYNTAX` edges form the **syntactic tree**, rooted in node zero; `LINK` edges are the references between nodes, such as the target of a jump.
 
@@ -187,7 +187,7 @@ end
 
 ## From the genome to the phenotype
 
-[`Individual.dump()`](src/classes/individual/Individual.md) visits the syntactic tree depth-first from node zero, following the order of the `SYNTAX` edges, and concatenates the text of each node:
+[`Individual.create_phenotype()`](src/classes/individual/Individual.md) visits the syntactic tree depth-first from node zero, following the order of the `SYNTAX` edges, and concatenates the text of each node:
 
 1. `_text_before_node`, then the label `_label` if the node is the target of a reference;
 2. for a macro, `_text_before_macro`, the macro text with its placeholders replaced by the parameter values, and `_text_after_macro` (a newline by default);
@@ -207,7 +207,9 @@ The packed trees of frame parameters are skipped by the visit. Where a macro has
 | `id` | A unique integer from the counter `'individual'` of `IDS`. |
 | `genome` (or `G`) | The `MultiDiGraph`. |
 | `top_frame` | The top frame class, from the graph attributes. |
-| `fitness` | A [`FitnessABC`](src/classes/fitness/FitnessABC.md), set once by the evaluator; `finalized` tells whether it is set. |
+| `fitness` | A [`FitnessABC`](src/classes/fitness/FitnessABC.md), set once by the evaluator; `has_fitness` tells whether it is set. |
+| `finalized` | Whether the genotype is final: true from the moment the genetic operator returns the individual. Its genome must not change any more, which the paranoia checks verify; only then can the fitness be set. |
+| `phenotype` | The text of the program, cached once the individual is finalized. |
 | `lineage` | A [`Lineage(operator, parents)`](src/classes/individual/Lineage.md): the operator that created the individual, and its parents as `weakref.proxy` objects, which may die before the offspring is evaluated. |
 | `age` | An [`Age(birth, apparent_age)`](src/classes/individual/Age.md). |
 | `valid` | Whether all the node checks pass (see below). |

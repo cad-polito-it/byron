@@ -151,7 +151,7 @@ def test_individual_round_trip() -> None:
     original = generate_individual(top_frame=top_frame)
     copy = Individual(top_frame)
     copy.from_json(json_round_trip(original.to_json()))
-    assert copy.dump().split('\n', 1)[1] == original.dump().split('\n', 1)[1]
+    assert copy.create_phenotype().split('\n', 1)[1] == original.create_phenotype().split('\n', 1)[1]
     assert list(copy.genome.edges(keys=False)) == list(original.genome.edges(keys=False))
     assert copy.id == original.id and copy.valid
     with pytest.raises(AssertionError, match='non-empty genome'):

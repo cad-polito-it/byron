@@ -58,7 +58,7 @@ def individuals(top_frame: type, number: int) -> list[Individual]:
 
 def body(individual: Individual) -> list[str]:
     """The lines of the canonic phenotype, without the header."""
-    return individual.canonic_representation.dump().strip().splitlines()[1:]
+    return individual.create_phenotype().strip().splitlines()[1:]
 
 
 def alternatives(individual: Individual) -> list[ParameterAlternative]:

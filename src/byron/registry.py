@@ -242,7 +242,8 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
             assert all(isinstance(i, Individual) for i in offspring), (
                 f"{PARANOIA_TYPE_ERROR}: offspring {offspring!r}: expected list['Individual']"
             )
-            for i in offspring:
+            # an operator may return individuals that another one finalized
+            for i in (i for i in offspring if not i.finalized):
                 i.discard_useless_components()
                 # NOTE[GX]: sort the children of every node by the `_order`
                 # of their element, before the checks, so that an order the
@@ -261,6 +262,8 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
             brood = Brood(len(offspring))
             for i in offspring:
                 i._lineage = Lineage(wrapper, tuple(weakref.proxy(a) for a in parents), brood)
+                # NOTE[GX]: from here on the genotype is final (26-dec-2026)
+                i.finalize()
             if offspring:
                 wrapper.stats.offspring += len(offspring)
             else:

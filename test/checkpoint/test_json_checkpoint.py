@@ -75,7 +75,9 @@ def ones(text: str) -> float:
 
 def phenotypes(population: Population) -> list[str]:
     """The phenotypes, without the header, which holds a timestamp."""
-    return [i.dump(population.population_extra_parameters).split('\n', 1)[1] for i in population.individuals]
+    return [
+        i.create_phenotype(population.population_extra_parameters).split('\n', 1)[1] for i in population.individuals
+    ]
 
 
 @pytest.fixture(scope='module')
@@ -125,7 +127,7 @@ def test_checkpoint_is_readable_json(run: tuple[type, Population], tmp_path: Pat
     data = json.loads((tmp_path / 'checkpoint.json').read_text(encoding='utf-8'))
     assert data['grammar'] == byron.g.signature(population.top_frame).description
     assert [d['phenotype'] for d in data['individuals']] == [
-        i.dump(population.population_extra_parameters) for i in population.individuals
+        i.create_phenotype(population.population_extra_parameters, real_nodes=True) for i in population.individuals
     ]
     # always the whole state: grammar, population, parameters, run
     assert {'grammar', 'generation', 'extra_parameters', 'ea_state', 'individuals', 'state'} <= data.keys()

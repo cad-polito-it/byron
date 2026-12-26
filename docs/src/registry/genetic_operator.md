@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`registry.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/registry.py) |
-| **Code time** | 21-Dec-2026 14:21:31 |
-| **Commit** | [`c9cb92a`](https://github.com/cad-polito-it/byron/commit/c9cb92acac92cc7d39938c257b11faf96a9b38e1) *feat(operators)!: abort no-op offspring and count outcomes per call* |
-| **Doc time** | 24-Dec-2026 14:00:13 |
+| **Code time** | 26-Dec-2026 12:23:50 |
+| **Commit** | [`c9cb92a`](https://github.com/cad-polito-it/byron/commit/c9cb92acac92cc7d39938c257b11faf96a9b38e1) *feat(operators)!: abort no-op offspring and count outcomes per call* (plus uncommitted changes) |
+| **Doc time** | 26-Dec-2026 12:23:50 |
 
 ## Overview
 
@@ -23,10 +23,11 @@ decorator(func): wrapper(*args, **kwargs):                                      
     try offspring ← func(...)                                                          # [5]
     on ByronOperatorFailure: count its reason; offspring ← []                          # [5]
     if offspring = None: offspring ← []; assert all are individuals                    # [5]
-    for i ∈ offspring: discard useless components; reorder the genome                  # [6]
+    for i ∈ offspring not finalized: discard useless components; reorder the genome    # [6]
     offspring ← valid ones                                                             # [7]
     offspring ← those with a fingerprint unlike every parent's                         # [8]
     brood ← Brood(|offspring|); each i gets a Lineage(wrapper, parents, brood)         # [9]
+    finalize each i: from here on its genotype is final                                # [9]
     if offspring: stats.offspring += |offspring| else: stats.aborts += 1               # [10]
     return offspring
 tag the wrapper, set num_parents, stats, abort_reasons; register it                    # [11]
@@ -69,7 +70,8 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
                     offspring = []
 
             assert all(isinstance(i, Individual) for i in offspring), ...
-            for i in offspring:
+            # an operator may return individuals that another one finalized
+            for i in (i for i in offspring if not i.finalized):
                 # [step 6]
                 # NOTE[GX]: sort the children of every node by the `_order`
                 # of their element, before the checks, so that an order the
@@ -93,6 +95,8 @@ def genetic_operator(*, num_parents: int | None = 1) -> Callable[[Callable[..., 
             brood = Brood(len(offspring))
             for i in offspring:
                 i._lineage = Lineage(wrapper, tuple(weakref.proxy(a) for a in parents), brood)
+                # NOTE[GX]: from here on the genotype is final (26-dec-2026)
+                i.finalize()
             # [step 10]
             if offspring:
                 wrapper.stats.offspring += len(offspring)

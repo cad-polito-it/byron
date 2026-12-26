@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`show_element.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/show_element.py) |
-| **Code time** | 24-Dec-2026 12:56:41 |
-| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Code time** | 26-Dec-2026 12:23:50 |
+| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* (plus uncommitted changes) |
+| **Doc time** | 26-Dec-2026 12:23:50 |
 
 ## Overview
 
@@ -70,7 +70,7 @@ def as_text(
         parameters['$dump_node_info'] = node_info
     # [step 7]
     individual.genome.nodes[NODE_ZERO]['$omit_from_dump'] = True
-    dump = individual.dump(parameters)
+    dump = individual.create_phenotype(parameters, real_nodes=True)
     del individual.genome.nodes[NODE_ZERO]['$omit_from_dump']
     # [step 8]
     if notebook_mode:

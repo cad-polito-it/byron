@@ -44,7 +44,7 @@ def _operator_id(op: Callable) -> str:
 
 def phenotype(individual: Individual) -> str:
     """Returns the phenotype without the header, which holds a timestamp."""
-    return individual.dump().split('\n', 1)[1]
+    return individual.create_phenotype().split('\n', 1)[1]
 
 
 def get_bunch(individual: Individual, kind: type = MacroBunch) -> tuple[int, tuple[int, ...]]:
@@ -117,7 +117,7 @@ def test_random_individual(top_frame: type) -> None:
     assert len(offspring) == 1
     check_consistency(offspring[0], top_frame)
     assert offspring[0].lineage.operator == random_individual
-    assert not offspring[0].finalized
+    assert offspring[0].finalized and not offspring[0].has_fitness
 
 
 @pytest.mark.parametrize('mutation', MUTATIONS, ids=_operator_id)

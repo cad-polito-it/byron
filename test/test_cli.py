@@ -296,9 +296,9 @@ def test_export_normalizes_the_ids(references: tuple[byron.classes.population.Po
     for row in csv.DictReader((Path('normal') / 'index.csv').open(encoding='utf-8')):
         individual = next(i for i in population.individuals if str(i.id) == row['id'])
         body = Path('normal', row['file']).read_text(encoding='utf-8').split('\n', 1)[1]
-        assert body == individual.canonic_representation.dump(extra).split('\n', 1)[1]
+        assert body == individual.create_phenotype(extra).split('\n', 1)[1]
         body = Path('saved', row['file']).read_text(encoding='utf-8').split('\n', 1)[1]
-        assert body == individual.dump(extra).split('\n', 1)[1]
+        assert body == individual.create_phenotype(extra, real_nodes=True).split('\n', 1)[1]
 
 
 def test_default_checkpoint_is_the_most_recent_and_logs_the_ignored(

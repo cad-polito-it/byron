@@ -49,7 +49,7 @@ else:
         resume=True,
         **target,
     )
-texts = ''.join(i.dump().split('\\n', 1)[1] + str(i.fitness) for i in population.individuals)
+texts = ''.join(i.create_phenotype().split('\\n', 1)[1] + str(i.fitness) for i in population.individuals)
 print(population.generation, hashlib.sha256(texts.encode()).hexdigest())
 '''
 

@@ -56,7 +56,7 @@ def frame_parameters(individual: Individual) -> list[ParameterFrameABC]:
 
 def body(individual: Individual) -> str:
     """The phenotype without the header line."""
-    return individual.dump().split('\n', 1)[1]
+    return individual.create_phenotype().split('\n', 1)[1]
 
 
 def check_genome(individual: Individual) -> None:
@@ -81,7 +81,7 @@ def test_stripped_tree_is_written_in_its_macro() -> None:
     top_frame = byron.g.sequence([byron.g.bunch([assignment], size=(3, 6))])
     byron.rrandom.seed(42)
     individual = generate_individual(top_frame=top_frame)
-    lines = individual.dump().splitlines()
+    lines = individual.create_phenotype().splitlines()
     assert sum('Automagically' in line for line in lines) == 1
     assert all(re.fullmatch(f'a = {EXPRESSION}', line) for line in lines[1:]), lines
     parameters = frame_parameters(individual)
@@ -209,7 +209,7 @@ def test_mutation_replaces_the_tree(creative_zeal: int | float) -> None:
     assignment = byron.g.macro('a = {e}', e=byron.g.frame_parameter(make_expression(), creative_zeal=creative_zeal))
     top_frame = byron.g.sequence([byron.g.bunch([assignment], size=(3, 6))])
     byron.rrandom.seed(42)
-    individual = generate_individual(top_frame=top_frame)
+    individual = generate_individual(top_frame=top_frame).clone
     parameters = frame_parameters(individual)
     before = [p.value for p in parameters]
 
@@ -320,14 +320,14 @@ def test_partial_mutation_of_a_shared_tree() -> None:
     assignment = byron.g.macro('a = {e}', e=byron.g.frame_parameter(make_formula(), creative_zeal=0))
     top_frame = byron.g.sequence([byron.g.bunch([assignment], size=(3, 6))])
     byron.rrandom.seed(42)
-    individual = generate_individual(top_frame=top_frame)
+    individual = generate_individual(top_frame=top_frame).clone
     parameters = frame_parameters(individual)
     (old_tree,) = {p.value for p in parameters}
     while parameters[0].value == old_tree:
         try:
             parameters[0].mutate(0.9)
         except ByronOperatorFailure:
-            individual = generate_individual(top_frame=top_frame)  # too deep
+            individual = generate_individual(top_frame=top_frame).clone  # too deep
             parameters = frame_parameters(individual)
             (old_tree,) = {p.value for p in parameters}
     assert len({p.value for p in parameters}) == 1
@@ -435,7 +435,7 @@ def test_discard_removes_a_stale_tree_that_references_a_live_one() -> None:
     shared = byron.g.macro('{z}', z=byron.g.frame_parameter(leaf, creative_zeal=0))
     top_frame = byron.g.sequence([outer, shared])
     byron.rrandom.seed(42)
-    individual = generate_individual(top_frame=top_frame)
+    individual = generate_individual(top_frame=top_frame).clone
     G = individual.genome
     # y and z have the same class: tell them apart by their macro
     (x,) = [G.nodes[n]['x'] for n in G if type(G.nodes[n]['_selement']) is outer]

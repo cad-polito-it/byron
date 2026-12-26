@@ -40,7 +40,7 @@ def test_golang_individuals_compile(tmp_path: Path) -> None:
     byron.rrandom.seed(42)
     programs = list()
     for k in range(NUM_INDIVIDUALS):
-        programs.append(generate_individual(top_frame=top_frame).dump())
+        programs.append(generate_individual(top_frame=top_frame).create_phenotype())
         (tmp_path / 'onemax.go').write_text(programs[-1], encoding='utf-8')
         build = subprocess.run(
             ['go', 'build', '-o', 'onemax', 'onemax.go', 'main.go'], cwd=tmp_path, capture_output=True, encoding='utf-8'

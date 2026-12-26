@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/_individual_as.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/_individual_as.py) |
-| **Code time** | — |
+| **Code time** | 26-Dec-2026 12:23:50 |
 | **Commit** | — *not committed (plus uncommitted changes)* |
-| **Doc time** | 25-Dec-2026 16:47:57 |
+| **Doc time** | 26-Dec-2026 12:23:50 |
 
 ## Overview
 
@@ -14,7 +14,7 @@ Returns the text (safe dump) of every macro of an individual, by node, `NODE_ZER
 ## Pseudocode
 
 ```text
-individual.dump()   # numbers the counters                  # [1]
+individual.create_phenotype(real_nodes=True)   # numbers the counters                  # [1]
 return {n: safe_dump(n) for macros n, NODE_ZERO included}   # [2]
 ```
 
@@ -23,7 +23,7 @@ return {n: safe_dump(n) for macros n, NODE_ZERO included}   # [2]
 ```python
 def _macro_texts(individual: Any) -> dict[int, str]:
     # [step 1]
-    individual.dump()
+    individual.create_phenotype(real_nodes=True)
     # [step 2]
     return {
         n: NodeView(NodeReference(individual.genome, n)).safe_dump

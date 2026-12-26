@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/population.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/population.py) |
-| **Code time** | 22-Dec-2026 12:51:02 |
-| **Commit** | [`de4cbf1`](https://github.com/cad-polito-it/byron/commit/de4cbf17145b14c2635315bffbe2353449dbf578) *feat(ea): show the operator picker table, inactive operators on request* |
-| **Doc time** | 25-Dec-2026 18:44:14 |
+| **Code time** | 26-Dec-2026 12:23:50 |
+| **Commit** | [`de4cbf1`](https://github.com/cad-polito-it/byron/commit/de4cbf17145b14c2635315bffbe2353449dbf578) *feat(ea): show the operator picker table, inactive operators on request* (plus uncommitted changes) |
+| **Doc time** | 26-Dec-2026 12:23:50 |
 
 ## Overview
 
@@ -74,11 +74,11 @@ Property and setter: the current generation number.
 
 Magic method: enumerates the individuals, as `(index, individual)`.
 
-## `not_finalized_individuals`
+## `individuals_without_fitness`
 
 Property: the `(index, individual)` pairs of the individuals without a fitness.
 
-## `finalized_individuals`
+## `individuals_with_fitness`
 
 Property: the `(index, individual)` pairs of the individuals with a fitness.
 
@@ -180,7 +180,7 @@ def to_json(self) -> dict:
         user_warning(f"Population: the extra parameters {', '.join(unsaved)} are not saved: ...")
     self._unsaved_parameters = unsaved
     # [step 3]
-    phenotypes = [i.dump(extra_parameters) for i in self._individuals]
+    phenotypes = [i.create_phenotype(extra_parameters, real_nodes=True) for i in self._individuals]
     # [step 4]
     return {
         'format': POPULATION_FORMAT,
@@ -284,7 +284,7 @@ def _check_signatures(self, individuals) -> None:
 
 ## `__iadd__`
 
-Adds individuals (`population += [...]`): starts a new generation, sets the birth of each to it and its apparent age to 0, appends them, and remembers them if there is a memory. Asserts (paranoia) that they are [`Individual`](../individual/Individual.md)s and consistent, and warns about those of a different grammar.
+Adds individuals (`population += [...]`): finalizes them, which has no effect on the offspring of the operators, already finalized; starts a new generation, sets the birth of each to it and its apparent age to 0, appends them, and remembers them if there is a memory. Asserts (paranoia) that they are [`Individual`](../individual/Individual.md)s and consistent, and warns about those of a different grammar.
 
 ### Pseudocode
 
@@ -292,7 +292,7 @@ Adds individuals (`population += [...]`): starts a new generation, sets the birt
 assert types and run_paranoia_checks of each                 # [1]
 _check_signatures(individuals)                               # [2]
 generation += 1                                              # [3]
-for each: age.birth ← generation; apparent_age ← 0; append   # [4]
+for each: finalize; age.birth ← generation; apparent_age ← 0; append   # [4]
 if memory: memory ∪= individuals                             # [5]
 return self                                                  # [6]
 ```
@@ -311,6 +311,7 @@ def __iadd__(self, individual) -> Self:
     self._generation += 1
     # [step 4]
     for i in individual:
+        i.finalize()  # no effect on the offspring of the operators
         i.age.birth = self._generation
         i.age.apparent_age = 0
         self._individuals.append(i)
@@ -348,7 +349,7 @@ Magic method.
 
 ## `dump_individual`
 
-Returns the phenotype of an individual (given by index or object): the dump of its canonic representation, with the extra parameters of the population overridden by those given.
+Returns the phenotype of an individual (given by index or object): with the extra parameters of the population overridden by those given. If the result is the standard parameters, the text is [`Individual.phenotype`](../individual/Individual.md#phenotype), which is cached; otherwise, it is created at every call.
 
 ```python
 def dump_individual(self, ind, extra_parameters=None) -> str:
@@ -357,12 +358,15 @@ def dump_individual(self, ind, extra_parameters=None) -> str:
     if extra_parameters is None:
         extra_parameters = dict()
     assert extra_parameters is None or check_valid_type(extra_parameters, dict)
-    return ind.canonic_representation.dump(self.population_extra_parameters | extra_parameters)
+    parameters = self.population_extra_parameters | extra_parameters
+    if parameters == DEFAULT_EXTRA_PARAMETERS | DEFAULT_OPTIONS:
+        return ind.phenotype
+    return ind.create_phenotype(parameters)
 ```
 
 ### Known bugs
 
-- **L30** (Low): every evaluation clones and relabels the individual (`canonic_representation`).
+- **L30** (Low): the first evaluation, or every call with extra parameters other than the standard ones, clones and relabels the individual (`canonic_representation`).
 
 ## `evaluate`
 
