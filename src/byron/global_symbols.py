@@ -72,7 +72,7 @@ import multiprocessing
 import sys
 from collections import defaultdict
 
-__version__ = "0.8a2.dev5"
+__version__ = "0.8a2.dev6"
 __date__ = "26-12-2026"
 __codename__ = "Don Juan"
 __author__ = "Giovanni Squillero and Alberto Tonda"
