@@ -21,3 +21,20 @@ The fingerprint is what `==` compares: two individuals are equal if they have th
 2. **Paranoia checks.** When an individual is finalized, Byron stores its fingerprint. Later checks, e.g., when its fitness is set, compare it with that of the current genome, and fail if the genotype has changed in the meantime. Under `python -O` nothing is checked (see [Paranoia](../paranoia.md)).
 3. **Equality and hashing.** `==`, `in` and the sets of individuals use the fingerprint, so a set keeps one individual per genotype; only finalized individuals can be put in a set. The fitness is not compared: two equal individuals may have different fitnesses, e.g., with a noisy fitness function. A [`Population`](../src/classes/population/Population.md) does not rely on `==`, and may hold several individuals with the same genotype.
 4. **Entropy.** The symbols of an individual come from the fingerprints of its nodes, with and without their positions (see [`Individual.symbols`](../src/classes/individual/Individual.md#symbols)). The [entropy of the population](../src/classes/population/Population.md#entropy), the 𝐻 in the logs, measures how diverse they are.
+
+## What is DeltaEntropy?
+
+The DeltaEntropy (Δ𝐻) of an individual is **how much it contributes to the diversity of its population**. It is the [entropy of the population](../src/classes/population/Population.md#entropy) minus the entropy the population would have without that individual, in bits:
+
+- **positive**: the individual adds diversity, as it holds symbols that are rare or absent in the others;
+- **close to zero**: removing the individual would hardly change the diversity;
+- **negative**: the individual reduces the diversity, as it repeats symbols that are already common. For example, in a population of many clones and one different individual, the clones have a negative Δ𝐻, and the different one a positive Δ𝐻.
+
+The property [`Population.delta_entropies`](../src/classes/population/Population.md#delta_entropies) lists the values in the order of the individuals:
+
+```python
+for individual, delta in zip(population.individuals, population.delta_entropies):
+    print(f"{individual}: {delta:+.4f}")
+```
+
+Δ𝐻 is not a property of the individual alone: it depends on all the others, so the same individual has different values in different populations. It is not stored, but calculated from the current population each time the property is read. It says nothing about the fitness, and [`simple_ea`](../src/ea/simple_ea/simple_ea.md) does not use it to select or discard individuals: it only shows that of the best one in its log, e.g., `🍀 𝐢87 ⚝3 ┈ 70Ƒ ┈ Δ𝐻 +0.0123`.
