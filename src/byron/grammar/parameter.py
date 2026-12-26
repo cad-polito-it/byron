@@ -24,6 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 # v1.1 / December 2026 / Claude Code (CC)
+# v1.2 / December 2026 / Claude Code (CC)
 
 __all__ = [
     'array_parameter',
@@ -32,10 +33,13 @@ __all__ = [
     'counter_parameter',
     'float_array_parameter',
     'float_parameter',
+    'ieee_float_parameter',
     'integer_parameter',
 ]
 
 import math
+import struct
+import sys
 from collections.abc import Collection, Hashable, Iterable
 from functools import cache, lru_cache
 from numbers import Number
@@ -68,6 +72,10 @@ from byron.user_messages import (
 # width of the range, and the draws of a normal step before clipping
 _SIGMA_MIN_FRACTION = 1e-12
 _NORMAL_STEP_TRIES = 10
+
+# by number of bits of an IEEE 754 format: the `struct` codes of the value and
+# of its bit pattern, and the number of bits of the mantissa
+_IEEE_FORMATS = {16: ('e', 'H', 10), 32: ('f', 'I', 23), 64: ('d', 'Q', 52)}
 
 
 # NOTE[GX]: `_numeric` was split in `_integer` and `_float`: integers creep,
@@ -122,8 +130,12 @@ def _integer(min_: int, max_: int) -> type[ParameterIntegerABC]:
     return T
 
 
+# NOTE[GX]: `key` is the repr of the initial value: the cache would not tell
+# -0.0 from 0.0 (26-dec-2026)
 @cache
-def _float(min_: float, max_: float, sigma: float) -> type[ParameterFloatABC]:
+def _float(
+    min_: float, max_: float, sigma: float, initial: float | tuple[float, float] | None = None, key: str = 'None'
+) -> type[ParameterFloatABC]:
     """Returns a float parameter class in the range [`min_`, `max_`)."""
 
     class T(ParameterFloatABC):
@@ -135,6 +147,7 @@ def _float(min_: float, max_: float, sigma: float) -> type[ParameterFloatABC]:
         MIN = min_
         MAX = max_
         SIGMA = sigma
+        INITIAL = initial
 
         def __init__(self) -> None:
             super().__init__()
@@ -153,10 +166,15 @@ def _float(min_: float, max_: float, sigma: float) -> type[ParameterFloatABC]:
             return isinstance(obj, float) and min_ <= obj < max_
 
         def mutate(self, strength: float = 1.0) -> None:
-            """Mutates the value: random if `strength` is 1, else a step."""
+            """Mutates the value: drawn anew if `strength` is 1, else a step."""
             if strength == 1.0 or self._value is None:
                 self._sigma = sigma
-                self.value = rrandom.random_float(min_, max_)
+                if initial is None:
+                    self.value = rrandom.random_float(min_, max_)
+                elif isinstance(initial, tuple):
+                    self.value = rrandom.random_float(*initial)
+                else:
+                    self.value = initial
             else:
                 # NOTE[GX]: ES-like mutation, first sigma adapts itself, then
                 # the value takes a normal step of that sigma (22-dec-2026)
@@ -165,6 +183,123 @@ def _float(min_: float, max_: float, sigma: float) -> type[ParameterFloatABC]:
 
     T._patch_info(name=f'Float[{min_}–{max_})')
     return T
+
+
+def _ieee_round(value: float, bits: int) -> float:
+    """Rounds a value to the nearest one of an IEEE 754 format."""
+    code = '<' + _IEEE_FORMATS[bits][0]
+    return struct.unpack(code, struct.pack(code, value))[0]
+
+
+def _ieee_to_ordinal(value: float, bits: int) -> int:
+    """Returns the position of a value among those of its format.
+
+    Consecutive values have consecutive positions; 0.0 is at 0, -0.0 at -1.
+    """
+    code, raw_code, _ = _IEEE_FORMATS[bits]
+    raw = struct.unpack('<' + raw_code, struct.pack('<' + code, value))[0]
+    sign = 1 << (bits - 1)
+    return sign - raw - 1 if raw & sign else raw
+
+
+def _ieee_from_ordinal(ordinal: int, bits: int) -> float:
+    """Returns the value at a position, the inverse of `_ieee_to_ordinal`."""
+    code, raw_code, _ = _IEEE_FORMATS[bits]
+    raw = ordinal if ordinal >= 0 else (1 << (bits - 1)) - ordinal - 1
+    return struct.unpack('<' + code, struct.pack('<' + raw_code, raw))[0]
+
+
+def _ieee_bounds(min_: float, max_: float, bits: int) -> tuple[float, float]:
+    """Returns the first and the last value of a format in [`min_`, `max_`)."""
+    first, last = _ieee_round(min_, bits), _ieee_round(max_, bits)
+    if first < min_:
+        first = _ieee_from_ordinal(_ieee_to_ordinal(first, bits) + 1, bits)
+    while last >= max_:  # twice for a zero, as -0.0 is not below 0.0
+        last = _ieee_from_ordinal(_ieee_to_ordinal(last, bits) - 1, bits)
+    return first, last
+
+
+# NOTE[GX]: a small mutation steps over representable values, so it is relative
+# to the magnitude: a step in the value would be lost among 600 orders of
+# magnitude (26-dec-2026)
+@cache
+def _ieee_float(bits: int, initial: float | tuple[float, float], key: str) -> type[ParameterFloatABC]:
+    """Returns the class of a finite float of an IEEE 754 format."""
+    mantissa = _IEEE_FORMATS[bits][2]
+    largest = (2 - 2**-mantissa) * 2.0 ** (2 ** (bits - mantissa - 2) - 1)
+    top = _ieee_to_ordinal(largest, bits)
+    # a step of one binade, i.e., a factor of about 2
+    sigma = float(2**mantissa)
+
+    class T(ParameterFloatABC):
+        """A finite float of an IEEE 754 format, both ends included."""
+
+        __slots__ = []  # Preventing the automatic creation of __dict__
+
+        TYPE = float
+        BITS = bits
+        MIN = -largest
+        MAX = largest
+        SIGMA = sigma
+        INITIAL = initial
+        DEFAULT_INITIAL = (-1.0, 1.0)
+
+        def __init__(self) -> None:
+            super().__init__()
+            self._sigma = sigma
+
+        def run_paranoia_checks(self) -> bool:
+            """Checks that the value belongs to the format and sigma is
+            positive.
+            """
+            assert self.is_correct(self.value), f"{PARANOIA_TYPE_ERROR}: not a finite float of {bits} bits"
+            assert self._sigma > 0, f"{PARANOIA_VALUE_ERROR}: invalid sigma {self._sigma}: expected a value > 0"
+            return super().run_paranoia_checks()
+
+        def is_correct(self, obj: Any) -> bool:
+            """Tells whether `obj` is a finite float of the format."""
+            return isinstance(obj, float) and -largest <= obj <= largest and _ieee_round(obj, bits) == obj
+
+        def mutate(self, strength: float = 1.0) -> None:
+            """Mutates the value: drawn anew if `strength` is 1, else a step."""
+            if strength == 1.0 or self._value is None:
+                self._sigma = sigma
+                if isinstance(initial, tuple):
+                    # a weighted mean, as `max - min` may overflow
+                    r = rrandom.random_float(0, 1)
+                    first, last = _ieee_bounds(*initial, bits)
+                    self.value = min(max(_ieee_round(initial[0] * (1 - r) + initial[1] * r, bits), first), last)
+                else:
+                    self.value = initial
+            else:
+                self._sigma = max(1.0, _adapt_sigma(self._sigma, strength, 2.0**bits))
+                ordinal = _ieee_to_ordinal(self._value, bits) + round(rrandom.normal(0, self._sigma))
+                self.value = _ieee_from_ordinal(min(max(ordinal, -top - 1), top), bits)
+
+    T._patch_info(name=f'Float{bits}[]')
+    return T
+
+
+def _check_initial_value(initial_value: Any, min_: float, max_: float, *, closed: bool) -> bool:
+    """Checks a number, or a tuple `(min, max)`, against the range of a float.
+
+    A number must be finite and in [`min_`, `max_`), or in [`min_`, `max_`] if
+    `closed`; a tuple must be a non-empty range within `min_` and `max_`.
+    """
+    if isinstance(initial_value, Number):
+        assert math.isfinite(initial_value) and (min_ <= initial_value < max_ or (closed and initial_value == max_)), (
+            f"{PARANOIA_VALUE_ERROR}: invalid initial value {initial_value}: expected a value in {min_}–{max_}"
+        )
+        return True
+    assert check_valid_type(initial_value, tuple)
+    assert check_valid_length(initial_value, 2, 3)
+    low, high = initial_value
+    assert check_valid_type(low, Number)
+    assert check_valid_type(high, Number)
+    assert math.isfinite(low) and math.isfinite(high) and min_ <= low < high <= max_, (
+        f"{PARANOIA_VALUE_ERROR}: invalid initial range {initial_value}: expected min < max within {min_}–{max_}"
+    )
+    return True
 
 
 def _adapt_sigma(sigma: float, strength: float, width: float) -> float:
@@ -263,18 +398,64 @@ def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
     return _integer(int(min_), int(max_))
 
 
-def float_parameter(min_: float, max_: float, *, sigma: float = 0.8) -> type[ParameterABC]:
+def float_parameter(
+    min_: float, max_: float, *, sigma: float = 0.8, initial_value: float | tuple[float, float] | None = None
+) -> type[ParameterABC]:
     r"""A Float parameter: a float in the half-open range [min_, max_).
 
     It mutates as in an evolution strategy: each instance has its own
     standard deviation, `sigma` when the value is drawn, that adapts itself
     at each mutation (see `_adapt_sigma`).
+
+    A value is drawn when it is new and at each mutation of strength 1: it is
+    `initial_value`, if a number, or a uniform draw in it, if a tuple
+    `(min, max)`, or in the whole range, if `None`.
     """
     assert check_valid_type(min_, Number)
     assert check_valid_type(max_, Number)
     assert check_valid_type(sigma, Number)
     assert check_value_range(sigma, min_=math.ulp(0.0))  # (i.e., sigma > 0)
-    return _float(float(min_), float(max_), float(sigma))
+    if initial_value is None:
+        return _float(float(min_), float(max_), float(sigma))
+    assert _check_initial_value(initial_value, min_, max_, closed=False)
+    if isinstance(initial_value, tuple):
+        initial = (float(initial_value[0]), float(initial_value[1]))
+    else:
+        initial = float(initial_value)
+    return _float(float(min_), float(max_), float(sigma), initial, repr(initial))
+
+
+def ieee_float_parameter(bits: int, *, initial_value: float | tuple[float, float] = (-1, 1)) -> type[ParameterABC]:
+    r"""An IEEE 754 parameter: any finite float of the format of `bits` bits.
+
+    Parameters
+    ----------
+    bits : int
+        The size of the format: 16, 32 or 64.
+    initial_value : float | tuple[float, float]
+        The value drawn when it is new and at each mutation of strength 1: a
+        number, rounded to the format, or a uniform draw in the range
+        `(min, max)`. Smaller mutations move over the whole format.
+
+    Returns
+    -------
+    type[ParameterABC]
+        The parameter class, the same for equal arguments.
+    """
+    assert check_valid_type(bits, int)
+    assert bits in _IEEE_FORMATS, (
+        f"{PARANOIA_VALUE_ERROR}: invalid number of bits {bits}: expected 16, 32 or 64 — Python has no binary128"
+    )
+    largest = {16: 65504.0, 32: float.fromhex('0x1.fffffep127'), 64: sys.float_info.max}[bits]
+    assert _check_initial_value(initial_value, -largest, largest, closed=True)
+    if isinstance(initial_value, tuple):
+        initial = (float(initial_value[0]), float(initial_value[1]))
+        assert _ieee_bounds(*initial, bits)[0] < initial[1], (
+            f"{PARANOIA_VALUE_ERROR}: empty initial range {initial}: expected a value of {bits} bits in it"
+        )
+    else:
+        initial = _ieee_round(initial_value, bits)
+    return _ieee_float(bits, initial, repr(initial))
 
 
 @lru_cache(maxsize=None, typed=True)
@@ -403,7 +584,9 @@ def _array_parameter_str(symbols: tuple[str], length: int, sep: str) -> type[Par
                 ]
             self.value = sep.join(self._raw_value)
 
-    shown = sep.join(symbols) if len(symbols) <= 16 else f"{symbols[0]}…{symbols[-1]}"
+    glue = '┊' if max(sizes) > 1 else sep  # words would run into each other
+    dots = '┊…┊' if max(sizes) > 1 else '…'
+    shown = glue.join(symbols) if len(symbols) <= 5 else f"{symbols[0]}{dots}{symbols[-1]}"
     T._patch_info(name=f"Array[{shown}ｘ{length}]")
     return T
 

@@ -9,7 +9,7 @@
 
 ## Overview
 
-Base class of the parameters whose value is a float in a half-open range `[MIN, MAX)`. The classes are created by [`byron.g.float_parameter`](../../grammar/parameter/float_parameter.md) and mutate as in an evolution strategy: each instance carries its own standard deviation, `_sigma`, which adapts at every mutation; a new instance starts with `SIGMA`.
+Base class of the parameters whose value is a float in a half-open range `[MIN, MAX)`. The classes are created by [`byron.g.float_parameter`](../../grammar/parameter/float_parameter.md) and [`byron.g.ieee_float_parameter`](../../grammar/parameter/ieee_float_parameter.md) (whose range includes both ends) and mutate as in an evolution strategy: each instance carries its own standard deviation, `_sigma`, which adapts at every mutation; a new instance starts with `SIGMA`.
 
 ## `to_json`
 

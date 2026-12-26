@@ -108,6 +108,13 @@ def test_recursive_grammar() -> None:
     assert 0 in signature.description['elements'][signature.description['elements'][0]['alternatives'][1]]['children']
 
 
+def test_strip_of_a_bnf_is_in_the_signature() -> None:
+    options = [{}, {'strip': ' '}, {'strip': ''}, {'strip': 'sympy'}, {'strip': None}]
+    digests = [byron.g.signature(byron.g.bnf([['x'], ['-', byron.g.SELF]], **o)).digest for o in options]
+    assert digests[0] == digests[1]
+    assert len(set(digests)) == 4
+
+
 def test_signature_is_stable_across_processes() -> None:
     """Class ids contain a UUID, which the signature must not depend on."""
     script = GRAMMAR + "print(byron.g.signature(top_frame).digest)"

@@ -163,14 +163,22 @@ class ParameterIntegerABC(ParameterABC):
 class ParameterFloatABC(ParameterABC):
     """Parameter whose value is a float in a half-open range.
 
-    Classes are created by `byron.g.float_parameter`; they mutate as in an
-    evolution strategy: each instance carries its own standard deviation,
+    Classes are created by `byron.g.float_parameter` and
+    `byron.g.ieee_float_parameter`, whose range includes both ends; they
+    mutate as in an evolution strategy: each instance carries its own
+    standard deviation,
     `_sigma`, that adapts itself at each mutation.
 
     Attributes
     ----------
     SIGMA : float
         The standard deviation of a new instance.
+    INITIAL : float | tuple[float, float] | None
+        The value, or the range, of a draw; `None` is the whole range.
+    DEFAULT_INITIAL : float | tuple[float, float] | None
+        The `INITIAL` of a class created with no `initial_value`.
+    BITS : int | None
+        The size of the IEEE 754 format, if the values are those of one.
     """
 
     __slots__ = ['_sigma']  # Preventing the automatic creation of __dict__
@@ -179,6 +187,9 @@ class ParameterFloatABC(ParameterABC):
     MIN: float
     MAX: float
     SIGMA: float
+    INITIAL: float | tuple[float, float] | None = None
+    DEFAULT_INITIAL: float | tuple[float, float] | None = None
+    BITS: int | None = None
     _sigma: float
 
     def to_json(self) -> dict:
@@ -468,8 +479,9 @@ class ParameterFrameABC(ParameterStructuralABC):
     CREATIVE_ZEAL : int | float
         How eagerly the parameter creates a new tree instead of sharing one.
     STRIP : str | Callable[[str], str] | None
-        How the text of the tree is processed: `'strip'` dumps it with the
-        option `$stripped`, `'sympy'` also simplifies it with SymPy (see
+        How the text of the tree is processed: `' '` and `''` join the texts
+        of its macros with a space or with nothing, `'sympy'` joins them with
+        a space and simplifies the result with SymPy (see
         https://docs.sympy.org/latest/modules/parsing.html, since SymPy may
         interpret some elements of the text), a callable is applied to the
         dump, and `None` leaves it as it is.

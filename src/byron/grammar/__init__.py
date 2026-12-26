@@ -67,6 +67,7 @@ from .parameter import choice_parameter as choice_parameter
 from .parameter import counter_parameter as counter_parameter
 from .parameter import float_array_parameter as float_array_parameter
 from .parameter import float_parameter as float_parameter
+from .parameter import ieee_float_parameter as ieee_float_parameter
 from .parameter import integer_parameter as integer_parameter
 from .parameter_structural_global import frame_parameter as frame_parameter
 from .parameter_structural_global import global_reference as global_reference

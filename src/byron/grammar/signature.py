@@ -269,6 +269,11 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
         d['min'], d['max'] = element.MIN, element.MAX
         if issubclass(element, ParameterFloatABC):
             d['sigma'] = element.SIGMA
+            # written only when not the default, to keep older signatures
+            if element.BITS is not None:
+                d['bits'] = element.BITS
+            if element.INITIAL != element.DEFAULT_INITIAL:
+                d['initial'] = _jsonable(element.INITIAL)
     elif issubclass(element, ParameterFloatArrayABC):
         d['kind'] = 'float_array'
         d['range'], d['length'], d['sep'] = list(element.RANGE), element.LENGTH, element.SEP
@@ -297,6 +302,9 @@ def _describe(element: type[SElement], ref: Callable[[Any], int | str]) -> dict:
         d['extra_parameters'] = _jsonable(getattr(element, 'EXTRA_PARAMETERS', dict()))
     if issubclass(element, FrameABC):
         d['max_instances'] = getattr(element, 'MAX_INSTANCES', None)
+        # written only when given, as the scope of a reference
+        if element.STRIP is not None:
+            d['strip'] = _jsonable(element.STRIP)
     d['forced_parent'] = None if element.FORCED_PARENT is None else ref(element.FORCED_PARENT)
     d['checks'] = [_describe_callable(c) for c in element.NODE_CHECKS]
     if hasattr(element, 'SIGNATURE'):

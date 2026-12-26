@@ -5,11 +5,11 @@
 | **Source** | [`grammar/parameter.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/grammar/parameter.py) |
 | **Code time** | 19-Dec-2026 10:07:31 |
 | **Commit** | [`f2809cb`](https://github.com/cad-polito-it/byron/commit/f2809cb94e8c306a05d4d4b1978b82c04d74bbc1) *style: annotate src and examples with types* |
-| **Doc time** | 26-Dec-2026 09:56:07 |
+| **Doc time** | 26-Dec-2026 12:45:23 |
 
 ## Overview
 
-Creates, and caches, the class of an array parameter of `length` symbols (strings), deriving from [`ParameterArrayABC`](../../classes/parameter/ParameterArrayABC.md), named `Array[symbolsｘlength]`, or `Array[first…lastｘlength]` with more than 16 symbols. The value is the symbols joined by `sep`; `_raw_value` keeps the list. `is_correct` matches the symbols one after the other, keeping every position where they may end, so it needs no splitting of the value; only the substrings as long as some symbol are looked up in the set of the symbols. A mutation at full strength draws every symbol; otherwise each symbol is redrawn with probability `strength` and the others stay. Used by [`array_parameter`](array_parameter.md).
+Creates, and caches, the class of an array parameter of `length` symbols (strings), deriving from [`ParameterArrayABC`](../../classes/parameter/ParameterArrayABC.md), named `Array[symbolsｘlength]`, or `Array[first…lastｘlength]` with more than 5 symbols. In the name, the symbols are separated by `┊` if any of them is longer than one character, and by `sep` otherwise; in the former case the abbreviation is `first┊…┊last`. The value is the symbols joined by `sep`; `_raw_value` keeps the list. `is_correct` matches the symbols one after the other, keeping every position where they may end, so it needs no splitting of the value; only the substrings as long as some symbol are looked up in the set of the symbols. A mutation at full strength draws every symbol; otherwise each symbol is redrawn with probability `strength` and the others stay. Used by [`array_parameter`](array_parameter.md).
 
 ## Pseudocode
 
@@ -62,7 +62,9 @@ def _array_parameter_str(symbols, length, sep):
             # [step 3]
             self.value = sep.join(self._raw_value)
 
-    shown = sep.join(symbols) if len(symbols) <= 16 else f"{symbols[0]}…{symbols[-1]}"
+    glue = '┊' if max(sizes) > 1 else sep  # words would run into each other
+    dots = '┊…┊' if max(sizes) > 1 else '…'
+    shown = glue.join(symbols) if len(symbols) <= 5 else f"{symbols[0]}{dots}{symbols[-1]}"
     T._patch_info(name=f"Array[{shown}ｘ{length}]")
     return T
 ```

@@ -2,8 +2,10 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
+import json
 import math
-from collections.abc import Iterable
+import sys
+from collections.abc import Callable, Iterable
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -294,6 +296,20 @@ class TestArrayParameterIterables:
     def test_name_of_many_symbols_is_abbreviated(self) -> None:
         assert str(parameter.array_parameter(symbols=range(1000), length=4)).count('…') == 1
 
+    @pytest.mark.parametrize(
+        ('symbols', 'name'),
+        [
+            ('10-', 'Array[-01ｘ3]'),
+            (['foo', 'bar', 'x'], 'Array[bar┊foo┊xｘ3]'),
+            ([10, 9], 'Array[9┊10ｘ3]'),
+            ('ABCDE', 'Array[ABCDEｘ3]'),
+            ('ABCDEF', 'Array[A…Fｘ3]'),
+            (range(11), 'Array[0┊…┊10ｘ3]'),
+        ],
+    )
+    def test_name(self, symbols: Iterable, name: str) -> None:
+        assert str(parameter.array_parameter(symbols=symbols, length=3)) == name
+
     def test_old_checkpoint_with_integers(self) -> None:
         p = parameter.array_parameter(symbols=range(10), length=3)()
         p.from_json({'value': '1 2 3', 'raw': [1, 2, 3]})
@@ -421,3 +437,67 @@ def test_choice_parameter_tells_types_apart() -> None:
     assert byron.g.choice_parameter([0, 1]) is not byron.g.choice_parameter([False, True])
     assert byron.g.choice_parameter([1.0, 2.0]).ALTERNATIVES == (1.0, 2.0)
     assert all(isinstance(a, float) for a in byron.g.choice_parameter([1.0, 2.0]).ALTERNATIVES)
+
+
+@pytest.mark.parametrize('bits', [16, 32, 64])
+def test_ieee_float_stays_finite_and_representable(bits: int) -> None:
+    FloatParam = parameter.ieee_float_parameter(bits)
+    p = FloatParam()
+    for end in (FloatParam.MIN, FloatParam.MAX, 0.0, -0.0):
+        p.value = end
+        for _ in range(200):
+            p.mutate(0.99)
+            assert math.isfinite(p.value) and FloatParam().is_correct(p.value)
+        p.mutate(1)
+        assert -1 <= p.value < 1
+
+
+def test_ieee_float_small_mutations_step_over_values() -> None:
+    p = parameter.ieee_float_parameter(32, initial_value=1e30)()
+    p.mutate(1)
+    p.mutate(1e-6)
+    assert p.value != 1e30 and 1e29 < p.value < 1e31
+
+
+@pytest.mark.parametrize('bits', [8, 128])
+def test_ieee_float_rejects_bits(bits: int) -> None:
+    with pytest.raises(AssertionError if __debug__ else KeyError):
+        parameter.ieee_float_parameter(bits)
+
+
+@pytest.mark.parametrize('factory', [parameter.float_parameter, parameter.ieee_float_parameter])
+def test_float_initial_value(factory: Callable) -> None:
+    args = (-10, 10) if factory is parameter.float_parameter else (64,)
+    fixed, ranged = factory(*args, initial_value=3)(), factory(*args, initial_value=(2, 4))()
+    for _ in range(100):
+        fixed.mutate(1)
+        ranged.mutate(1)
+        assert fixed.value == 3.0 and 2 <= ranged.value < 4
+
+
+def test_ieee_float_initial_value_is_rounded_and_told_apart() -> None:
+    p = parameter.ieee_float_parameter(16, initial_value=0.1)()
+    p.mutate(1)
+    assert p.value == 0.0999755859375
+    negative = parameter.ieee_float_parameter(16, initial_value=-0.0)
+    assert negative is not parameter.ieee_float_parameter(16, initial_value=0.0)
+    q = parameter.ieee_float_parameter(16, initial_value=(-1, 0))()
+    for _ in range(100):
+        q.mutate(1)
+        assert -1 <= q.value < 0
+
+
+@pytest.mark.skipif(not __debug__, reason="paranoia checks are off")
+@pytest.mark.parametrize('initial', [math.inf, math.nan, 10, (2, 2), (0, 11)])
+def test_float_initial_value_out_of_range(initial: float | tuple) -> None:
+    with pytest.raises(AssertionError):
+        parameter.float_parameter(-10, 10, initial_value=initial)
+
+
+@pytest.mark.parametrize('value', [-0.0, sys.float_info.max, -sys.float_info.max, 5e-324])
+def test_ieee_float_json_round_trip(value: float) -> None:
+    p, q = (parameter.ieee_float_parameter(64)() for _ in range(2))
+    p.mutate(1)
+    p.value = value
+    q.from_json(json.loads(json.dumps(p.to_json())))
+    assert repr(q.value) == repr(value)
