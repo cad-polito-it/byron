@@ -155,7 +155,7 @@ def state_to_json() -> dict:
     return {
         'rrandom': rrandom.to_json(),
         'counters': IDS.to_json(),
-        'operators': {op.__name__: op.stats.to_json() for op in get_operators()},
+        'operators': {registry.operator_key(op): op.stats.to_json() for op in get_operators()},
     }
 
 
@@ -183,9 +183,8 @@ def state_from_json(state: dict, *, nodes: Iterable[int] = (), individuals: Iter
     if 'rrandom' in state:
         rrandom.from_json(state['rrandom'])
     saved = state.get('operators', dict())
-    for op in get_operators():
-        if op.__name__ in saved:
-            op.stats.from_json(saved[op.__name__])
+    for key, op in registry.match_operators(saved, get_operators()).items():
+        op.stats.from_json(saved[key])
 
 
 def operators_log() -> None:

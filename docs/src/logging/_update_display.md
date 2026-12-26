@@ -9,7 +9,7 @@
 
 ## Overview
 
-Shows the total and the amount completed of a bar, if it is drawn, and redraws the display at once: there is no automatic refresh of the values. For a bar without a usable total it clears the total of the Rich task by hand, since `update` takes `None` as "unchanged", so that the bar pulses.
+Shows the total and the amount completed of a bar, if it is drawn, and redraws the display at once, without waiting for the automatic refresh of Rich, 4 times per second. For a bar without a usable total it clears the total of the Rich task by hand, since `update` takes `None` as "unchanged", so that the bar pulses.
 
 ## Pseudocode
 

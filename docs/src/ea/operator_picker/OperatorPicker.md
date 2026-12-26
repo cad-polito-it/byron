@@ -13,10 +13,6 @@ Picks the genetic operators of [`simple_ea`](../simple_ea/simple_ea.md) with a d
 
 `simple_ea` creates the picker at the start of a run with [`population.operators`](../../classes/population/Population.md) and the keyword arguments of `operator_picker_init`, calls `pick` once per offspring call and `update` at the end of each generation, and saves it in the checkpoint with `init_to_json` and `to_json`. Outcomes come late (aborts at once, the others after the evaluation), so the picker follows the global `stats` of the operators and observes their deltas. The defaults were chosen on onemax-like runs (about 30 operators, `lambda_=20`), where many operators can never apply to the grammar: `max_consecutive_aborts=3` and `backoff_multiplier=4` cut the calls wasted on them from 42% to 28% of a 30-generation run, against 93% with the `Estimator` it replaced. The arguments are checked by `assert`s, so in paranoia mode only.
 
-## Known bugs
-
-- **M8** (Medium): the state of the picker is keyed by the `__name__` of the operators, so two operators with the same name collapse into one.
-
 ## \_\_init\_\_
 
 Sets up the picker: it checks the arguments, stores the parameters, and creates one arm per operator with an empty history. The global outage window starts empty and the clock of the pulls at 0.
@@ -70,8 +66,7 @@ def __init__(self, operators, *, utilities=(0.0, 0.5, 1.0), gamma=0.98, ...):
     self._fallback = None if fallback_arm is None else list(operators).index(fallback_arm)
 
     # [step 4]
-    # one arm per operator, in the given order; two operators with the same
-    # __name__ share one entry in the JSON state (M8)
+    # one arm per operator, in the given order
     self._arms = [_Arm(o, deque(maxlen=abort_window)) for o in operators]
     # [step 5]
     # first snapshot: only the calls made from now on are observed
@@ -588,13 +583,13 @@ def table(self, inactive: bool = False) -> Table:
 
 ## init\_to\_json
 
-A static method: the arguments of a picker as JSON-able data, to save them with the population. The `fallback_arm` operator becomes its name; the other arguments are numbers.
+A static method: the arguments of a picker as JSON-able data, to save them with the population. The `fallback_arm` operator becomes its key ([`operator_key`](../../registry/operator_key.md)); the other arguments are numbers.
 
 ### Pseudocode
 
 ```text
 data ← copy of init, or {}                                          # [1]
-if data.fallback_arm ≠ None: data.fallback_arm ← its __name__       # [2]
+if data.fallback_arm ≠ None: data.fallback_arm ← its key            # [2]
 return data                                                         # [3]
 ```
 
@@ -608,21 +603,21 @@ def init_to_json(init: dict | None) -> dict:
     data = dict(init or dict())
     # [step 2]
     if data.get('fallback_arm') is not None:
-        data['fallback_arm'] = data['fallback_arm'].__name__
+        data['fallback_arm'] = operator_key(data['fallback_arm'])
     # [step 3]
     return data
 ```
 
 ## init\_from\_json
 
-A static method: the arguments saved by `init_to_json`. The name of the `fallback_arm` becomes its operator again, among [`operators`](../../cli/operators.md); it is dropped if it is not there anymore.
+A static method: the arguments saved by `init_to_json`. The key of the `fallback_arm` becomes its operator again, among [`operators`](../../cli/operators.md); it is dropped if it is not there anymore.
 
 ### Pseudocode
 
 ```text
 init ← copy of data                                                 # [1]
 if 'fallback_arm' ∈ init:                                           # [2]
-    fallback ← the operator of that name, or None                   # [2]
+    fallback ← the operator of that key, or None                    # [2]
     if fallback ≠ None: init.fallback_arm ← fallback                # [3]
 return init                                                         # [4]
 ```
@@ -635,9 +630,10 @@ def init_from_json(operators: Sequence[Any], data: dict) -> dict:
     # [step 1]
     init = dict(data)
     # [step 2]
-    # the name is always removed
+    # the key is always removed
     if 'fallback_arm' in init:
-        fallback = {o.__name__: o for o in operators}.get(init.pop('fallback_arm'))
+        key = init.pop('fallback_arm')
+        fallback = match_operators([key], operators).get(key)
         # [step 3]
         # a fallback that is not among the operators is dropped
         if fallback is not None:
@@ -660,20 +656,20 @@ def from_saved(cls, operators: Sequence[Any], init: dict, state: dict) -> Self:
 
 ## to\_json
 
-The internal state as JSON-able data, to resume a run: the clock, the global window, the pending pick (by operator name), the outage, reporting and flattening state, and one entry per arm, keyed by the operator `__name__` (two operators with the same name share an entry, M8).
+The internal state as JSON-able data, to resume a run: the clock, the global window, the pending pick (by operator key), the outage, reporting and flattening state, and one entry per arm, keyed by the module and qualified name of the operator ([`operator_key`](../../registry/operator_key.md)).
 
 ```python
 def to_json(self) -> dict:
     return {
         't': self._t,
         'global': list(self._global),
-        'last': None if self._last is None else self._arms[self._last].operator.__name__,
+        'last': None if self._last is None else operator_key(self._arms[self._last].operator),
         'outage': self._outage,
         'abort_rate': self._abort_rate,
         'report_level': self._report_level,
         'flatten': self._flatten,
         'arms': {
-            arm.operator.__name__: {
+            operator_key(arm.operator): {
                 'n': arm.n,
                 's': arm.s,
                 'hist': list(arm.hist),
@@ -692,17 +688,17 @@ def to_json(self) -> dict:
 
 ## from\_json
 
-Restores the state saved by `to_json`; operators no longer present in the saved state start fresh, and saved ones that are no longer among the operators are ignored.
+Restores the state saved by `to_json`; operators no longer present in the saved state start fresh, and saved ones that are no longer among the operators are ignored. The keys are matched by [`match_operators`](../../registry/match_operators.md), which also accepts the plain names of older checkpoints.
 
 ### Pseudocode
 
 ```text
 t, global ← saved                                                   # [1]
-last ← index of the saved name, or None if it is gone               # [2]
+last ← index of the saved operator, or None if gone                 # [2]
 outage, flatten ← saved (flatten defaults to 0)                     # [2]
 abort_rate, report_level ← saved, or their initial values           # [2]
 for arm ∈ arms:                                                     # [3]
-    saved ← data.arms[arm name]; if none: continue                  # [3] a new operator starts fresh
+    saved ← data.arms[arm key]; if none: continue                   # [3] a new operator starts fresh
     copy n, s, hist, pending, tries, streak, window, until, strike, seen   # [4]
 ```
 
@@ -715,16 +711,18 @@ def from_json(self, data: dict) -> None:
     self._global.clear()
     self._global.extend(data['global'])
     # [step 2]
-    names = [arm.operator.__name__ for arm in self._arms]
-    self._last = names.index(data['last']) if data['last'] in names else None
+    operators = [arm.operator for arm in self._arms]
+    last = match_operators([data['last']], operators).get(data['last'])
+    self._last = None if last is None else operators.index(last)
     self._outage = data['outage']
     self._abort_rate = data.get('abort_rate', 0.0)
     self._report_level = data.get('report_level', self._global_max_abort_rate)
     # older checkpoints have no flattening
     self._flatten = data.get('flatten', 0.0)
+    # [step 3]
+    arms = {op: data['arms'][key] for key, op in match_operators(data['arms'], operators).items()}
     for arm in self._arms:
-        # [step 3]
-        saved = data['arms'].get(arm.operator.__name__)
+        saved = arms.get(arm.operator)
         if saved is None:
             continue
         # [step 4]

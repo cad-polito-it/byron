@@ -93,5 +93,29 @@ def test_macro_error_on_incorrect_formatting() -> None:
         m.dump(ValueBag({}))
 
 
+@pytest.mark.parametrize(
+    'text, expected',
+    [
+        ('{v} {v:#x} {v:>4}|', '104 0x68  104|'),
+        ('{s} {s!r} {s!r:>5}', "ab 'ab'  'ab'"),
+        ('{w} {w:#x} {w!r}', '{w} {w:#x} {w!r}'),  # unknown
+        ('{"kind": "x", "value": {v}}', '{"kind": "x", "value": 104}'),
+        ('{v: "x"} {s:#x}', '{v: "x"} {s:#x}'),  # not valid for the value
+        ('{v.real} {v:{s}}', '{v.real} {v:ab}'),  # only the inner one
+    ],
+)
+def test_safe_format(text: str, expected: str) -> None:
+    """Known bug L19: the format specifications were not applied."""
+    m = _macro(TEXT=text, SAFE_FORMAT=True)
+    assert m.dump(ValueBag({'v': 104, 's': 'ab'})) == expected
+
+
+def test_safe_format_in_an_individual() -> None:
+    """The specification reaches the value of the parameter."""
+    macro = byron.g.macro('{"v": {v:#x}}', safe_format=True, v=byron.g.integer_parameter(104, 105))
+    individual = byron.operators.initializers.generate_individual(top_frame=byron.g.sequence([macro]))
+    assert individual.create_phenotype({'$dump_header': False}) == '{"v": 0x68}\n'
+
+
 if __name__ == "__main__":
     pytest.main()

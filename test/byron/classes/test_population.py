@@ -214,3 +214,38 @@ def test_sort_ends_with_mutually_non_dominated_fitnesses(mock_population: Popula
     assert sorted(values) == sorted(pairs)
     assert values[0] == (2, 2) or values[0] == (3, 0)  # the first front comes first
     assert values[-1] == (0, 0)  # dominated by everybody
+
+
+# =[ Individuals with the same genotype ]=====================================
+
+
+def ids(individuals: list[Individual]) -> list[int]:
+    """The ids of the individuals, as twins are equal."""
+    return [i.id for i in individuals]
+
+
+def test_isub_removes_the_given_twin(mock_population: Population) -> None:
+    """The individual itself goes, not the first one with its genotype."""
+    first, second, third, absent = (MockIndividual() for _ in range(4))
+    assert first == second == third == absent
+    mock_population._individuals = [first, second, third]
+    mock_population -= [second, absent]
+    assert ids(mock_population.individuals) == ids([first, third])
+
+
+def test_sort_keeps_the_twins(mock_population: Population) -> None:
+    twins = [MockIndividual() for _ in range(4)]
+    mock_population._individuals = list(twins)
+    mock_population.sort()
+    assert ids(mock_population.individuals) == ids(twins[::-1])  # the newer first
+
+
+def test_isub_does_not_compare_the_individuals(mock_population: Population, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Known bug L5: each removal compared all the individuals before it."""
+    calls = list()
+    individuals = [MockIndividual() for _ in range(400)]
+    mock_population._individuals = list(individuals)
+    monkeypatch.setattr(Individual, '__eq__', lambda self, other: calls.append(other) or self is other)
+    mock_population -= individuals[200:]
+    assert not calls
+    assert ids(mock_population.individuals) == ids(individuals[:200])

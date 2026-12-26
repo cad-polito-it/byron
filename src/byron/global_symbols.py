@@ -34,10 +34,6 @@ __all__ = [
     'DEFAULT_OPTIONS',
     'FITNESS_FUNCTION',
     'FRAME',
-    'FRAME_IS_ALTERNATIVE',
-    'FRAME_IS_BNF',
-    'FRAME_IS_MACRO_BUNCH',
-    'FRAME_IS_SEQUENCE',
     'GENETIC_OPERATOR',
     'LINK',
     'LOGGING_DEBUG',
@@ -164,10 +160,6 @@ ATTRIBUTE_SHARED = '_shared'  # the values of the shared parameters of a genome
 ATTRIBUTE_SIGNATURE = '_signature'  # digest of the grammar, see byron.g.signature
 BYRON_TAG = 'To have joy, one must share it'
 FITNESS_FUNCTION = 'fitness_function'
-FRAME_IS_ALTERNATIVE = 'alternative'
-FRAME_IS_BNF = 'bunch'
-FRAME_IS_MACRO_BUNCH = 'bunch'
-FRAME_IS_SEQUENCE = 'sequence'
 GENETIC_OPERATOR = 'genetic_operator'
 LINK = 'link'
 # NOTE[GX]: was `FRAMEWORK`; the edges of the syntactic tree (25-dec-2026)

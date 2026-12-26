@@ -25,6 +25,7 @@ from byron.ea.parameter_picker import ParameterPicker
 from byron.fitness.basic import Float, Integer, Lexicographic, Scalar, Vector, fitness_from_json
 from byron.fitness.reverse import reverse_fitness
 from byron.global_symbols import DEFAULT_OPTIONS, LINK
+from byron.registry import operator_key
 from byron.user_messages import ByronError
 
 EAS = ['simple_ea']
@@ -550,7 +551,7 @@ def test_checkpoint_holds_the_pickers(name: str, tmp_path: Path) -> None:
     calls = sum(op.stats.calls for op in byron.status.get_operators() if op.num_parents is not None)
     assert state['operator_picker']['t'] == calls >= 2 * 4
     assert all(arm['pending'] == 0 for arm in state['operator_picker']['arms'].values())
-    assert set(state['operator_picker']['arms']) <= {op.__name__ for op in byron.status.get_operators()}
+    assert set(state['operator_picker']['arms']) <= {operator_key(op) for op in byron.status.get_operators()}
     parameters = state['parameter_picker']
     # the strength starts at 0.5, and moves by 1% at each generation
     assert 0.5 / 1.01**2 <= parameters.pop('strength') <= 0.5 * 1.01**2
@@ -646,3 +647,37 @@ def test_resume_with_symbols(tmp_path: Path) -> None:
     resumed = run_ea('simple_ea', make_plain_grammar(), 5, checkpoint_file=template, resume=True)
     assert resumed.generation == 5
     assert [f.name[-9:] for f in tmp_path.iterdir()] == ['_005.json']
+
+
+def test_operators_with_the_same_name_keep_their_own_state(run: tuple[type, Population]) -> None:
+    """Regression test for M8: the saved states were keyed by `__name__`."""
+    top_frame, population = run
+    builtin = next(op for op in byron.status.get_operators() if op.num_parents == 1)
+
+    def namesake(parent: Individual, strength: float = 1.0) -> list[Individual]:
+        """An operator of the user, named like a built-in one."""
+        return [parent.clone]
+
+    namesake.__name__ = namesake.__qualname__ = builtin.__name__
+    custom = byron.genetic_operator(num_parents=1)(namesake)
+    before = builtin.stats.to_json()
+    try:
+        builtin.stats.calls, custom.stats.calls = 12, 34
+        state = json.loads(json.dumps(byron.status.state_to_json()))
+        builtin.stats.calls = custom.stats.calls = 0
+        byron.status.state_from_json(state)
+        assert (builtin.stats.calls, custom.stats.calls) == (12, 34)
+        # a state saved before the fix, keyed by plain names, still loads
+        byron.status.state_from_json({'operators': {'random_individual': {}, builtin.__name__: {'calls': 56}}})
+        assert custom.stats.calls == 56
+    finally:
+        builtin.stats.from_json(before)
+
+    # the lineage of an individual tells them apart too
+    data = json.loads(json.dumps(population.individuals[0].to_json()))
+    for op in (builtin, custom):
+        data['lineage']['operator'] = operator_key(op)
+        copy = Individual(top_frame)
+        copy.from_json(data)
+        assert copy.lineage.operator is op
+        assert copy.to_json()['lineage']['operator'] == operator_key(op)

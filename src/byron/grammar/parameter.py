@@ -384,8 +384,9 @@ def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
             )
         elif any(max_ - min_ == 2**n + 1 for n in range(6, 128 + 1)):
             p = next(n for n in range(128 + 1) if max_ - min_ == 2**n + 1)
+            # NOTE[GX]: fix L29, the hint reported `max_` (26-dec-2026)
             syntax_warning_hint(
-                f"Parameter ranges are half-open: the maximum value is {max_:,}"
+                f"Parameter ranges are half-open: the maximum value is {max_ - 1:,}"
                 + f" (i.e., a range of 2**{p}+1 possible values)",
                 stacklevel_offset=1,
             )

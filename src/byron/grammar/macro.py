@@ -104,13 +104,18 @@ def macro(text: str, *, safe_format: bool = False, **parameters: Any) -> type[Ma
     safe_format :
         if True, use safe substitution that ignores unknown {placeholders} in
         the text. This is useful when the macro text contains literal braces
-        (e.g., JSON content). Default is False (standard str.format() behavior).
+        (e.g., JSON content). The placeholders of the parameters may have a
+        conversion and a format specification (``{v:#x}``), but those with an
+        attribute (``{_node.type_}``) or a nested specification (``{v:{w}}``)
+        are not filled, nor are those with a specification not valid for the
+        value. Default is False (standard str.format() behavior).
     parameters :
         parameters used in the macro.
 
     Returns
     -------
-    A macro.
+    A macro. Equal arguments give the same class, unless an extra parameter is
+    unhashable, e.g., a list: then every call gives a new class.
 
     Examples
     --------
@@ -148,7 +153,14 @@ def macro(text: str, *, safe_format: bool = False, **parameters: Any) -> type[Ma
 
     extra_parameters = tuple(sorted(extra_parameters))
     types = tuple(type(v) for _, v in extra_parameters)
-    return _macro(text, tuple(sorted(macro_parameters)), extra_parameters, types, safe_format)
+    # NOTE[GX]: fix L22, the cache raised `TypeError` on an unhashable extra
+    # parameter, which frames accept: such a macro is not cached (26-dec-2026)
+    factory = _macro
+    try:
+        hash(extra_parameters)
+    except TypeError:
+        factory = _macro.__wrapped__
+    return factory(text, tuple(sorted(macro_parameters)), extra_parameters, types, safe_format)
 
 
 def as_macro(element: MaybeMacro) -> type[Macro]:

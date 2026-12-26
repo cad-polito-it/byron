@@ -9,7 +9,7 @@
 
 ## Overview
 
-Sets the global default of a grammar parameter in `DEFAULT_EXTRA_PARAMETERS`. Names start with an underscore and are lowercase words (`_comment`, [`_label`](../signature/_label.md), `_text_before_node`, `_text_after_node`, `_text_before_macro`, `_text_after_macro`, `_text_before_frame`, `_text_after_frame`); values are format strings that may use variables such as the node. A macro or frame overrides it locally with a keyword argument, or a frame with `extra_parameters`. A name that does not match fails a paranoia check.
+Sets the global default of a grammar parameter in `DEFAULT_EXTRA_PARAMETERS`. Names start with an underscore and are lowercase words (`_comment`, [`_label`](../signature/_label.md), `_text_before_node`, `_text_after_node`, `_text_before_macro`, `_text_after_macro`, `_text_before_frame`, `_text_after_frame`); the values of `_label` and of the `_text_*` parameters are format strings, filled when the node is written: they may use variables such as the node (`{_node}`), and literal braces are doubled ({% raw %}`{{`{% endraw %}). The other values are written as they are. A macro or frame overrides it locally with a keyword argument, or a frame with `extra_parameters`. A name that does not match fails a paranoia check.
 
 ## Pseudocode
 
@@ -17,10 +17,6 @@ Sets the global default of a grammar parameter in `DEFAULT_EXTRA_PARAMETERS`. Na
 assert key matches _[a-z_0-9]+     # [1]
 DEFAULT_EXTRA_PARAMETERS[key] ← value   # [2]
 ```
-
-## Known bugs
-
-- **L17** (Low): the old docstring says that the parameters are f-strings that may contain variables, but only some are formatted when dumped (reproduced for `_text_before_macro`).
 
 ## Implementation
 

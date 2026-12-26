@@ -226,6 +226,14 @@ class TestIntegerParameter:
         parameter.integer_parameter(min_=5, max_=6)
         mock_warning.assert_called_once()
 
+    @pytest.mark.parametrize('max_', [2**8 - 1, 2**8 + 1])
+    @patch('byron.grammar.parameter.syntax_warning_hint')
+    @pytest.mark.paranoia
+    def test_integer_parameter_warning_maximum(self, mock_warning: MagicMock, max_: int) -> None:
+        """Known bug L29: the hint for `2**n + 1` values was off by one."""
+        parameter.integer_parameter(min_=0, max_=max_)
+        assert f"maximum value is {max_ - 1} " in mock_warning.call_args[0][0]
+
 
 class TestFloatParameter:
     def test_float_parameter_valid(self) -> None:

@@ -569,3 +569,9 @@ def test_l34_unsaved_extra_parameters_are_reported(onemax_frame: type) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter('error')
         population.to_json()  # once
+
+
+@pytest.mark.parametrize('value', [[1], {'a': 1}, {1}, (1, [2])])
+def test_l22_macro_accepts_unhashable_extra_parameters(value: object) -> None:
+    assert byron.g.macro('l22', _foo=value).EXTRA_PARAMETERS == {'_foo': value}
+    assert byron.g.macro('l22', _foo=1) is byron.g.macro('l22', _foo=1)

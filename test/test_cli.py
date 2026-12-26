@@ -245,9 +245,7 @@ def test_genome_matches_the_canonic_individual(references: tuple[byron.classes.p
 
     population, data = references
     for individual, saved in zip(population.individuals, data['individuals']):
-        # the Individual must live: its __del__ clears the genome
-        twin = individual.canonic_representation
-        canonic = twin.G
+        canonic = individual.canonic_representation.G
         G, colors, texts = _genome(data, saved, _canonic_ids(saved))
         assert set(G.nodes) == set(canonic.nodes)
         for kind in ('syntax', 'link'):

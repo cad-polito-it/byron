@@ -9,7 +9,7 @@
 
 ## Overview
 
-Restores the state of the process saved by [`state_to_json`](state_to_json.md). The counters of the ids always move past the saved values and past the ids already in use (`nodes` and `individuals`, e.g., those of the loaded individuals), so that new ids never collide with the loaded ones; they never move back. The random generator and the statistics of the operators are restored only if `state` holds them, so that a partial state is accepted; operators not in the state keep their statistics.
+Restores the state of the process saved by [`state_to_json`](state_to_json.md). The counters of the ids always move past the saved values and past the ids already in use (`nodes` and `individuals`, e.g., those of the loaded individuals), so that new ids never collide with the loaded ones; they never move back. The random generator and the statistics of the operators are restored only if `state` holds them, so that a partial state is accepted; operators not in the state keep their statistics. The saved operators are found by [`match_operators`](../registry/match_operators.md), which also accepts the plain names of older checkpoints.
 
 ## Pseudocode
 
@@ -17,12 +17,8 @@ Restores the state of the process saved by [`state_to_json`](state_to_json.md). 
 IDS.from_json(state.counters or {})                                    # [1]
 IDS.advance(node, max(nodes)); IDS.advance(individual, max(individuals))   # [2]
 if rrandom ∈ state: rrandom.from_json(state.rrandom)                   # [3]
-for op ∈ get_operators(): if its name ∈ state.operators: op.stats.from_json(...)   # [4]
+for key, op ∈ match_operators(state.operators): op.stats.from_json(state.operators[key])   # [4]
 ```
-
-## Known bugs
-
-- **M8** (Medium): the statistics of the operators are keyed by `__name__`, so two operators with the same name collapse into one.
 
 ## Implementation
 
@@ -37,9 +33,8 @@ def state_from_json(state: dict, *, nodes: Iterable[int] = (), individuals: Iter
     if 'rrandom' in state:
         rrandom.from_json(state['rrandom'])
     # [step 4]
-    # the operators are matched by name
+    # the operators are matched by module and qualified name
     saved = state.get('operators', dict())
-    for op in get_operators():
-        if op.__name__ in saved:
-            op.stats.from_json(saved[op.__name__])
+    for key, op in registry.match_operators(saved, get_operators()).items():
+        op.stats.from_json(saved[key])
 ```

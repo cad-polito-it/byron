@@ -9,11 +9,7 @@
 
 ## Overview
 
-A [`Vector`](Vector.md) that builds its values from a sequence of plain numbers, each converted with `type_` ([`Scalar`](Scalar.md) by default), and compared lexicographically. It is the type that [`make_fitness`](make_fitness.md) gives to a sequence. In paranoia mode it is an error to give a non-sequence or an empty sequence. The tolerances of `Scalar` values are those of the default constructor.
-
-## Known bugs
-
-- **L29** (Low): the old docstring shows a `byron.fit.Vector(..., fitness_type=..., abs_tol=...)` API that does not exist.
+A [`Vector`](Vector.md) that builds its values from a sequence of plain numbers, each converted with `type_` ([`Scalar`](Scalar.md) by default), and compared lexicographically. It is the type that [`make_fitness`](make_fitness.md) gives to a sequence. In paranoia mode it is an error to give a non-sequence or an empty sequence. The tolerances of `Scalar` values are those of the default constructor; for others, use a `Vector` of `Scalar`.
 
 ## \_\_init\_\_
 

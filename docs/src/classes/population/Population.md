@@ -9,7 +9,7 @@
 
 ## Overview
 
-An ordered collection of [`Individual`](../individual/Individual.md)s for a given top frame, plus what a run needs around them: the generation counter, the extra parameters used to dump the individuals (`DEFAULT_EXTRA_PARAMETERS`, `DEFAULT_OPTIONS` and the ones given), the initial and the ordinary genetic operators, an optional memory of all the individuals ever added, and `ea_state`, a dict where an EA keeps what it needs to resume. It iterates as `(index, individual)` pairs.
+An ordered collection of [`Individual`](../individual/Individual.md)s for a given top frame, plus what a run needs around them: the generation counter, the extra parameters used to dump the individuals (`DEFAULT_EXTRA_PARAMETERS`, `DEFAULT_OPTIONS` and the ones given), the initial and the ordinary genetic operators, an optional memory of the individuals ever added, one per genotype, and `ea_state`, a dict where an EA keeps what it needs to resume. It iterates as `(index, individual)` pairs.
 
 `to_json` and `from_json` save and restore the whole run (it is the checkpoint): individuals, grammar, random generator, counters, operator statistics and `ea_state`. Adding individuals (`+=`) starts a new generation; removing them (`-=`) is silent about those not present.
 
@@ -132,6 +132,7 @@ print picker.table(inactive)                                # [4]
 ```python
 def picker_stats(self, console=None, inactive=False) -> None:
     from byron.ea.operator_picker import OperatorPicker
+    from byron.registry import match_operators
     from byron.status import get_operators
 
     # [step 1]
@@ -140,8 +141,7 @@ def picker_stats(self, console=None, inactive=False) -> None:
         byron_logging.warning("Population: no state of the operator picker: expected a population evolved by simple_ea")
         return
     # [step 2]
-    known = {op.__name__: op for op in get_operators()}
-    operators = [known[name] for name in state['arms'] if name in known]
+    operators = list(match_operators(state['arms'], get_operators()).values())
     # [step 3]
     picker = OperatorPicker.from_saved(operators, self.ea_state.get('operator_picker_init', dict()), state)
     # [step 4]
@@ -324,24 +324,17 @@ def __iadd__(self, individual) -> Self:
 
 ## `__isub__`
 
-Removes individuals (`population -= [...]`); one that is not in the population is ignored. Asserts that they are [`Individual`](../individual/Individual.md)s and valid.
+Removes individuals (`population -= [...]`); one that is not in the population is ignored. The individuals are told by identity, not by `==`, so another one with the same genotype stays. Asserts that they are [`Individual`](../individual/Individual.md)s and valid.
 
 ```python
 def __isub__(self, individual) -> Self:
     assert check_valid_types(individual, Sequence)
     assert all(check_valid_types(i, Individual) for i in individual)
     assert all(i.valid for i in individual), f"{PARANOIA_VALUE_ERROR}: invalid individual"
-    for i in individual:
-        try:
-            self._individuals.remove(i)
-        except ValueError:
-            pass
+    victims = {id(i) for i in individual}
+    self._individuals[:] = [i for i in self._individuals if id(i) not in victims]
     return self
 ```
-
-### Known bugs
-
-- **L5** (Low): removing individuals is slow, as `list.remove()` uses [`Individual.__eq__`](../individual/Individual.md), which runs a graph isomorphism test.
 
 ## `__str__`
 
@@ -378,12 +371,12 @@ Not implemented: it raises `NotImplementedError` at once, and the lines after th
 
 ## `sort`
 
-Sorts the individuals in place by Pareto fronts: each front holds the individuals that no remaining one dominates (with a total order, those whose fitness is equal to or better than that of all the others; if a cyclic dominance leaves no such individual, all the remaining ones form the last front); within a front they are sorted by fitness, with the newer individual (higher id) first among equals.
+Sorts the individuals in place by Pareto fronts: each front holds the individuals that no remaining one dominates (with a total order, those whose fitness is equal to or better than that of all the others; if a cyclic dominance leaves no such individual, all the remaining ones form the last front); within a front they are sorted by fitness, with the newer individual (higher id) first among equals. Individuals with the same genotype are all kept.
 
 ### Pseudocode
 
 ```text
-remaining ← set of individuals; sorted ← []                           # [1]
+remaining ← list of individuals; sorted ← []                          # [1]
 while remaining:                                                      # [2]
     front ← {i : ¬∃ j ∈ remaining, f(j) ≠ f(i) ∧ f(j) ≻ f(i)}         # [2]
     if front = ∅: front ← remaining                                   # [2]
@@ -404,18 +397,19 @@ def sort(self) -> None:
     # dominates, so it is never empty for a partial order (24-dec-2026)
     sorted_: list[Individual] = list()
     # [step 1]
-    individuals = set(self._individuals)
+    individuals = list(self._individuals)
     # [step 2]
     while individuals:
-        pareto = {
+        pareto = [
             i1
             for i1 in individuals
             if not any(i1.fitness != i2.fitness and i2.fitness >> i1.fitness for i2 in individuals)
-        }
+        ]
         # a cyclic dominance would leave no front: take everybody, to end
-        pareto = pareto or set(individuals)
+        pareto = pareto or individuals
         # [step 3]
-        individuals -= pareto
+        taken = {id(i) for i in pareto}
+        individuals = [i for i in individuals if id(i) not in taken]
         # [step 4]
         sorted_ += sorted(pareto, key=lambda i: (i.fitness, -i.id))
     # [step 5]

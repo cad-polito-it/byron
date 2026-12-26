@@ -80,7 +80,7 @@ def test_fingerprint_ignores_the_numbers():
     individual = _individual(_basic())
     before = individual.fingerprint
     individual.create_phenotype()
-    assert individual.fingerprint == before
+    assert individual._compute_fingerprint() == before  # not the cached one
 
 
 def test_counter_in_an_alternative():

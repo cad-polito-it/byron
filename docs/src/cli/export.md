@@ -82,7 +82,7 @@ def export(
         writer.writerow(['file', 'rank', 'id', 'fitness', 'birth', 'age', 'operator'])
         for file, rank, individual, fitness in files:
             age = individual.get('age', dict())
-            operator = individual.get('lineage', dict()).get('operator') or ''
+            operator = _operator_name(individual)
             writer.writerow(
                 [file.name, rank, individual['id'], fitness, age.get('birth'), age.get('apparent_age'), operator]
             )

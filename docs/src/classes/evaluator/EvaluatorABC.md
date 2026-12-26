@@ -11,7 +11,7 @@
 
 Abstract base class of the evaluators, which evaluate the individuals of a population that have no valid fitness and update them. A subclass implements `evaluate_population`; the base class makes instances callable, so `evaluator(population)` is the same call, and counts the evaluations in `fitness_calls`.
 
-The option `strip_phenotypes` converts each phenotype into a single-line string before it reaches the fitness function; `max_workers` bounds the concurrent workers of evaluators that run in parallel (`None` lets the system choose). Evaluators that record their evaluations ([`PythonEvaluator`](PythonEvaluator.md), [`ParallelScriptEvaluator`](ParallelScriptEvaluator.md)) keep the number of evaluations, failures, fitness values and times, and print them as tables with `fitness_stats` and `time_stats`; a checkpoint saves them (`stats_to_json`), so that `byron time` and `byron fitness` can show a run that is over.
+The option `strip_phenotypes` reduces each phenotype to its bare lines (no header, no empty lines, no spaces around a line) before it reaches the fitness function; `max_workers` bounds the concurrent workers of evaluators that run in parallel (`None` lets the system choose). Evaluators that record their evaluations ([`PythonEvaluator`](PythonEvaluator.md), [`ParallelScriptEvaluator`](ParallelScriptEvaluator.md)) keep the number of evaluations, failures, fitness values and times, and print them as tables with `fitness_stats` and `time_stats`; a checkpoint saves them (`stats_to_json`), so that `byron time` and `byron fitness` can show a run that is over.
 
 ## `__init__`
 
@@ -271,7 +271,7 @@ def time_stats(self, console=None) -> None:
 
 ## `strip_phenotypes`
 
-Static method: transforms a dump into a single-line-like string: removes the [`MacroZero`](../readymade_macros/MacroZero.md) header if present, strips each line, drops empty lines. E.g., a header, `000`, an empty line, `XX      `, `111` become `000`, `XX`, `111` joined by newlines. Used as `cook` when the option `strip_phenotypes` is set.
+Static method: reduces a dump to its bare lines: removes the [`MacroZero`](../readymade_macros/MacroZero.md) header if present, strips each line, drops empty lines. E.g., a header, `000`, an empty line, `XX      `, `111` become `000`, `XX`, `111` joined by newlines. Used as `cook` when the option `strip_phenotypes` is set.
 
 ```python
 @staticmethod
@@ -280,10 +280,6 @@ def strip_phenotypes(raw_dump: str) -> str:
     # $dump_header and $stripped may omit (16-dec-2026)
     return '\n'.join(line.strip() for line in _without_header(raw_dump).split('\n') if line.strip())
 ```
-
-### Known bugs
-
-- **L15** (Low): the old docstring says that newlines become spaces, but the lines are joined with newlines, as the tests expect.
 
 ## `tokenize`
 
@@ -308,10 +304,6 @@ if default: log at DEBUG; return default           # [2]
 log the error; raise ValueError                    # [3]
 ```
 
-### Known bugs
-
-- **L29** (Low): the message of the `ValueError` repeats the type: `ValueError("ValueError: ...")`.
-
 ### Implementation
 
 ```python
@@ -329,7 +321,7 @@ def _fallback(self, what, reason, result) -> str:
     # [step 3]
     byron_logging.error("%s: failed to evaluate %s: %s", self, what, details)
     raise ValueError(
-        f"ValueError: {self} failed to evaluate {what} ({reason}): expected exit status 0 and a result"
+        f"{self} failed to evaluate {what} ({reason}): expected exit status 0 and a result"
         + " — set 'default_result' to tolerate failing evaluations"
     )
 ```

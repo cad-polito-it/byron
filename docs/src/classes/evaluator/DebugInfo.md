@@ -9,11 +9,7 @@
 
 ## Overview
 
-A dataclass (keyword-only, slotted) that records what an external command did: the command line, standard output and error, exit status (`None` if it timed out), working directory and wall-clock time. Returned by [`_run`](_run.md); its text goes into the error messages of [`EvaluatorABC._fallback`](EvaluatorABC.md).
-
-## Known bugs
-
-- **L29** (Low): `cwd` names a temporary directory that was already deleted when the information is read.
+A dataclass (keyword-only, slotted) that records what an external command did: the command line, standard output and error, exit status (`None` if it timed out), working directory and wall-clock time. Returned by [`_run`](_run.md); its text goes into the error messages of [`EvaluatorABC._fallback`](EvaluatorABC.md). For the evaluators that run each individual in a temporary directory ([`MakefileEvaluator`](MakefileEvaluator.md) and [`ParallelScriptEvaluator`](ParallelScriptEvaluator.md)), the working directory no longer exists when the command is over.
 
 ## Implementation
 

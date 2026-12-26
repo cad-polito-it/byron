@@ -9,7 +9,7 @@
 
 ## Overview
 
-Builds and caches the class of a macro. The cache (`lru_cache`, typed) makes equal arguments give the same class; the types of the extra parameters are part of the key because `typed` does not look inside tuples, so `_w=1` and `_w=1.0` get different classes (fixed 17-dec-2026). `auto` is in the key too, so a string cast by [`as_macro`](as_macro.md) gets a class of its own. The class is named `Auto#` (cast from a string), `Fixed#` (no parameters) or `User#`, and gets the node check [`_check_parameters`](_check_parameters.md). Used by [`macro`](macro.md) and `as_macro`.
+Builds and caches the class of a macro. The cache (`lru_cache`, typed) makes equal arguments give the same class ([`macro`](macro.md) calls the uncached function when an extra parameter is unhashable); the types of the extra parameters are part of the key because `typed` does not look inside tuples, so `_w=1` and `_w=1.0` get different classes (fixed 17-dec-2026). `auto` is in the key too, so a string cast by [`as_macro`](as_macro.md) gets a class of its own. The class is named `Auto#` (cast from a string), `Fixed#` (no parameters) or `User#`, and gets the node check [`_check_parameters`](_check_parameters.md). Used by [`macro`](macro.md) and `as_macro`.
 
 ## Pseudocode
 
@@ -19,10 +19,6 @@ name M: "Auto#" if auto | "Fixed#" if no parameters | "User#"                 # 
 add the node check _check_parameters                                          # [3]
 return M                                                                      # [4]
 ```
-
-## Known bugs
-
-- **L22** (Low): the cache needs hashable extra parameters, so [`macro('x', _foo=[1])`](macro.md) raises `TypeError: unhashable type`.
 
 ## Implementation
 

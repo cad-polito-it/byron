@@ -89,11 +89,9 @@ def check_valid_length(obj: Collection, min_length: int | None = None, max_lengt
     if min_length is not None and len(obj) < min_length:
         byron_logging.error("ValueError: incorrect length: len(%s) < %s", repr(obj), repr(min_length))
         raise ByronError(PARANOIA_VALUE_ERROR)
-        return False
     if max_length is not None and len(obj) >= max_length:
         byron_logging.error("ValueError: incorrect length: len(%s) >= %s", repr(obj), repr(max_length))
         raise ByronError(PARANOIA_VALUE_ERROR)
-        return False
     return True
 
 

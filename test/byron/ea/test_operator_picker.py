@@ -37,7 +37,7 @@ def make_operators(*names: str) -> list[Callable]:
         def operator() -> None:
             pass
 
-        operator.__name__ = name
+        operator.__name__ = operator.__qualname__ = name
         operator.stats = Statistics()
         operators.append(operator)
     return operators
@@ -198,7 +198,7 @@ def test_aborts_in_a_row_quarantine_an_operator() -> None:
     # a is tried until its second abort in a row, then only b is called
     assert Counter(names)['a'] == 2
     assert names[names.index('a') + 1 :].count('a') == 1
-    state = picker.to_json()['arms']['a']
+    state = picker.to_json()['arms'][f'{__name__}.a']
     assert (state['n'], state['s'], state['hist'], state['strike']) == (0.0, 0.0, [0.0, 0.0, 0.0], 1)
 
 
@@ -211,10 +211,10 @@ def test_a_high_abort_rate_quarantines_an_operator() -> None:
     for _ in range(3):
         call(operators[0], ABORT)
         picker.update()
-    assert picker.to_json()['arms']['a']['strike'] == 0  # fewer than 4 samples
+    assert picker.to_json()['arms'][f'{__name__}.a']['strike'] == 0  # fewer than 4 samples
     call(operators[0], ABORT)
     picker.update()
-    assert picker.to_json()['arms']['a']['strike'] == 1  # 4 aborts in the last 4
+    assert picker.to_json()['arms'][f'{__name__}.a']['strike'] == 1  # 4 aborts in the last 4
 
 
 def test_an_operator_that_has_given_offspring_is_never_quarantined() -> None:
@@ -226,7 +226,7 @@ def test_an_operator_that_has_given_offspring_is_never_quarantined() -> None:
     for _ in range(20):
         call(operators[0], ABORT)
         picker.update()
-    state = picker.to_json()['arms']['a']
+    state = picker.to_json()['arms'][f'{__name__}.a']
     assert (state['strike'], state['until']) == (0, 0)
 
 
@@ -240,7 +240,7 @@ def test_the_quarantine_grows_up_to_a_cap() -> None:
         call(operators[0], ABORT)
         picker.update()
         state = picker.to_json()
-        cooldowns.append(state['arms']['a']['until'] - state['t'])
+        cooldowns.append(state['arms'][f'{__name__}.a']['until'] - state['t'])
     assert cooldowns == [2, 4, 5, 5]
 
 
@@ -319,7 +319,7 @@ def test_calls_outside_the_picker_count() -> None:
     picker.update()
     state = picker.to_json()
     assert state['t'] == 2
-    assert state['arms']['a']['hist'][2] == pytest.approx(state['arms']['a']['n'])
+    assert state['arms'][f'{__name__}.a']['hist'][2] == pytest.approx(state['arms'][f'{__name__}.a']['n'])
 
 
 def test_state_round_trip() -> None:
@@ -338,7 +338,7 @@ def test_state_round_trip() -> None:
     # an operator not in the checkpoint starts fresh
     more = OperatorPicker([*operators, *make_operators('c')])
     more.from_json(picker.to_json())
-    assert more.to_json()['arms']['c']['tries'] == 0
+    assert more.to_json()['arms'][f'{__name__}.c']['tries'] == 0
 
 
 @pytest.mark.paranoia
@@ -434,7 +434,7 @@ def test_the_arguments_are_saved_and_restored() -> None:
     operators = make_operators('a', 'b')
     init = {'temperature': 0.5, 'fallback_arm': operators[1]}
     saved = json.loads(json.dumps(OperatorPicker.init_to_json(init)))
-    assert saved == {'temperature': 0.5, 'fallback_arm': 'b'}
+    assert saved == {'temperature': 0.5, 'fallback_arm': f'{__name__}.b'}
     assert OperatorPicker.init_to_json(None) == {}
     assert OperatorPicker.init_from_json(operators, saved) == init
     # an operator that vanished is not a fallback anymore
@@ -444,3 +444,35 @@ def test_the_arguments_are_saved_and_restored() -> None:
     copy = OperatorPicker.from_saved(operators, saved, json.loads(json.dumps(picker.to_json())))
     assert copy.to_json() == picker.to_json()
     assert copy._temperature == 0.5 and copy._fallback == 1
+
+
+def test_operators_with_the_same_name_keep_their_own_state() -> None:
+    """Regression test for M8: the state was keyed by `__name__`."""
+    operators = make_operators('a', 'a')
+    operators[1].__module__ = 'user_script'
+    picker = OperatorPicker(operators, fallback_arm=operators[0], max_consecutive_aborts=1)
+    call(operators[0], SUCCESS)
+    call(operators[1], ABORT)
+    picker.update()
+    state = json.loads(json.dumps(picker.to_json()))
+    assert [arm['strike'] for arm in state['arms'].values()] == [0, 1]
+    saved = OperatorPicker.init_to_json({'fallback_arm': operators[0]})
+    copy = OperatorPicker.from_saved(operators, saved, state)
+    assert copy.to_json() == picker.to_json()
+    assert copy._fallback == 0
+
+
+def test_a_state_keyed_by_plain_names_loads() -> None:
+    """The checkpoints saved before the fix of M8 are still valid."""
+    operators = make_operators('a', 'b')
+    picker = OperatorPicker(operators, fallback_arm=operators[1])
+    generation(picker, {'a': SUCCESS, 'b': FAILURE}, 4)
+    picker.pick()
+    state = picker.to_json()
+    old = state | {
+        'last': state['last'].rsplit('.', 1)[-1],
+        'arms': {key.rsplit('.', 1)[-1]: arm for key, arm in state['arms'].items()},
+    }
+    copy = OperatorPicker.from_saved(operators, {'fallback_arm': 'b'}, old)
+    assert copy.to_json() == state
+    assert copy._fallback == 1

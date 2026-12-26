@@ -149,7 +149,10 @@ class DebugInfo:
     returncode
         Exit code, `None` if the command timed out.
     cwd
-        Working directory of the command.
+        Working directory of the command. For the evaluators that run each
+        individual in a temporary directory (`MakefileEvaluator` and
+        `ParallelScriptEvaluator`), it no longer exists when the command is
+        over.
     elapsed
         Wall-clock seconds taken by the command.
     """
@@ -221,10 +224,10 @@ class EvaluatorABC(ABC):
     >>> print(evaluator.fitness_calls)
 
     *   **strip_phenotypes**: In all Evaluators, set option `strip_phenotypes`
-        to convert the phenotype into a single-line string: the header is
-        removed; leading and trailing spaces in each line are removed; empty
-        lines are ignored; the final newline is removed; newlines are converted
-        into spaces. E.g.:
+        to reduce the phenotype to its bare lines: the header is removed;
+        leading and trailing spaces in each line are removed; empty lines are
+        ignored; the final newline is removed; the other newlines are kept.
+        E.g.:
 
         | ``; Automagically written by Byron⏎``
         | ``000⏎``
@@ -232,7 +235,7 @@ class EvaluatorABC(ABC):
         | ``XX      ⏎``
         | ``111⏎``
 
-        is transformed into the string ``'000 XX 111'``
+        is transformed into the string ``'000\nXX\n111'``
 
     *   **max_workers**: If the Evaluator supports some form of parallelism, use
         option `max_workers` to set the maximum number of concurrent *workers*
@@ -262,7 +265,7 @@ class EvaluatorABC(ABC):
         Parameters
         ----------
         strip_phenotypes
-            ``True`` to transform into single-line strings
+            ``True`` to reduce the phenotypes to their bare lines
         max_workers
             Maximum number of concurrent workers (``None`` for a *reasonable*
             number)
@@ -479,12 +482,12 @@ class EvaluatorABC(ABC):
 
     @staticmethod
     def strip_phenotypes(raw_dump: str) -> str:
-        r"""Transform the phenotype into a one-line string
+        r"""Reduces the phenotype to its bare lines.
 
-        Convert the phenotype into a single-line string: the header written by
-        `MacroZero` is removed, if the dump starts with it; leading and
-        trailing spaces in each line are removed; empty lines are ignored; the
-        final newline is removed; newlines are converted into spaces. E.g.:
+        The header written by `MacroZero` is removed, if the dump starts with
+        it; leading and trailing spaces in each line are removed; empty lines
+        are ignored; the final newline is removed; the other newlines are
+        kept. See `tokenize` for a single line. E.g.:
 
         | ``; Automagically written by Byron⏎``
         | ``000⏎``
@@ -492,7 +495,7 @@ class EvaluatorABC(ABC):
         | ``XX      ⏎``
         | ``111⏎``
 
-        is transformed into the string ``'000 XX 111'``
+        is transformed into the string ``'000\nXX\n111'``
         """
         # NOTE[GX]: drop the first line only if it is the header, which
         # $dump_header and $stripped may omit (16-dec-2026)
@@ -531,7 +534,7 @@ class EvaluatorABC(ABC):
             return default_result
         byron_logging.error("%s: failed to evaluate %s: %s", self, what, details)
         raise ValueError(
-            f"ValueError: {self} failed to evaluate {what} ({reason}): expected exit status 0 and a result"
+            f"{self} failed to evaluate {what} ({reason}): expected exit status 0 and a result"
             + " — set 'default_result' to tolerate failing evaluations"
         )
 
@@ -586,8 +589,8 @@ class PythonEvaluator(EvaluatorABC):
     processes.
 
     Use option `strip_phenotypes` (see
-    :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype
-    into a single-line string.
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to reduce the phenotype
+    to its bare lines.
 
     Use option `max_workers` (see
     :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number
@@ -739,8 +742,8 @@ class MakefileEvaluator(EvaluatorABC):
         writes nothing; without it, a failure raises `ValueError`
 
     Use option `strip_phenotypes` (see
-    :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype
-    into a single-line string.
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to reduce the phenotype
+    to its bare lines.
 
     Use option `max_workers` (see
     :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number
@@ -890,8 +893,8 @@ class ScriptEvaluator(EvaluatorABC):
         failure raises `ValueError`
 
     Use option `strip_phenotypes` (see
-    :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype
-    into a single-line string.
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to reduce the phenotype
+    to its bare lines.
 
     Use option `max_workers` (see
     :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number
@@ -1004,12 +1007,12 @@ class ParallelScriptEvaluator(EvaluatorABC):
     *   `flags`: Flags passed to the script before the file names
     *   `timeout`: Number of seconds to wait for the script to complete
         (default: 60, use ``None`` to wait indefinitely)
-    *   `default_result`: The result used when the script returns a non-zero
-        exit status
+    *   `default_result`: The result used when the script fails, times out, or
+        writes nothing; without it, a failure raises `ValueError`
 
     Use option `strip_phenotypes` (see
-    :py:class:`byron.classes.evaluator.EvaluatorABC`) to convert the phenotype
-    into a single-line string.
+    :py:class:`byron.classes.evaluator.EvaluatorABC`) to reduce the phenotype
+    to its bare lines.
 
     Use option `max_workers` (see
     :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number
@@ -1055,7 +1058,7 @@ class ParallelScriptEvaluator(EvaluatorABC):
         timeout
             Seconds to wait for the script to complete (``None`` indefinitely)
         default_result
-            Default result if the script returns non-zero exit status
+            Result of an evaluation that fails (``''``: raise instead)
         kwargs
             Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
             (i.e., `strip_phenotypes`, `max_workers`)

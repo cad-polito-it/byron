@@ -44,7 +44,8 @@ class Float(FitnessABC, float):
     __slots__ = []  # Preventing the automatic creation of __dict__
 
     def __new__(cls, *args: Any, **kw: Any) -> Self:
-        syntax_warning_hint(
+        # NOTE[GX]: fix L29, the hint was also shown with -O (26-dec-2026)
+        assert syntax_warning_hint(
             "'Float' fitness values suffer from Floating Point Arithmetic issues and limitations"
             + " (e.g., .1+.1+.1 != .3) — consider using 'Scalar'"
         )
@@ -184,19 +185,26 @@ class Vector(FitnessABC):
 
 
 class Lexicographic(Vector):
-    """A generic vector of Fitness values.
+    """A vector of plain values, compared in lexicographic order.
 
-    fitness_type is the subtype, **kwargs are passed to fitness init
+    Each value is converted by `type_`, by default `Scalar`, with its default
+    tolerances. For other tolerances, use a `Vector` of `Scalar`.
 
-    Examples:
-        f1 = byron.fit.Vector([23, 10], fitness_type=Scalar, abs_tol=.1)
-        f2 = byron.fit.Vector([23, 10], fitness_type=Scalar, abs_tol=.001)
+    Parameters
+    ----------
+    values : Sequence[Any]
+        The values, from the most important; at least one.
+    type_ : type[FitnessABC]
+        The type of all the items of the vector.
 
-        # False
-        f1 > byron.fit.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.1)
-        # True
-        f2 > byron.fit.Vector([23, 9.99], fitness_type=Scalar, abs_tol=.001)
-
+    Examples
+    --------
+    >>> Lexicographic([23, 10]) > Lexicographic([23, 9.99])
+    True
+    >>> f1 = Vector([Scalar(23, abs_tol=0.1), Scalar(10, abs_tol=0.1)])
+    >>> f2 = Vector([Scalar(23, abs_tol=0.1), Scalar(9.99, abs_tol=0.1)])
+    >>> f1 > f2
+    False
     """
 
     __slots__ = []  # Preventing the automatic creation of __dict__

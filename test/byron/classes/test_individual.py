@@ -4,7 +4,9 @@
 
 """Tests for `Individual`: structure, cloning and phenotype rendering."""
 
+import gc
 import re
+import weakref
 
 import networkx as nx
 import pytest
@@ -12,6 +14,7 @@ import pytest
 import byron
 from byron.classes.individual import Individual
 from byron.classes.node import NODE_ZERO
+from byron.classes.node_reference import NodeReference
 from byron.classes.population import Population
 from byron.classes.readymade_macros import MacroZero
 from byron.fitness import make_fitness
@@ -168,6 +171,17 @@ def test_macro_extra_parameters() -> None:
     assert body(individual) == ['label:', '    nop', '    nop', '']
 
 
+def test_text_parameters_are_formatted() -> None:
+    """Known bug L17: they may contain variables, as the label does."""
+    five = byron.g.macro('add {v}', v=byron.g.integer_parameter(5, 6), _text_before_macro='{_node} {v:02} ')
+    top_frame = byron.g.sequence([five], _text_before_frame='<{_node.type_}>', _text_after_node='{{{_comment}}}')
+    byron.rrandom.seed(42)
+    individual = generate_individual(top_frame=top_frame)
+    text = individual.create_phenotype({'$dump_header': False})
+    frame, macro = (individual.canonic_representation.G.nodes[n]['_selement'] for n in (1, 2))
+    assert text == f'<{type(frame)}>{{;}}n2 05 add 5\n{{;}}' and isinstance(macro, five)
+
+
 @pytest.mark.paranoia
 def test_edge_keys_are_checked() -> None:
     """SYNTAX edges have key 0; LINK edges, the key of a parameter (>= 1)."""
@@ -188,6 +202,30 @@ def test_edge_keys_are_checked() -> None:
     G.remove_edge(u, v, 3)
     G.add_edge(u, v, key=0, **data)
     assert individual.run_paranoia_checks()
+
+
+@pytest.mark.paranoia
+@pytest.mark.parametrize('alternative', [False, True])
+def test_parameters_are_fastened_to_their_own_individual(alternative: bool) -> None:
+    """Neither a copy of the genome nor another node of it is accepted."""
+    target = byron.g.local_reference(backward=True, loop=True, forward=True)
+    if alternative:
+        target = byron.g.alternative([target, byron.g.local_reference(backward=True, loop=True)])
+    byron.rrandom.seed(42)
+    top_frame = byron.g.bunch([byron.g.macro('jmp {t}', t=target)], size=5)
+    individual = generate_individual(top_frame=top_frame).clone  # not finalized
+    assert individual.run_paranoia_checks()
+    G = individual.genome
+    first, second = [n for n in individual.nodes if 't' in G.nodes[n]][:2]
+    parameter = G.nodes[first]['t']
+    # the alternative, if there is one, and the reference
+    for fastened in {id(p): p for p in (parameter, parameter.reference)}.values():
+        for wrong in NodeReference(G.copy(), first), NodeReference(G, second):
+            fastened._node_reference = wrong
+            with pytest.raises(AssertionError, match='fastened outside its individual'):
+                individual.run_paranoia_checks()
+        fastened._node_reference = NodeReference(G, first)
+        assert individual.run_paranoia_checks()
 
 
 # =[ The phenotype and the finalized state ]==================================
@@ -285,6 +323,92 @@ def test_fitness_is_set_once_and_after_finalizing(individual: Individual) -> Non
     clone.fitness = make_fitness(1.0)
     with pytest.raises(AssertionError, match='already set'):
         clone.fitness = make_fitness(2.0)
+
+
+# =[ Equality ]===============================================================
+
+
+def test_equality_is_about_the_genotype(individual: Individual) -> None:
+    clone = individual.clone
+    assert clone == individual and individual == clone
+    clone.finalize()
+    individual.fitness = make_fitness(1.0)
+    assert clone == individual and individual == clone  # only one is evaluated
+    changed = individual.clone
+    _change(changed)
+    assert changed != individual and individual != changed
+    assert individual != individual.fingerprint and individual != None  # noqa: E711 (it tests the operator)
+
+
+def test_the_genome_outlives_the_individual(individual: Individual) -> None:
+    """A genome kept by the caller is not emptied with its individual."""
+    clone = individual.clone
+    genome, nodes, alive = clone.genome, list(clone.genome), weakref.ref(clone)
+    del clone
+    assert alive() is None
+    assert list(genome) == nodes
+
+
+def test_the_genome_is_freed_with_the_individual(labeled: Individual) -> None:
+    """The references of a genome do not keep it alive."""
+    clone = labeled.clone
+    assert any(p.reference is not None for p in clone.parameters)
+    genome = weakref.ref(clone.genome)
+    del clone
+    gc.collect()  # the parameters and the genome refer to each other
+    assert genome() is None
+
+
+def test_equality_through_a_proxy(individual: Individual) -> None:
+    """The parents in a lineage are weak proxies."""
+    assert individual == weakref.proxy(individual)
+    assert individual.clone == weakref.proxy(individual)
+
+
+@pytest.mark.paranoia
+def test_equal_individuals_have_the_same_fitness(individual: Individual) -> None:
+    same, different, changed = individual.clone, individual.clone, individual.clone
+    _change(changed)
+    for clone in same, different, changed:
+        clone.finalize()
+    assert same == different  # neither is evaluated
+    individual.fitness = make_fitness(1.0)
+    assert individual == different
+    same.fitness = make_fitness(1.0)
+    different.fitness = make_fitness(2.0)
+    changed.fitness = make_fitness(2.0)
+    assert individual == same
+    assert individual != changed  # another genotype may have another fitness
+    with pytest.raises(AssertionError, match='same genotype but a different fitness'):
+        assert individual == different
+
+
+def test_hash_agrees_with_equality(individual: Individual) -> None:
+    twin, changed = individual.clone, individual.clone
+    _change(changed)
+    twin.finalize()
+    changed.finalize()
+    assert hash(twin) == hash(individual)
+    assert len({individual, twin, changed}) == 2
+
+
+@pytest.mark.paranoia
+def test_hash_needs_a_finalized_individual(individual: Individual) -> None:
+    with pytest.raises(AssertionError, match="can't hash .* expected a finalized individual"):
+        hash(individual.clone)
+
+
+def test_fingerprint_is_cached_once_finalized(individual: Individual) -> None:
+    fingerprint = individual.fingerprint
+    assert individual.fingerprint is fingerprint
+    clone = individual.clone
+    assert individual.fingerprint is fingerprint  # cloning keeps it
+    assert individual.canonic_representation.fingerprint is fingerprint
+    assert clone.fingerprint == fingerprint and clone.fingerprint is not clone.fingerprint
+    _change(clone)
+    assert clone.fingerprint != fingerprint
+    clone.finalize()
+    assert clone.fingerprint != fingerprint and clone.fingerprint is clone.fingerprint
 
 
 def test_the_phenotype_is_what_is_evaluated(individual: Individual) -> None:

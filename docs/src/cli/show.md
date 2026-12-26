@@ -51,7 +51,7 @@ def show(checkpoint: _CHECKPOINT = None, top: ... = 10) -> None:
             str(fitness),
             str(age.get('birth', '')),
             str(age.get('apparent_age', '')),
-            str(individual.get('lineage', dict()).get('operator') or ''),
+            _operator_name(individual),
             '' if phenotype is None else str(len(phenotype.splitlines())),
         )
     # [step 6]

@@ -150,6 +150,12 @@ def _compare(a: FitnessABC | None, b: FitnessABC | None) -> int:
     return -1 if a > b else 1 if b > a else 0
 
 
+def _operator_name(individual: dict) -> str:
+    """The name of the operator that created a saved individual, or ''."""
+    # the module is dropped, for the reader (see registry.operator_key)
+    return (individual.get('lineage', dict()).get('operator') or '').rsplit('.', 1)[-1]
+
+
 def _ranked(individuals: list[dict]) -> list[tuple[dict, FitnessABC | None]]:
     """The individuals with their fitness, ranked best first."""
     pairs = [(i, fitness_from_json(i.get('fitness'))) for i in individuals]
@@ -240,7 +246,7 @@ def show(
             str(fitness),
             str(age.get('birth', '')),
             str(age.get('apparent_age', '')),
-            str(individual.get('lineage', dict()).get('operator') or ''),
+            _operator_name(individual),
             '' if phenotype is None else str(len(phenotype.splitlines())),
         )
     console.print(table)
@@ -505,7 +511,7 @@ def export(
         writer.writerow(['file', 'rank', 'id', 'fitness', 'birth', 'age', 'operator'])
         for file, rank, individual, fitness in files:
             age = individual.get('age', dict())
-            operator = individual.get('lineage', dict()).get('operator') or ''
+            operator = _operator_name(individual)
             writer.writerow(
                 [file.name, rank, individual['id'], fitness, age.get('birth'), age.get('apparent_age'), operator]
             )
@@ -534,13 +540,13 @@ def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Pa
 @app.command('operators')
 def operators(checkpoint: _CHECKPOINT = None) -> None:
     """Shows the statistics of the genetic operators saved in a checkpoint."""
+    from byron.registry import match_operators
     from byron.status import get_operators, operators_stats
 
     _, data = _load(checkpoint)
     saved = data.get('state', dict()).get('operators', dict())
-    for op in get_operators():
-        if op.__name__ in saved:
-            op.stats.from_json(saved[op.__name__])
+    for key, op in match_operators(saved, get_operators()).items():
+        op.stats.from_json(saved[key])
     operators_stats(byron_logging._console)
 
 
@@ -553,6 +559,7 @@ def picker(
 ) -> None:
     """Shows the status of the operator picker saved in a checkpoint."""
     from byron.ea.operator_picker import OperatorPicker
+    from byron.registry import match_operators
     from byron.status import get_operators
 
     path, data = _load(checkpoint)
@@ -560,8 +567,7 @@ def picker(
     state = ea_state.get('operator_picker')
     if not state:
         _fail(f"No state of the operator picker in {path}: expected a checkpoint saved by simple_ea")
-    known = {op.__name__: op for op in get_operators()}
-    operators = [known[name] for name in state['arms'] if name in known]
+    operators = list(match_operators(state['arms'], get_operators()).values())
     saved = OperatorPicker.from_saved(operators, ea_state.get('operator_picker_init', dict()), state)
     byron_logging._console.print(saved.table(inactive=inactive))
 

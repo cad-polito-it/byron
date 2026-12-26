@@ -9,11 +9,7 @@
 
 ## Overview
 
-The base class of all the macros: the syntactic elements that make the text of an individual. A macro class has a `TEXT` template, a dictionary of `PARAMETERS` (name to class of parameter), `EXTRA_PARAMETERS` and a flag `SAFE_FORMAT`. If `SAFE_FORMAT` is true the text is filled with a regular expression that replaces only the placeholders of known parameters, so that literal braces (e.g., JSON content) are safe; otherwise it uses `str.format`, which raises `KeyError` on an unknown placeholder. The classes are made by the grammar (`byron.g.macro`, `byron.g.bnf`). It derives from [`SElement`](../selement/SElement.md) and [`Paranoid`](../paranoid/Paranoid.md).
-
-## Known bugs
-
-- **L19** (Low): with `safe_format=True` only `{name}` is recognized, so a placeholder with a format specification such as `{v:#x}` is left verbatim in the phenotype.
+The base class of all the macros: the syntactic elements that make the text of an individual. A macro class has a `TEXT` template, a dictionary of `PARAMETERS` (name to class of parameter), `EXTRA_PARAMETERS` and a flag `SAFE_FORMAT`. If `SAFE_FORMAT` is true the text is filled with a regular expression that replaces only the placeholders of known parameters, with their conversion and format specification if any (`{v:#x}`), so that literal braces (e.g., JSON content) are safe; otherwise it uses `str.format`, which raises `KeyError` on an unknown placeholder. The classes are made by the grammar (`byron.g.macro`, `byron.g.bnf`). It derives from [`SElement`](../selement/SElement.md) and [`Paranoid`](../paranoid/Paranoid.md).
 
 ## \_\_init\_\_
 
@@ -37,14 +33,15 @@ A property: the symbols of the macro for the entropy of the population, i.e., th
 
 ## dump
 
-Fills the template with the values of the parameters (a [`ValueBag`](../value_bag/ValueBag.md), in paranoia mode checked). With `SAFE_FORMAT` only the known `{identifier}` placeholders are replaced; otherwise `str.format` is used.
+Fills the template with the values of the parameters (a [`ValueBag`](../value_bag/ValueBag.md), in paranoia mode checked). With `SAFE_FORMAT` only the placeholders of known names are replaced: `{v}`, `{v!r}` or `{v:#x}`. One with a specification that is not valid for the value is likely literal text, such as `{v: "x"}`, and is left as it is, as are attributes (`{_node.type_}`) and nested specifications (`{v:{w}}`). Otherwise `str.format` is used.
 
 ### Pseudocode
 
 ```text
 assert parameters is a ValueBag                                                    # [1]
 if SAFE_FORMAT:                                                                    # [2]
-    replace each {identifier} that is a key of parameters with its str; leave the others   # [2]
+    replace each {name}, {name!conv} or {name:spec} with name in parameters        # [2]
+    leave the others, and those whose spec is not valid for the value              # [2]
 else: return text.format(**parameters)                                             # [3]
 ```
 
@@ -61,14 +58,19 @@ def dump(self, parameters: ValueBag) -> str:
         # regex-based substitution replaces only the valid parameter
         # placeholders, avoiding KeyError when the text has literal braces
         def replace_param(match: re.Match[str]) -> str:
-            key = match.group(1)
-            if key in parameters:
-                return str(parameters[key])
+            if match.group(1) in parameters:
+                try:
+                    return match.group(0).format(**parameters)
+                except TypeError, ValueError:
+                    # not a specification for this value, thus likely
+                    # literal text, such as {v: "x"}
+                    pass
             # not a known parameter: return the original brace expression unchanged
             return match.group(0)
 
-        # {identifier} patterns, with a valid Python identifier
-        pattern = r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}'
+        # {identifier} patterns, with a valid Python identifier, an optional
+        # conversion and an optional format specification
+        pattern = r'\{([a-zA-Z_][a-zA-Z0-9_]*)(?:![rsa])?(?::[^{}]*)?\}'
         return re.sub(pattern, replace_param, self.text)
     else:
         # [step 3]

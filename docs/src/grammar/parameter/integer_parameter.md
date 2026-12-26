@@ -19,10 +19,6 @@ assert check_range() (hints, always true)              # [2]
 return _integer(min_, max_)                            # [3]
 ```
 
-## Known bugs
-
-- **L29** (Low): the hint for ranges of `2**n + 1` values reports `max_` instead of `max_ - 1`.
-
 ## Implementation
 
 ```python
@@ -39,7 +35,8 @@ def integer_parameter(min_: int, max_: int) -> type[ParameterABC]:
         elif any(max_ - min_ == 2**n - 1 for n in range(6, 128 + 1)):
             syntax_warning_hint("... a range of 2**p-1 possible values", ...)
         elif any(max_ - min_ == 2**n + 1 for n in range(6, 128 + 1)):
-            syntax_warning_hint("... a range of 2**p+1 possible values", ...)
+            # NOTE[GX]: fix L29, the hint reported `max_` (26-dec-2026)
+            syntax_warning_hint("... the maximum value is {max_ - 1:,} (i.e., a range of 2**p+1 possible values)", ...)
         return True
 
     # [step 1]

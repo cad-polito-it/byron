@@ -39,6 +39,7 @@ from byron import logging as byron_logging
 from byron.classes.jsonable import Jsonable
 from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.randy import rrandom
+from byron.registry import match_operators, operator_key
 
 # an effective count below this is no history at all
 _NEGLIGIBLE = 1e-6
@@ -65,7 +66,7 @@ class _Arm:
     last snapshot of the statistics.
     """
 
-    # (Any: a genetic operator, a function with `stats` and `__name__`)
+    # (Any: a genetic operator, a function with `stats` and a name)
     operator: Any
     window: deque
     n: float = 0.0
@@ -515,26 +516,27 @@ class OperatorPicker(Jsonable):
     def init_to_json(init: dict | None) -> dict:
         """The arguments of a picker as JSON-able data.
 
-        The `fallback_arm` operator becomes its name; the other arguments are
+        The `fallback_arm` operator becomes its key; the other arguments are
         numbers. Saved in the population, they spare the user from giving
         them again.
         """
         # NOTE[GX]: the arguments are saved with the population (22-dec-2026)
         data = dict(init or dict())
         if data.get('fallback_arm') is not None:
-            data['fallback_arm'] = data['fallback_arm'].__name__
+            data['fallback_arm'] = operator_key(data['fallback_arm'])
         return data
 
     @staticmethod
     def init_from_json(operators: Sequence[Any], data: dict) -> dict:
         """The arguments of a picker saved by `init_to_json`.
 
-        The name of the `fallback_arm` becomes its operator again, among
+        The key of the `fallback_arm` becomes its operator again, among
         `operators`; it is dropped if it is not there anymore.
         """
         init = dict(data)
         if 'fallback_arm' in init:
-            fallback = {o.__name__: o for o in operators}.get(init.pop('fallback_arm'))
+            key = init.pop('fallback_arm')
+            fallback = match_operators([key], operators).get(key)
             if fallback is not None:
                 init['fallback_arm'] = fallback
         return init
@@ -562,13 +564,13 @@ class OperatorPicker(Jsonable):
         return {
             't': self._t,
             'global': list(self._global),
-            'last': None if self._last is None else self._arms[self._last].operator.__name__,
+            'last': None if self._last is None else operator_key(self._arms[self._last].operator),
             'outage': self._outage,
             'abort_rate': self._abort_rate,
             'report_level': self._report_level,
             'flatten': self._flatten,
             'arms': {
-                arm.operator.__name__: {
+                operator_key(arm.operator): {
                     'n': arm.n,
                     's': arm.s,
                     'hist': list(arm.hist),
@@ -589,14 +591,16 @@ class OperatorPicker(Jsonable):
         self._t = data['t']
         self._global.clear()
         self._global.extend(data['global'])
-        names = [arm.operator.__name__ for arm in self._arms]
-        self._last = names.index(data['last']) if data['last'] in names else None
+        operators = [arm.operator for arm in self._arms]
+        last = match_operators([data['last']], operators).get(data['last'])
+        self._last = None if last is None else operators.index(last)
         self._outage = data['outage']
         self._abort_rate = data.get('abort_rate', 0.0)
         self._report_level = data.get('report_level', self._global_max_abort_rate)
         self._flatten = data.get('flatten', 0.0)
+        arms = {op: data['arms'][key] for key, op in match_operators(data['arms'], operators).items()}
         for arm in self._arms:
-            saved = data['arms'].get(arm.operator.__name__)
+            saved = arms.get(arm.operator)
             if saved is None:
                 # a new operator starts fresh
                 continue

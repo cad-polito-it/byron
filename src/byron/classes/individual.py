@@ -29,7 +29,6 @@
 
 __all__ = ['Age', 'Brood', 'Individual', 'Lineage']
 
-import operator
 import re
 import sys
 from collections import Counter
@@ -41,7 +40,6 @@ from typing import Any, Self
 
 import networkx as nx
 
-import byron.classes.dump  # noqa: F401
 from byron import logging as byron_logging
 from byron.classes.byron import Byron
 from byron.classes.fitness import FitnessABC
@@ -199,7 +197,7 @@ class Individual(Paranoid, Jsonable):
         '_age',
         '_id',
         '_finalized',
-        '_final_hash',
+        '_fingerprint',
         '_phenotype',
         '__weakref__',
     ]  # weakref: the lineage keeps proxies
@@ -209,7 +207,7 @@ class Individual(Paranoid, Jsonable):
     _lineage: Lineage | None
     _age: Age
     _finalized: bool
-    _final_hash: int | None  # of the fingerprint, for the paranoia checks
+    _fingerprint: tuple | None  # cached once finalized
     _phenotype: tuple[dict, str] | None  # the parameters used, and the text
 
     BYRON: Byron = Byron()
@@ -238,27 +236,38 @@ class Individual(Paranoid, Jsonable):
         self._lineage = None
         self._age = Age()
         self._finalized = False
-        self._final_hash = None
+        self._fingerprint = None
         self._phenotype = None
 
-    def __del__(self) -> None:
-        self._genome.clear()  # NOTE[GX]: I guess it's useless...
+    # NOTE[GX]: fix L27, no `__del__`: it emptied the genome, even when the
+    # caller, or a view of a node, was still using it. The genome is freed with
+    # the individual, unless it is in use: at once, or by the garbage collector
+    # if it has references, whose parameters refer to the genome that holds
+    # them (26-dec-2026)
 
     def __str__(self) -> str:
         return f"{'𝐢' if self.finalized else '𝕚'}{self._id} ({self._fitness} / {self.age})"
 
+    # NOTE[GX]: two individuals are equal if they have the same genotype, told
+    # by the fingerprint; it was an isomorphism between the genomes, true only
+    # for the same object, as the elements compare by id (26-dec-2026)
     # (Any: as in object.__eq__, any value is compared)
     def __eq__(self, other: Any) -> bool:
-        return (
-            type(self) == type(other)  # noqa: E721 (classes compare by id, see SElementMeta)
-            and self._fitness == other._fitness
-            and nx.isomorphism.is_isomorphic(
-                self._genome, other._genome, node_match=operator.eq, edge_match=operator.eq
-            )
-        )
+        if self is other:
+            return True
+        if not isinstance(other, Individual):
+            return NotImplemented
+        equal = self.fingerprint == other.fingerprint
+        assert not equal or self._check_same_fitness(other)
+        return equal
 
     def __hash__(self) -> int:
-        return hash(self._id)
+        # the hash of a genotype that may still change is not stable
+        assert self.finalized, (
+            f"{PARANOIA_VALUE_ERROR}: can't hash {self}: expected a finalized individual"
+            + " — call 'finalize()' or add it to a population"
+        )
+        return hash(self.fingerprint)
 
     # PROPERTIES
 
@@ -317,7 +326,6 @@ class Individual(Paranoid, Jsonable):
         return all(
             self.genome.nodes[n]['_selement'].is_valid(NodeView(NodeReference(self._genome, n))) for n in self._genome
         )
-        return True
 
     @property
     def clone(self) -> Individual:
@@ -325,14 +333,14 @@ class Individual(Paranoid, Jsonable):
 
         The copy is not finalized, so it can be modified.
         """
-        scratch = self._fitness, self._lineage
-        self._fitness, self._lineage = None, None
+        scratch = self._fitness, self._lineage, self._fingerprint
+        self._fitness, self._lineage, self._fingerprint = None, None, None
         new = deepcopy(self)
         new._id = IDS.next('individual')  # NOTE[GX]: see ids.py (17-dec-2026)
-        self._fitness, self._lineage = scratch
+        self._fitness, self._lineage, self._fingerprint = scratch
         new._age = Age()
         new._lineage = Lineage(None, (self,))
-        new._finalized, new._final_hash, new._phenotype = False, None, None
+        new._finalized, new._phenotype = False, None
         Node.reset_labels(new.genome)
         return new
 
@@ -345,7 +353,7 @@ class Individual(Paranoid, Jsonable):
         new = self.clone
         new._genome = Node.relabel_to_canonic_form(new._genome)
         # the fingerprint does not depend on the ids of the nodes
-        new._finalized, new._final_hash = self._finalized, self._final_hash
+        new._finalized, new._fingerprint = self._finalized, self._fingerprint
         return new
 
     @property
@@ -402,8 +410,17 @@ class Individual(Paranoid, Jsonable):
         plain value by its `repr` and a reference by the preorder position of
         its target. Two individuals with the same
         fingerprint encode the same program, so an operator whose offspring
-        has the fingerprint of a parent made a no-op.
+        has the fingerprint of a parent made a no-op. It is what `==` compares,
+        and it is cached only if the individual is finalized.
         """
+        if not self._finalized:
+            return self._compute_fingerprint()
+        if self._fingerprint is None:
+            self._fingerprint = self._compute_fingerprint()
+        return self._fingerprint
+
+    def _compute_fingerprint(self) -> tuple:
+        """Builds the fingerprint from the genome, ignoring the cached one."""
         G = self._genome
         nodes = list(select_nodes(G, include_zero=True))
         position = {n: i for i, n in enumerate(nodes)}
@@ -452,9 +469,22 @@ class Individual(Paranoid, Jsonable):
 
     def _check_unchanged(self) -> bool:
         """Checks that the genotype has not changed since it was finalized."""
-        assert self._final_hash is None or self._final_hash == hash(self.fingerprint), (
+        assert self._fingerprint is None or self._fingerprint == self._compute_fingerprint(), (
             f"{PARANOIA_VALUE_ERROR}: the genotype of {self} changed after it was finalized: expected no changes"
             + " — modify a clone"
+        )
+        return True
+
+    def _check_same_fitness(self, other: Individual) -> bool:
+        """Checks that the fitness of an equal individual is not different.
+
+        If at least one of the two has not been evaluated, it always passes.
+        """
+        # NOTE[GX]: the same genotype must not get two different values
+        # (26-dec-2026)
+        assert not self.has_fitness or not other.has_fitness or self._fitness == other._fitness, (
+            f"{PARANOIA_VALUE_ERROR}: {self} and {other} have the same genotype but a different fitness:"
+            + " expected the same value — is the fitness function deterministic?"
         )
         return True
 
@@ -569,6 +599,7 @@ class Individual(Paranoid, Jsonable):
         random choices from lists in that order. Parents are saved by id.
         """
         from byron.grammar.signature import signature
+        from byron.registry import operator_key
 
         G = self._genome
         numbers = {id(e): i for i, e in enumerate(signature(self.top_frame).elements)}
@@ -601,7 +632,7 @@ class Individual(Paranoid, Jsonable):
                 parents.append(parent.id)
             except ReferenceError:
                 pass  # the parent is gone
-        operator = getattr(self._lineage.operator, '__name__', None) if self._lineage else None
+        operator = operator_key(self._lineage.operator) if self._lineage and self._lineage.operator else None
         return {
             'id': self._id,
             'signature': self.signature,
@@ -626,6 +657,7 @@ class Individual(Paranoid, Jsonable):
         # (13-dec-2026)
         from byron.fitness import fitness_from_json
         from byron.grammar.signature import signature
+        from byron.registry import match_operators
         from byron.status import get_operators
 
         assert list(self._genome) == [NODE_ZERO], f"{PARANOIA_VALUE_ERROR}: Can't deserialize into a non-empty genome"
@@ -676,7 +708,8 @@ class Individual(Paranoid, Jsonable):
         self._fitness = fitness_from_json(data['fitness'])
         self._age = Age()
         self._age.from_json(data['age'])
-        operator = next((op for op in get_operators() if op.__name__ == data['lineage']['operator']), None)
+        key = data['lineage']['operator']
+        operator = match_operators([key], get_operators()).get(key)
         self._lineage = Lineage(operator, ())
         self.finalize()
 
@@ -691,7 +724,8 @@ class Individual(Paranoid, Jsonable):
         # no fitness (26-dec-2026)
         if not self._finalized:
             self._finalized = True
-            self._final_hash = hash(self.fingerprint) if __debug__ else None
+            # for the paranoia checks; otherwise, cached at the first access
+            self._fingerprint = self._compute_fingerprint() if __debug__ else None
 
     def aging(self, step: int = 1) -> None:
         """Makes the individual `step` generations older."""
@@ -781,6 +815,7 @@ class Individual(Paranoid, Jsonable):
             for key in (k for u, v, k, t in self._genome.out_edges(node, data='_type', keys=True) if t == LINK):
                 assert key in keys, f"{PARANOIA_VALUE_ERROR}: Unknown key {key} in none {node}"
 
+        # graphs compare by identity: a copy of the genome is another genome
         assert all(
             fastened._node_reference == NodeReference(self._genome, n)
             for n in self._genome
@@ -788,7 +823,10 @@ class Individual(Paranoid, Jsonable):
             if isinstance(p, ParameterABC)
             for fastened in (*(p.levels if isinstance(p, ParameterAlternative) else ()), p.reference)
             if fastened is not None
-        ), f"{PARANOIA_VALUE_ERROR}: Incorrect node_reference in structural parameter"
+        ), (
+            f"{PARANOIA_VALUE_ERROR}: found a structural parameter fastened outside its individual:"
+            + " expected its own node in the same genome"
+        )
 
         structural_edges = [(u, v, k) for u, v, k, d in self._genome.edges(data='_type', keys=True) if d == LINK]
         assert len(structural_edges) == len(set(k for u, v, k in structural_edges)), (
@@ -1063,23 +1101,26 @@ class Individual(Paranoid, Jsonable):
 
             # --[node]-------------------------------------------------------
             bag = ValueBag(local_parameters)
-            node_str = '{_text_before_node}'.format(**bag)
+            # NOTE[GX]: fix L17, the texts around the elements were written
+            # literally, only the label was formatted (26-dec-2026)
+            node_str = bag['_text_before_node'].format(**bag)
             if nr.graph.in_degree(nr.node) > 1 and nr.node not in packed:
                 node_str += bag['_label'].format(**bag)
             if nr.graph.nodes[nr.node]['_type'] == MACRO:
-                node_str += '{_text_before_macro}'.format(**bag)
+                node_str += bag['_text_before_macro'].format(**bag)
                 node_str += nr.graph.nodes[nr.node]['_selement'].dump(bag)
                 if bag['$dump_node_info'] and nr.node != NODE_ZERO:
                     if node_str:
                         node_str += '  '
                     node_str += '{_comment} 🖋 {_node.path_string} ➜ {_node.type_}'.format(**bag)
-                node_str += '{_text_after_macro}'.format(**bag)
+                node_str += bag['_text_after_macro'].format(**bag)
             elif nr.graph.nodes[nr.node]['_type'] == FRAME:
-                node_str += '{_text_before_frame}'.format(**bag)
+                node_str += bag['_text_before_frame'].format(**bag)
                 if bag['$dump_node_info']:
-                    node_str += '{_comment} 🖋 {_node.path_string} ➜ {_node.type_}{_text_after_macro}'.format(**bag)
-                node_str += '{_text_after_frame}'.format(**bag)
-            node_str += '{_text_after_node}'.format(**bag)
+                    node_str += '{_comment} 🖋 {_node.path_string} ➜ {_node.type_}'.format(**bag)
+                    node_str += bag['_text_after_macro'].format(**bag)
+                node_str += bag['_text_after_frame'].format(**bag)
+            node_str += bag['_text_after_node'].format(**bag)
             # --[stripped subtree]-------------------------------------------
             # NOTE[GX]: a frame with a STRIP, i.e., a `bnf`, writes its whole
             # subtree at once, as if it were a macro (26-dec-2026)
@@ -1096,7 +1137,7 @@ class Individual(Paranoid, Jsonable):
                     plain + (type(selement),),
                 )
                 if not callable(strip):
-                    node_str += '{_text_after_macro}'.format(**bag)
+                    node_str += bag['_text_after_macro'].format(**bag)
             # ---------------------------------------------------------------
 
             if not bag['$omit_from_dump']:

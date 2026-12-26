@@ -9,11 +9,7 @@
 
 ## Overview
 
-Returns the state of the process as JSON-able data, to resume a run: the random generator, the counters of the ids (`IDS`) and the statistics of the operators, by name. Nothing in it belongs to a population: a checkpoint saves it with the population, under `state`. Restored by [`state_from_json`](state_from_json.md).
-
-## Known bugs
-
-- **M8** (Medium): the statistics of the operators are keyed by `__name__`, so two operators with the same name collapse into one.
+Returns the state of the process as JSON-able data, to resume a run: the random generator, the counters of the ids (`IDS`) and the statistics of the operators, by module and qualified name ([`operator_key`](../registry/operator_key.md)). Nothing in it belongs to a population: a checkpoint saves it with the population, under `state`. Restored by [`state_from_json`](state_from_json.md).
 
 ## Implementation
 
@@ -24,6 +20,6 @@ def state_to_json() -> dict:
     return {
         'rrandom': rrandom.to_json(),
         'counters': IDS.to_json(),
-        'operators': {op.__name__: op.stats.to_json() for op in get_operators()},
+        'operators': {registry.operator_key(op): op.stats.to_json() for op in get_operators()},
     }
 ```

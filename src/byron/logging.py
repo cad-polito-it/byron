@@ -626,7 +626,8 @@ def progress(completed: float | None = None, total: float | None = None) -> None
 def _update_display(bar: ProgressBar) -> None:
     """Shows the total and the amount completed of `bar`, if it is shown.
 
-    The display is redrawn at once: there is no automatic refresh.
+    The display is redrawn at once, without waiting for the automatic
+    refresh of Rich, 4 times per second.
     """
     if bar.task_id is None:
         return

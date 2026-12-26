@@ -88,18 +88,25 @@ class Macro(SElement, Paranoid):
             # Use regex-based substitution to only replace valid parameter
             # placeholders. This avoids KeyError when text contains literal
             # braces (e.g., JSON content)
+            # NOTE[GX]: fix L19, a placeholder with a conversion or a format
+            # specification was left as it is (26-dec-2026)
             def replace_param(match: re.Match[str]) -> str:
                 """Replaces a known placeholder, keeps other braces."""
-                key = match.group(1)
-                if key in parameters:
-                    return str(parameters[key])
+                if match.group(1) in parameters:
+                    try:
+                        return match.group(0).format(**parameters)
+                    except TypeError, ValueError:
+                        # Not a specification for this value, thus likely
+                        # literal text, such as {v: "x"}
+                        pass
                 # Not a known parameter, return the original brace expression
                 # unchanged
                 return match.group(0)
 
-            # Match {identifier} patterns where identifier is a valid Python
-            # identifier
-            pattern = r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}'
+            # Match {identifier}, where identifier is a valid Python
+            # identifier, with an optional conversion (!r) and an optional
+            # format specification (:#x) without nested braces
+            pattern = r'\{([a-zA-Z_][a-zA-Z0-9_]*)(?:![rsa])?(?::[^{}]*)?\}'
             return re.sub(pattern, replace_param, self.text)
         else:
             # Standard Python str.format() - raises KeyError on unknown

@@ -336,7 +336,7 @@ def test_parallel_script_evaluator_counts_a_fatal_failure(tmp_path: Path, monkey
     """Without a default result, the failure that raises is counted too."""
     monkeypatch.chdir(tmp_path)
     evaluator = byron.evaluator.ParallelScriptEvaluator(make_script(tmp_path, 'exit 1'), 'phenotype.txt')
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=f'^{re.escape(str(evaluator))} failed to evaluate'):
         evaluator(make_varied_population(3))
     assert len(evaluator._eval_times) == 1
     assert evaluator._eval_failures == 1

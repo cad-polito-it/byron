@@ -225,6 +225,7 @@ class Population(Iterable, Jsonable):
         """
 
         from byron.ea.operator_picker import OperatorPicker
+        from byron.registry import match_operators
         from byron.status import get_operators
 
         state = self.ea_state.get('operator_picker')
@@ -233,8 +234,7 @@ class Population(Iterable, Jsonable):
                 "Population: no state of the operator picker: expected a population evolved by simple_ea"
             )
             return
-        known = {op.__name__: op for op in get_operators()}
-        operators = [known[name] for name in state['arms'] if name in known]
+        operators = list(match_operators(state['arms'], get_operators()).values())
         picker = OperatorPicker.from_saved(operators, self.ea_state.get('operator_picker_init', dict()), state)
         (console or Console()).print(picker.table(inactive=inactive))
 
@@ -376,11 +376,11 @@ class Population(Iterable, Jsonable):
         assert check_valid_types(individual, Sequence)
         assert all(check_valid_types(i, Individual) for i in individual)
         assert all(i.valid for i in individual), f"{PARANOIA_VALUE_ERROR}: invalid individual"
-        for i in individual:
-            try:
-                self._individuals.remove(i)
-            except ValueError:
-                pass
+        # NOTE[GX]: fix L5, remove by identity, in one pass: `list.remove` was
+        # slow, and it would remove the first individual with the same genotype
+        # (26-dec-2026)
+        victims = {id(i) for i in individual}
+        self._individuals[:] = [i for i in self._individuals if id(i) not in victims]
         return self
 
     def __str__(self) -> str:
@@ -420,18 +420,21 @@ class Population(Iterable, Jsonable):
     def sort(self) -> None:
         """Sorts the population from the fittest to the least fit."""
 
+        # NOTE[GX]: lists and ids, not sets of individuals, which would drop
+        # those with the same genotype as another (26-dec-2026)
         sorted_: list[Individual] = list()
-        individuals = set(self._individuals)
+        individuals = list(self._individuals)
 
         while individuals:
-            pareto = {
+            pareto = [
                 i1
                 for i1 in individuals
                 if not any(i1.fitness != i2.fitness and i2.fitness >> i1.fitness for i2 in individuals)
-            }
+            ]
             # a cyclic dominance would leave no front: take everybody, to end
-            pareto = pareto or set(individuals)
-            individuals -= pareto
+            pareto = pareto or individuals
+            taken = {id(i) for i in pareto}
+            individuals = [i for i in individuals if id(i) not in taken]
             sorted_ += sorted(pareto, key=lambda i: (i.fitness, -i.id))
 
         self._individuals = sorted_

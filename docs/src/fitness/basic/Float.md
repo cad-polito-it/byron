@@ -9,11 +9,7 @@
 
 ## Overview
 
-A single numeric fitness, a subclass of [`FitnessABC`](../../classes/fitness/FitnessABC.md) and of `float`; larger is better, and the comparison is the exact one of `float`. Creating one issues a syntax warning with a hint, because floating-point arithmetic makes equal-looking values differ (`.1+.1+.1 != .3`): [`Scalar`](Scalar.md), which compares with a tolerance, is usually better. It is serialized by `to_json` and rebuilt by [`fitness_from_json`](fitness_from_json.md).
-
-## Known bugs
-
-- **L29** (Low): the constructor calls [`syntax_warning_hint`](../../user_messages/messaging/syntax_warning_hint.md) outside an `assert`, so its hint also shows with `-O`.
+A single numeric fitness, a subclass of [`FitnessABC`](../../classes/fitness/FitnessABC.md) and of `float`; larger is better, and the comparison is the exact one of `float`. Creating one issues a syntax warning with a hint (not with `-O`), because floating-point arithmetic makes equal-looking values differ (`.1+.1+.1 != .3`): [`Scalar`](Scalar.md), which compares with a tolerance, is usually better. It is serialized by `to_json` and rebuilt by [`fitness_from_json`](fitness_from_json.md).
 
 ## \_\_new\_\_
 
@@ -21,7 +17,8 @@ Builds the `float` after issuing the warning (through [`syntax_warning_hint`](..
 
 ```python
 def __new__(cls, *args: Any, **kw: Any) -> Self:
-    syntax_warning_hint(
+    # NOTE[GX]: fix L29, the hint was also shown with -O (26-dec-2026)
+    assert syntax_warning_hint(
         "'Float' fitness values suffer from Floating Point Arithmetic issues and limitations"
         + " (e.g., .1+.1+.1 != .3) — consider using 'Scalar'"
     )

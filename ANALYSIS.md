@@ -294,7 +294,7 @@ These examples are important architectural consumers because they exercise the p
 - reproducibility and paranoia checks;
 - project history, contributors, and PyPI information.
 
-The documentation is conceptually aligned with the implementation, especially around evolutionary terminology and runtime safety checks, but some details are out of date: the docstrings of `strip_phenotypes` describe a single-line output. Outside `docs/`, `extras/known-bugs.md` lists known defects, `THIRD_PARTY_LICENSES.md` reproduces the notices of third-party components, and `CLAUDE.md` summarizes commands, architecture, and conventions for AI coding assistants.
+The documentation is conceptually aligned with the implementation, especially around evolutionary terminology and runtime safety checks. Outside `docs/`, `extras/known-bugs.md` lists known defects, `THIRD_PARTY_LICENSES.md` reproduces the notices of third-party components, and `CLAUDE.md` summarizes commands, architecture, and conventions for AI coding assistants.
 
 ## 9. Architectural strengths
 

@@ -24,7 +24,6 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-from . import dump  # noqa: F401
 from .byron import Byron as Byron
 from .ea_stopper import StopperABC as StopperABC
 from .fitness import FitnessABC as FitnessABC

@@ -17,6 +17,7 @@ The command `byron picker`: shows the status of the operator picker saved in a c
 @app.command('picker')
 def picker(checkpoint: _CHECKPOINT = None, inactive: bool = False) -> None:
     from byron.ea.operator_picker import OperatorPicker
+    from byron.registry import match_operators
     from byron.status import get_operators
 
     path, data = _load(checkpoint)
@@ -24,8 +25,7 @@ def picker(checkpoint: _CHECKPOINT = None, inactive: bool = False) -> None:
     state = ea_state.get('operator_picker')
     if not state:
         _fail(f"No state of the operator picker in {path}: expected a checkpoint saved by simple_ea")
-    known = {op.__name__: op for op in get_operators()}
-    operators = [known[name] for name in state['arms'] if name in known]
+    operators = list(match_operators(state['arms'], get_operators()).values())
     saved = OperatorPicker.from_saved(operators, ea_state.get('operator_picker_init', dict()), state)
     byron_logging._console.print(saved.table(inactive=inactive))
 ```

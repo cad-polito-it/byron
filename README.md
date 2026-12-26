@@ -26,9 +26,9 @@ Programs can be evaluated using a user-defined Python function or an external to
   development
 * The default branch is always the more stable
 * Do not clone experimental branches `exp/*` unless you really know what you are doing
-* Follow this [style guide](https://github.com/squillero/style/blob/master/python.md) and keep the code formatted
+* Follow this [style guide](https://github.com/squillero/programmer-zendo/blob/main/python/style.md) and keep the code formatted
   with [Ruff](https://docs.astral.sh/ruff/formatter/)
-* Follow this [convention](https://github.com/squillero/style/blob/master/git.md) when drafting commit messages
+* Follow this [convention](https://github.com/squillero/programmer-zendo/blob/main/git-commit.md) when drafting commit messages
 * Write as few lines of code and as many lines of comments as possible (ie. use builtins, exploit generators and list
   comprehension)
 * Be [paranoid](https://cad-polito-it.github.io/byron/paranoia) (cit. *"I need someone to show me the things"*)

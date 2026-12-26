@@ -26,11 +26,18 @@
 
 # NOTE[GX]: This file contains code that some programmer may find upsetting
 
-__all__ = ["Statistics", "fitness_function", "genetic_operator", "get_byron_type"]
+__all__ = [
+    "Statistics",
+    "fitness_function",
+    "genetic_operator",
+    "get_byron_type",
+    "match_operators",
+    "operator_key",
+]
 
 import weakref
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import wraps
 from typing import Any
@@ -51,9 +58,6 @@ from byron.global_symbols import (
 )
 from byron.tools.graph import reorder
 from byron.user_messages import ByronOperatorFailure, check_value_range
-
-FAMILYTREE_FILENAME = 'genealogy.db'
-FITNESS_LOG_FILENAME = 'fitness.db'
 
 # (Any: the wrappers carry attributes, such as stats, unknown to Callable)
 GENETIC_OPERATORS: dict[tuple[str, str], Any] = dict()
@@ -80,6 +84,37 @@ def get_byron_type(object: Any) -> str | None:  # (Any: any object, its attribut
     if not hasattr(object, '_byron_') or object._byron_ != BYRON_TAG or not hasattr(object, "type"):
         return None
     return object.type
+
+
+# NOTE[GX]: fix M8, operators with the same name shared one entry in the
+# saved states: key them by module and qualified name (26-dec-2026)
+def operator_key(operator: Any) -> str:  # (Any: an operator, or any function)
+    """The key of a genetic operator in the saved states: module and name."""
+    return f'{operator.__module__}.{operator.__qualname__}'
+
+
+def match_operators(keys: Iterable[str], operators: Iterable[Any]) -> dict[str, Any]:
+    """Finds the genetic operators that the keys of a saved state stand for.
+
+    Parameters
+    ----------
+    keys
+        The keys written by `operator_key`; the plain names found in the
+        checkpoints saved before 26-Dec-2026 are accepted too.
+    operators
+        The operators to look among.
+
+    Returns
+    -------
+    dict[str, Any]
+        The operator of each key, in the order of the keys; those that match
+        no operator are left out.
+    """
+    operators = list(operators)
+    # a plain name has no dots, so it is never mistaken for a key; when more
+    # operators share it, the last one is the one that was saved
+    known = {op.__name__: op for op in operators} | {operator_key(op): op for op in operators}
+    return {key: known[key] for key in keys if key in known}
 
 
 @dataclass(slots=True)

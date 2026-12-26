@@ -43,10 +43,6 @@ from byron.global_symbols import DEFAULT_EXTRA_PARAMETERS as DEFAULT_EXTRA_PARAM
 from byron.global_symbols import DEFAULT_OPTIONS as DEFAULT_OPTIONS
 from byron.global_symbols import FITNESS_FUNCTION as FITNESS_FUNCTION
 from byron.global_symbols import FRAME as FRAME
-from byron.global_symbols import FRAME_IS_ALTERNATIVE as FRAME_IS_ALTERNATIVE
-from byron.global_symbols import FRAME_IS_BNF as FRAME_IS_BNF
-from byron.global_symbols import FRAME_IS_MACRO_BUNCH as FRAME_IS_MACRO_BUNCH
-from byron.global_symbols import FRAME_IS_SEQUENCE as FRAME_IS_SEQUENCE
 from byron.global_symbols import GENETIC_OPERATOR as GENETIC_OPERATOR
 from byron.global_symbols import LINK as LINK
 from byron.global_symbols import LOG_LAPSES as LOG_LAPSES

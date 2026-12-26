@@ -137,7 +137,7 @@ def test_a_saved_target_must_exist(top_frame: type) -> None:
 
 def test_fingerprint_sees_the_target() -> None:
     top_frame = g.sequence([g.macro('to {t}', t=g.alternative([g.local_reference()])), 'a', 'b'])
-    (individual,) = individuals(top_frame, 1)
+    individual = individuals(top_frame, 1)[0].clone  # not finalized
     (parameter,) = individual.parameters
     fingerprints = set()
     for target in parameter.reference.potential_targets:
@@ -243,12 +243,13 @@ def test_every_operator_keeps_the_references_legal(top_frame: type) -> None:
     for step in range(25 * len(operators)):
         operator = operators[step % len(operators)]
         parents = [byron.rrandom.choice(population) for _ in range(operator.num_parents)]
-        before = [p.fingerprint for p in parents]
+        # from the genome, as the cached fingerprint would not see a change
+        before = [p._compute_fingerprint() for p in parents]
         for child in operator(*parents):
             check(child)
             offspring[operator.__name__] += 1
             population[byron.rrandom.random_int(0, len(population))] = child
-        assert [p.fingerprint for p in parents] == before
+        assert [p._compute_fingerprint() for p in parents] == before
     crossovers = [o.__name__ for o in operators if o.num_parents == 2]
     assert all(offspring[name] for name in crossovers)
     assert any(p.reference for i in population for p in alternatives(i))

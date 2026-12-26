@@ -24,7 +24,6 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
-from . import common  # noqa: F401
 from .check import check as check
 from .checkpoint import CHECKPOINT_SYMBOLS as CHECKPOINT_SYMBOLS
 from .checkpoint import Checkpointer as Checkpointer

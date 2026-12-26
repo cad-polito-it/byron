@@ -3,15 +3,15 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/individual.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/individual.py) |
-| **Code time** | 26-Dec-2026 13:41:09 |
+| **Code time** | 26-Dec-2026 22:17:47 |
 | **Commit** | [`f5cb4ca`](https://github.com/cad-polito-it/byron/commit/f5cb4ca7b3dc9e1badb1d80ceface7455c5d0ad5) *feat(framework)!: type alternatives by their members, add the + notation (plus uncommitted changes)* |
-| **Doc time** | 26-Dec-2026 14:04:09 |
+| **Doc time** | 26-Dec-2026 22:17:47 |
 
 ## Overview
 
 An individual: a genotype and its fitness. The genotype is a forest stored in a NetworkX `MultiDiGraph`, each tree a chunk of code, plus the grammar needed to check its structural correctness. All the roots hang from `NODE_ZERO`, so technically it is a single tree. Edges of `_type=SYNTAX` form the syntactic tree; edges of `_type=LINK` store the structural parameters (references), so the genome is a weakly connected multigraph that may contain loops. Frames are classes; their instances live as the `_selement` attribute of the nodes.
 
-An individual is created from the top frame, and managed by a [`Population`](../population/Population.md). Its genotype is final once it is *finalized* (see [`finalize`](#finalize)): from then on its [`phenotype`](#phenotype) is cached, and its fitness can be set. The fitness is set once (the setter also updates the statistics of the operator that created it, through its [`Lineage`](Lineage.md) and [`Brood`](Brood.md)); `genome` replaces the graph of an individual not finalized. The part of the drawing methods lives in `src/byron/classes/_individual_as.py` (`as_forest`, `as_lgp`, [`_draw_forest`](../_individual_as/_draw_forest.md), [`_draw_lgp`](../_individual_as/_draw_lgp.md), [`_lgp_columns`](../_individual_as/_lgp_columns.md)) and is imported into the class body. Deleting an individual clears its genome (`__del__`), so tests must keep it referenced while they use its genome.
+An individual is created from the top frame, and managed by a [`Population`](../population/Population.md). Its genotype is final once it is *finalized* (see [`finalize`](#finalize)): from then on its [`phenotype`](#phenotype) is cached, and its fitness can be set. The fitness is set once (the setter also updates the statistics of the operator that created it, through its [`Lineage`](Lineage.md) and [`Brood`](Brood.md)); `genome` replaces the graph of an individual not finalized. The part of the drawing methods lives in `src/byron/classes/_individual_as.py` (`as_forest`, `as_lgp`, [`_draw_forest`](../_individual_as/_draw_forest.md), [`_draw_lgp`](../_individual_as/_draw_lgp.md), [`_lgp_columns`](../_individual_as/_lgp_columns.md)) and is imported into the class body.
 
 ## `__init__`
 
@@ -24,7 +24,7 @@ id ← next individual id                                   # [1]
 if genome given: use it                                   # [2]
 else: new graph, NODE_ZERO ← MacroZero, no providers      # [2]
 if no signature: record signature(top_frame).digest       # [3]
-fitness, lineage, phenotype ← ∅; age ← Age(); not finalized   # [4]
+fitness, lineage, fingerprint, phenotype ← ∅; age ← Age(); not finalized   # [4]
 ```
 
 ### Implementation
@@ -51,22 +51,9 @@ def __init__(self, top_frame, genome=None):
     self._lineage = None
     self._age = Age()
     self._finalized = False
-    self._final_hash = None
+    self._fingerprint = None
     self._phenotype = None
 ```
-
-## `__del__`
-
-Clears the genome when the individual is deleted.
-
-```python
-def __del__(self) -> None:
-    self._genome.clear()
-```
-
-### Known bugs
-
-- **L27** (Low): the genome is emptied when the individual is garbage collected, so a [`NodeReference`](../node_reference/NodeReference.md), [`NodeView`](../node_view/NodeView.md) or genome kept by the caller becomes an empty graph.
 
 ## `__str__`
 
@@ -74,15 +61,28 @@ Writes the id (bold `𝐢` if finalized, else `𝕚`), the fitness (read from `_
 
 ## `__eq__`
 
-Magic method: two individuals are equal if they have the same type and fitness and their genomes are isomorphic, matching nodes and edges by equality.
+Magic method: two individuals are equal if they have the same genotype, i.e., the same [`fingerprint`](#fingerprint), so a clone is equal to its original. The fitness does not affect the result, but in paranoia mode comparing two equal individuals with different fitnesses fails (see [`_check_same_fitness`](#_check_same_fitness)). To tell whether two names refer to the same individual, use `is`.
 
-### Known bugs
-
-- **L5** (Low): the graph isomorphism test runs against every preceding individual with equal fitness, which makes `list.remove()` ([`Population.__isub__`](../population/Population.md)) slow.
+```python
+def __eq__(self, other) -> bool:
+    if self is other:
+        return True
+    if not isinstance(other, Individual):
+        return NotImplemented
+    equal = self.fingerprint == other.fingerprint
+    assert not equal or self._check_same_fitness(other)
+    return equal
+```
 
 ## `__hash__`
 
-Magic method: hash of the id.
+Magic method: the hash of the [`fingerprint`](#fingerprint), so that equal individuals have the same hash, and a set keeps only one of them. Asserts (paranoia) that the individual is finalized, as the hash of a genotype that may still change is not stable.
+
+```python
+def __hash__(self) -> int:
+    assert self.finalized, ...
+    return hash(self.fingerprint)
+```
 
 ## `size`
 
@@ -126,7 +126,7 @@ def phenotype(self) -> str:
 
 ## `valid`
 
-Property: `True` if every node's element says it is valid (`is_valid`) for its [`NodeView`](../node_view/NodeView.md). The final `return True` of the code is unreachable.
+Property: `True` if every node's element says it is valid (`is_valid`) for its [`NodeView`](../node_view/NodeView.md).
 
 ```python
 @property
@@ -134,23 +134,18 @@ def valid(self) -> bool:
     return all(
         self.genome.nodes[n]['_selement'].is_valid(NodeView(NodeReference(self._genome, n))) for n in self._genome
     )
-    return True
 ```
-
-### Known bugs
-
-- **L29** (Low): the `return True` after the `return` is unreachable.
 
 ## `clone`
 
-Property: a deep copy with a new id, a fresh age and no fitness, whose lineage has no operator and the original as the only parent. The fitness and the lineage of the original are put aside during the copy, so they are not copied, and the labels of the nodes are reset. The copy is not finalized and has no cached phenotype, so it can be modified.
+Property: a deep copy with a new id, a fresh age and no fitness, whose lineage has no operator and the original as the only parent. The fitness, the lineage and the cached fingerprint of the original are put aside during the copy, so they are not copied, and the labels of the nodes are reset. The copy is not finalized and has no cached fingerprint or phenotype, so it can be modified.
 
 ### Pseudocode
 
 ```text
-put aside fitness and lineage of self; clear them        # [1]
+put aside fitness, lineage and fingerprint of self; clear them   # [1]
 new ← deepcopy(self)                                     # [2]
-restore fitness and lineage of self                      # [3]
+restore fitness, lineage and fingerprint of self         # [3]
 new.id ← next id; new.age ← Age()                        # [4]
 new.lineage ← Lineage(None, (self,))                     # [4]
 new is not finalized, and has no cached phenotype        # [4]
@@ -167,17 +162,17 @@ reset the labels of the genome of new; return new        # [5]
 @property
 def clone(self) -> Individual:
     # [step 1]
-    scratch = self._fitness, self._lineage
-    self._fitness, self._lineage = None, None
+    scratch = self._fitness, self._lineage, self._fingerprint
+    self._fitness, self._lineage, self._fingerprint = None, None, None
     # [step 2]
     new = deepcopy(self)
     # [step 3]
-    self._fitness, self._lineage = scratch
+    self._fitness, self._lineage, self._fingerprint = scratch
     # [step 4]
     new._id = IDS.next('individual')
     new._age = Age()
     new._lineage = Lineage(None, (self,))
-    new._finalized, new._final_hash, new._phenotype = False, None, None
+    new._finalized, new._phenotype = False, None
     # [step 5]
     Node.reset_labels(new.genome)
     return new
@@ -185,14 +180,14 @@ def clone(self) -> Individual:
 
 ## `canonic_representation`
 
-Property: a clone whose nodes are relabeled in canonical form, so that equivalent genomes give the same drawing and phenotype. The clone is finalized if the individual is, as the genotype is the same. Used by `create_phenotype`, `as_forest` and `as_lgp`.
+Property: a clone whose nodes are relabeled in canonical form, so that equivalent genomes give the same drawing and phenotype. The clone is finalized if the individual is, and shares its cached fingerprint, as the genotype is the same. Used by `create_phenotype`, `as_forest` and `as_lgp`.
 
 ```python
 @property
 def canonic_representation(self) -> Individual:
     new = self.clone
     new._genome = Node.relabel_to_canonic_form(new._genome)
-    new._finalized, new._final_hash = self._finalized, self._final_hash
+    new._finalized, new._fingerprint = self._finalized, self._fingerprint
     return new
 ```
 
@@ -223,7 +218,7 @@ Property: the underlying `MultiDiGraph`, same as `genome` (kept for compatibilit
 
 ## `genome`
 
-Property and setter: the genome. The setter replaces the graph, and asserts that the individual is not finalized.
+Property and setter: the genome. The setter replaces the graph, and asserts that the individual is not finalized. The genome is freed with its individual, unless the caller still uses it: at once if it has no references, otherwise by the garbage collector of Python, as the parameters that hold the references refer to the genome that contains them.
 
 ```python
 @genome.setter
@@ -238,7 +233,21 @@ Property: the [`Lineage`](Lineage.md), or `None`.
 
 ## `fingerprint`
 
-Property: what the genome holds regardless of the ids of its nodes. For each node, in preorder of the trees hung from `NODE_ZERO`, it is the class of the element, the form it takes if it is an alternative of macros (`form_path`), the number of children, and the parameters sorted by key: a plain value by its `repr`, a reference by the preorder position of its target, and `None` for a number assigned by the dump. Two individuals with the same fingerprint encode the same program, so an operator whose offspring has the fingerprint of a parent made a no-op.
+Property: what the genome holds regardless of the ids of its nodes. For each node, in preorder of the trees hung from `NODE_ZERO`, it is the class of the element, the form it takes if it is an alternative of macros (`form_path`), the number of children, and the parameters sorted by key: a plain value by its `repr`, a reference by the preorder position of its target, and `None` for a number assigned by the dump. Two individuals with the same fingerprint encode the same program, so an operator whose offspring has the fingerprint of a parent made a no-op. It is what `==` compares (see [`__eq__`](#__eq__)). It is cached only if the individual is finalized; otherwise, it is built at each access.
+
+```python
+@property
+def fingerprint(self) -> tuple:
+    if not self._finalized:
+        return self._compute_fingerprint()
+    if self._fingerprint is None:
+        self._fingerprint = self._compute_fingerprint()
+    return self._fingerprint
+```
+
+## `_compute_fingerprint`
+
+Builds the [`fingerprint`](#fingerprint) from the genome, ignoring the cached one. Used by the property, by [`finalize`](#finalize), and by [`_check_unchanged`](#_check_unchanged).
 
 ### Pseudocode
 
@@ -255,8 +264,7 @@ return tuple                                             # [4]
 ### Implementation
 
 ```python
-@property
-def fingerprint(self) -> tuple:
+def _compute_fingerprint(self) -> tuple:
     # [step 1]
     G = self._genome
     nodes = list(select_nodes(G, include_zero=True))
@@ -301,11 +309,21 @@ def _check_fitness(self, value) -> bool:
 
 ## `_check_unchanged`
 
-Paranoia helper: checks that the genotype has not changed since [`finalize`](#finalize), by comparing the hash of its [`fingerprint`](#fingerprint) with the one stored then. Always returns `True`.
+Paranoia helper: checks that the genotype has not changed since [`finalize`](#finalize), by comparing the [`fingerprint`](#fingerprint) cached then with the one of the current genome. Always returns `True`.
 
 ```python
 def _check_unchanged(self) -> bool:
-    assert self._final_hash is None or self._final_hash == hash(self.fingerprint), ...
+    assert self._fingerprint is None or self._fingerprint == self._compute_fingerprint(), ...
+    return True
+```
+
+## `_check_same_fitness`
+
+Paranoia helper of [`__eq__`](#__eq__): checks that the fitness of an equal individual is not different, as the same genotype must not get two different values. If at least one of the two has not been evaluated, it always passes. It fails if the fitness function is not deterministic. Always returns `True`.
+
+```python
+def _check_same_fitness(self, other) -> bool:
+    assert not self.has_fitness or not other.has_fitness or self._fitness == other._fitness, ...
     return True
 ```
 
@@ -475,7 +493,7 @@ def to_json(self) -> dict:
             parents.append(parent.id)
         except ReferenceError:
             pass  # the parent is gone
-    operator = getattr(self._lineage.operator, '__name__', None) if self._lineage else None
+    operator = operator_key(self._lineage.operator) if self._lineage and self._lineage.operator else None
     # [step 5]
     return {
         'id': self._id,
@@ -506,7 +524,7 @@ add SYNTAX edges for the saved children (missing: raise)   # [4]
 fasten the subtree parameters                                 # [5]
 load the deferred parameters                                  # [5]
 id, fitness, age ← saved                                      # [6]
-lineage ← Lineage(operator found by name, ())                 # [7]
+lineage ← Lineage(operator found by its key, ())              # [7]
 ```
 
 ### Implementation
@@ -514,7 +532,7 @@ lineage ← Lineage(operator found by name, ())                 # [7]
 ```python
 def from_json(self, data: dict) -> None:
     # NOTE[GX]: elements are matched by number in the signature (13-dec-2026)
-    ...  # imports of fitness_from_json, signature, get_operators
+    ...  # imports of fitness_from_json, signature, match_operators, get_operators
     # [step 1]
     assert list(self._genome) == [NODE_ZERO], f"{PARANOIA_VALUE_ERROR}: Can't deserialize into a non-empty genome"
     G = self._genome
@@ -570,20 +588,21 @@ def from_json(self, data: dict) -> None:
     self._age = Age()
     self._age.from_json(data['age'])
     # [step 7]
-    operator = next((op for op in get_operators() if op.__name__ == data['lineage']['operator']), None)
+    key = data['lineage']['operator']
+    operator = match_operators([key], get_operators()).get(key)
     self._lineage = Lineage(operator, ())
     self.finalize()
 ```
 
 ## `finalize`
 
-Marks the genotype as final. The [`@genetic_operator`](../../registry/genetic_operator.md) wrapper calls it for each offspring, a [`Population`](../population/Population.md) for each individual it receives, and `from_json` for the individual it rebuilds. In paranoia mode, the hash of the [`fingerprint`](#fingerprint) is stored, so that later changes are detected. Finalizing again has no effect. To modify a finalized individual, modify its `clone`.
+Marks the genotype as final. The [`@genetic_operator`](../../registry/genetic_operator.md) wrapper calls it for each offspring, a [`Population`](../population/Population.md) for each individual it receives, and `from_json` for the individual it rebuilds. In paranoia mode, the [`fingerprint`](#fingerprint) is cached at once, so that later changes are detected; under `-O`, at its first access. Finalizing again has no effect. To modify a finalized individual, modify its `clone`.
 
 ```python
 def finalize(self) -> None:
     if not self._finalized:
         self._finalized = True
-        self._final_hash = hash(self.fingerprint) if __debug__ else None
+        self._fingerprint = self._compute_fingerprint() if __debug__ else None
 ```
 
 ## `aging`
@@ -597,7 +616,7 @@ def aging(self, step: int = 1) -> None:
 
 ## `run_paranoia_checks`
 
-Checks the consistency of the individual with `assert`s (they vanish under `-O`), and returns `True`. The checks are in groups: the structure of the genome (nodes are [`Node`](../node/Node.md)s, the graph is weakly connected also without `NODE_ZERO`, the syntactic tree is a tree spanning all the nodes); an individual with a fitness must be finalized; the edges (every edge has a `_type`, a `SYNTAX` edge has no other attribute, no duplicates, key 0; a `LINK` edge has an integer key of at least 1, so the two never collide); the nodes (each has an `_selement` of the kind of its `_type`, node 0 is a [`MacroZero`](../readymade_macros/MacroZero.md)); and the structural parameters (each has exactly one outgoing edge with its key, no `LINK` edge has an unknown key, each parameter points to its own node, keys are unique, and edges and parameters correspond one to one; the references that are the form of an alternative count too); last, the genotype of a finalized individual has not changed.
+Checks the consistency of the individual with `assert`s (they vanish under `-O`), and returns `True`. The checks are in groups: the structure of the genome (nodes are [`Node`](../node/Node.md)s, the graph is weakly connected also without `NODE_ZERO`, the syntactic tree is a tree spanning all the nodes); an individual with a fitness must be finalized; the edges (every edge has a `_type`, a `SYNTAX` edge has no other attribute, no duplicates, key 0; a `LINK` edge has an integer key of at least 1, so the two never collide); the nodes (each has an `_selement` of the kind of its `_type`, node 0 is a [`MacroZero`](../readymade_macros/MacroZero.md)); and the structural parameters (each has exactly one outgoing edge with its key, no `LINK` edge has an unknown key, each parameter is fastened to its own node, in the genome of this very individual and not in a copy or in another individual, keys are unique, and edges and parameters correspond one to one; the references that are the form of an alternative count too); last, the genotype of a finalized individual has not changed.
 
 ### Implementation
 
@@ -634,7 +653,8 @@ def run_paranoia_checks(self) -> bool:
     # ==[check structural parameter]==
     for node in (n for n, t in self._genome.nodes(data='_type') if t == MACRO):
         ...  # one outgoing edge per structural parameter, with its key; no LINK edge with an unknown key
-    assert all(p._node_reference == NodeReference(self._genome, n) ...), (...)
+    # graphs compare by identity: a copy of the genome is another genome
+    assert all(fastened._node_reference == NodeReference(self._genome, n) ...), (...)
     ...  # keys of the structural edges are unique and match those of the structural parameters
     return self._check_unchanged()
 ```
@@ -859,7 +879,7 @@ def _number_counters(G: nx.MultiDiGraph, tree: nx.DiGraph, frame_list: list, num
 
 ## `_dump_frame_list`
 
-Static method: writes the text of a flattened list of `(NodeReference, path)` pairs, in the order of the phenotype. For each node it merges the extra parameters along the path, the node's own parameters, and the text of the packed trees of its frame parameters; adds the separator of the parent bunch before every child but the first; and writes `_text_before_node`, the label if the node has more than one incoming edge (never for the root of a packed tree), the macro or frame text (a macro's `dump`, a frame comment if `$dump_node_info`), and `_text_after_node`. A frame with a `STRIP`, i.e., a [`bnf`](../../grammar/bnf/bnf.md), writes its whole subtree at once with `_dump_tree`, followed by `_text_after_macro` unless `STRIP` is a callable, and its descendants are skipped; the frames of the classes in `plain` ignore their `STRIP`. Nodes with `$omit_from_dump` write nothing.
+Static method: writes the text of a flattened list of `(NodeReference, path)` pairs, in the order of the phenotype. For each node it merges the extra parameters along the path, the node's own parameters, and the text of the packed trees of its frame parameters; adds the separator of the parent bunch before every child but the first; and writes `_text_before_node`, the label if the node has more than one incoming edge (never for the root of a packed tree), the macro or frame text (a macro's `dump`, a frame comment if `$dump_node_info`), and `_text_after_node`. A frame with a `STRIP`, i.e., a [`bnf`](../../grammar/bnf/bnf.md), writes its whole subtree at once with `_dump_tree`, followed by `_text_after_macro` unless `STRIP` is a callable, and its descendants are skipped; the frames of the classes in `plain` ignore their `STRIP`. The label and all the `_text_*` values are format strings, filled with the same values as the text of a macro. Nodes with `$omit_from_dump` write nothing.
 
 ### Pseudocode
 
@@ -927,23 +947,26 @@ def _dump_frame_list(frame_list, tree, extra_parameters, packed, plain=()) -> st
                 phenotype += parent_selement.SEPARATOR
         # [step 5]
         bag = ValueBag(local_parameters)
-        node_str = '{_text_before_node}'.format(**bag)
+        # NOTE[GX]: fix L17, the texts around the elements were written
+        # literally, only the label was formatted (26-dec-2026)
+        node_str = bag['_text_before_node'].format(**bag)
         if nr.graph.in_degree(nr.node) > 1 and nr.node not in packed:
             node_str += bag['_label'].format(**bag)
         if nr.graph.nodes[nr.node]['_type'] == MACRO:
-            node_str += '{_text_before_macro}'.format(**bag)
+            node_str += bag['_text_before_macro'].format(**bag)
             node_str += nr.graph.nodes[nr.node]['_selement'].dump(bag)
             if bag['$dump_node_info'] and nr.node != NODE_ZERO:
                 if node_str:
                     node_str += '  '
                 node_str += '{_comment} 🖋 {_node.path_string} ➜ {_node.type_}'.format(**bag)
-            node_str += '{_text_after_macro}'.format(**bag)
+            node_str += bag['_text_after_macro'].format(**bag)
         elif nr.graph.nodes[nr.node]['_type'] == FRAME:
-            node_str += '{_text_before_frame}'.format(**bag)
+            node_str += bag['_text_before_frame'].format(**bag)
             if bag['$dump_node_info']:
-                node_str += '{_comment} 🖋 {_node.path_string} ➜ {_node.type_}{_text_after_macro}'.format(**bag)
-            node_str += '{_text_after_frame}'.format(**bag)
-        node_str += '{_text_after_node}'.format(**bag)
+                node_str += '{_comment} 🖋 {_node.path_string} ➜ {_node.type_}'.format(**bag)
+                node_str += bag['_text_after_macro'].format(**bag)
+            node_str += bag['_text_after_frame'].format(**bag)
+        node_str += bag['_text_after_node'].format(**bag)
         # [step 6]
         selement = path[-1]
         strip = getattr(selement, 'STRIP', None)
@@ -958,7 +981,7 @@ def _dump_frame_list(frame_list, tree, extra_parameters, packed, plain=()) -> st
                 plain + (type(selement),),
             )
             if not callable(strip):
-                node_str += '{_text_after_macro}'.format(**bag)
+                node_str += bag['_text_after_macro'].format(**bag)
         # [step 7]
         if not bag['$omit_from_dump']:
             phenotype += node_str

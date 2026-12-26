@@ -194,6 +194,8 @@ end
 3. for a frame, `_text_before_frame` and `_text_after_frame`;
 4. `_text_after_node`.
 
+The label and the `_text_*` values are format strings, filled like the text of a macro, so they may contain `{_node}`, and literal braces are doubled ({% raw %}`{{`{% endraw %}).
+
 These **extra parameters** start from `DEFAULT_EXTRA_PARAMETERS` and `DEFAULT_OPTIONS` ([`src/byron/global_symbols.py`](files.md#byron.global_symbols)), are overridden by the `EXTRA_PARAMETERS` of every frame along the path, and can be set globally with [`byron.g.set_global_parameter`](src/grammar/defaults/set_global_parameter.md)/[`set_global_option`](src/grammar/defaults/set_global_option.md). They also include `_comment` (`;` by default), used by the header. Bunches with a `SEPARATOR` insert it between their children. A macro can read the whole bag of values, including the node itself as `_node`, a [`NodeView`](src/classes/node_view/NodeView.md).
 
 The packed trees of frame parameters are skipped by the visit. Where a macro has the placeholder of a frame parameter, the tree is dumped in the same way, starting from the extra parameters of the frames around the macro (with `$stripped` and the separator of the tokens forced over them if the parameter is stripped), and the text replaces the parameter in the bag. The root of a packed tree gets no label.

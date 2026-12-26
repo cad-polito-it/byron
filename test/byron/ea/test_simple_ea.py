@@ -18,6 +18,7 @@ import byron
 from byron.classes.individual import Individual
 from byron.classes.population import Population
 from byron.ea.parameter_picker import ParameterPicker
+from byron.registry import operator_key
 from byron.user_messages import ByronError, ByronOperatorFailure
 
 GENOME_LENGTH = 16
@@ -162,7 +163,7 @@ def test_simple_ea_saves_the_arguments_of_the_operator_picker(
     fallback = byron.op.parameter_mutation_array
     population = run(top_frame, evaluator, operator_picker_init={'temperature': 0.5, 'fallback_arm': fallback})
     saved = json.loads(json.dumps(population.ea_state['operator_picker_init']))
-    assert saved == {'temperature': 0.5, 'fallback_arm': fallback.__name__}
+    assert saved == {'temperature': 0.5, 'fallback_arm': operator_key(fallback)}
     # resuming without them keeps the saved ones; the given ones replace them
     resumed = run(top_frame, evaluator, population=population, parameters={'max_generation': 7})
     assert resumed.ea_state['operator_picker_init'] == population.ea_state['operator_picker_init']
@@ -173,7 +174,7 @@ def test_simple_ea_saves_the_arguments_of_the_operator_picker(
         operator_picker_init={'temperature': 1.0},
         parameters={'max_generation': 9},
     )
-    assert resumed.ea_state['operator_picker_init'] == {'temperature': 1.0, 'fallback_arm': fallback.__name__}
+    assert resumed.ea_state['operator_picker_init'] == {'temperature': 1.0, 'fallback_arm': operator_key(fallback)}
 
 
 def test_population_picker_stats(top_frame: type, evaluator: byron.evaluator.PythonEvaluator) -> None:
