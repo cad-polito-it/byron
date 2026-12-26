@@ -25,11 +25,11 @@ from byron.operators.xover_tools import _copy_subtrees, _subtree
 from byron.tools.graph import get_node_parameters, get_syntactic_tree
 from byron.user_messages import ByronOperatorFailure
 
-EXPRESSION = r'[xyz]([-+*][xyz])*'
+EXPRESSION = r'[xyz]( [-+*] [xyz])*'
 
 
 def make_expression() -> type:
-    """A frame for expressions such as `x+y*z`, one macro per symbol."""
+    """A frame for expressions such as `x + y * z`, one macro per symbol."""
     var = byron.g.macro('{v}', v=byron.g.choice_parameter(['x', 'y', 'z']))
     op = byron.g.macro('{o}', o=byron.g.choice_parameter(['+', '-', '*']))
     return byron.g.bnf([[var], [var, op, byron.g.SELF]])
@@ -101,19 +101,27 @@ def test_stripped_option_is_forced_on_the_tree() -> None:
     """`strip=True` strips the tree even when the dump is not stripped."""
     line = byron.g.macro('{v};', v=byron.g.choice_parameter(['a', 'b']))
     lines = byron.g.bunch([line], size=(2, 4))
-    for strip, pattern in [(True, r'\[([ab];)+\]\n'), (False, r'\[([ab];\n)+\]\n')]:
+    for strip, pattern in [(True, r'\[[ab];( [ab];)+\]\n'), (False, r'\[([ab];\n)+\]\n')]:
         top_frame = byron.g.sequence([byron.g.macro('[{p}]', p=byron.g.frame_parameter(lines, strip=strip))])
         individual = generate_individual(top_frame=top_frame)
         assert re.fullmatch(pattern, body(individual)), body(individual)
 
 
-@pytest.mark.parametrize('strip', [True, 'strip', None, False, ''])
-def test_strip_aliases(strip: bool | str | None) -> None:
-    """`True` and `'strip'` give one class; `None`, `False` and `''` another."""
+def test_strip_aliases() -> None:
+    """`True` is `' '`, `False` is `None`, and `''` is an option of its own."""
     expression = make_expression()
-    stripped = byron.g.frame_parameter(expression)
-    unstripped = byron.g.frame_parameter(expression, strip=None)
-    assert byron.g.frame_parameter(expression, strip=strip) is (stripped if strip else unstripped)
+    spaced, glued, unstripped = (byron.g.frame_parameter(expression, strip=s) for s in (' ', '', None))
+    assert len({spaced, glued, unstripped}) == 3
+    assert byron.g.frame_parameter(expression) is byron.g.frame_parameter(expression, strip=True) is spaced
+    assert byron.g.frame_parameter(expression, strip=False) is unstripped
+
+
+def test_strip_separator_joins_the_tokens() -> None:
+    """The separator joins the macros of any frame; a space also normalizes."""
+    lines = byron.g.sequence(['a', ' < ', 'b  c'])
+    for strip, expected in [(True, 'a < b c'), (' ', 'a < b c'), ('', 'a < b  c')]:
+        top_frame = byron.g.sequence([byron.g.macro('[{p}]', p=byron.g.frame_parameter(lines, strip=strip))])
+        assert body(generate_individual(top_frame=top_frame)) == f'[{expected}]\n'
 
 
 def test_strip_callable_is_applied_to_the_dump() -> None:
@@ -424,7 +432,7 @@ def test_remove_macro_from_bunch_stays_in_the_bunch() -> None:
     byron.rrandom.seed(42)
     for _ in range(20):
         for child in remove_macro_from_bunch(generate_individual(top_frame=top_frame)):
-            assert re.fullmatch(r'(\[ab\]\n)+', body(child)), body(child)
+            assert re.fullmatch(r'(\[a b\]\n)+', body(child)), body(child)
 
 
 def test_discard_removes_a_stale_tree_that_references_a_live_one() -> None:

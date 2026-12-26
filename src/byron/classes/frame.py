@@ -23,10 +23,12 @@
 
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
+# v1.1 / December 2026 / Claude Code (CC)
 
 __all__ = ["FrameABC", "FrameAlternative", "FrameBunch", "FrameSequence", "MacroBunch"]
 
 from abc import abstractmethod
+from collections.abc import Callable
 
 import byron.global_symbols  # noqa: F401
 from byron.classes.paranoid import Paranoid
@@ -43,6 +45,8 @@ class FrameABC(SElement, Paranoid):
     ----------
     DEPTH_LIMIT
         How many instances may be nested in each other, `None` for no limit.
+    STRIP
+        How the text of the subtree is processed, `None` to leave it as it is.
     """
 
     __slots__ = ['_checks']  # Preventing the automatic creation of __dict__
@@ -50,6 +54,11 @@ class FrameABC(SElement, Paranoid):
     # how many instances may be nested in each other, None for no limit; set
     # by bnf, checked by _recursive_unroll
     DEPTH_LIMIT: int | None = None
+
+    # NOTE[GX]: how the text of the subtree is processed, set by bnf and used by
+    # Individual._dump_frame_list; the values are those of a frame parameter
+    # (26-dec-2026)
+    STRIP: str | Callable[[str], str] | None = None
 
     def __init__(self) -> None:
         super().__init__()

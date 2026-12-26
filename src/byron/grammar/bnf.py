@@ -27,6 +27,7 @@
 
 __all__ = ["bnf"]
 
+from collections.abc import Callable
 from typing import Any
 
 from byron.classes.frame import FrameABC
@@ -35,8 +36,10 @@ from byron.classes.selement import SElement
 from byron.global_symbols import PARANOIA_VALUE_ERROR
 from byron.grammar.macro import MaybeMacro
 from byron.tools.names import base_name
+from byron.user_messages import syntax_warning_hint
 
 from .frame import alternative, sequence
+from .parameter_structural_global import _normalize_strip
 
 
 def bnf(
@@ -45,6 +48,7 @@ def bnf(
     extra_parameters: dict | None = None,
     *,
     depth_limit: int | None = 20,
+    strip: bool | str | Callable[[str], str] | None = True,
     **kwargs: Any,
 ) -> type[FrameABC]:
     r"""Creates the class for a frame specifying a BNF derivation rule.
@@ -63,6 +67,25 @@ def bnf(
     The `parameters` is a dictionary of parameters that are made available to
     the frame and to all its successors in the syntactic tree.
 
+    In the phenotype, the text of the whole rule is processed as `strip` tells,
+    with the same values as in ``frame_parameter``:
+
+    - `True` (the default) or `' '`: the tokens, i.e., the texts of the macros,
+      are joined with a single space, and any other run of whitespace becomes
+      one too;
+    - `''`: the tokens are joined with nothing;
+    - `'sympy'`: the tokens are joined with a single space, and the text is
+      parsed as an expression and written back by SymPy;
+    - a callable `f`, from `str` to `str`: the text is `f` of the dump as it
+      is, line ends included;
+    - `None` or `False`: the tree is dumped as it is, by default with a token
+      per line.
+
+    Only the outermost instance is processed, not each ``SELF`` in it; under
+    `'sympy'`, the `strip` of any other rule in the tree is ignored too. The
+    text is then followed by the ``_text_after_macro`` of the frame, as the
+    text of a macro is, except after a callable.
+
     Note
     ----
         The ``bnf`` is the only frame factory allowing a recursive definition.
@@ -80,9 +103,13 @@ def bnf(
         unrolling a deeper one fails with `ByronOperatorFailure`, and the
         operator is retried or aborted. `None` sets no limit, and a
         recursive rule may then overflow the Python stack.
+    strip : bool, str, callable, optional
+        how the text of the rule is processed.
     **kwargs :
         extra parameters, whose names start with '_', e.g.,
         ``_text_after_macro=''``; any other keyword fails a paranoia check.
+        The ones starting with '_text_' usually make no sense with `strip`,
+        and a friendly warning says so.
 
     Returns
     -------
@@ -107,11 +134,15 @@ def bnf(
     >>> op = macro('{o}', o=choice_parameter('+-*/'))
     >>> expr = bnf([[term], [op, SELF, SELF]])
 
-    To avoid the newline after each macro when dumping the frame, one may
-    specify the parameter ``_text_after_macro``
+    The tokens are written on one line, separated by a space. They may be
+    joined with nothing, or written one per line
 
-    >>> expr = bnf([[term], [op, SELF, SELF]], _text_after_macro='')
+    >>> expr = bnf([[term], [op, SELF, SELF]], strip='')
+    >>> expr = bnf([[term], [op, SELF, SELF]], strip=None)
 
+    An expression in infix notation may be simplified by SymPy
+
+    >>> expr = bnf([[term], ['(', SELF, op, SELF, ')']], strip='sympy')
 
     References
     ----------
@@ -119,6 +150,19 @@ def bnf(
     """
     assert depth_limit is None or (isinstance(depth_limit, int) and depth_limit >= 1), (
         f"{PARANOIA_VALUE_ERROR}: invalid depth limit {depth_limit!r}: expected an int >= 1 or None"
+    )
+    # NOTE[GX]: the rule may strip its own text, and does by default, with no
+    # need of a frame parameter (26-dec-2026)
+    strip_ = _normalize_strip(strip)
+    spacing = [k for k in (extra_parameters or dict()) | kwargs if k.startswith('_text_')]
+    assert (
+        strip_ is None
+        or not spacing
+        or syntax_warning_hint(
+            f"BNF rule{f' {name!r}' if name else ''} sets {', '.join(spacing)}, but its text is also stripped (strip={strip!r}):"
+            + " expected one or the other"
+            + " — use strip='' to join the tokens with nothing, or strip=None to control the spacing yourself",
+        )
     )
     derivations = list()
     for expression in production:
@@ -129,6 +173,8 @@ def bnf(
     # (Any: the derivations are frames, so the alternative is a frame)
     root: Any = alternative(derivations, name=name, extra_parameters=extra_parameters, **kwargs)
     root.DEPTH_LIMIT = depth_limit
+    # a static method, or a function would be bound to the frame
+    root.STRIP = staticmethod(strip_) if callable(strip_) else strip_
     if not name:
         root._patch_info(name="BNF#")
 

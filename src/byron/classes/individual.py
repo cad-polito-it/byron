@@ -987,12 +987,20 @@ class Individual(Paranoid, Jsonable):
                     parameter.value = next(numbers)
 
     @staticmethod
-    def _dump_frame_list(frame_list: list, tree: nx.DiGraph, extra_parameters: dict, packed: set) -> str:
+    def _dump_frame_list(
+        frame_list: list,
+        tree: nx.DiGraph,
+        extra_parameters: dict,
+        packed: set,
+        plain: tuple[type[FrameABC], ...] = (),
+    ) -> str:
         """Writes the text of a flattened list of nodes.
 
         Each item of `frame_list` is a `(NodeReference, path)` pair, in the
         order of the phenotype. A frame parameter writes the text of its
-        packed tree, and the root of a packed tree never gets a label.
+        packed tree, and the root of a packed tree never gets a label. The
+        subtree of a frame with a `STRIP` is written by `_dump_tree`, unless
+        the frame is an instance of one of the classes in `plain`.
         """
 
         # =[Build a map of bunch parents to their children for separator logic]=
@@ -1013,7 +1021,12 @@ class Individual(Paranoid, Jsonable):
 
         # =[Let's dump it]===================================================
         phenotype = ''
+        stripped_depth = None  # the depth of the stripped frame just written
         for nr, path in frame_list:
+            # the subtree of a stripped frame is already written
+            if stripped_depth is not None and len(path) > stripped_depth:
+                continue
+            stripped_depth = None
             local_parameters = Individual._path_parameters(extra_parameters, path)
             local_parameters |= {'_node': NodeView(nr)}
             local_parameters |= {'_byron': Individual.BYRON}
@@ -1067,6 +1080,23 @@ class Individual(Paranoid, Jsonable):
                     node_str += '{_comment} 🖋 {_node.path_string} ➜ {_node.type_}{_text_after_macro}'.format(**bag)
                 node_str += '{_text_after_frame}'.format(**bag)
             node_str += '{_text_after_node}'.format(**bag)
+            # --[stripped subtree]-------------------------------------------
+            # NOTE[GX]: a frame with a STRIP, i.e., a `bnf`, writes its whole
+            # subtree at once, as if it were a macro (26-dec-2026)
+            selement = path[-1]
+            strip = getattr(selement, 'STRIP', None)
+            if strip is not None and not isinstance(selement, plain):
+                stripped_depth = len(path)
+                node_str += Individual._dump_tree(
+                    nr,
+                    tree,
+                    strip,
+                    Individual._path_parameters(extra_parameters, path[:-1]),
+                    packed | {nr.node},  # the label is written above
+                    plain + (type(selement),),
+                )
+                if not callable(strip):
+                    node_str += '{_text_after_macro}'.format(**bag)
             # ---------------------------------------------------------------
 
             if not bag['$omit_from_dump']:
@@ -1086,21 +1116,48 @@ class Individual(Paranoid, Jsonable):
         """Writes the text of the tree of a frame parameter.
 
         The text starts from `context`, the extra parameters of the frames
-        around the macro; if the `STRIP` of the parameter is `'strip'` or
-        `'sympy'`, the option `$stripped` is forced over them. The elements
-        of the tree may still set their own extra parameters. The text is
-        then simplified by SymPy, or passed to the callable `STRIP`.
+        around the macro, and is processed as the `STRIP` of the parameter
+        tells, see `_dump_tree`.
         """
-        strip = parameter.STRIP
+        return Individual._dump_tree(NodeReference(G, parameter.value), tree, parameter.STRIP, context, packed, ())
+
+    @staticmethod
+    def _dump_tree(
+        root: NodeReference,
+        tree: nx.DiGraph,
+        strip: str | Callable[[str], str] | None,
+        context: dict,
+        packed: set,
+        plain: tuple[type[FrameABC], ...],
+    ) -> str:
+        """Writes the text of the tree below `root`, processed by `strip`.
+
+        The text starts from `context`, the extra parameters of the elements
+        around the tree. If `strip` is `' '`, `''` or `'sympy'`, the option
+        `$stripped` is forced over them, and the macros are followed by the
+        separator (a space for `'sympy'`); the elements of the tree may still
+        set their own extra parameters. The text is then simplified by SymPy,
+        or passed to the callable `strip`.
+
+        The frames of the classes in `plain` ignore their own `STRIP`. All of
+        them do under `'sympy'`: the terms of a subtree simplified on its own
+        may change order, and `x * z + y` is not `x * y + z`. Under `''`, so do
+        the frames that would join their macros with a space.
+        """
+        # NOTE[GX]: shared by the frame parameters and by the `bnf` rules, and
+        # the separator is a space by default (26-dec-2026)
         parameters = copy(context)
-        if strip in ('strip', 'sympy'):
-            parameters |= {'$stripped': True} | STRIPPED_PARAMETERS
-        frame_list = Individual._recursive_flatten_frames(
-            NodeReference(G, parameter.value), tree, parameters, tuple(), list()
-        )
-        text = Individual._dump_frame_list(frame_list, tree, parameters, packed)
-        # NOTE[GX]: post-process the text as `frame_parameter(strip=...)` asks
-        # (18-dec-2026)
+        if isinstance(strip, str):
+            separator = ' ' if strip == 'sympy' else strip
+            parameters |= {'$stripped': True} | STRIPPED_PARAMETERS | {'_text_after_macro': separator}
+        frame_list = Individual._recursive_flatten_frames(root, tree, parameters, tuple(), list())
+        if strip == 'sympy':
+            plain = (FrameABC,)
+        elif strip == '':
+            plain += tuple({type(path[-1]) for _, path in frame_list if getattr(path[-1], 'STRIP', None) == ' '})
+        text = Individual._dump_frame_list(frame_list, tree, parameters, packed, plain)
+        if strip in (' ', 'sympy'):
+            text = ' '.join(text.split())
         if strip == 'sympy':
             text = Individual._simplify_with_sympy(text)
         elif callable(strip):

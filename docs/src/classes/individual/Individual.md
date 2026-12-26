@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/individual.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/individual.py) |
-| **Code time** | 26-Dec-2026 12:23:50 |
+| **Code time** | 26-Dec-2026 13:41:09 |
 | **Commit** | [`f5cb4ca`](https://github.com/cad-polito-it/byron/commit/f5cb4ca7b3dc9e1badb1d80ceface7455c5d0ad5) *feat(framework)!: type alternatives by their members, add the + notation (plus uncommitted changes)* |
-| **Doc time** | 26-Dec-2026 12:23:50 |
+| **Doc time** | 26-Dec-2026 14:04:09 |
 
 ## Overview
 
@@ -859,7 +859,7 @@ def _number_counters(G: nx.MultiDiGraph, tree: nx.DiGraph, frame_list: list, num
 
 ## `_dump_frame_list`
 
-Static method: writes the text of a flattened list of `(NodeReference, path)` pairs, in the order of the phenotype. For each node it merges the extra parameters along the path, the node's own parameters, and the text of the packed trees of its frame parameters; adds the separator of the parent bunch before every child but the first; and writes `_text_before_node`, the label if the node has more than one incoming edge (never for the root of a packed tree), the macro or frame text (a macro's `dump`, a frame comment if `$dump_node_info`), and `_text_after_node`. Nodes with `$omit_from_dump` write nothing.
+Static method: writes the text of a flattened list of `(NodeReference, path)` pairs, in the order of the phenotype. For each node it merges the extra parameters along the path, the node's own parameters, and the text of the packed trees of its frame parameters; adds the separator of the parent bunch before every child but the first; and writes `_text_before_node`, the label if the node has more than one incoming edge (never for the root of a packed tree), the macro or frame text (a macro's `dump`, a frame comment if `$dump_node_info`), and `_text_after_node`. A frame with a `STRIP`, i.e., a [`bnf`](../../grammar/bnf/bnf.md), writes its whole subtree at once with `_dump_tree`, followed by `_text_after_macro` unless `STRIP` is a callable, and its descendants are skipped; the frames of the classes in `plain` ignore their `STRIP`. Nodes with `$omit_from_dump` write nothing.
 
 ### Pseudocode
 
@@ -870,8 +870,9 @@ for (nr, path) in frame_list:                                              # [2]
     if nr is a bunch child, not the first: phenotype += SEPARATOR          # [4]
     bag ← ValueBag(local)                                                  # [5]
     node_str ← before_node, label if shared, macro or frame text, after_node   # [5]
-    if not $omit_from_dump: phenotype += node_str                          # [6]
-return phenotype                                                           # [7]
+    if frame has STRIP, not plain: node_str += _dump_tree; skip its subtree    # [6]
+    if not $omit_from_dump: phenotype += node_str                          # [7]
+return phenotype                                                           # [8]
 ```
 
 ### Known bugs
@@ -882,7 +883,7 @@ return phenotype                                                           # [7]
 
 ```python
 @staticmethod
-def _dump_frame_list(frame_list, tree, extra_parameters, packed) -> str:
+def _dump_frame_list(frame_list, tree, extra_parameters, packed, plain=()) -> str:
     # [step 1]
     # map the bunch parents to their children, for the separator
     bunch_children: dict[int, list[int]] = {}
@@ -897,8 +898,13 @@ def _dump_frame_list(frame_list, tree, extra_parameters, packed) -> str:
                 if parent_node is not None:
                     bunch_children.setdefault(parent_node, []).append(nr.node)
     phenotype = ''
+    stripped_depth = None  # the depth of the stripped frame just written
     # [step 2]
     for nr, path in frame_list:
+        # the subtree of a stripped frame is already written
+        if stripped_depth is not None and len(path) > stripped_depth:
+            continue
+        stripped_depth = None
         # [step 3]
         # a frame parameter writes its packed tree (NOTE[GX], 17-dec-2026)
         local_parameters = Individual._path_parameters(extra_parameters, path)
@@ -939,30 +945,88 @@ def _dump_frame_list(frame_list, tree, extra_parameters, packed) -> str:
             node_str += '{_text_after_frame}'.format(**bag)
         node_str += '{_text_after_node}'.format(**bag)
         # [step 6]
+        selement = path[-1]
+        strip = getattr(selement, 'STRIP', None)
+        if strip is not None and not isinstance(selement, plain):
+            stripped_depth = len(path)
+            node_str += Individual._dump_tree(
+                nr,
+                tree,
+                strip,
+                Individual._path_parameters(extra_parameters, path[:-1]),
+                packed | {nr.node},  # the label is written above
+                plain + (type(selement),),
+            )
+            if not callable(strip):
+                node_str += '{_text_after_macro}'.format(**bag)
+        # [step 7]
         if not bag['$omit_from_dump']:
             phenotype += node_str
-    # [step 7]
+    # [step 8]
     return phenotype
 ```
 
 ## `_dump_packed`
 
-Static method: writes the text of the tree of a frame parameter, starting from `context` (the extra parameters of the frames around the macro). If its `STRIP` is `'strip'` or `'sympy'`, `$stripped` is forced over them; then the text is simplified by SymPy (`'sympy'`) or passed to the callable `STRIP`.
+Static method: writes the text of the tree of a frame parameter, starting from `context` (the extra parameters of the frames around the macro), and processed as its `STRIP` tells; see `_dump_tree`.
 
 ### Implementation
 
 ```python
 @staticmethod
-def _dump_packed(G, tree, parameter, context, packed) -> str:
-    strip = parameter.STRIP
+def _dump_packed(
+    G: nx.MultiDiGraph,
+    tree: nx.DiGraph,
+    parameter: ParameterFrameABC,
+    context: dict,
+    packed: set,
+) -> str:
+    return Individual._dump_tree(NodeReference(G, parameter.value), tree, parameter.STRIP, context, packed, ())
+```
+
+## `_dump_tree`
+
+Static method: writes the text of the tree below `root`, of a frame parameter or of a [`bnf`](../../grammar/bnf/bnf.md), processed by `strip`. The text starts from `context`, the extra parameters of the elements around the tree. If `strip` is `' '`, `''` or `'sympy'`, `$stripped` is forced over them, and the macros are followed by the separator, a space for `'sympy'`; the elements of the tree may still set their own extra parameters. A space and `'sympy'` also reduce every run of whitespace to one space; then the text is simplified by SymPy, or passed to the callable `strip`.
+
+`plain` holds the classes of the frames that ignore their own `STRIP`. A `bnf` adds itself, so only its outermost instance is processed. Under `'sympy'` no frame is processed on its own, as the terms of a subtree may change order: `x * z + y` is not `x * y + z`. Under `''`, the frames that would join their tokens with a space do not. A different rule still applies its own `STRIP` in the other cases, e.g., a `'sympy'` expression in a statement on one line.
+
+### Pseudocode
+
+```text
+if strip is a string: context += $stripped, _text_after_macro ← separator   # [1]
+if 'sympy': all frames are plain; if '': those with STRIP ' ' are too        # [2]
+text ← _dump_frame_list(flattened tree)                                     # [3]
+if ' ' or 'sympy': reduce the whitespace to single spaces                   # [4]
+if 'sympy': simplify; if callable: text ← strip(text)                       # [5]
+return text
+```
+
+### Implementation
+
+```python
+@staticmethod
+def _dump_tree(
+    root: NodeReference,
+    tree: nx.DiGraph,
+    strip: str | Callable[[str], str] | None,
+    context: dict,
+    packed: set,
+    plain: tuple[type[FrameABC], ...],
+) -> str:
+    # NOTE[GX]: shared by the frame parameters and by the `bnf` rules, and
+    # the separator is a space by default (26-dec-2026)
     parameters = copy(context)
-    if strip in ('strip', 'sympy'):
-        parameters |= {'$stripped': True} | STRIPPED_PARAMETERS
-    frame_list = Individual._recursive_flatten_frames(
-        NodeReference(G, parameter.value), tree, parameters, tuple(), list()
-    )
-    text = Individual._dump_frame_list(frame_list, tree, parameters, packed)
-    # NOTE[GX]: post-process the text as `frame_parameter(strip=...)` asks (18-dec-2026)
+    if isinstance(strip, str):
+        separator = ' ' if strip == 'sympy' else strip
+        parameters |= {'$stripped': True} | STRIPPED_PARAMETERS | {'_text_after_macro': separator}
+    frame_list = Individual._recursive_flatten_frames(root, tree, parameters, tuple(), list())
+    if strip == 'sympy':
+        plain = (FrameABC,)
+    elif strip == '':
+        plain += tuple({type(path[-1]) for _, path in frame_list if getattr(path[-1], 'STRIP', None) == ' '})
+    text = Individual._dump_frame_list(frame_list, tree, parameters, packed, plain)
+    if strip in (' ', 'sympy'):
+        text = ' '.join(text.split())
     if strip == 'sympy':
         text = Individual._simplify_with_sympy(text)
     elif callable(strip):

@@ -581,13 +581,15 @@ def frame_parameter(
     The text of the tree starts from the extra parameters of the frames
     around the macro, and `strip` tells how it is then processed:
 
-    - `True` or `'strip'` (the default): the tree is dumped with the option
-      `$stripped`, and the extra parameters of its own elements still win;
-    - `None`, `False` or `''`: the tree is dumped as it is;
+    - `True` (the default) or `' '`: the texts of the macros are joined with
+      a single space, and any other run of whitespace becomes one too;
+    - `''`: the texts of the macros are joined with nothing;
+    - `None` or `False`: the tree is dumped as it is;
     - a callable `f`, from `str` to `str`: the tree is dumped as it is, and
       the text is `f` of the dump;
-    - `'sympy'`: the tree is dumped with `$stripped`, parsed as an
-      expression, and written back by SymPy. The text is parsed with
+    - `'sympy'`: the texts of the macros are joined with a single space,
+      parsed as an expression, and written back by SymPy. The text is parsed
+      with
       `sympy.parsing.sympy_parser.parse_expr`, see
       https://docs.sympy.org/latest/modules/parsing.html. SymPy may
       interpret some elements of the text in its own way, e.g., its names,
@@ -598,7 +600,11 @@ def frame_parameter(
       does not finish in two minutes on the development machine.
 
     Any other string, or `'sympy'` without SymPy installed, is ignored,
-    with a warning, as if it were `None`.
+    with a warning, as if it were `None`. When the tree is stripped, the node
+    information is left out, and the extra parameters of its own elements still
+    win: a macro with ``_text_after_macro=''`` stays glued to the next one. A
+    `bnf` has a `strip` of its own, applied before this one; with `''`, a
+    `bnf` that would join its tokens with a space joins them with nothing.
 
     A frame may contain a frame parameter of itself, through its name, as a
     `bnf` frame contains `SELF`; the recursion must end on its own.
@@ -630,8 +636,8 @@ def frame_parameter(
     ...     b=frame_parameter(block, strip=False),
     ... )
 
-    An arithmetic expression simplified by SymPy, e.g., `x*x+x*x*(3+2)` is
-    written as `6*x**2`
+    An arithmetic expression simplified by SymPy, e.g.,
+    `x * x + x * x * ( 3 + 2 )` is written as `6*x**2`
 
     >>> expr = bnf([[var], [var, op, SELF]], name='expr')
     >>> assignment = macro('y = {e}', e=frame_parameter(expr, strip='sympy'))
@@ -650,24 +656,31 @@ def frame_parameter(
         f"{PARANOIA_VALUE_ERROR}: invalid creative zeal {creative_zeal!r}: expected an int >= 0 or a float in [0, 1]"
         + " — an int adds creation slots, a float is a probability"
     )
-    assert isinstance(strip, (bool, str)) or strip is None or callable(strip), (
-        f"{PARANOIA_TYPE_ERROR}: invalid strip {strip!r}: expected a bool, a str, a callable or None"
-    )
     return _frame_parameter(target_frame, creative_zeal, _normalize_strip(strip))
 
 
 def _normalize_strip(
     strip: bool | str | Callable[[str], str] | None,
 ) -> str | Callable[[str], str] | None:
-    """Reduces the `strip` of `frame_parameter` to `None`, a name or a callable.
+    """Checks and reduces the `strip` of `frame_parameter` and of `bnf`.
 
     Equal options get the same value, and thus the same cached class: `True`
-    becomes `'strip'`, and `False` and `''` become `None`.
+    becomes `' '`, and `False` becomes `None`. The other values are `''`,
+    `'sympy'` and the callables. The empty string is false: compare the
+    result with `None`.
     """
-    if strip is True or strip == 'strip':
-        return 'strip'
-    if strip is False or strip is None or strip == '':
+    assert isinstance(strip, (bool, str)) or strip is None or callable(strip), (
+        f"{PARANOIA_TYPE_ERROR}: invalid strip {strip!r}: expected a bool, a str, a callable or None"
+    )
+    # NOTE[GX]: a separator tells how the tokens are joined; `True` joined them
+    # with nothing, `''` did not strip, and `'strip'` was an alias of `True`
+    # (26-dec-2026)
+    if strip is True:
+        return ' '
+    if strip is False or strip is None:
         return None
+    if strip in ('', ' '):
+        return strip
     if strip == 'sympy':
         if importlib.util.find_spec('sympy') is None:
             user_warning(
@@ -678,7 +691,7 @@ def _normalize_strip(
         return 'sympy'
     if isinstance(strip, str):
         user_warning(
-            f"unknown strip {strip!r}: expected True, 'strip', 'sympy', a callable or None — the tree is not stripped",
+            f"unknown strip {strip!r}: expected a bool, ' ', '', 'sympy', a callable or None — the tree is not stripped",
             stacklevel_offset=1,
         )
         return None

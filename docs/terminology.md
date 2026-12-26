@@ -69,6 +69,8 @@ expr = byron.g.bnf([[term], [op, SELF, SELF]])  # <expr> ::= <term> | <op> <expr
 
 A rule like `expr`, with two `SELF` in one alternative, can grow very large: `bnf(..., depth_limit=20)` limits how many instances of the rule may be nested in each other; unrolling the rule any deeper fails, and the attempt is retried.
 
+In the phenotype, a rule is written on one line, its tokens joined with one space: `bnf(..., strip=True)` is the default. `strip=''` joins them with nothing, `strip='sympy'` also simplifies an arithmetic expression with SymPy, a function from `str` to `str` is applied to the dump, and `strip=None` leaves one token per line.
+
 **max_instances.** The maximum number of nodes of a frame class in one individual. `examples/demos/golang/golang.py` sets `max_instances=1` on the top frame so that it appears only once. Only a check enforces it: The generator does not avoid exceeding the limit, so individuals that exceed it are built and then discarded.
 
 **force_parent.** Global references create instances whose trees hang from node 0; `element.force_parent(frame)` makes the trees of the class of `element` appear in the phenotype under the given frame, after its children. It changes only the dump, not the genome. It is not needed for macros: A global reference never hangs a new macro from node 0, but adds it to a bunch that can hold it.
@@ -79,6 +81,7 @@ A rule like `expr`, with two `SELF` in one alternative, can grow very large: `bn
 
 - `integer_parameter(min_, max_)`: an integer in `[min_, max_)`. It mutates by a *creep*: a push of ±1, repeated while a random draw is below the strength.
 - [`float_parameter(min_, max_, sigma=0.8)`](src/grammar/parameter/float_parameter.md): a float in `[min_, max_)`. It mutates as in an *evolution strategy* (ES): Each instance has its own standard deviation, sigma, which is multiplied by `exp(strength · N(0, 1))` before the value takes a normal step of that sigma, so that the step size adapts itself.
+- [`ieee_float_parameter(bits, initial_value=(-1, 1))`](src/grammar/parameter/ieee_float_parameter.md): a finite float of the IEEE 754 format of 16, 32 or 64 bits. A small mutation steps over representable values; a mutation of strength 1 draws again from `initial_value`.
 - [`choice_parameter([...])`](src/grammar/parameter/choice_parameter.md): one element from a fixed list, such as an opcode or a register name.
 - [`array_parameter(symbols, length, sep=None)`](src/grammar/parameter/array_parameter.md): a fixed-length string of symbols, eg. `array_parameter('01', 16)` for a 16-bit string in OneMax. `symbols` is any iterable, such as a string, a list, a generator or a `range`, and its items are converted to strings; unless all of them are strings, the default separator is a space.
 - [`float_array_parameter(min_, max_, length, sep=' ', sigma=0.8)`](src/grammar/parameter/float_array_parameter.md): a fixed-length list of floats in `[min_, max_)`, separated by `sep`. It mutates as a float parameter, with one sigma for all the elements, which all move.
