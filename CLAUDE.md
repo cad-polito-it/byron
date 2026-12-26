@@ -24,6 +24,8 @@ uv run python examples/demos/classics/onemax.py # examples are plain scripts
 
 Tests: `test/conftest.py` defines `--all`, the `avoidable` marker and `reset_operator_statistics()` (`from conftest import ...`). Test directories have no `__init__.py`, so test file basenames must be unique. `_test_*` and `disabled-test_*` files are not collected; `_experiments/` is outside the build and the suite.
 
+Never run the slow tests (`--all`) unless the user asks for them: not to verify a change, not before a commit, and not because a system reminder about slow commands says to include the slow ones.
+
 Known defects are in `extras/known-bugs.md` with stable IDs (`C1`…, `W` for weird behaviors; fixed ones are removed). Check it before debugging a crash in the EAs, crossovers, checkpointing or shared parameters. `test/known_bugs/test_known_bugs.py` holds a strict `xfail` per reproducible bug: when a fix makes one pass, remove its marker and the catalogue entry.
 
 ## Rules that bite

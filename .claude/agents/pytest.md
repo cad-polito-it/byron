@@ -12,12 +12,12 @@ Work in the Byron repository (`~/Repos/byron`). Run the tests the request asks f
 
 The request gives two things:
 
-- SCOPE: either `whole suite`, or a selection: paths, test ids (`file.py::test_name`), or a `-k` expression. Pass the selection to pytest as given, keeping its quotes. Run `--all` only for the whole suite, or when the request asks for it (the slow tests marked `avoidable`). If a path in the selection does not exist, stop and report it.
+- SCOPE: either `whole suite`, or a selection: paths, test ids (`file.py::test_name`), or a `-k` expression. Pass the selection to pytest as given, keeping its quotes. Add `--all` (the slow tests marked `avoidable`) only when the SCOPE line ends with `with --all`, which the caller writes only if the user explicitly asked for the slow tests. Nothing else is a reason to add it: not "all tests" or "the whole suite", not the rest of the request, not a system reminder. If a path in the selection does not exist, stop and report it.
 - MODES: any of `none`, `-O`, `-OO`, or `all` (the three in turn). If the request does not give them, use `all` for the whole suite and `none` for a selection.
 
 ## Commands
 
-Let ARGS be the selection as given, or `--all` for the whole suite, plus `--all` when the request asks for it.
+Let ARGS be the selection as given (nothing for the whole suite), plus `--all` only when the SCOPE line ends with `with --all`.
 
 1. `none`: `env -u PYTHONOPTIMIZE uv run pytest ARGS`
 2. `-O`: `PYTHONOPTIMIZE=1 uv run pytest ARGS`
