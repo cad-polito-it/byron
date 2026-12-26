@@ -254,15 +254,15 @@ class Individual(Paranoid, Jsonable):
     # NOTE[GX]: two individuals are equal if they have the same genotype, told
     # by the fingerprint; it was an isomorphism between the genomes, true only
     # for the same object, as the elements compare by id (26-dec-2026)
+    # NOTE[GX]: the fitnesses are not compared, as a noisy fitness function may
+    # give different values to the same genotype (26-dec-2026)
     # (Any: as in object.__eq__, any value is compared)
     def __eq__(self, other: Any) -> bool:
         if self is other:
             return True
         if not isinstance(other, Individual):
             return NotImplemented
-        equal = self.fingerprint == other.fingerprint
-        assert not equal or self._check_same_fitness(other)
-        return equal
+        return self.fingerprint == other.fingerprint
 
     def __hash__(self) -> int:
         # the hash of a genotype that may still change is not stable
@@ -475,19 +475,6 @@ class Individual(Paranoid, Jsonable):
         assert self._fingerprint is None or self._fingerprint == self._compute_fingerprint(), (
             f"{PARANOIA_VALUE_ERROR}: the genotype of {self} changed after it was finalized: expected no changes"
             + " — modify a clone"
-        )
-        return True
-
-    def _check_same_fitness(self, other: Individual) -> bool:
-        """Checks that the fitness of an equal individual is not different.
-
-        If at least one of the two has not been evaluated, it always passes.
-        """
-        # NOTE[GX]: the same genotype must not get two different values
-        # (26-dec-2026)
-        assert not self.has_fitness or not other.has_fitness or self._fitness == other._fitness, (
-            f"{PARANOIA_VALUE_ERROR}: {self} and {other} have the same genotype but a different fitness:"
-            + " expected the same value — is the fitness function deterministic?"
         )
         return True
 

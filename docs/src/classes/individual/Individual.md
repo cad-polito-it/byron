@@ -61,7 +61,7 @@ Writes the id (bold `𝐢` if finalized, else `𝕚`), the fitness (read from `_
 
 ## `__eq__`
 
-Magic method: two individuals are equal if they have the same genotype, i.e., the same [`fingerprint`](#fingerprint), so a clone is equal to its original. The fitness does not affect the result, but in paranoia mode comparing two equal individuals with different fitnesses fails (see [`_check_same_fitness`](#_check_same_fitness)). To tell whether two names refer to the same individual, use `is`.
+Magic method: two individuals are equal if they have the same genotype, i.e., the same [`fingerprint`](#fingerprint), so a clone is equal to its original. The fitness does not affect the result: two equal individuals may have different fitnesses, e.g., with a noisy fitness function. To tell whether two names refer to the same individual, use `is`.
 
 ```python
 def __eq__(self, other) -> bool:
@@ -69,9 +69,7 @@ def __eq__(self, other) -> bool:
         return True
     if not isinstance(other, Individual):
         return NotImplemented
-    equal = self.fingerprint == other.fingerprint
-    assert not equal or self._check_same_fitness(other)
-    return equal
+    return self.fingerprint == other.fingerprint
 ```
 
 ## `__hash__`
@@ -314,16 +312,6 @@ Paranoia helper: checks that the genotype has not changed since [`finalize`](#fi
 ```python
 def _check_unchanged(self) -> bool:
     assert self._fingerprint is None or self._fingerprint == self._compute_fingerprint(), ...
-    return True
-```
-
-## `_check_same_fitness`
-
-Paranoia helper of [`__eq__`](#__eq__): checks that the fitness of an equal individual is not different, as the same genotype must not get two different values. If at least one of the two has not been evaluated, it always passes. It fails if the fitness function is not deterministic. Always returns `True`.
-
-```python
-def _check_same_fitness(self, other) -> bool:
-    assert not self.has_fitness or not other.has_fitness or self._fitness == other._fitness, ...
     return True
 ```
 

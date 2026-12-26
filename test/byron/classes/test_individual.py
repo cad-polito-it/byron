@@ -365,22 +365,14 @@ def test_equality_through_a_proxy(individual: Individual) -> None:
     assert individual.clone == weakref.proxy(individual)
 
 
-@pytest.mark.paranoia
-def test_equal_individuals_have_the_same_fitness(individual: Individual) -> None:
-    same, different, changed = individual.clone, individual.clone, individual.clone
-    _change(changed)
-    for clone in same, different, changed:
-        clone.finalize()
-    assert same == different  # neither is evaluated
+def test_equality_ignores_the_fitness(individual: Individual) -> None:
+    """A noisy fitness function may give two values to the same genotype."""
+    twin = individual.clone
+    twin.finalize()
     individual.fitness = make_fitness(1.0)
-    assert individual == different
-    same.fitness = make_fitness(1.0)
-    different.fitness = make_fitness(2.0)
-    changed.fitness = make_fitness(2.0)
-    assert individual == same
-    assert individual != changed  # another genotype may have another fitness
-    with pytest.raises(AssertionError, match='same genotype but a different fitness'):
-        assert individual == different
+    assert individual == twin  # only one of them is evaluated
+    twin.fitness = make_fitness(2.0)
+    assert individual == twin
 
 
 def test_hash_agrees_with_equality(individual: Individual) -> None:
