@@ -2,6 +2,9 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 import byron as byron
 
 

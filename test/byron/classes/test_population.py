@@ -4,6 +4,9 @@
 
 """Tests for `byron.classes.population`."""
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 from typing import Any
 
 import pytest

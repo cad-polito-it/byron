@@ -25,6 +25,9 @@
 # v1 / August 2023 / Squillero (GX)
 # v1.1 / December 2026 / Claude Code (CC)
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ["Macro", "MacroAlternative"]
 
 import re
@@ -95,7 +98,9 @@ class Macro(SElement, Paranoid):
                 if match.group(1) in parameters:
                     try:
                         return match.group(0).format(**parameters)
-                    except TypeError, ValueError:
+                    # NOTE[GX]: Required for Python 3.13 compatibility
+                    # (26-dec-2026)
+                    except (TypeError, ValueError):
                         # Not a specification for this value, thus likely
                         # literal text, such as {v: "x"}
                         pass

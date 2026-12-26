@@ -35,6 +35,9 @@ the population; each command takes the grammar from the file it reads, so
 checkpoints of different grammars can be handled side by side.
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ['app', 'main']
 
 import csv
@@ -93,7 +96,8 @@ def _read(path: Path) -> dict | None:
         return None
     try:
         data = Jsonable.load_status(path)
-    except OSError, ValueError, EOFError:
+    # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+    except (OSError, ValueError, EOFError):
         return None
     return data if isinstance(data, dict) and data.get('format') == POPULATION_FORMAT else None
 
@@ -385,7 +389,8 @@ def _macro_text(elements: list[dict], node: dict, ids: dict[int, int]) -> str:
             values[key] = parameter['value']
     try:
         return element['text'].format_map(values)
-    except KeyError, IndexError, ValueError, TypeError:
+    # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+    except (KeyError, IndexError, ValueError, TypeError):
         return element['text']
 
 

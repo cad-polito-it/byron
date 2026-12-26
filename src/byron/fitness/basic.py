@@ -24,6 +24,9 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ["Float", "Integer", "Lexicographic", "Scalar", "Vector", "fitness_from_json", "fitness_like", "make_fitness"]
 
 import numbers

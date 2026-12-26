@@ -24,6 +24,9 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ["check_no_duplicates", "check_valid_length", "check_valid_type", "check_valid_types", "check_value_range"]
 
 from collections.abc import Collection

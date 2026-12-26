@@ -71,6 +71,9 @@ Examples
 ...         byron_logging.progress(completed=generation + 1)
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = [
     'CRITICAL',
     'DEBUG',

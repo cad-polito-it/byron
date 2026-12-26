@@ -10,7 +10,7 @@ Before changing a subsystem, read its section in `.claude/architecture.md` (gram
 
 ## Commands
 
-`uv` manages the dependencies (Python ≥3.14; `.python-version` pins 3.15). Ruff runs via `uvx`; ty is in the `dev` group.
+`uv` manages the dependencies (Python ≥3.13; `.python-version` pins 3.15). Ruff runs via `uvx`; ty is in the `dev` group.
 
 ```shell
 uv sync --all-extras                      # install
@@ -32,6 +32,7 @@ Known defects are in `extras/known-bugs.md` with stable IDs (`C1`…, `W` for we
 
 - **Docs tree:** `docs/src/` mirrors `src/byron/`, one page per function or class; `test/test_docs_pages.py` checks it. Helpers that nothing uses are deleted, with their pages.
 - **Randomness:** every draw goes through the global `byron.rrandom`, never `random` or `numpy.random`. The EAs draw operators in star-import order (each `__all__` in `operators/`): never reorder an `__all__` there (keep `# noqa: RUF022`). If a strict xfail suddenly XPASSes, suspect operator order or RNG consumption first.
+- **Python 3.13:** every annotated module in `src/byron/` starts with `from __future__ import annotations`. Without it, 3.13 evaluates the annotations during the import, and `|` between grammar classes (`int | SElement | None`) builds a frame. Always parenthesize `except (A, B):`.
 - **Paranoia:** consistency checks go in `assert` statements and `run_paranoia_checks()`, with `PARANOIA_*_ERROR` prefixes (`check_*` helpers in `user_messages/checks.py`), so they vanish under `-O`. Never put side effects needed in production inside an `assert`.
 - **Operators:** `@genetic_operator` aborts on `None`, `[]`, `ByronOperatorFailure`, or when no valid offspring different from its parents is left; outcomes are counted per call (see `.claude/architecture.md`).
 

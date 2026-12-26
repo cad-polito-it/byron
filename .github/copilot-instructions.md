@@ -23,8 +23,8 @@ Read the relevant documentation in `docs/` before changing a subsystem:
 
 ## Setup and commands
 
-Python 3.14 or 3.15 is required. CI covers both; `.python-version` currently pins
-3.15. Dependencies are managed with `uv`.
+Python 3.13 or later is required. CI covers 3.13, 3.14, and 3.15; `.python-version`
+currently pins 3.15. Dependencies are managed with `uv`.
 
 ```shell
 uv sync --all-extras

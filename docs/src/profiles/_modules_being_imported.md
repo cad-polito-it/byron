@@ -39,7 +39,8 @@ def _modules_being_imported() -> list[str]:
             frame = frame.f_back
     # [step 4]
     # no sys._getframe, or no frame
-    except AttributeError, ValueError:
+    # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+    except (AttributeError, ValueError):
         pass
     # [step 5]
     return modules

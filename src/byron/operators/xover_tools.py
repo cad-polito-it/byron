@@ -39,6 +39,9 @@ references and the frame parameters use some of them too, in
 The module exports nothing: its names are private to Byron.
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = []
 
 from collections.abc import Sequence

@@ -50,6 +50,9 @@ i.e., with a plain `import byron` or with `from byron.auto import byron`, the
 profile 'auto' warns once that they slow down the evolution.
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = [
     'PROFILES',
     'Profile',
@@ -290,7 +293,8 @@ def _modules_being_imported() -> list[str]:
                 if isinstance(module, str):
                     modules.append(module)
             frame = frame.f_back
-    except AttributeError, ValueError:  # no sys._getframe, or no frame
+    # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+    except (AttributeError, ValueError):  # no sys._getframe, or no frame
         pass
     return modules
 

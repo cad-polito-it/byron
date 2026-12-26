@@ -59,6 +59,9 @@ one. The crossovers that work inside a macro bunch are in
 `macro_bunch_xovers`.
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = [
     'swap_frame_any',
     'swap_frame_approx_1',

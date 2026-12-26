@@ -26,6 +26,9 @@
 # v1.1 / August 2024 / Squillero (GX)
 # v1.2 / December 2026 / Claude Code (CC)
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = [
     'NodeContext',
     '_get_first_macro',

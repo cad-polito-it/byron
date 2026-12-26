@@ -26,6 +26,9 @@
 # v2 / January 2026 / Franout (FA)
 # v3 / December 2026 / Claude Code (CC)
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ['simple_ea']
 
 

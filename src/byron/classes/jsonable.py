@@ -41,6 +41,9 @@ override `save_status`, `load_status` and `DEFAULT_FILENAME`, in a subclass
 or in `Jsonable` itself; the marshaling of the classes does not change.
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ['Jsonable', 'SerializationError']
 
 import gzip

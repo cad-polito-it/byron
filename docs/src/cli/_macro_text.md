@@ -51,7 +51,8 @@ def _macro_text(elements: list[dict], node: dict, ids: dict[int, int]) -> str:
     try:
         # [step 6]
         return element['text'].format_map(values)
-    except KeyError, IndexError, ValueError, TypeError:
+    # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+    except (KeyError, IndexError, ValueError, TypeError):
         # [step 7]
         return element['text']
 ```

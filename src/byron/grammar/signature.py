@@ -36,6 +36,9 @@ different order, has the same signature.
 The digest is a SHA-256 of the canonical JSON form of the description.
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ['GrammarSignature', 'signature']
 
 import hashlib

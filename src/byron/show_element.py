@@ -25,6 +25,9 @@
 # v1 / August 2023 / Squillero (GX)
 # v1.1 / December 2026 / Claude Code (CC)
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 # NOTE[GX]: was `byron.grammar.show_element`, reached as `byron.g.*`: these
 # show individuals and elements, they are not part of the grammar
 # (26-dec-2026)

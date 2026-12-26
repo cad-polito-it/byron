@@ -15,7 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         # NOTE[GX]: the free-threaded builds too (25-dec-2026)
-        python-version: ["3.14", "3.15", "3.14t", "3.15t"]
+        # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+        python-version: ["3.13", "3.14", "3.15", "3.14t", "3.15t"]
 
     steps:
       - name: Set system timezone

@@ -29,7 +29,8 @@ def _read(path: Path) -> dict | None:
     # [step 2]
     try:
         data = Jsonable.load_status(path)
-    except OSError, ValueError, EOFError:
+    # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+    except (OSError, ValueError, EOFError):
         return None
     # [step 3]
     return data if isinstance(data, dict) and data.get('format') == POPULATION_FORMAT else None

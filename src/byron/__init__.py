@@ -24,6 +24,9 @@
 # =[ HISTORY ]===============================================================
 # v1 / August 2023 / Squillero (GX)
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 from byron import classes, ea, grammar, logging, operators, profiles, status, user_messages  # noqa: F401
 from byron import classes as C  # noqa: F401
 from byron import evaluator_ as evaluator  # noqa: F401

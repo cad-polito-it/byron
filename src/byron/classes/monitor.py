@@ -32,6 +32,9 @@
 
 """Decorators and functions for monitoring the evolution"""
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ["failure_rate"]
 
 from collections import Counter

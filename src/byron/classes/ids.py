@@ -48,6 +48,9 @@ Examples
 {'node': 2, 'parameter': 0, 'individual': 1}
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ['IDS', 'IdCounters']
 
 import threading

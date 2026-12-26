@@ -28,6 +28,9 @@
 # NOTE[GX]: This file contains code that some programmer may find upsetting
 
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ['as_forest', 'as_lgp', 'forest_figure', 'lgp_figure']
 
 import colorsys

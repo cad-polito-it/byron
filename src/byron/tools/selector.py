@@ -26,6 +26,9 @@
 
 """Selects the nodes of a genome by their element, path and structure."""
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ['select_nodes']
 
 from collections.abc import Callable, Iterator, Sequence

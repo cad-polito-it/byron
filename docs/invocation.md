@@ -4,7 +4,7 @@ Byron is a Python library: An evolutionary run is a Python script (or a notebook
 
 ## Installation
 
-Byron needs Python 3.14 or later. Install it from [PyPI](https://pypi.org/project/byron/) with `pip`:
+Byron needs Python 3.13 or later. Install it from [PyPI](https://pypi.org/project/byron/) with `pip`:
 
 ```shell
 pip install --upgrade byron

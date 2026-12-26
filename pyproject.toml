@@ -11,7 +11,8 @@
         { name = "Alberto Tonda", email = "alberto.tonda@inrae.fr" },
     ]
     readme = "README.md"
-    requires-python = ">=3.14,<4.0"
+    # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+    requires-python = ">=3.13,<4.0"
     dependencies = ["networkx>=3.7", "rich>=15.0.0"]
 
     [project.optional-dependencies]
@@ -60,7 +61,8 @@
     include = ['src']
 
 [tool.ruff]
-    target-version = "py314"
+    # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+    target-version = "py313"
     line-length    = 120
     extend-include = ["*.ipynb"]
     # Scratch notebooks and scripts, not maintained code

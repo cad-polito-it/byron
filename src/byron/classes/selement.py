@@ -28,6 +28,9 @@
 """THE FIRST ONE IS FOR THE DEFINING CLASSES AND THE SECOND ONE IS FOR THE
 DEFINING METACLASS."""
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ['SElement', 'SElementMeta']
 
 from collections.abc import Callable, Sequence

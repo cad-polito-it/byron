@@ -43,6 +43,9 @@ and to the globals of the module when it is imported, so static analyzers,
 such as ty or the completion of an IDE, do not see them.
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 # NOTE: the order of the operators is the order of their definition, not of
 # `__all__`: `shuffle_frame` keeps the place of the old `shuffle_subsections`,
 # the alternative mutations follow it, and the parameter mutations are

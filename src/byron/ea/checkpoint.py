@@ -51,6 +51,9 @@ Format specifications work as usual, e.g. `{generation:04d}`, and `{{` and
 `}}` stand for literal braces.
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = ['CHECKPOINT_SYMBOLS', 'Checkpointer', 'load_checkpoint', 'save_checkpoint']
 
 import glob

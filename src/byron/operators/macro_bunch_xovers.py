@@ -54,6 +54,9 @@ packed tree. Any other reference, and any reference without a legal target
 afterward, gets a new one.
 """
 
+# NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
+from __future__ import annotations
+
 __all__ = [
     'macro_bunch_one_cut_different_any',
     'macro_bunch_one_cut_different_approx_1',
