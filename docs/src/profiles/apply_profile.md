@@ -5,7 +5,7 @@
 | **Source** | [`profiles.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/profiles.py) |
 | **Code time** | 20-Dec-2026 22:14:30 |
 | **Commit** | [`dc9183f`](https://github.com/cad-polito-it/byron/commit/dc9183f2923569cb46d550cc59f718f90e361961) *feat(cli): add the byron command to list, show and export checkpoints* |
-| **Doc time** | 24-Dec-2026 13:20:07 |
+| **Doc time** | 27-Dec-2026 13:15:00 |
 
 ## Overview
 

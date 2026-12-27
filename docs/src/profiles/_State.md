@@ -9,4 +9,4 @@
 
 ## Overview
 
-A dataclass holding the state of the profiles: the name of the profile applied last, whether `auto` picked it, and whether the warnings on the paranoia checks and on the missing packages have already been shown (they are shown once). The module keeps one instance, `_state`.
+A dataclass holding the state of the profiles: the name of the profile applied last, whether `auto` picked it, and whether the warnings on the paranoia checks, on the missing packages and on the logging have already been shown (they are shown once). The module keeps one instance, `_state`.

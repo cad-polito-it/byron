@@ -27,7 +27,7 @@
 # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
 from __future__ import annotations
 
-from sys import orig_argv as _argv
+from typing import TextIO
 
 from byron import classes, ea, grammar, logging, operators, profiles, status, user_messages  # noqa: F401
 from byron import classes as C  # noqa: F401
@@ -169,12 +169,11 @@ def _machine_description() -> tuple[str, str]:
 
 
 def _settings_description() -> str:
-    """One line on the mode: paranoia, hints, profile and log handler.
+    """One line on the mode: paranoia, hints and profile.
 
     A profile picked by 'auto' is marked as guessed. The friendly warnings
     are off with `-O`, since they are issued inside `assert`s, or if a warnings
-    filter ignores `ByronFriendlyWarning`. The line ends with a warning if
-    Byron's handler is not attached to the logger 'byron'.
+    filter ignores `ByronFriendlyWarning`.
     """
     # NOTE[GX]: new, for the welcome (27-dec-2026)
     import warnings
@@ -192,24 +191,23 @@ def _settings_description() -> str:
     )
     paranoia = 'Paranoid' if paranoia_mode else 'Not paranoid'
     friendly = 'with' if paranoia_mode and action != 'ignore' else 'without'
-    # NOTE[GX]: warn if the messages are not printed by Byron (27-dec-2026)
-    external = '' if logging._handler in logging.logger.handlers else ' · ⚠️ external log handler'
-    return f'Mode: {paranoia} {friendly} friendly warnings · {name} profile{guessed}{external}'
+    return f'Mode: {paranoia}, {friendly} friendly warnings · {name} profile{guessed}'
 
 
-def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
-    """Prints the welcome banner and configures logging.
+def welcome(*, file: TextIO | None = None) -> None:
+    """Prints the welcome banner.
+
+    It is printed, not logged: no level hides it, and the handlers of the
+    application do not receive it.
 
     Parameters
     ----------
-    level
-        Logging level, as an integer or a name (e.g., `'DEBUG'`).
-
-    Returns
-    -------
-    bool | None
-        The outcome of the logging configuration; nothing in notebook mode.
+    file
+        The text stream to print on. With None, the default, it is
+        `sys.stderr` in a script, and the output of the cell, with the
+        portrait of Lord Byron, in a notebook.
     """
+    # NOTE[GX]: printed on a stream instead of logged at a level (27-dec-2026)
     import re
 
     v, d = __version__.rsplit(".", maxsplit=1)
@@ -230,7 +228,7 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
         ]
     )
 
-    if notebook_mode:
+    if notebook_mode and file is None:
         # NOTE[GX]: show the portrait of Lord Byron beside the text, as HTML
         # (20-dec-2026)
         from html import escape
@@ -255,22 +253,43 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
     else:
         from sys import stderr, stdout
 
-        stderr.flush()
-        stdout.flush()
-        lines = __welcome__.split("\n")
-        # NOTE[GX]: a handler of the application would show the markup of
-        # Rich as text (27-dec-2026)
-        if logging._handler not in logging.logger.handlers:
-            from rich.text import Text
+        from rich.console import Console
 
-            lines = [Text.from_markup(m).plain for m in lines]
-        for m in lines:
-            # stars: ⚝ ⭐// feathers: 🖋
-            # user_messages.logger.log(level, f"🖋: {m}")
-            logging.log(level, "%s", m)
-        stderr.flush()
-        stdout.flush()
-        return True
+        stdout.flush()  # keeps the order with what was printed before
+        # plain text unless the stream is a terminal; never wrapped, and never
+        # sent to the output of a notebook when a stream is given
+        console = Console(file=file or stderr, force_jupyter=False, highlight=False, soft_wrap=True)
+        console.print(__welcome__)
+
+
+def _is_bare_import() -> bool:
+    """Tells whether a bare `import byron` is loading the package.
+
+    The frame of the statement being executed is the first on the stack whose
+    current instruction is an import: it must import 'byron' itself, and then
+    store it, unlike `from byron import ...`. It relies on the bytecode of
+    CPython: if the frames cannot be read, the import is not bare.
+
+    Returns
+    -------
+    bool
+        True for `import byron` and `import byron as ...` only.
+    """
+    # NOTE[GX]: new, only a bare 'import byron' shows the welcome (27-dec-2026)
+    import dis
+    import sys
+
+    try:
+        frame = sys._getframe()
+    except (AttributeError, ValueError):  # no sys._getframe, or no frame
+        return False
+    while frame is not None:
+        if frame.f_code.co_code[frame.f_lasti] == dis.opmap['IMPORT_NAME']:
+            instructions = dis.get_instructions(frame.f_code)
+            statement = next(i for i in instructions if i.offset == frame.f_lasti)
+            return statement.argval == 'byron' and next(instructions).opname.startswith('STORE_')
+        frame = frame.f_back
+    return False
 
 
 #############################################################################
@@ -285,20 +304,16 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
 
 # A plain 'import byron' applies the profile 'auto'; 'from byron.debug import
 # byron' and the like apply theirs after it, see byron.profiles
+# NOTE[GX]: the logging is set up here, not by the module logging, since its
+# warning needs the profiles; a logging already set up is left as it is
+# (27-dec-2026)
+logging.setup_logger(force=False)
 profiles.apply_profile('auto')
 
 #############################################################################
 # Automatic welcome
 
-# NOTE[GX]: a plain 'import byron' shows the welcome; an explicit profile does
-# not, nor do child processes, pytest and the command line (27-dec-2026)
-# with 'python -m byron', the command line is not imported yet
-_run_as_module = any(a == '-m' and b == 'byron' for a, b in zip(_argv, _argv[1:]))
-if (
-    main_process
-    and not test_mode
-    and not _run_as_module
-    and profiles._requested_profile() is None
-    and 'byron.cli' not in profiles._modules_being_imported()
-):
+# NOTE[GX]: only a bare 'import byron' shows the welcome, not child processes
+# nor pytest (27-dec-2026)
+if main_process and not test_mode and _is_bare_import():
     welcome()

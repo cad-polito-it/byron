@@ -34,8 +34,6 @@ Import the package, describe the grammar, and run an evolutionary algorithm. The
 ```python
 import byron
 
-byron.welcome()  # version and settings
-
 NUM_BITS = 100
 
 

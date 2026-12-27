@@ -20,9 +20,9 @@ The `notebook` profile also sets the width of the output to 160 columns, unless 
 
 The `notebook` and `debug` profiles also report the optional packages that are missing (eg. `matplotlib`, `joblib`, `psutil`) and the features they would enable.
 
-`auto` makes an educated guess: It picks `notebook` in a notebook, `production` with `-O` or `-OO`, and `debug` otherwise. A plain `import byron` is the same as `from byron.auto import byron`.
+`auto` makes an educated guess: It picks `notebook` in a notebook, `production` with `-O` or `-OO`, and `debug` otherwise. A plain `import byron` applies the same profile as `from byron.auto import byron`.
 
-Both also show the welcome ([`byron.welcome()`](src/__init__/welcome.md)): the version, the mode, the host and the environment. The explicit profiles do not. In a script, the welcome is logged at INFO, hence not shown with `-O`.
+Only a bare `import byron` also shows the welcome ([`byron.welcome()`](src/__init__/welcome.md)): the version, the mode, the host and the environment. Any other import, such as `from byron.auto import byron`, `from byron import logging` or `import byron.operators`, does not. In a script, the welcome is printed on standard error, with `-O` too.
 
 [`byron.current_profile()`](src/profiles/current_profile.md) tells which profile is in use, eg. `'debug (auto)'`.
 
@@ -40,7 +40,7 @@ When the checks are on and you did not choose a profile, ie. with a plain `impor
 
 The log level is that of the logger `'byron'`; [`byron.logging.set_level`](src/logging/set_level.md) changes it at any time.
 
-If the log has already been initialized, Byron uses the log level that your application has set.
+If the log has already been initialized, Byron uses the log level that your application has set, and its messages go to your handlers. A friendly warning says so at the import, except with the `production` profile or `-O`; [`byron.setup_logger()`](src/logging/setup_logger.md) switches to Byron's console.
 
 The friendly hints are [`ByronFriendlyWarning`](src/user_messages/messaging/ByronFriendlyWarning.md)s, filtered with `warnings.filterwarnings`, unless Python was started with `-W` options, which then decide.
 

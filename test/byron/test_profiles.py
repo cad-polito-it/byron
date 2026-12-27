@@ -14,7 +14,7 @@ import pytest
 
 from byron import global_symbols, profiles
 from byron import logging as byron_logging
-from byron.user_messages.messaging import ByronPerformanceWarning
+from byron.user_messages.messaging import ByronFriendlyWarning, ByronPerformanceWarning
 
 
 @pytest.fixture(autouse=True)
@@ -224,3 +224,31 @@ def test_import_warnings(flags: list[str], statement: str, mismatch: str | None,
         assert 'RuntimeWarning' not in text.replace('ByronPerformanceWarning', ''), output
     else:
         assert mismatch in text, output
+
+
+@pytest.mark.parametrize(
+    ('setup', 'statement', 'flags', 'shown'),
+    [
+        ('', 'import byron', [], False),
+        ('logging.basicConfig()', 'import byron', [], True),
+        ("logging.getLogger('byron').addHandler(logging.NullHandler())", 'import byron', [], True),
+        ('logging.basicConfig()', 'from byron.debug import byron', [], False),
+        ('logging.basicConfig()', 'from byron.notebook import byron', [], False),
+        ('logging.basicConfig()', 'from byron.auto import byron', [], False),
+        ('logging.basicConfig()', 'from byron import logging', [], False),
+        ('logging.basicConfig()', 'from byron.production import byron', [], False),
+        ('logging.basicConfig()', 'import byron', ['-O'], False),
+    ],
+)
+def test_import_reports_logging_already_set_up(setup: str, statement: str, flags: list[str], shown: bool) -> None:
+    """A friendly warning, after a bare import, if logging was set up."""
+    result = subprocess.run(
+        [sys.executable, *flags, '-c', f"import logging; {setup}\n{statement}"],
+        capture_output=True,
+        encoding='utf-8',
+        timeout=60,
+        env={k: v for k, v in os.environ.items() if k != 'PYTHONOPTIMIZE'},  # only the flags given
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stderr.count('Logging is already set up') == int(shown), result.stderr
+    assert (ByronFriendlyWarning.__name__ in result.stderr) == shown, result.stderr

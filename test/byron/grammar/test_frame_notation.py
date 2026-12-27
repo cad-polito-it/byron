@@ -129,7 +129,7 @@ def test_set_order_does_not_depend_on_the_hash_seed() -> None:
             capture_output=True,
             encoding='utf-8',
             check=True,
-        ).stdout.splitlines()[-1]  # after the welcome of 'import byron'
+        ).stdout.splitlines()[-1]
         for seed in ('1', '2', '3')
     }
     assert outputs == {"['a', 'b', 'c', 'd']"}

@@ -48,6 +48,9 @@ The paranoia checks are `assert` statements, so only `-O` turns them off: a
 profile cannot. When the checks are on and the user did not choose a profile,
 i.e., with a plain `import byron` or with `from byron.auto import byron`, the
 profile 'auto' warns once that they slow down the evolution.
+
+If the application set up logging before importing Byron, a friendly warning
+says once that Byron's messages go to its handlers, except in production.
 """
 
 # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
@@ -160,13 +163,14 @@ PROFILES = {
 @dataclass(slots=True)
 class _State:
     """The profile applied last, whether 'auto' picked it, and whether the
-    warnings on the paranoia checks and on the missing packages have been
-    shown."""
+    warnings on the paranoia checks, on the missing packages and on the logging
+    have been shown."""
 
     name: str | None = None
     auto: bool = False
     paranoia_warned: bool = False
     packages_warned: bool = False
+    logging_warned: bool = False
 
 
 _state = _State()
@@ -191,11 +195,11 @@ def apply_profile(name: str) -> None:
 
     With 'auto', the profile is picked by `auto_profile`, the level of the
     logger is left as it is (`setup_logger` set it, or the application did),
-    and the only warnings are those of `_paranoia_warning` and
-    `_package_warnings`. Any other profile sets the level, unless the
-    application did (`byron.logging._set_own_level`), warns once for each
-    way it does not suit the interpreter, and about the missing packages
-    (`_package_warnings`). The filter on the friendly
+    and the only warnings are those of `_paranoia_warning`
+    and `_package_warnings`. Any other profile sets the
+    level, unless the application did (`byron.logging._set_own_level`), warns
+    once for each way it does not suit the interpreter, and about the missing
+    packages (`_package_warnings`). The filter on the friendly
     hints is not installed if Python was given warning options (`-W`), as for
     the other filters of Byron.
 
@@ -361,3 +365,40 @@ def _package_warnings(profile: str) -> None:
     for available, message in missing:
         if not available:
             warnings.warn(_indent_msg(message), RuntimeWarning, skip_file_prefixes=_SKIPPED_FRAMES)
+
+
+def _logging_warning(profile: str) -> bool:
+    """Warns once that logging was set up before the import of Byron.
+
+    Called by `setup_logger(force=False)`, inside an `assert`, as for any
+    friendly warning. It is shown only if the application had set up logging,
+    so that `import byron` left it alone, and never in production, under pytest
+    or outside the main process. It points at the line of the import.
+
+    Parameters
+    ----------
+    profile
+        The profile that will be applied in the end: 'notebook', 'debug' or
+        'production'.
+
+    Returns
+    -------
+    bool
+        Always True, for the `assert`.
+    """
+    # NOTE[GX]: new (27-dec-2026)
+    if (
+        _state.logging_warned
+        or byron_logging._rich_is_active
+        or profile == 'production'
+        or global_symbols.test_mode
+        or not global_symbols.main_process
+    ):
+        return True
+    _state.logging_warned = True
+    message = (
+        "Logging is already set up: Byron's messages go to the handlers of the application"
+        + " — call 'byron.setup_logger()' to use Byron's console"
+    )
+    warnings.warn(_indent_msg(message), ByronFriendlyWarning, skip_file_prefixes=_SKIPPED_FRAMES)
+    return True

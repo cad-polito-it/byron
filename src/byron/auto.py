@@ -24,7 +24,7 @@
 # =[ HISTORY ]===============================================================
 # v1 / December 2026 / Claude Code (CC)
 
-"""The profile 'auto': the same as a plain `import byron`.
+"""The profile 'auto': as a plain `import byron`, but without the welcome.
 
 It picks 'notebook' in a notebook, 'production' with `-O` or `-OO`, 'debug'
 otherwise (see `byron.profiles`).

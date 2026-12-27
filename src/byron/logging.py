@@ -29,20 +29,30 @@
 Exported as `byron.logging`, it mimics the standard module `logging` on the
 logger 'byron': `debug`, `info`, `warning`, `error`, `critical`, `exception`
 and `log` write a message, `set_level` and `get_level` handle the threshold;
-`hesitant_log` drops a message that comes too soon after the previous one.
+`hesitant_log` drops a message that comes too soon after the previous one on
+the same clock.
 
 `setup_logger` sets up the logging of Byron: a handler on the logger
-'byron'. `import byron` calls it only if the application has not set up
-logging yet, i.e., if neither the root logger nor 'byron' has a handler;
-otherwise, Byron's messages go to the handlers of the application. Calling it
-again does no harm. Python warnings do not go through the logging: Python
+'byron'. `import byron` calls `setup_logger(force=False)`: if the application
+has already set up logging, i.e., if the root logger or 'byron' has a handler,
+Byron does not take control of it, and its messages go to the handlers of the
+application. `setup_logger()` takes control in any case. Calling it again does
+no harm. Python warnings do not go through the logging: Python
 shows them as usual.
+
+The messages may contain the markup of Rich, such as '[b]...[/b]': Byron's
+handler renders it; if it was not set up, the markup is removed, and the
+handlers of the application get plain text. A message logged with
+`extra={'markup': False}` is taken literally.
 
 `start_progress` shows a progress bar, `progress` updates it, `stop_progress`
 removes it, and the bar disappears. While a bar is shown, the messages, and
-anything printed, scroll above it. In a notebook, the bars are not drawn: their
-state is logged when they start and stop, and when they move by 10% or after 60
-seconds.
+anything printed, scroll above it. The bars are not drawn in a notebook, or
+when the output is not a console, e.g., redirected to a file, as found by
+`setup_logger`: their state is
+logged through `hesitant_log`, each bar on its own clock, when they start, at
+most every 10 seconds while they move, and always when they stop, with the
+estimated time to completion and the mean time of a step.
 
 The messages and the progress bars share one Rich console, in a terminal and
 in a notebook alike; the Python warnings, written by Python on stderr, still
@@ -104,11 +114,13 @@ __all__ = [
 import logging
 import os
 import time
+from collections.abc import Hashable
 from datetime import timedelta
 from types import TracebackType
 from typing import Any, Self
 
 from rich.console import Console, ConsoleDimensions
+from rich.errors import MarkupError
 from rich.highlighter import NullHighlighter
 from rich.logging import RichHandler
 from rich.progress import (
@@ -213,6 +225,13 @@ _set_threshold = logging.Logger.setLevel
 # None if Byron never set it, i.e., the application did
 _own_level: int | None = None
 
+# True once setup_logger has attached Byron's Rich handler; until then, the
+# messages are stripped of their markup (see `_strip_markup`)
+_rich_is_active = False
+
+# True if the progress bars are drawn, rather than logged; set by setup_logger
+_draw_bars = False
+
 # Alternative symbols: ⍄ ┊
 # NOTE[GX]: a RichHandler on the shared console in notebooks too, so that
 # messages look the same; it renders the markup of Byron (17-dec-2026)
@@ -247,32 +266,57 @@ def _default_level() -> int:
 # Setup
 
 
-def setup_logger() -> None:
+def setup_logger(force: bool = True) -> None:
     """Sets up the logging of Byron.
 
-    The logger 'byron' gets Byron's handler, which writes on the console of
-    the progress bars, and stops propagating to the root logger; its level
-    is set only if it has none, to the level of the profile that 'auto'
-    picks: INFO in a notebook, INFO in paranoia mode, WARNING otherwise, and
-    WARNING under pytest. Nothing else is touched: the root logger, the
-    other loggers of the application and the Python warnings keep their
-    configuration.
+    Byron takes control of its logging: the logger 'byron' gets Byron's
+    handler, which writes on the console of the progress bars, and stops
+    propagating to the root logger; its level is set only if it has none, to
+    the level of the profile that 'auto' picks: INFO in a notebook, INFO in
+    paranoia mode, WARNING otherwise, and WARNING under pytest. Nothing else
+    is touched: the root logger, the other loggers of the application and the
+    Python warnings keep their configuration.
 
-    `import byron` calls it only if the application has not set up logging
-    yet; an application that has may call it to use Byron's console anyway.
-    It is idempotent: calling it again adds no handler, and keeps a level set
-    in the meantime, e.g., with `set_level`.
+    It also tells whether Rich renders the messages, and whether the progress
+    bars can be drawn on the output. It is idempotent: calling it again adds
+    no handler, and keeps a level set in the meantime, e.g., with `set_level`.
+
+    Parameters
+    ----------
+    force
+        With True, the default, Byron takes control whatever the application
+        did. With False, as `import byron` calls it, a logging already set up
+        is left as it is, with a friendly warning after a bare `import byron`.
     """
-    if _handler not in logger.handlers:
-        logger.addHandler(_handler)
-    logger.propagate = False
-    global _own_level
-    if logger.level == logging.NOTSET:
-        _own_level = _default_level()
-        _set_threshold(logger, _own_level)
+    global _draw_bars, _own_level, _rich_is_active
+    # NOTE[GX]: `force` tells whether to take control of a logging that the
+    # application has already set up; the flags are set, and the warnings
+    # issued, in any case (27-dec-2026)
+    if force or not _logging_is_set_up():
+        if _handler not in logger.handlers:
+            logger.addHandler(_handler)
+        logger.propagate = False
+        if logger.level == logging.NOTSET:
+            _own_level = _default_level()
+            _set_threshold(logger, _own_level)
+    _rich_is_active = _handler in logger.handlers
+    # NOTE[GX]: a bar is drawn only if the user can enjoy it, i.e., not in a
+    # notebook, not in a dumb terminal, and not when the output is redirected;
+    # `isatty` since FORCE_COLOR makes Rich take a file for a terminal
+    # (27-dec-2026)
+    _draw_bars = not notebook_mode and _console.is_interactive and _console.file.isatty()
     # NOTE[GX]: the Python warnings are no longer captured on the logger
     # 'py.warnings' (logging.captureWarnings): Python shows them as usual
     # (19-dec-2026)
+    if not force and not _rich_is_active:
+        # lazy imports, as the package and `profiles` import this module
+        from byron import _is_bare_import
+        from byron.profiles import _logging_warning, auto_profile
+
+        # NOTE[GX]: only after a bare 'import byron', not, e.g., 'from
+        # byron.notebook import byron' (27-dec-2026)
+        # a friendly warning, hence inside an assert
+        assert not _is_bare_import() or _logging_warning(auto_profile())
 
 
 def _set_own_level(level: int) -> None:
@@ -304,6 +348,37 @@ def _logging_is_set_up() -> bool:
 
 #############################################################################
 # Messages
+
+
+def _strip_markup(record: logging.LogRecord) -> bool:
+    """Removes the markup of Rich, unless Byron's handler renders it.
+
+    A filter of the logger 'byron'. A message logged with
+    `extra={'markup': False}`, or that is not valid markup, is left as it is.
+
+    Parameters
+    ----------
+    record
+        The record of the message, changed in place.
+
+    Returns
+    -------
+    bool
+        Always True: no message is dropped.
+    """
+    # NOTE[GX]: the handlers of an application showed the markup as text
+    # (27-dec-2026)
+    if not _rich_is_active and getattr(record, 'markup', True):
+        # an exception in a filter would reach the code that logs the message
+        try:
+            record.msg = Text.from_markup(record.getMessage()).plain
+            record.args = None  # already in the message
+        except MarkupError:
+            pass
+    return True
+
+
+logger.addFilter(_strip_markup)
 
 
 def set_level(level: int | str) -> None:
@@ -388,19 +463,42 @@ def exception(message: str, *args: object, **kwargs: Any) -> None:
     logger.exception(message, *args, **kwargs)
 
 
-def hesitant_log(lapse: float, level: int, message: str, *args: object, **kwargs: Any) -> None:
+def hesitant_log(
+    lapse: float, level: int, message: str, *args: object, clock: Hashable | None = None, **kwargs: Any
+) -> None:
     """Logs `message % args` at `level`, unless it comes too soon.
 
-    The message is dropped if another one was logged this way at the same
-    level less than `lapse` seconds before.
+    The message is dropped if another one was logged this way on the same
+    clock less than `lapse` seconds before.
+
+    Parameters
+    ----------
+    lapse
+        The seconds since the previous message; with 0, the message is always
+        logged.
+    level
+        The level of the message.
+    message
+        The message, with the `%`-style placeholders of `args`.
+    args
+        The values of the placeholders.
+    clock
+        The key of the clock; by default, all the messages of a level share
+        one.
+    kwargs
+        Passed to `logging.Logger.log`.
     """
     # NOTE[GX]: moved from user_messages/messaging.py, where it is still
     # installed as logger.hesitant_log (16-dec-2026)
-    now = time.time()
-    if now - LOG_LAPSES[level] >= lapse:
+    # NOTE[GX]: `clock` keeps apart messages of the same level; the time is
+    # monotonic, so that no change of the system clock holds them back
+    # (27-dec-2026)
+    key = level if clock is None else clock
+    now = time.monotonic()
+    if key not in LOG_LAPSES or now - LOG_LAPSES[key] >= lapse:
         kwargs.setdefault('stacklevel', 2)
         logger.log(level, message, *args, **kwargs)
-        LOG_LAPSES[level] = now
+        LOG_LAPSES[key] = now
 
 
 #############################################################################
@@ -422,17 +520,14 @@ class ProgressBar:
     completed
         The last amount completed set.
     level
-        The verbosity of the bar, and the level of its messages in a
-        notebook.
+        The verbosity of the bar, and the level of its messages if it is not
+        drawn, when the bar is also the clock of `hesitant_log`.
     task_id
-        The Rich task that draws the bar, None if the bar is hidden or in a
-        notebook.
+        The Rich task that draws the bar, None if the bar is hidden or logged.
     start_time
         When the bar started, as `time.monotonic`.
-    logged_time
-        When the state of the bar was last logged, in a notebook.
-    logged_completed
-        The amount completed last logged, in a notebook.
+    start_completed
+        The amount already completed when the bar started.
     """
 
     def __init__(self, description: str, total: float | None, completed: float, level: int) -> None:
@@ -443,8 +538,7 @@ class ProgressBar:
         self.task_id: TaskID | None = None
         self._shown = False
         self.start_time = time.monotonic()
-        self.logged_time = self.start_time
-        self.logged_completed = completed
+        self.start_completed = completed
 
     def __enter__(self) -> Self:
         return self
@@ -487,38 +581,51 @@ def _format_number(number: float) -> str:
 _progress: Progress | None = None  # the Rich display, while a bar is shown
 _bars: list[ProgressBar] = []  # the bars shown, the innermost last
 
-# in a notebook, the state of a bar is logged again after this many seconds,
-# or after this fraction of its total
-_LOG_LAPSE = 60
-_LOG_STEP = 0.1
+# the seconds between two messages of a bar that is not drawn
+_LOG_LAPSE = 10
 
 
-def _log_progress(bar: ProgressBar, event: str = '') -> None:
-    """Logs the state of `bar`, which is not drawn in a notebook.
+def _log_progress(bar: ProgressBar, last: bool = False) -> None:
+    """Logs the state of `bar`, which is not drawn.
+
+    The message has the amount completed, the time elapsed, the estimated
+    time to complete the total, and the mean time of a step (or the steps per
+    second, if a step takes less than a second).
 
     Parameters
     ----------
     bar
         The bar, shown.
-    event
-        The word before the state, such as 'started'; none for an update.
+    last
+        Whether the bar is stopping: the state is logged whatever the time of
+        the previous message of `bar`, and without the estimate.
     """
-    now = time.monotonic()
     state = _format_number(bar.completed)
     if bar.is_determinate:
         assert bar.total, f"{PARANOIA_SYSTEM_ERROR}: a determinate bar has no total"
         state += f"/{_format_number(bar.total)} ({bar.completed / bar.total:.0%})"
-    logger.log(
+    elapsed = time.monotonic() - bar.start_time
+    times = [str(timedelta(seconds=int(elapsed)))]
+    # NOTE[GX]: add the ETA and the mean step; only the steps done by this bar
+    # count, not those it started with, e.g., in a resumed run (27-dec-2026)
+    done = bar.completed - bar.start_completed
+    if done > 0 and elapsed > 0:
+        if not last and bar.total and bar.completed < bar.total:
+            eta = elapsed / done * (bar.total - bar.completed)
+            times.append(f"ETA {timedelta(seconds=round(eta))}")
+        times.append(f"{done / elapsed:,.1f} steps/s" if done > elapsed else f"{elapsed / done:,.2f} s/step")
+    # NOTE[GX]: a `hesitant_log` on the clock of the bar, instead of a message
+    # at the start, at the end, and every 10% or 60 s; the markup is rendered,
+    # as in the drawn bar (27-dec-2026)
+    hesitant_log(
+        0 if last else _LOG_LAPSE,
         bar.level,
-        "%s: %s%s ┈ %s",
+        "%s: %s ┈ %s",
         bar.description,
-        f"{event} " if event else '',
         state,
-        timedelta(seconds=int(now - bar.start_time)),
-        extra={'markup': False},  # a description may hold [brackets]
+        " ┈ ".join(times),
+        clock=bar,
     )
-    bar.logged_time = now
-    bar.logged_completed = bar.completed
 
 
 def start_progress(
@@ -535,9 +642,9 @@ def start_progress(
     does not need to know. A bar nested in hidden ones is indented only by
     the bars shown.
 
-    In a notebook, the bar is not drawn: its state is logged at `level`
-    when it starts and when it stops, and by `progress` after 10% of the
-    total or 60 seconds since the last message.
+    In a notebook, or when the output is not a console, the bar is not
+    drawn: its state is logged at `level` when it starts, by `progress` at
+    most every 10 seconds, and when it stops.
 
     Parameters
     ----------
@@ -561,8 +668,8 @@ def start_progress(
     if not logger.isEnabledFor(level):
         return bar
     bar._shown = True
-    if notebook_mode:
-        _log_progress(bar, "started")
+    if not _draw_bars:
+        _log_progress(bar)
         return bar
     if _progress is None:
         # a new display for each run: a stopped one cannot be reused
@@ -595,9 +702,8 @@ def progress(completed: float | None = None, total: float | None = None) -> None
     total. Without a usable total (None or 0, or less than `completed`),
     the bar pulses and shows only the amount completed.
 
-    In a notebook, the state of a bar shown is logged instead, if it moved
-    by 10% of the total or more, or after 60 seconds, since the last
-    message.
+    If the bar shown is not drawn, its state is logged instead, unless its
+    last message is less than 10 seconds old.
 
     Parameters
     ----------
@@ -613,16 +719,9 @@ def progress(completed: float | None = None, total: float | None = None) -> None
         bar.completed = completed
     if total is not None:
         bar.total = total
-    if not notebook_mode:
+    if bar.task_id is not None:
         _update_display(bar)
-    elif bar.is_shown and (
-        time.monotonic() - bar.logged_time >= _LOG_LAPSE
-        or (
-            bar.total is not None
-            and bar.is_determinate
-            and abs(bar.completed - bar.logged_completed) >= _LOG_STEP * bar.total
-        )
-    ):
+    elif bar.is_shown:
         _log_progress(bar)
 
 
@@ -651,8 +750,8 @@ def stop_progress(bar: ProgressBar | None = None) -> None:
 
     The bars disappear from the screen, since the display is transient: the
     messages logged afterwards follow the last ones. Nothing happens without
-    bars, or if `bar` was already stopped. In a notebook, the last state of
-    each bar shown is logged instead, the innermost first.
+    bars, or if `bar` was already stopped. For each bar shown but not drawn,
+    the last state is logged instead, the innermost first.
 
     Parameters
     ----------
@@ -669,8 +768,9 @@ def stop_progress(bar: ProgressBar | None = None) -> None:
         return
     for b in reversed(stopped):
         _bars.remove(b)
-        if notebook_mode and b.is_shown:
-            _log_progress(b, "ended")
+        if b.is_shown and b.task_id is None:
+            _log_progress(b, last=True)
+            LOG_LAPSES.pop(b, None)
         if b.task_id is not None and any(o.is_shown for o in _bars):
             assert _progress is not None, f"{PARANOIA_SYSTEM_ERROR}: a progress bar is shown, but there is no display"
             _progress.remove_task(b.task_id)
@@ -687,14 +787,9 @@ def reset() -> None:
     bars, e.g., by an exception or by the user.
     """
     global _progress
+    for bar in _bars:
+        LOG_LAPSES.pop(bar, None)  # the clock of a bar logged
     _bars.clear()
     if _progress is not None:
         _progress.stop()
         _progress = None
-
-
-#############################################################################
-# Automatic setup, when the package is imported
-
-if not _logging_is_set_up():
-    setup_logger()

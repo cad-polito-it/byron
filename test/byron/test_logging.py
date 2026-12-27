@@ -2,6 +2,7 @@
 # Copyright (c) 2023-26 Giovanni Squillero and Alberto Tonda
 # SPDX-License-Identifier: Apache-2.0
 
+import io
 import logging
 import subprocess
 import sys
@@ -38,8 +39,13 @@ def recorder() -> Iterator[_Recorder]:
 
 
 @pytest.fixture(autouse=True)
-def no_bars() -> Iterator[None]:
-    """Starts and ends each test without progress bars, at level INFO."""
+def no_bars(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Starts and ends each test without progress bars, at level INFO.
+
+    The bars are drawn, outside a notebook, although pytest captures the
+    output.
+    """
+    monkeypatch.setattr(byron_logging, '_draw_bars', True)
     level = byron_logging.get_level()
     byron_logging.set_level(byron_logging.INFO)
     byron_logging.reset()
@@ -255,70 +261,145 @@ def notebook(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     """Runs a test in notebook mode, on a clock set by the test."""
     clock = [1000.0]
     monkeypatch.setattr(byron_logging, 'notebook_mode', True)
+    monkeypatch.setattr(byron_logging, '_draw_bars', False)
     monkeypatch.setattr(byron_logging.time, 'monotonic', lambda: clock[0])
     return clock
 
 
 def test_notebook_logs_instead_of_drawing(recorder: _Recorder, notebook: list[float]) -> None:
-    """In a notebook, a bar logs when it starts, moves by 10%, and stops."""
-    with byron_logging.start_progress("Gen [x]", total=100) as bar:
+    """In a notebook, a bar logs at the start, every 10 s, and at the stop."""
+    with byron_logging.start_progress("[b]Gen[/b]", total=100) as bar:
         assert bar.is_shown and bar.task_id is None
         assert byron_logging._progress is None  # nothing drawn
         for completed in range(1, 101):
+            notebook[0] += 1
             byron_logging.progress(completed=completed)
     messages = [r.getMessage() for r in recorder.records]
-    assert messages[0] == "Gen [x]: started 0/100 (0%) ┈ 0:00:00"
-    assert messages[1] == "Gen [x]: 10/100 (10%) ┈ 0:00:00"
-    assert messages[-2] == "Gen [x]: 100/100 (100%) ┈ 0:00:00"
-    assert messages[-1] == "Gen [x]: ended 100/100 (100%) ┈ 0:00:00"
+    assert messages[0] == "[b]Gen[/b]: 0/100 (0%) ┈ 0:00:00"
+    assert messages[1] == "[b]Gen[/b]: 10/100 (10%) ┈ 0:00:10 ┈ ETA 0:01:30 ┈ 1.00 s/step"
+    assert messages[-2] == "[b]Gen[/b]: 100/100 (100%) ┈ 0:01:40 ┈ 1.00 s/step"
+    assert messages[-1] == "[b]Gen[/b]: 100/100 (100%) ┈ 0:01:40 ┈ 1.00 s/step"  # forced
     assert len(messages) == 12
-    assert all(r.levelno == logging.INFO and r.markup is False for r in recorder.records)
+    # the markup is left to the handler
+    assert all(r.levelno == logging.INFO and not hasattr(r, 'markup') for r in recorder.records)
+    assert bar not in byron_logging.LOG_LAPSES
 
 
-def test_notebook_logs_after_a_minute(recorder: _Recorder, notebook: list[float]) -> None:
-    """Without 10% of progress, or without a total, a bar logs every 60 s."""
+def test_notebook_logs_the_last_state(recorder: _Recorder, notebook: list[float]) -> None:
+    """A bar stopped too soon after its last message still logs its state."""
     byron_logging.start_progress("Slow")  # no total
     byron_logging.progress(completed=1)
-    notebook[0] += 59
+    notebook[0] += 9
     byron_logging.progress(completed=2)
-    assert len(recorder.records) == 1  # only "started"
+    assert len(recorder.records) == 1  # only the one of the start
     notebook[0] += 1
     byron_logging.progress(completed=3)
     notebook[0] += 1
     byron_logging.progress(completed=4)
     byron_logging.stop_progress()
     assert [r.getMessage() for r in recorder.records] == [
-        "Slow: started 0 ┈ 0:00:00",
-        "Slow: 3 ┈ 0:01:00",
-        "Slow: ended 4 ┈ 0:01:01",
+        "Slow: 0 ┈ 0:00:00",
+        "Slow: 3 ┈ 0:00:10 ┈ 3.33 s/step",
+        "Slow: 4 ┈ 0:00:11 ┈ 2.75 s/step",
+    ]
+
+
+def test_notebook_eta_and_mean_step(recorder: _Recorder, notebook: list[float]) -> None:
+    """The ETA and the pace count only the steps done by the bar."""
+    byron_logging.start_progress("Resumed", total=100, completed=40)
+    notebook[0] += 20
+    byron_logging.progress(completed=50)
+    byron_logging.stop_progress()  # before the total: no ETA on the last line
+    byron_logging.start_progress("Fast", total=2000)
+    notebook[0] += 10
+    byron_logging.progress(completed=1000)
+    assert [r.getMessage() for r in recorder.records] == [
+        "Resumed: 40/100 (40%) ┈ 0:00:00",
+        "Resumed: 50/100 (50%) ┈ 0:00:20 ┈ ETA 0:01:40 ┈ 2.00 s/step",
+        "Resumed: 50/100 (50%) ┈ 0:00:20 ┈ 2.00 s/step",
+        "Fast: 0/2000 (0%) ┈ 0:00:00",
+        "Fast: 1000/2000 (50%) ┈ 0:00:10 ┈ ETA 0:00:10 ┈ 100.0 steps/s",
     ]
 
 
 def test_notebook_hidden_and_nested(recorder: _Recorder, notebook: list[float]) -> None:
-    """Hidden bars log nothing; nested bars end the innermost first."""
+    """Hidden bars log nothing; nested bars have their own clocks."""
     with byron_logging.start_progress("Outer", total=2):
         byron_logging.start_progress("Hidden", level=byron_logging.DEBUG)
         byron_logging.progress(completed=1)
         byron_logging.start_progress("Inner", total=4)
     assert [r.getMessage().split(' ┈ ')[0] for r in recorder.records] == [
-        "Outer: started 0/2 (0%)",
-        "Inner: started 0/4 (0%)",
-        "Inner: ended 0/4 (0%)",
-        "Outer: ended 0/2 (0%)",
+        "Outer: 0/2 (0%)",
+        "Inner: 0/4 (0%)",
+        "Inner: 0/4 (0%)",
+        "Outer: 0/2 (0%)",
     ]
+
+
+class _Terminal(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+@pytest.mark.parametrize(
+    'output, interactive, notebook_mode, drawn',
+    [
+        (_Terminal, True, False, True),
+        (_Terminal, False, False, False),  # e.g., a dumb terminal
+        (io.StringIO, True, False, False),  # redirected, with FORCE_COLOR
+        (_Terminal, True, True, False),
+    ],
+)
+def test_setup_logger_decides_to_draw(
+    monkeypatch: pytest.MonkeyPatch, output: type, interactive: bool, notebook_mode: bool, drawn: bool
+) -> None:
+    """The bars are drawn only on a console, as found by setup_logger."""
+    monkeypatch.setattr(sys, 'stdout', output())
+    monkeypatch.setattr(byron_logging._console, 'is_interactive', interactive)
+    monkeypatch.setattr(byron_logging, 'notebook_mode', notebook_mode)
+    byron_logging.setup_logger()
+    assert byron_logging._draw_bars == drawn
+
+
+def test_setup_logger_without_force_sets_the_flags(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With logging already set up, `force=False` changes only the flags."""
+    handlers, level = list(byron_logging.logger.handlers), byron_logging.get_level()
+    monkeypatch.setattr(sys, 'stdout', _Terminal())
+    monkeypatch.setattr(byron_logging._console, 'is_interactive', True)
+    monkeypatch.setattr(byron_logging, '_draw_bars', False)
+    byron_logging.setup_logger(force=False)
+    assert byron_logging._draw_bars
+    assert (byron_logging.logger.handlers, byron_logging.get_level()) == (handlers, level)
+
+
+def test_redirected_output_logs_the_bars(recorder: _Recorder, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without a console, a bar is logged as in a notebook."""
+    monkeypatch.setattr(sys, 'stdout', io.StringIO())
+    byron_logging.setup_logger()
+    with byron_logging.start_progress("File", total=2) as bar:
+        assert bar.is_shown and bar.task_id is None
+        assert byron_logging._progress is None  # nothing drawn
+        byron_logging.progress(completed=1)
+    messages = [r.getMessage().split(' ┈ ')[0] for r in recorder.records]
+    assert messages == ["File: 0/2 (0%)", "File: 1/2 (50%)"]
+
+
+def test_hesitant_log_clocks(recorder: _Recorder, notebook: list[float]) -> None:
+    """Clocks do not hold each other back, and a lapse of 0 always logs."""
+    first, second = object(), object()
+    for clock, lapse in ((first, 5), (second, 5), (first, 5), (first, 0)):
+        byron_logging.hesitant_log(lapse, byron_logging.INFO, "%s", lapse, clock=clock)
+    assert [r.getMessage() for r in recorder.records] == ["5", "5", "0"]
 
 
 #############################################################################
 # setup_logger
 
 
-def _run(code: str) -> str:
-    """Runs code in a fresh interpreter and returns the last line it prints.
-
-    The lines before it are the welcome of a plain 'import byron'.
-    """
+def _run(code: str, *flags: str) -> str:
+    """Runs code in a fresh interpreter and returns the last line it prints."""
     result = subprocess.run(
-        [sys.executable, '-W', 'ignore', '-c', textwrap.dedent(code)],
+        [sys.executable, *flags, '-W', 'ignore', '-c', textwrap.dedent(code)],
         capture_output=True,
         encoding='utf-8',
         check=True,
@@ -330,17 +411,24 @@ def _run(code: str) -> str:
     'statement, welcomed',
     [
         ('import byron', True),
-        ('from byron.auto import byron', True),
+        ('import byron as b', True),
+        ('def f():\n    import byron\nf()', True),
+        ('from byron import logging', False),
+        ('from byron import *', False),
+        ('import byron.operators', False),
+        ('from byron.auto import byron', False),
+        ('import byron.auto', False),
         ('from byron.debug import byron', False),
         ('import byron.notebook', False),
     ],
 )
 def test_only_a_plain_import_shows_the_welcome(statement: str, welcomed: bool) -> None:
-    """A plain import shows the welcome, an explicit profile does not."""
-    out = subprocess.run(
+    """Only a bare `import byron` shows the welcome."""
+    result = subprocess.run(
         [sys.executable, '-W', 'ignore', '-c', statement], capture_output=True, encoding='utf-8', check=True
-    ).stdout
-    assert ('This is Byron' in out) == (welcomed and __debug__)
+    )
+    assert ('This is Byron' in result.stderr) == welcomed
+    assert not result.stdout
 
 
 def test_import_sets_up_logging() -> None:
@@ -388,6 +476,71 @@ def test_setup_logger_is_idempotent() -> None:
               b.level == bl.ERROR, w.handlers == [mine])
     """)
     assert out == "1 True True True"
+
+
+@pytest.mark.parametrize('flags', [(), ('-O',)])
+@pytest.mark.parametrize(
+    ('call', 'expected'),
+    [
+        ("bl.warning('[b]x[/b] %s', '[red]3[/]')", 'x 3'),
+        ("byron.logger.warning('[b]x[/]')", 'x'),
+        ("bl.warning('oops [/b]')", 'oops [/b]'),  # not valid markup
+        ("bl.warning('[b]x[/b]', extra={'markup': False})", '[b]x[/b]'),
+    ],
+)
+def test_markup_is_stripped_without_rich(call: str, expected: str, flags: tuple[str, ...]) -> None:
+    """The handlers of the application get plain text."""
+    out = _run(
+        f"""
+        import logging, sys
+        logging.basicConfig(stream=sys.stdout, format='%(message)s')
+        import byron
+        from byron import logging as bl
+        {call}
+        """,
+        *flags,
+    )
+    assert out == expected
+
+
+@pytest.mark.parametrize('flags', [(), ('-O',)])
+def test_welcome_is_printed_on_stderr(flags: tuple[str, ...]) -> None:
+    """Plain text on stderr, whatever the logging, `-O` included."""
+    result = subprocess.run(
+        [sys.executable, *flags, '-W', 'ignore', '-c', 'import logging; logging.basicConfig(); import byron'],
+        capture_output=True,
+        encoding='utf-8',
+        check=True,
+    )
+    assert result.stderr.startswith('This is Byron')
+    assert result.stderr.splitlines()[-1].startswith('Env:')
+    assert not result.stdout
+
+
+def test_welcome_on_a_file(capsys: pytest.CaptureFixture[str]) -> None:
+    """The welcome goes on the stream given, and nowhere else."""
+    stream = io.StringIO()
+    byron.welcome(file=stream)
+    assert stream.getvalue().startswith('This is Byron')
+    assert '[bold]' not in stream.getvalue()
+    assert capsys.readouterr() == ('', '')
+
+
+def test_rich_is_active_after_setup_logger() -> None:
+    """The flag follows setup_logger, and the markup is kept from then on."""
+    assert _run("import byron; print(byron.logging._rich_is_active)") == "True"
+    out = _run("""
+        import logging
+        logging.basicConfig()
+        import byron
+        from byron import logging as bl
+        before = bl._rich_is_active
+        byron.setup_logger()
+        record = logging.makeLogRecord({'msg': '[b]x[/b]'})
+        bl._strip_markup(record)
+        print(before, bl._rich_is_active, record.msg)
+    """)
+    assert out == "False True [b]x[/b]"
 
 
 def test_notebook_width_is_read_at_every_output(monkeypatch: pytest.MonkeyPatch) -> None:
