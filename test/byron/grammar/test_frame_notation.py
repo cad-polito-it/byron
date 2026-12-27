@@ -129,10 +129,10 @@ def test_set_order_does_not_depend_on_the_hash_seed() -> None:
             capture_output=True,
             encoding='utf-8',
             check=True,
-        ).stdout
+        ).stdout.splitlines()[-1]  # after the welcome of 'import byron'
         for seed in ('1', '2', '3')
     }
-    assert outputs == {"['a', 'b', 'c', 'd']\n"}
+    assert outputs == {"['a', 'b', 'c', 'd']"}
 
 
 def test_mixed_pool_becomes_a_frame_bunch() -> None:

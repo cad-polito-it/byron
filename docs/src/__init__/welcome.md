@@ -9,16 +9,16 @@
 
 ## Overview
 
-Shows the welcome of Byron: the version, the codename, the date, the copyright and the machine description ([`_machine_description`](_machine_description.md)). In a notebook it displays an HTML block with the portrait of Lord Byron and returns `None`; otherwise it logs the three lines at `level` and returns `True`. It is called by the profiles that show a welcome, not by a plain `import byron`.
+Shows the welcome of Byron: the version, the codename, the date, the copyright, the mode ([`_settings_description`](_settings_description.md)), the host and the environment ([`_machine_description`](_machine_description.md)). The labels of the mode, the host and the environment are dimmed, and the values aligned. In a notebook it displays an HTML block with the portrait of Lord Byron and returns `None`; otherwise it logs the five lines at `level`, without the markup of Rich if Byron's handler is not attached to the logger `byron`, and returns `True`. A plain `import byron`, or `from byron.auto import byron`, calls it; an explicit profile does not, nor does a child process, pytest or the command line.
 
 ## Pseudocode
 
 ```text
 v, d ← split the version at the last '.'                                   # [1]
-copyright ← __copyright__ with '©' for '(c)'; machine ← _machine_description()   # [2]
-text ← three lines with the version, the copyright and the machine         # [3]
+copyright ← __copyright__ with '©' for '(c)'; details ← _settings_description(), then _machine_description()                         # [2]
+text ← the version, the copyright and the details, labels dimmed           # [3]
 if notebook_mode: display an HTML block with the portrait; return None     # [4]
-flush stderr and stdout; log each line at `level`; flush; return True      # [5]
+flush; log each line at `level`, plain if external handler; flush; True    # [5]
 ```
 
 ## Implementation
@@ -26,6 +26,8 @@ flush stderr and stdout; log each line at `level`; flush; return True      # [5]
 ```python
 def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
     # [step 1]
+    import re
+
     # 0.8a2.dev0 → v = 0.8a2, d = dev0
     v, d = __version__.rsplit(".", maxsplit=1)
     # [step 2]
@@ -33,12 +35,15 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
     copyright_ = __copyright__.replace('(c)', '©')
     from rich.markup import escape as escape_markup
 
-    machine = _machine_description()
+    details = [_settings_description(), *_machine_description()]
+    labels = re.compile('^(Mode:|Host:|Env:)')
     # [step 3]
-    __welcome__ = (
-        f'[bold]This is Byron v{v} "[italic]{__codename__}[/italic]" ({d} @ {__date__})[/]\n'
-        + f"[bold]{copyright_}[/]\n"
-        + f'[dim]{escape_markup(machine)}[/]'
+    __welcome__ = "\n".join(
+        [
+            f'[bold]This is Byron v{v} [italic]"{__codename__}"[/italic] ({d} @ {__date__})[/]',
+            f"[bold]{copyright_}[/]",
+            *(labels.sub(r'[dim]\1[/]', escape_markup(line)) for line in details),
+        ]
     )
 
     if notebook_mode:
@@ -51,7 +56,7 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
 
         from byron._portrait import PORTRAIT_PNG_BASE64
 
-        text = ...  # the same three lines, HTML-escaped
+        text = ...  # the same five lines, HTML-escaped
         display(HTML(...))  # a flex row: the portrait (64 px) and the text
     else:
         # [step 5]
@@ -61,6 +66,12 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
         stderr.flush()
         stdout.flush()
         lines = __welcome__.split("\n")
+        # NOTE[GX]: a handler of the application would show the markup of
+        # Rich as text (27-dec-2026)
+        if logging._handler not in logging.logger.handlers:
+            from rich.text import Text
+
+            lines = [Text.from_markup(m).plain for m in lines]
         for m in lines:
             logging.log(level, "%s", m)
         stderr.flush()

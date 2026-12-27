@@ -9,7 +9,7 @@
 
 ## Overview
 
-Returns one line on the machine, for the third line of the welcome: processor, cores (physical and threads), memory, Python version (marked as free-threaded for such a build), OS and release. Every source is optional and never an error: `psutil` if available, else `os` and, on Linux, `/proc`; whatever is missing is skipped. Used by `welcome`.
+Returns two lines for the welcome: the host (processor, cores, physical and threads, and memory) and the environment (Python version, marked as free-threaded for such a build, OS and release). Every source is optional and never an error: `psutil` if available, else `os` and, on Linux, `/proc`; whatever is missing is skipped. Used by `welcome`.
 
 ## Pseudocode
 
@@ -27,7 +27,7 @@ return join(hardware) + ' · ' + python + ' on OS release'                      
 ## Implementation
 
 ```python
-def _machine_description() -> str:
+def _machine_description() -> tuple[str, str]:
     import os
     import platform
     import re
@@ -82,12 +82,12 @@ def _machine_description() -> str:
         )
     # [step 6]
     if memory:
-        hardware.append(f'{memory / 2**30:,.0f} GiB RAM')
+        hardware[-1] += f' with {memory / 2**30:,.0f} GiB RAM'
     # [step 7]
-    # NOTE[GX]: the machine comes first, and a free-threaded build of Python is
-    # said to be so (25-dec-2026)
+    # NOTE[GX]: two lines, the host and the environment, instead of one; a
+    # free-threaded build of Python is said to be so (27-dec-2026)
     python = f'Python {platform.python_version()}'
     if sysconfig.get_config_var('Py_GIL_DISABLED'):
         python += ' (free-threaded)'
-    return ', '.join(hardware) + f' · {python} on {platform.system()} {platform.release()}'
+    return f"Host: {', '.join(hardware)}", f'Env:  {python} on {platform.system()} {platform.release()}'
 ```

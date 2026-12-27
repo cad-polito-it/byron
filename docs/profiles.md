@@ -22,6 +22,8 @@ The `notebook` and `debug` profiles also report the optional packages that are m
 
 `auto` makes an educated guess: It picks `notebook` in a notebook, `production` with `-O` or `-OO`, and `debug` otherwise. A plain `import byron` is the same as `from byron.auto import byron`.
 
+Both also show the welcome ([`byron.welcome()`](src/__init__/welcome.md)): the version, the mode, the host and the environment. The explicit profiles do not. In a script, the welcome is logged at INFO, hence not shown with `-O`.
+
 [`byron.current_profile()`](src/profiles/current_profile.md) tells which profile is in use, eg. `'debug (auto)'`.
 
 ## Profiles and `-O`

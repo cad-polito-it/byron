@@ -27,6 +27,8 @@
 # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
 from __future__ import annotations
 
+from sys import orig_argv as _argv
+
 from byron import classes, ea, grammar, logging, operators, profiles, status, user_messages  # noqa: F401
 from byron import classes as C  # noqa: F401
 from byron import evaluator_ as evaluator  # noqa: F401
@@ -99,13 +101,13 @@ from byron.user_messages.messaging import ByronFriendlyWarning, ByronKnownBugWar
 # Welcome!
 
 
-def _machine_description() -> str:
-    """One line on the machine: processor, cores, memory, Python and OS.
+def _machine_description() -> tuple[str, str]:
+    """Two lines: the host (processor, cores, memory) and Python on the OS.
 
     The packages and the files that give less are skipped, never an error:
     psutil if available, else `os` and, on Linux, `/proc`.
     """
-    # NOTE[GX]: new, for the third line of the welcome (22-dec-2026)
+    # NOTE[GX]: new, for the welcome (22-dec-2026)
     import os
     import platform
     import re
@@ -157,13 +159,42 @@ def _machine_description() -> str:
             f'{physical} cores ({logical} threads)' if physical and physical != logical else f'{logical} cores'
         )
     if memory:
-        hardware.append(f'{memory / 2**30:,.0f} GiB RAM')
-    # NOTE[GX]: the machine comes first, and a free-threaded build of Python is
-    # said to be so (25-dec-2026)
+        hardware[-1] += f' with {memory / 2**30:,.0f} GiB RAM'
+    # NOTE[GX]: two lines, the host and the environment, instead of one; a
+    # free-threaded build of Python is said to be so (27-dec-2026)
     python = f'Python {platform.python_version()}'
     if sysconfig.get_config_var('Py_GIL_DISABLED'):
         python += ' (free-threaded)'
-    return ', '.join(hardware) + f' · {python} on {platform.system()} {platform.release()}'
+    return f"Host: {', '.join(hardware)}", f'Env:  {python} on {platform.system()} {platform.release()}'
+
+
+def _settings_description() -> str:
+    """One line on the mode: paranoia, hints, profile and log handler.
+
+    A profile picked by 'auto' is marked as guessed. The friendly warnings
+    are off with `-O`, since they are issued inside `assert`s, or if a warnings
+    filter ignores `ByronFriendlyWarning`. The line ends with a warning if
+    Byron's handler is not attached to the logger 'byron'.
+    """
+    # NOTE[GX]: new, for the welcome (27-dec-2026)
+    import warnings
+
+    name, _, auto = str(current_profile()).partition(' ')  # e.g., 'debug (auto)'
+    guessed = ' (guessed)' if auto else ''
+    # the first filter on every message and module of the category wins
+    action = next(
+        (
+            action
+            for action, message, category, module, line in warnings.filters
+            if message is None and module is None and not line and issubclass(ByronFriendlyWarning, category)
+        ),
+        'default',
+    )
+    paranoia = 'Paranoid' if paranoia_mode else 'Not paranoid'
+    friendly = 'with' if paranoia_mode and action != 'ignore' else 'without'
+    # NOTE[GX]: warn if the messages are not printed by Byron (27-dec-2026)
+    external = '' if logging._handler in logging.logger.handlers else ' · ⚠️ external log handler'
+    return f'Mode: {paranoia} {friendly} friendly warnings · {name} profile{guessed}{external}'
 
 
 def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook mode returns nothing)
@@ -179,16 +210,24 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
     bool | None
         The outcome of the logging configuration; nothing in notebook mode.
     """
+    import re
+
     v, d = __version__.rsplit(".", maxsplit=1)
     # the symbol © in the text shown; __copyright__ keeps (c)
     copyright_ = __copyright__.replace('(c)', '©')
     from rich.markup import escape as escape_markup
 
-    machine = _machine_description()
-    __welcome__ = (
-        f'[bold]This is Byron v{v} "[italic]{__codename__}[/italic]" ({d} @ {__date__})[/]\n'
-        + f"[bold]{copyright_}[/]\n"
-        + f'[dim]{escape_markup(machine)}[/]'
+    # NOTE[GX]: the mode, the host and the environment, one per line
+    # (27-dec-2026)
+    details = [_settings_description(), *_machine_description()]
+    # NOTE[GX]: the labels are dimmed (27-dec-2026)
+    labels = re.compile('^(Mode:|Host:|Env:)')
+    __welcome__ = "\n".join(
+        [
+            f'[bold]This is Byron v{v} [italic]"{__codename__}"[/italic] ({d} @ {__date__})[/]',
+            f"[bold]{copyright_}[/]",
+            *(labels.sub(r'[dim]\1[/]', escape_markup(line)) for line in details),
+        ]
     )
 
     if notebook_mode:
@@ -201,16 +240,16 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
         from byron._portrait import PORTRAIT_PNG_BASE64
 
         text = (
-            f'<b>This is Byron v{escape(v)} "<i>{escape(__codename__)}</i>" ({escape(d)} @ {escape(__date__)})</b>'
+            f'<b>This is Byron v{escape(v)} <i>"{escape(__codename__)}"</i> ({escape(d)} @ {escape(__date__)})</b>'
             + f'<br><b>{escape(copyright_)}</b>'
-            + f'<br>{escape(machine)}'
+            + ''.join('<br>' + labels.sub(r'<span style="opacity: 0.6">\1</span>', escape(line)) for line in details)
         )
         display(
             HTML(
                 '<div style="display: flex; align-items: center; gap: 1em;">'
                 + f'<img src="data:image/png;base64,{PORTRAIT_PNG_BASE64}" alt="Lord Byron"'
                 + ' style="height: 64px; border-radius: 8px;">'
-                + f'<div style="font-family: monospace;">{text}</div></div>'
+                + f'<div style="font-family: monospace; white-space: pre-wrap;">{text}</div></div>'
             )
         )
     else:
@@ -219,6 +258,12 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
         stderr.flush()
         stdout.flush()
         lines = __welcome__.split("\n")
+        # NOTE[GX]: a handler of the application would show the markup of
+        # Rich as text (27-dec-2026)
+        if logging._handler not in logging.logger.handlers:
+            from rich.text import Text
+
+            lines = [Text.from_markup(m).plain for m in lines]
         for m in lines:
             # stars: ⚝ ⭐// feathers: 🖋
             # user_messages.logger.log(level, f"🖋: {m}")
@@ -227,11 +272,6 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
         stdout.flush()
         return True
 
-
-#############################################################################
-# Welcome
-# if main_process and not notebook_mode:
-#     welcome(logging.INFO)
 
 #############################################################################
 # Warnings
@@ -246,3 +286,19 @@ def welcome(level: int | str = logging.INFO) -> bool | None:  # (None: notebook 
 # A plain 'import byron' applies the profile 'auto'; 'from byron.debug import
 # byron' and the like apply theirs after it, see byron.profiles
 profiles.apply_profile('auto')
+
+#############################################################################
+# Automatic welcome
+
+# NOTE[GX]: a plain 'import byron' shows the welcome; an explicit profile does
+# not, nor do child processes, pytest and the command line (27-dec-2026)
+# with 'python -m byron', the command line is not imported yet
+_run_as_module = any(a == '-m' and b == 'byron' for a, b in zip(_argv, _argv[1:]))
+if (
+    main_process
+    and not test_mode
+    and not _run_as_module
+    and profiles._requested_profile() is None
+    and 'byron.cli' not in profiles._modules_being_imported()
+):
+    welcome()

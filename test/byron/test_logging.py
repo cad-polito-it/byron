@@ -313,14 +313,34 @@ def test_notebook_hidden_and_nested(recorder: _Recorder, notebook: list[float]) 
 
 
 def _run(code: str) -> str:
-    """Runs code in a fresh interpreter and returns its standard output."""
+    """Runs code in a fresh interpreter and returns the last line it prints.
+
+    The lines before it are the welcome of a plain 'import byron'.
+    """
     result = subprocess.run(
         [sys.executable, '-W', 'ignore', '-c', textwrap.dedent(code)],
         capture_output=True,
         encoding='utf-8',
         check=True,
     )
-    return result.stdout.strip()
+    return result.stdout.strip().splitlines()[-1]
+
+
+@pytest.mark.parametrize(
+    'statement, welcomed',
+    [
+        ('import byron', True),
+        ('from byron.auto import byron', True),
+        ('from byron.debug import byron', False),
+        ('import byron.notebook', False),
+    ],
+)
+def test_only_a_plain_import_shows_the_welcome(statement: str, welcomed: bool) -> None:
+    """A plain import shows the welcome, an explicit profile does not."""
+    out = subprocess.run(
+        [sys.executable, '-W', 'ignore', '-c', statement], capture_output=True, encoding='utf-8', check=True
+    ).stdout
+    assert ('This is Byron' in out) == (welcomed and __debug__)
 
 
 def test_import_sets_up_logging() -> None:
