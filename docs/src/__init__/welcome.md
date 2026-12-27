@@ -66,7 +66,7 @@ def welcome(*, file: TextIO | None = None) -> None:
         from byron._portrait import PORTRAIT_PNG_BASE64
 
         text = ...  # the same six lines, HTML-escaped
-        display(HTML(...))  # a flex row: the portrait (64 px) and the text
+        display(HTML(...))  # a flex row: the portrait (128 px) and the text
     else:
         # [step 5]
         from rich.console import Console

@@ -278,7 +278,7 @@ def welcome(*, file: TextIO | None = None) -> None:
             HTML(
                 '<div style="display: flex; align-items: center; gap: 1em;">'
                 + f'<img src="data:image/png;base64,{PORTRAIT_PNG_BASE64}" alt="Lord Byron"'
-                + ' style="height: 64px; border-radius: 8px;">'
+                + ' style="height: 128px; image-rendering: pixelated; border-radius: 8px;">'
                 + f'<div style="font-family: monospace; white-space: pre-wrap;">{text}</div></div>'
             )
         )
