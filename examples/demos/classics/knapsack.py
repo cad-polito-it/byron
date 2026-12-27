@@ -5,7 +5,6 @@
 
 
 import byron
-from byron import logging as byron_logging
 
 # data from: https://en.wikipedia.org/wiki/Knapsack_problem
 # MAX_WEIGHT = 15
@@ -54,7 +53,7 @@ def main() -> None:
     #     fitness, strip_phenotypes=True, backend='joblib'
     # )
 
-    byron_logging.info("main: Using %s", evaluator)
+    byron.logging.info("main: Using %s", evaluator)
 
     byron.ea.simple_ea(
         top_frame,
@@ -67,6 +66,6 @@ def main() -> None:
     byron.status.operators_log()
 
 
-byron_logging.set_level(level=byron_logging.INFO)
+byron.logging.set_level(level=byron.logging.INFO)
 
 main()

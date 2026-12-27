@@ -6,7 +6,6 @@
 import argparse
 
 import byron
-from byron import logging as byron_logging
 
 NUM_BITS = 50
 
@@ -33,8 +32,6 @@ class Stopper(byron.classes.StopperABC):
 
 def main() -> None:
     """Runs the reverse OneMax example with the simple EA."""
-    byron.welcome()
-
     macro = byron.g.macro('{v}', v=byron.g.array_parameter('01', NUM_BITS + 1))
     top_frame = byron.g.sequence([macro])
 
@@ -58,7 +55,7 @@ def main() -> None:
     #     )
     # )
 
-    byron_logging.info("main: Using %s", evaluator)
+    byron.logging.info("main: Using %s", evaluator)
     byron.ea.simple_ea(
         top_frame,
         evaluator,
@@ -89,10 +86,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.verbose == 0:
-        byron_logging.set_level(level=byron_logging.WARNING)
+        byron.logging.set_level(level=byron.logging.WARNING)
     elif args.verbose == 1:
-        byron_logging.set_level(level=byron_logging.INFO)
+        byron.logging.set_level(level=byron.logging.INFO)
     elif args.verbose == 2:
-        byron_logging.set_level(level=byron_logging.DEBUG)
+        byron.logging.set_level(level=byron.logging.DEBUG)
 
     main()

@@ -17,7 +17,6 @@ from pathlib import Path
 import golang2 as golang
 
 import byron
-from byron import logging as byron_logging
 
 MAX_FITNESS = 64.0
 OUTPUT = 'results'
@@ -61,8 +60,8 @@ def run(args: argparse.Namespace) -> None:
     #     if byron.global_symbols.matplotlib_available:
     #         individual.as_lgp(str(output / f'final-individual_{individual.id}-lgp.png'))
     #         individual.as_forest(str(output / f'final-individual_{individual.id}-structure.png'))
-    #     byron_logging.info("OneMaxGo: %s", individual.describe(max_recursion=None))
-    # byron_logging.info("OneMaxGo: final population saved in '%s'", output)
+    #     byron.logging.info("OneMaxGo: %s", individual.describe(max_recursion=None))
+    # byron.logging.info("OneMaxGo: final population saved in '%s'", output)
     # byron.status.operators_log()
 
     byron.status.operators_stats()
@@ -72,13 +71,9 @@ def main() -> None:
     """Parses the command line and runs the evolution."""
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
-    parser.add_argument(
-        '-g', '--generations', type=int, default=20, help="maximum number of generations"
-    )
+    parser.add_argument('-g', '--generations', type=int, default=20, help="maximum number of generations")
     parser.add_argument('--mu', type=int, default=50, help="population size")
-    parser.add_argument(
-        '--lambda', dest='lambda_', type=int, default=50, help="offspring per generation"
-    )
+    parser.add_argument('--lambda', dest='lambda_', type=int, default=50, help="offspring per generation")
     parser.add_argument('-s', '--seed', type=int, default=42, help="seed of the random generator")
     parser.add_argument(
         '-o',
@@ -87,9 +82,7 @@ def main() -> None:
         help=f"folder for the checkpoint and the final population (default: {OUTPUT})",
     )
     # the checkpoint that --resume would use, with the default output folder
-    latest = byron.ea.Checkpointer(
-        Path(__file__).resolve().parent / OUTPUT / CHECKPOINT, 'OneMaxGo'
-    ).latest
+    latest = byron.ea.Checkpointer(Path(__file__).resolve().parent / OUTPUT / CHECKPOINT, 'OneMaxGo').latest
     parser.add_argument(
         '--resume',
         nargs='?',
@@ -120,9 +113,7 @@ def main() -> None:
         # run() moves to the folder of the script
         args.resume = str(Path(args.resume).resolve())
 
-    byron_logging.set_level(
-        level=[byron_logging.WARNING, byron_logging.INFO, byron_logging.DEBUG][args.verbose]
-    )
+    byron.logging.set_level(level=[byron.logging.WARNING, byron.logging.INFO, byron.logging.DEBUG][args.verbose])
     run(args)
 
 
