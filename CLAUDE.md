@@ -43,7 +43,7 @@ Known defects are in `extras/known-bugs.md` with stable IDs (`C1`…, `W` for we
   - Line length in `.py` files: code ≤120, comments and docstrings ≤80. Never hard-wrap Markdown files: one paragraph or list item per line.
   - In documentation, write repository paths from the top of the repository, without a leading `/` (`src/byron/classes/individual.py`), never relative to the containing file.
   - Single quotes for constants, parameters and dict keys (`'utf-8'`, `data['foo']`), double quotes for messages to the user.
-  - Log through `from byron import logging as byron_logging` (also inside `src/byron/`), never through `logger`: deferred `%`-formatting, never f-strings; guard costly arguments with `byron_logging.is_enabled_for(byron_logging.DEBUG)`.
+  - Log through `byron.logging` after `import byron`, or, inside `src/byron/` and in the tests, through `from byron import logging as byron_logging`, never through `logger`: deferred `%`-formatting, never f-strings; guard costly arguments with `byron_logging.is_enabled_for(byron_logging.DEBUG)`.
   - Error and warning messages: state the problem, then `: expected ...`, then `— hint`. User-facing warnings go through `user_messages`.
   - NumPy docstring style, descriptive mood, formal American English. Annotate every function (ty is the checker).
   - Prefer builtins, generators and comprehensions: few lines of code, plenty of comments.
