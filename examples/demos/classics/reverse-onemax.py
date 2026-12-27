@@ -47,7 +47,7 @@ def main() -> None:
     #     )
     # )
     # evaluators.append(
-    #     byron.evaluator.ScriptEvaluator('./onemax-shell.sh', args=['-f'])
+    #     byron.evaluator.PopulationScriptEvaluator('./onemax-shell.sh', args=['-f'])
     # )
     # evaluators.append(
     #     byron.evaluator.MakefileEvaluator(

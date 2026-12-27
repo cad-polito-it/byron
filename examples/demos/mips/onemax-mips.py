@@ -20,7 +20,9 @@ def main() -> None:
     # evaluator = byron.evaluator.MakefileEvaluator(
     #     'onemax.s', required_files=['main.o'], timeout=5
     # )
-    evaluator = byron.evaluator.ScriptEvaluator(SCRIPT_NAME[platform.system()], filename_format="individual{i:06}.s")
+    evaluator = byron.evaluator.PopulationScriptEvaluator(
+        SCRIPT_NAME[platform.system()], filename_format="individual{i:06}.s"
+    )
 
     final_population = byron.ea.simple_ea(
         top_frame,
