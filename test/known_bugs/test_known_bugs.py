@@ -575,3 +575,40 @@ def test_l34_unsaved_extra_parameters_are_reported(onemax_frame: type) -> None:
 def test_l22_macro_accepts_unhashable_extra_parameters(value: object) -> None:
     assert byron.g.macro('l22', _foo=value).EXTRA_PARAMETERS == {'_foo': value}
     assert byron.g.macro('l22', _foo=1) is byron.g.macro('l22', _foo=1)
+
+
+@known_bug('M25', raises=RecursionError)
+def test_m25_as_text_gives_up_on_an_unsatisfiable_grammar(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`as_text` gives up when the grammar cannot produce an individual."""
+    calls = 0
+
+    def limited_random_individual(top_frame: type) -> list[Individual]:
+        """Fails like the initializer, and stops the endless loop."""
+        nonlocal calls
+        calls += 1
+        if calls > 100:
+            raise RecursionError("endless loop")
+        return []
+
+    monkeypatch.setattr(initializers, 'MAX_ATTEMPTS', 50)
+    monkeypatch.setattr('byron.show_element.random_individual', limited_random_individual, raising=False)
+    bunch = byron.g.bunch(['nop'], size=2)
+    bunch.add_node_check(lambda node: False)
+    with pytest.raises(ByronError):
+        byron.as_text(byron.g.sequence([bunch]))
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason="needs a shell script")
+@known_bug('M26', raises=FileNotFoundError)
+def test_m26_parallel_script_with_a_relative_path(
+    onemax_frame: type, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`ParallelScriptEvaluator` finds a script in the working directory."""
+    script = tmp_path / 'run.sh'
+    script.write_text('#!/bin/sh\necho 1\n', encoding='utf-8')
+    script.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    population = Population(onemax_frame)
+    population += [generate_individual(onemax_frame)]
+    byron.evaluator.ParallelScriptEvaluator('./run.sh', 'phenotype.txt')(population)
+    assert float(population[0].fitness) == 1.0

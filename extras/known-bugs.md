@@ -38,6 +38,34 @@ Since 17-Dec-2026 the class ids come from a counter (`IDS`, `src/byron/classes/i
 
 **Fix:** find the remaining source, e.g. by running each operator alone.
 
+### M25. `as_text`, `as_forest`, `as_lgp` and `estimate_size` never return on an unsatisfiable grammar
+
+**Where:** `_generate_random_individual` in [show_element.py](src/byron/show_element.py), used by the four functions.
+
+**What happens:** The function calls `random_individual` in a `while` loop without a limit. If the grammar cannot give a valid individual, the call never ends, and only the warnings on the abort rate (`The abort rate of 'random_individual' is 100% out of 1,000 calls`) suggest why. Reproduced on 27-Dec-2026 with a global reference to a macro that no bunch can hold:
+
+```python
+var = byron.g.macro('var {_node}', _label='')
+use = byron.g.macro('{v} = 1', v=byron.g.global_reference(var))
+byron.as_text(byron.g.sequence([use]))  # never returns
+```
+
+These are the functions used to try a new grammar, so they are the most likely to meet a wrong one. `simple_ea` and `generate_individual` stop after 10,000 attempts, in less than 3 seconds here, with a `ByronError` that gives the most frequent reason. If the user interrupts the loop, the state of the random generator is not restored either, as there is no `try`/`finally`.
+
+**Workaround:** `byron.op.generate_individual(top_frame=...)`, then `as_text` on the individual.
+
+**Fix:** call `generate_individual`, whose docstring already names `show_element` among its users, and restore the state of the generator in a `finally`.
+
+### M26. `ParallelScriptEvaluator` does not find a script with a relative path
+
+**Where:** `ParallelScriptEvaluator._evaluate` in [evaluator.py](src/byron/classes/evaluator.py).
+
+**What happens:** The command runs in a temporary directory, where the evaluator puts the phenotype and `other_required_files`, but not the script. A relative path such as `'./run.sh'` is thus looked for in the temporary directory, and the run stops with `FileNotFoundError: [Errno 2] No such file or directory: './run.sh'` even if the script is in the working directory (reproduced on macOS on 27-Dec-2026). The example at the top of `docs/problems.md` uses `'./run.sh'`, so it fails as it is written. `PopulationScriptEvaluator` runs in the working directory and is not affected.
+
+**Workaround:** an absolute path, e.g., `str(Path('run.sh').resolve())`, or a command in the `PATH`, as `'go'` in the Go demo.
+
+**Fix:** when the script contains a directory separator, resolve it against `_byron_base_dir`; leave a bare name to the `PATH`.
+
 ## Low
 
 ### L8. `Byron` answers every attribute lookup
@@ -134,6 +162,14 @@ By reading the code: `Individual._dump_node_recursive` ([individual.py:968](src/
 **What happens:** The search of the duplicates uses `list.index`, so it works on unhashable elements, but the duplicates found are collected in a `set` and sorted for the log. Duplicated elements that are unhashable, or different duplicates that cannot be compared, raise `TypeError` instead of the logged error and the `ByronError`. Found by comparing the `docs/src` pseudocode with the implementation printed there, not by running code.
 
 **Fix:** collect the `repr` of the duplicates, `sorted({repr(x) for ...})`.
+
+### L41. Some examples do not run, or are not where the documentation says
+
+Not defects of `src/byron`, but found by running or reading the examples on 27-Dec-2026:
+
+- `examples/demos/gcc/onemax-asm.py` selects the x86-64 library only if `platform.machine()` is `'AMD64'`, the name Windows uses. Linux and Intel Macs say `'x86_64'`, so the demo raises `NotImplementedError: Unknown machine type: x86_64` (reproduced by patching `platform.machine`). **Fix:** `elif platform.machine() in {'AMD64', 'x86_64'}`.
+- `examples/demos/byron-paper.ipynb` calls `byron.as_text(main, {'$dump_node_info': False})`, but the parameters after the first are keyword-only, so the cell raises `TypeError` (reproduced). **Fix:** `byron.as_text(main, node_info=False)`.
+- `examples/README.md` and `docs/invocation.md` link `examples/tutorials/basic.ipynb`, and the former also `constraints/`, `evolution/`, `examples/` and three scripts in `examples/tutorials/`: they are now in `examples/tutorials-old/`, while `examples/tutorials/` holds `grammar/` and `sample-languages/`. **Fix:** update the links.
 
 ## Weird behaviors
 
