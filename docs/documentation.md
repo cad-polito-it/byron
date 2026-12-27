@@ -20,4 +20,5 @@ If you are new to Byron, read them in this order: evolution and terminology give
 * [Operators](operators): when each genetic operator aborts, and which arguments it ignores.
 * [A notation for frames](notation): writing a grammar with Python lists, sets and operators.
 * [Checkpoints](checkpointing): how a run is saved and resumed.
+* [Problems](problems): how to save the individuals whose evaluation fails, or is suspicious.
 * [Profiles](profiles): presets for logging, hints and notebook output.

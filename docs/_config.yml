@@ -34,6 +34,9 @@ navigation:
       - title: Profiles
         url: /profiles
         description: Presets for logging, friendly hints and notebook output
+      - title: Problems
+        url: /problems
+        description: Saving the individuals whose evaluation fails, or is suspicious
   - title: Documentation
     url: /documentation
     description: Guides to how Byron works
