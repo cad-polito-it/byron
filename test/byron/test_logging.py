@@ -276,10 +276,12 @@ def test_notebook_logs_instead_of_drawing(recorder: _Recorder, notebook: list[fl
             notebook[0] += 1
             byron_logging.progress(completed=completed)
     messages = [r.getMessage() for r in recorder.records]
-    assert messages[0] == "[b]Gen[/b]: 0/100 (0%) ┈ 0:00:00"
-    assert messages[1] == "[b]Gen[/b]: 10/100 (10%) ┈ 0:00:10 ┈ ETA 0:01:30 ┈ 1.00 s/step"
-    assert messages[-2] == "[b]Gen[/b]: 100/100 (100%) ┈ 0:01:40 ┈ 1.00 s/step"
-    assert messages[-1] == "[b]Gen[/b]: 100/100 (100%) ┈ 0:01:40 ┈ 1.00 s/step"  # forced
+    assert messages[0] == "[b]Gen[/b]: 0/100 (0%) ┈ Elapsed: 0:00:00"
+    assert messages[1] == "[b]Gen[/b]: 10/100 (10%) ┈ Elapsed: 0:00:10 ┈ ETA: 0:01:30 ┈ Speed: 1.00 s/step"
+    assert messages[2] == "[b]Gen[/b]: 20/100 (20%) ┈ Elapsed: 0:00:20 ┈ ETA: 0:01:20 ┈ Speed: 1.00 s/step ≈"
+    assert messages[-2] == "[b]Gen[/b]: 100/100 (100%) ┈ Elapsed: 0:01:40 ┈ Speed: 1.00 s/step ≈"
+    # forced, with no new steps: no trend
+    assert messages[-1] == "[b]Gen[/b]: 100/100 (100%) ┈ Elapsed: 0:01:40 ┈ Speed: 1.00 s/step"
     assert len(messages) == 12
     # the markup is left to the handler
     assert all(r.levelno == logging.INFO and not hasattr(r, 'markup') for r in recorder.records)
@@ -299,9 +301,9 @@ def test_notebook_logs_the_last_state(recorder: _Recorder, notebook: list[float]
     byron_logging.progress(completed=4)
     byron_logging.stop_progress()
     assert [r.getMessage() for r in recorder.records] == [
-        "Slow: 0 ┈ 0:00:00",
-        "Slow: 3 ┈ 0:00:10 ┈ 3.33 s/step",
-        "Slow: 4 ┈ 0:00:11 ┈ 2.75 s/step",
+        "Slow: 0 ┈ Elapsed: 0:00:00",
+        "Slow: 3 ┈ Elapsed: 0:00:10 ┈ Speed: 3.33 s/step",
+        "Slow: 4 ┈ Elapsed: 0:00:11 ┈ Speed: 2.75 s/step ↓",
     ]
 
 
@@ -315,12 +317,37 @@ def test_notebook_eta_and_mean_step(recorder: _Recorder, notebook: list[float]) 
     notebook[0] += 10
     byron_logging.progress(completed=1000)
     assert [r.getMessage() for r in recorder.records] == [
-        "Resumed: 40/100 (40%) ┈ 0:00:00",
-        "Resumed: 50/100 (50%) ┈ 0:00:20 ┈ ETA 0:01:40 ┈ 2.00 s/step",
-        "Resumed: 50/100 (50%) ┈ 0:00:20 ┈ 2.00 s/step",
-        "Fast: 0/2000 (0%) ┈ 0:00:00",
-        "Fast: 1000/2000 (50%) ┈ 0:00:10 ┈ ETA 0:00:10 ┈ 100.0 steps/s",
+        "Resumed: 40/100 (40%) ┈ Elapsed: 0:00:00",
+        "Resumed: 50/100 (50%) ┈ Elapsed: 0:00:20 ┈ ETA: 0:01:40 ┈ Speed: 2.00 s/step",
+        "Resumed: 50/100 (50%) ┈ Elapsed: 0:00:20 ┈ Speed: 2.00 s/step",
+        "Fast: 0/2000 (0%) ┈ Elapsed: 0:00:00",
+        "Fast: 1000/2000 (50%) ┈ Elapsed: 0:00:10 ┈ ETA: 0:00:10 ┈ Speed: 100.0 steps/s",
     ]
+
+
+@pytest.mark.parametrize(
+    'updates, speeds',
+    [
+        # (seconds, completed) of each update, and the speeds then logged
+        ([(10, 10), (10, 15), (10, 29)], ["1.00 s/step", "1.33 s/step ↑", "1.03 s/step ↓"]),
+        ([(100, 100), (10, 110), (10, 119)], ["1.00 s/step", "1.00 s/step ≈", "1.01 s/step ↑"]),
+        # with steps per second, the arrow follows the rate
+        ([(10, 100), (10, 400), (10, 450)], ["10.0 steps/s", "20.0 steps/s ↑", "15.0 steps/s ↓"]),
+        # a dropped message is not the reference of the next one
+        ([(10, 10), (5, 11), (5, 18)], ["1.00 s/step", "1.11 s/step ↑"]),
+        # nor is a message without new steps
+        ([(10, 10), (10, 10), (10, 20)], ["1.00 s/step", "2.00 s/step", "1.50 s/step ↑"]),
+    ],
+)
+def test_notebook_speed_trend(
+    recorder: _Recorder, notebook: list[float], updates: list[tuple[int, int]], speeds: list[str]
+) -> None:
+    """The speed shows whether it is going up, down, or about constant."""
+    byron_logging.start_progress("Trend", total=1000)
+    for seconds, completed in updates:
+        notebook[0] += seconds
+        byron_logging.progress(completed=completed)
+    assert [r.getMessage().split("Speed: ")[1] for r in recorder.records[1:]] == speeds
 
 
 def test_notebook_hidden_and_nested(recorder: _Recorder, notebook: list[float]) -> None:
