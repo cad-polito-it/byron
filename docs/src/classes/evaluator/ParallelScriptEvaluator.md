@@ -3,15 +3,15 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/evaluator.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/evaluator.py) |
-| **Code time** | 26-Dec-2026 12:23:50 |
-| **Commit** | [`9cb168e`](https://github.com/cad-polito-it/byron/commit/9cb168ea1c7a260c4056acc5e5a5473ba89432d7) *feat(evaluator): add evaluation statistics with a fitness and a time table* (plus uncommitted changes) |
-| **Doc time** | 26-Dec-2026 12:23:50 |
+| **Code time** | 27-Dec-2026 14:47:20 |
+| **Commit** | [`a7c3e09b`](https://github.com/cad-polito-it/byron/commit/a7c3e09bdaccbb20a658f85cbb664cf8f42ebbc9) *feat(evaluator): save the fitness calls in the statistics* (plus uncommitted changes) |
+| **Doc time** | 27-Dec-2026 14:47:20 |
 
 ## Overview
 
 A parallel evaluator that runs an external script on each individual. For each one it creates a temporary directory, symlinks the other required files into it, dumps the phenotype to `filename`, runs the script there with `flags`, the file name and the other required files as arguments, reads the result from the standard output, and removes the directory. Individuals are evaluated by different threads.
 
-The output is parsed as whitespace-separated floats, as in [`MakefileEvaluator`](MakefileEvaluator.md). A failure (non-zero exit status, timeout, empty output) gives `default_result` if set, otherwise raises `ValueError`. It records time, failures and fitness of every evaluation, so `fitness_stats` and `time_stats` work.
+The output is parsed as whitespace-separated floats, as in [`MakefileEvaluator`](MakefileEvaluator.md). A failure (non-zero exit status, timeout, empty or unreadable output) gives `default_result` if set, otherwise raises `ValueError`. It records time, failures and fitness of every evaluation, so `fitness_stats` and `time_stats` work.
 
 ## `__init__`
 
@@ -75,26 +75,21 @@ def _evaluate(self, phenotype: str) -> DebugInfo:
 
 ## `evaluate_population`
 
-Runs `_evaluate` on the individuals without a fitness in a thread pool, and sets their fitness; failures go through `_fallback` and are recorded in the statistics. Returns at once, logging at DEBUG, if there is nothing to do.
+Dumps the phenotypes of the individuals without a fitness, runs `_evaluate` on them in a thread pool, and sets their fitness from the outcomes with [`_evaluate_result`](EvaluatorABC.md), which handles the failures and the problems. Returns at once, logging at DEBUG, if there is nothing to do.
 
 ### Pseudocode
 
 ```text
-indexes, phenotypes ← individuals without fitness, cooked dumps   # [1]
-if none: log DEBUG; return                                      # [2]
-for (i, result) in pool.map(_evaluate, phenotypes):             # [3]
-    count the call                                              # [4]
-    reason ← _failure(result)                                   # [4]
-    if reason: record failure; stdout ← _fallback(...)          # [5]
-    value ← floats of stdout (one: unwrapped)                   # [6]
-    fitness ← make_fitness(value); set it                       # [7]
-    if no failure: record evaluation with its fitness           # [8]
+indexes, phenotypes ← individuals without fitness, cooked dumps  # [1]
+if none: log DEBUG; return                                       # [2]
+for each result of _evaluate, in a thread pool, in order:        # [3]
+    count the call; _evaluate_result                             # [4]
 ```
 
 ### Implementation
 
 ```python
-def evaluate_population(self, population):
+def evaluate_population(self, population: Population) -> None:
     # [step 1]
     indexes = list()
     phenotypes = list()
@@ -104,30 +99,15 @@ def evaluate_population(self, population):
             phenotypes.append(self.cook(population.dump_individual(i)))
     # [step 2]
     if not indexes:
-        byron_logging.debug("ParallelScriptEvaluator: All individuals in the population have already been evaluated")
+        byron_logging.debug(
+            "ParallelScriptEvaluator: All individuals in the population have already been evaluated"
+        )
         return
 
     # [step 3]
     with ThreadPoolExecutor(max_workers=self._max_workers, thread_name_prefix="byron$") as pool:
-        for i, result in zip(indexes, pool.map(self._evaluate, phenotypes)):
+        for i, phenotype, result in zip(indexes, phenotypes, pool.map(self._evaluate, phenotypes)):
             # [step 4]
             self._fitness_calls += 1
-            reason = _failure(result)
-            if reason is not None:
-                # [step 5]
-                # NOTE[GX]: record the evaluation before _fallback, which
-                # may raise, so that a fatal failure is counted too
-                # (21-dec-2026)
-                self._record_evaluation(result.elapsed, True)
-                result.stdout = self._fallback(population[i], reason, result)
-            # [step 6]
-            value = [float(r) for r in result.stdout.split()]
-            if len(value) == 1:
-                value = value[0]
-            # [step 7]
-            fitness = make_fitness(value)
-            population[i].fitness = fitness
-            # [step 8]
-            if reason is None:
-                self._record_evaluation(result.elapsed, False, fitness)
+            self._evaluate_result((population[i], phenotype, self._filename), result, population.generation)
 ```

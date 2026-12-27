@@ -32,21 +32,28 @@ __all__ = [
     'EvaluatorABC',
     'MakefileEvaluator',
     'ParallelScriptEvaluator',
+    'PopulationScriptEvaluator',
     'PythonEvaluator',
-    'ScriptEvaluator',
 ]
 
+import math
 import os
+import pickle
 import re
+import signal
 import statistics
 import subprocess
 import tempfile
 import time
+import traceback
 import warnings
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
+from contextlib import closing
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from byron.global_symbols import joblib_available, scipy_available
@@ -63,8 +70,10 @@ from rich.table import Table
 
 from byron import logging as byron_logging
 from byron.classes.fitness import FitnessABC
+from byron.classes.individual import Individual
 from byron.classes.population import Population
-from byron.fitness import make_fitness
+from byron.classes.problems import ProblemLog, _make_log
+from byron.fitness import fitness_like, make_fitness
 from byron.global_symbols import (
     FITNESS_FUNCTION,
     PARANOIA_SYSTEM_ERROR,
@@ -73,7 +82,7 @@ from byron.global_symbols import (
     scipy_available,
 )
 from byron.registry import get_byron_type
-from byron.user_messages import check_value_range
+from byron.user_messages import check_value_range, user_warning
 
 # the header written by MacroZero (see its TEXT), whatever the comment token,
 # the version and the date
@@ -200,15 +209,50 @@ def _run(command: Sequence[str], *, cwd: str | None, timeout: int | None) -> Deb
     )
 
 
-def _failure(result: DebugInfo) -> str | None:
-    """Why an external evaluation failed, or `None` if it did not."""
+def _signal_name(returncode: int) -> str | None:
+    """The signal that killed a command, or `None` if none did.
+
+    A shell reports a command killed by the signal `n` with the exit status
+    ``128 + n``.
+    """
+    number = -returncode if returncode < 0 else returncode - 128
+    return signal.Signals(number).name if number in {s.value for s in signal.valid_signals() if s} else None
+
+
+def _failure(result: DebugInfo) -> tuple[str, str] | None:
+    """Why an external evaluation failed, or `None` if it did not.
+
+    Returns
+    -------
+    tuple[str, str] | None
+        The kind of the problem (see `ProblemLog`) and the reason.
+    """
+    # NOTE[GX]: tell the kind too, for the log of the problems (27-dec-2026)
     if result.returncode is None:
-        return result.stderr
+        return 'timeout', result.stderr
     if result.returncode:
-        return f"exit status {result.returncode}"
+        name = _signal_name(result.returncode)
+        reason = f"exit status {result.returncode}"
+        return ('crash', f"{reason}, {name}") if name else ('exit-status', reason)
     if not result.stdout.strip():
-        return "empty standard output"
+        return 'no-output', "empty standard output"
     return None
+
+
+def _parse_output(output: str) -> FitnessABC:
+    """The fitness written by an external command: one or more numbers."""
+    value = [float(r) for r in output.split()]
+    if not value:
+        raise ValueError("no numbers")
+    return make_fitness(value[0] if len(value) == 1 else value)
+
+
+def _has_nan(fitness: FitnessABC) -> bool:
+    """Checks whether a fitness, or any of its components, is NaN."""
+    if isinstance(fitness, float):
+        return math.isnan(fitness)
+    # vectors are iterable, scalars are not
+    return any(_has_nan(f) for f in getattr(fitness, '__iter__', tuple)())
 
 
 class EvaluatorABC(ABC):
@@ -253,6 +297,12 @@ class EvaluatorABC(ABC):
         as tables, the latter with a bootstrap confidence interval of the mean
         time.
 
+    *   **problems**: The individuals whose evaluation fails, or looks
+        suspicious, can be saved in a file, with what is needed to reproduce
+        the problem: set option `problems` to ``True``, to the name of the
+        file, or to a `ProblemLog` for all the options. The file is saved at
+        the end of each call of the evaluator, ``evaluator(population)``.
+
     Attributes
     ----------
     fitness_calls
@@ -261,9 +311,15 @@ class EvaluatorABC(ABC):
 
     _fitness_calls: int = 0
     _max_workers: int | None = None
+    _problems: ProblemLog | None = None
     cook: Callable[[str], str]
 
-    def __init__(self, strip_phenotypes: bool = False, max_workers: int | None = None) -> None:
+    def __init__(
+        self,
+        strip_phenotypes: bool = False,
+        max_workers: int | None = None,
+        problems: ProblemLog | str | Path | bool | None = None,
+    ) -> None:
         r"""
         Parameters
         ----------
@@ -272,6 +328,10 @@ class EvaluatorABC(ABC):
         max_workers
             Maximum number of concurrent workers (``None`` for a *reasonable*
             number)
+        problems
+            Where to save the individuals that cause problems: a `ProblemLog`,
+            the name of a file, ``True`` for ``problems.json.gz``, or ``None``
+            not to save them
         """
         if strip_phenotypes:
             self.cook = EvaluatorABC.strip_phenotypes
@@ -279,6 +339,7 @@ class EvaluatorABC(ABC):
             self.cook = lambda g: g
         assert max_workers is None or check_value_range(max_workers, 1)
         self._max_workers = max_workers
+        self._problems = _make_log(problems)
         # statistics, per instance: see _record_evaluation and stats
         self._eval_times: list[float] = list()
         self._eval_failures: int = 0
@@ -295,9 +356,27 @@ class EvaluatorABC(ABC):
         r"""Number of fitness evaluations so far"""
         return self._fitness_calls
 
+    @property
+    def extension(self) -> str:
+        """The extension of the files with the phenotypes, with the dot.
+
+        It is empty if the phenotypes are not written to files.
+        """
+        # NOTE[GX]: saved in the checkpoints, to name the exported programs
+        # (27-dec-2026)
+        return Path(getattr(self, '_filename', '')).suffix
+
     def __call__(self, population: Population) -> None:
         r"""Evaluates the individuals without a fitness value."""
-        self.evaluate_population(population)
+        if self._problems is not None:
+            self._problems.comment = population.population_extra_parameters.get('_comment')
+        try:
+            self.evaluate_population(population)
+        finally:
+            # NOTE[GX]: here, so that the problems are saved even if they stop
+            # the run (27-dec-2026)
+            if self._problems is not None:
+                self._problems.save()
 
     def _record_evaluation(self, elapsed: float, failed: bool, fitness: FitnessABC | None = None) -> None:
         """Records one evaluation, its time, whether it failed and its fitness.
@@ -325,13 +404,15 @@ class EvaluatorABC(ABC):
     def stats_to_json(self) -> dict:
         """The statistics of the evaluations, as JSON-able data.
 
-        A checkpoint saves them, so that `byron time` and `byron fitness` can
-        show the tables of a run that is over.
+        A checkpoint saves them, so that `byron checkpoint --time` and
+        `byron checkpoint --fitness` can show the tables of a run that is
+        over.
         """
         # NOTE[GX]: save the statistics of the evaluator in the checkpoint
         # (23-dec-2026)
         return {
             'name': str(self),
+            'extension': self.extension,
             # NOTE[GX]: save the fitness calls too (27-dec-2026)
             'calls': self._fitness_calls,
             'times': list(self._eval_times),
@@ -525,7 +606,104 @@ class EvaluatorABC(ABC):
         """
         return ' '.join(_without_header(raw_dump).split())
 
-    def _fallback(self, what: object, reason: str, result: DebugInfo) -> str:
+    def _record_problem(
+        self, kind: str, reason: str, individuals: Sequence[tuple[Individual, str, str]], **details: Any
+    ) -> None:
+        """Records a problem in the log, if there is one.
+
+        See `ProblemLog.record`. Called from the main thread only.
+        """
+        if self._problems is not None:
+            self._problems.record(kind, reason, individuals, evaluator=self, **details)
+
+    def _record_success(
+        self,
+        individual: tuple[Individual, str, str],
+        generation: int,
+        *,
+        seconds: float | None = None,
+        result: DebugInfo | None = None,
+    ) -> None:
+        """Looks for problems in an evaluation that gave a fitness.
+
+        Parameters
+        ----------
+        individual
+            The individual, its phenotype, and the name of its file
+        generation
+            The generation of the population
+        seconds
+            The time of the evaluation; ``None`` if it is not known, as when
+            a command evaluates several individuals
+        result
+            The outcome of the external command, if any
+        """
+        log = self._problems
+        if log is None:
+            return
+        if seconds is not None:
+            log.record_time(seconds, *individual)
+        fitness, phenotype = individual[0].fitness, individual[1]
+        details = {'generation': generation, 'result': result, 'seconds': seconds}
+        if _has_nan(fitness):
+            self._record_problem('nan', f"the fitness is {fitness}", [individual], **details)
+        # with no time of its own, the output is not of this individual only
+        if log.stderr and seconds is not None and result is not None and result.stderr.strip():
+            self._record_problem('stderr', "output on standard error", [individual], **details)
+        if log.check is not None and (kind := log.check(phenotype, fitness, result)):
+            self._record_problem(kind, "reported by the check of the user", [individual], **details)
+
+    def _evaluate_result(
+        self,
+        individual: tuple[Individual, str, str],
+        result: DebugInfo,
+        generation: int,
+        parse: Callable[[str], FitnessABC] = _parse_output,
+        *,
+        has_statistics: bool = True,
+    ) -> None:
+        """Sets the fitness of an individual from the outcome of a command.
+
+        If the evaluation failed, or its output is unreadable, the fitness is
+        that of the default result (see `_fallback`).
+
+        Parameters
+        ----------
+        individual
+            The individual, its phenotype, and the name of its file
+        result
+            The outcome of the command that evaluated it alone
+        generation
+            The generation of the population
+        parse
+            The function that turns the output into a fitness
+        has_statistics
+            Whether to record the evaluation in the statistics
+        """
+        ind = individual[0]
+        fitness, cause = None, None
+        problem = _failure(result)
+        if problem is None:
+            try:
+                fitness = parse(result.stdout)
+            except Exception as error:
+                # NOTE[GX]: an unreadable output is a failure as any other,
+                # that the default result tolerates (27-dec-2026)
+                problem, cause = ('bad-output', f"unreadable output, {error}"), error
+        if has_statistics:
+            # before _fallback, which may raise
+            self._record_evaluation(result.elapsed, problem is not None, fitness)
+        if problem is None:
+            assert fitness is not None
+            ind.fitness = fitness
+            self._record_success(individual, generation, seconds=result.elapsed, result=result)
+        else:
+            if self._problems is not None:
+                self._problems.record_time(result.elapsed, *individual)
+            self._record_problem(*problem, [individual], result=result, generation=generation)
+            ind.fitness = parse(self._fallback(ind, problem[1], result, cause))
+
+    def _fallback(self, what: object, reason: str, result: DebugInfo, cause: Exception | None = None) -> str:
         """The result of a failed external evaluation: `default_result`.
 
         Without a `default_result`, it raises `ValueError` instead, so a
@@ -543,13 +721,30 @@ class EvaluatorABC(ABC):
         raise ValueError(
             f"{self} failed to evaluate {what} ({reason}): expected exit status 0 and a result"
             + " — set 'default_result' to tolerate failing evaluations"
-        )
+        ) from cause
 
 
-def _timed_call(function: Callable[[str], FitnessABC], phenotype: str) -> tuple[FitnessABC, float]:
+def _portable(error: Exception) -> Exception:
+    """The exception, or a `RuntimeError` if it can't leave its process."""
+    try:
+        from cloudpickle import dumps  # joblib uses it: it knows more classes
+    except ImportError:
+        from pickle import dumps
+    try:
+        # some exceptions can be pickled, but not unpickled
+        pickle.loads(dumps(error))
+    except Exception:
+        return RuntimeError(f"{type(error).__name__}: {error}")
+    return error
+
+
+def _timed_call(
+    function: Callable[[str], FitnessABC], phenotype: str, is_remote: bool = False
+) -> tuple[FitnessABC | None, float, tuple[Exception, str] | None]:
     """Calls a fitness function and measures its wall-clock time.
 
-    Module-level, so that `joblib` can pickle it.
+    Module-level, so that `joblib` can pickle it. An exception is returned,
+    not raised, so that the caller knows which individual caused it.
 
     Parameters
     ----------
@@ -557,17 +752,28 @@ def _timed_call(function: Callable[[str], FitnessABC], phenotype: str) -> tuple[
         The fitness function
     phenotype
         Its only argument
+    is_remote
+        Whether the call is in another process, and an exception must be
+        pickled
 
     Returns
     -------
-    tuple[FitnessABC, float]
-        The fitness and the seconds the call took.
+    tuple[FitnessABC | None, float, tuple[Exception, str] | None]
+        The fitness, the seconds the call took, and the exception raised by
+        the function with its traceback; either the fitness or the last item
+        is ``None``.
     """
     # NOTE[GX]: time each call in its own worker, for the statistics of the
     # PythonEvaluator (21-dec-2026)
     start = time.perf_counter()
-    fitness = function(phenotype)
-    return fitness, time.perf_counter() - start
+    try:
+        fitness = function(phenotype)
+        return fitness, time.perf_counter() - start, None
+    except Exception as problem:
+        elapsed = time.perf_counter() - start  # without the traceback
+        # NOTE[GX]: return the exception, for the log of the problems
+        # (27-dec-2026)
+        return None, elapsed, (_portable(problem) if is_remote else problem, traceback.format_exc())
 
 
 class PythonEvaluator(EvaluatorABC):
@@ -603,6 +809,9 @@ class PythonEvaluator(EvaluatorABC):
     :py:class:`byron.classes.evaluator.EvaluatorABC`) to set the maximum number
     of concurrent threads or processes.
 
+    If the function raises an exception, the run stops, unless
+    `default_result` is set: then it is the fitness of the individual.
+
     Examples
     --------
     Use as many threads as reasonably possible, strip (cleanup) the phenotype
@@ -630,6 +839,8 @@ class PythonEvaluator(EvaluatorABC):
         self,
         fitness_function: Callable[[str], FitnessABC],
         backend: str | None = None,
+        *,
+        default_result: Any = None,
         **kwargs: Any,
     ) -> None:
         r"""
@@ -645,9 +856,15 @@ class PythonEvaluator(EvaluatorABC):
         backend
             Parallelization backend. Possible values are ``None`` or
             `'thread_pool'` or `'joblib'`
+        default_result
+            Result of an evaluation that raises an exception (``None``: let
+            it raise). It takes the type of the fitness of the other
+            individuals; if there is none yet, it is converted as the results
+            of the function, so better write ``0.0`` than ``0`` if they are
+            `float`
         kwargs
             Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
-            (i.e., `strip_phenotypes`, `max_workers`)
+            (i.e., `strip_phenotypes`, `max_workers`, `problems`)
         """
 
         super().__init__(**kwargs)
@@ -663,6 +880,9 @@ class PythonEvaluator(EvaluatorABC):
         self._fitness_function = fitness_function
         self._backend = backend
         self._fitness_function_name = fitness_function.__qualname__
+        # NOTE[GX]: tolerate exceptions, on request; None, as 0 is a valid
+        # result (27-dec-2026)
+        self._default_result = default_result
 
     def __str__(self) -> str:
         if not self._backend:
@@ -683,33 +903,96 @@ class PythonEvaluator(EvaluatorABC):
             byron_logging.debug("PythonEvaluator: All individuals in the population have already been evaluated")
             return
 
+        generation, filename = population.generation, 'phenotype.txt'
+        phenotypes = [P for _, _, P in individuals]
+        count = 0
+        tolerated = list()  # the individuals that take the default result
+        # NOTE[GX]: one loop for all the backends (27-dec-2026)
+        with closing(self._outcomes(phenotypes)) as outcomes:
+            try:
+                for (_, ind, P), (f, elapsed, error) in zip(individuals, outcomes):
+                    count += 1
+                    self._fitness_calls += 1
+                    self._record_evaluation(elapsed, error is not None, f)
+                    if error is None:
+                        assert f is not None
+                        ind.fitness = f
+                        self._record_success((ind, P, filename), generation, seconds=elapsed)
+                    else:
+                        reason = f"{type(error[0]).__name__}: {error[0]}"
+                        if self._problems is not None:
+                            self._problems.record_time(elapsed, ind, P, filename)
+                        self._record_problem(
+                            'exception',
+                            reason,
+                            [(ind, P, filename)],
+                            generation=generation,
+                            seconds=elapsed,
+                            traceback=error[1],
+                        )
+                        self._tolerate(ind, reason, error)
+                        tolerated.append(ind)
+            except BrokenProcessPool as problem:
+                # a worker died, and there is no telling which individual did
+                # it among those without a result
+                self._record_problem(
+                    'worker-crash',
+                    f"{type(problem).__name__}: {problem}",
+                    [(ind, P, filename) for _, ind, P in individuals[count:]],
+                    generation=generation,
+                )
+                raise
+        if tolerated:
+            fitness = self._default_fitness(population)
+            for ind in tolerated:
+                ind.fitness = fitness
+
+    def _default_fitness(self, population: Population) -> FitnessABC:
+        """The default result, comparable with the fitness of the others."""
+        if isinstance(self._default_result, FitnessABC):
+            return self._default_result
+        sample = next((i.fitness for _, i in population.individuals_with_fitness), None)
+        if sample is None:
+            return self._fitness_function.to_fitness(self._default_result)
+        return fitness_like(self._default_result, sample)
+
+    def _tolerate(self, individual: Individual, reason: str, error: tuple[Exception, str]) -> None:
+        """Raises the exception of an evaluation, unless there is a default."""
+        problem, text = error
+        if self._default_result is None:
+            if problem.__traceback__ is None:
+                # it comes from another process
+                problem.add_note(text)
+            raise problem
+        byron_logging.debug("%s: failed to evaluate %s (%s): using the default result", self, individual, reason)
+
+    def _outcomes(
+        self, phenotypes: list[str]
+    ) -> Generator[tuple[FitnessABC | None, float, tuple[Exception, str] | None]]:
+        """The outcomes of `_timed_call` on the phenotypes, in order.
+
+        Closing the iterator cancels the evaluations not started yet.
+        """
         if self._max_workers == 1 or not self._backend:
             # Simple, sequential, Python evaluator
-            for _, ind, P in individuals:
-                self._fitness_calls += 1
-                ind.fitness, elapsed = _timed_call(self._fitness_function, P)
-                self._record_evaluation(elapsed, False, ind.fitness)
+            yield from (_timed_call(self._fitness_function, P) for P in phenotypes)
         elif self._backend == 'thread_pool':
-            with ThreadPoolExecutor(
-                max_workers=self._max_workers, thread_name_prefix=self._fitness_function_name
-            ) as pool:
-                for ind, (f, elapsed) in zip(
-                    (ind for _, ind, _ in individuals),
-                    pool.map(
-                        lambda P: _timed_call(self._fitness_function, P),
-                        (P for _, _, P in individuals),
-                    ),
-                ):
-                    self._fitness_calls += 1
-                    ind.fitness = f
-                    self._record_evaluation(elapsed, False, f)
+            pool = ThreadPoolExecutor(max_workers=self._max_workers, thread_name_prefix=self._fitness_function_name)
+            try:
+                yield from pool.map(lambda P: _timed_call(self._fitness_function, P), phenotypes)
+            finally:
+                pool.shutdown(cancel_futures=True)
         elif self._backend == 'joblib':
-            jobs = list(joblib.delayed(_timed_call)(self._fitness_function, P) for _, _, P in individuals)
+            jobs = list(joblib.delayed(_timed_call)(self._fitness_function, P, True) for P in phenotypes)
             values = joblib.Parallel(n_jobs=self._max_workers if self._max_workers else -1, return_as="generator")(jobs)
-            for ind, (f, elapsed) in zip((ind for _, ind, _ in individuals), values):
-                self._fitness_calls += 1
-                ind.fitness = f
-                self._record_evaluation(elapsed, False, f)
+            try:
+                for value in values:  # not 'yield from', which would close it
+                    yield value
+            finally:
+                with warnings.catch_warnings():
+                    # joblib warns about the evaluations it cancels
+                    warnings.simplefilter('ignore')
+                    values.close()
         else:
             raise NotImplementedError(self._backend)
 
@@ -746,7 +1029,8 @@ class MakefileEvaluator(EvaluatorABC):
         whitespace-separated token is a `float`, as in the script evaluators,
         so the fitness is a `Scalar`, or a `Lexicographic` of floats
     *   `default_result`: The result used when make fails, times out, or
-        writes nothing; without it, a failure raises `ValueError`
+        writes nothing or an unreadable output; without it, a failure raises
+        `ValueError`
 
     Use option `strip_phenotypes` (see
     :py:class:`byron.classes.evaluator.EvaluatorABC`) to reduce the phenotype
@@ -808,7 +1092,7 @@ class MakefileEvaluator(EvaluatorABC):
             Result of an evaluation that fails (``''``: raise instead)
         kwargs
             Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
-            (i.e., `strip_phenotypes`, `max_workers`)
+            (i.e., `strip_phenotypes`, `max_workers`, `problems`)
         """
         super().__init__(**kwargs)
         self._filename = filename
@@ -864,26 +1148,28 @@ class MakefileEvaluator(EvaluatorABC):
             return
 
         with ThreadPoolExecutor(max_workers=self._max_workers, thread_name_prefix="byron$") as pool:
-            for i, result in zip(indexes, pool.map(self._evaluate, phenotypes)):
+            for i, phenotype, result in zip(indexes, phenotypes, pool.map(self._evaluate, phenotypes)):
                 self._fitness_calls += 1
-                reason = _failure(result)
-                stdout = result.stdout if reason is None else self._fallback(population[i], reason, result)
-                if self._stdout_cleaner is None:
-                    value = [float(r) for r in stdout.split()]
-                    if len(value) == 1:
-                        value = value[0]
-                else:
-                    value = self._stdout_cleaner(stdout)
-                population[i].fitness = make_fitness(value)
+                self._evaluate_result(
+                    (population[i], phenotype, self._filename),
+                    result,
+                    population.generation,
+                    self._parse,
+                    has_statistics=False,
+                )
+
+    def _parse(self, stdout: str) -> FitnessABC:
+        """The fitness of an output, through the cleaner if there is one."""
+        return _parse_output(stdout) if self._stdout_cleaner is None else make_fitness(self._stdout_cleaner(stdout))
 
 
-class ScriptEvaluator(EvaluatorABC):
+class PopulationScriptEvaluator(EvaluatorABC):
     r"""An `Evaluator` calling a shell script.
 
-    The `ScriptEvaluator` allows using an external script as an external
-    evaluator. All individual phenotypes requiring evaluation are dumped in the
-    current directory, then the script is called passing the filenames as
-    arguments.
+    The `PopulationScriptEvaluator` allows using an external script as an
+    external evaluator. All individual phenotypes requiring evaluation are
+    dumped in the current directory, then the script is called passing the
+    filenames as arguments.
 
     *   `script_name`: The name of the script. Must be *executable* by a shell,
         thus it may require the ``+x`` permission on un*x/macos systems, and it
@@ -896,8 +1182,9 @@ class ScriptEvaluator(EvaluatorABC):
     *   `timeout`: Maximum number of seconds to wait for the script. Use
         ``None`` to disable timeout.
     *   `default_result`: The result of every individual when the script
-        fails, times out, or writes the wrong number of lines; without it, a
-        failure raises `ValueError`
+        fails, times out, or writes the wrong number of lines, or of a single
+        one whose line is unreadable; without it, a failure raises
+        `ValueError`
 
     Use option `strip_phenotypes` (see
     :py:class:`byron.classes.evaluator.EvaluatorABC`) to reduce the phenotype
@@ -942,7 +1229,7 @@ class ScriptEvaluator(EvaluatorABC):
             instead)
         kwargs
             Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
-            (i.e., `strip_phenotypes`, `max_workers`)
+            (i.e., `strip_phenotypes`, `max_workers`, `problems`)
         """
         super().__init__(**kwargs)
         self._script_name = script_name
@@ -950,42 +1237,70 @@ class ScriptEvaluator(EvaluatorABC):
         self._file_name = filename_format
         self._timeout = timeout
         self._default_result = default_result
+        if self._problems is not None and self._problems.slowest:
+            user_warning(
+                f"{self}: no slowest individuals: expected an evaluator that runs each individual on its own"
+                + " — use 'ParallelScriptEvaluator'"
+            )
 
     def __str__(self) -> str:
         return f"{self.__class__.__name__}❬{self._script_name}❭"
+
+    @property
+    def extension(self) -> str:
+        """The extension of the files with the phenotypes, with the dot."""
+        return Path(self._file_name.format(i=0)).suffix
 
     def evaluate_population(self, population: Population) -> None:
         """Evaluates the individuals of the population without a fitness."""
         individuals = population.individuals_without_fitness
         if not individuals:
-            byron_logging.debug("ScriptEvaluator: All individuals in the population have already been evaluated")
+            byron_logging.debug(
+                "PopulationScriptEvaluator: All individuals in the population have already been evaluated"
+            )
             return
         files = list()
+        batch: list[tuple[Individual, str, str]] = list()
         try:
             for idx, ind in individuals:
                 self._fitness_calls += 1
                 files.append(self._file_name.format(i=population.individuals[idx].id))
                 # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+                batch.append((ind, self.cook(population.dump_individual(idx)), files[-1]))
                 with open(files[-1], "w", encoding='utf-8') as dump:
-                    dump.write(self.cook(population.dump_individual(idx)))
+                    dump.write(batch[-1][1])
             result = _run([self._script_name, *self._script_options, *files], cwd=None, timeout=self._timeout)
         finally:
             for f in files:
                 if os.path.exists(f):
                     os.unlink(f)
 
-        reason = _failure(result)
-        results = [s for s in result.stdout.split("\n") if s] if reason is None else []
-        if reason is None and len(results) != len(individuals):
-            reason = f"{len(results)} lines of results for {len(individuals)} individuals"
-        if reason is not None:
+        details = {'result': result, 'generation': population.generation}
+        problem = _failure(result)
+        results = [s for s in result.stdout.split("\n") if s.strip()] if problem is None else []
+        if problem is None and len(results) != len(batch):
+            problem = 'bad-output', f"{len(results)} lines of results for {len(batch)} individuals"
+        if problem is not None:
             # one call for all: there is no telling which evaluation failed
-            results = [self._fallback(f"{len(individuals)} individuals", reason, result)] * len(individuals)
-        for ind, line in zip(individuals, results):
-            value = [float(r) for r in line.split()]
-            if len(value) == 1:
-                value = value[0]
-            ind[1].fitness = make_fitness(value)
+            self._record_problem(*problem, batch, **details)
+            results = [self._fallback(f"{len(batch)} individuals", problem[1], result)] * len(batch)
+        elif self._problems is not None and self._problems.stderr and result.stderr.strip():
+            self._record_problem('stderr', "output on standard error", batch, **details)
+        for individual, line in zip(batch, results):
+            ind = individual[0]
+            try:
+                fitness = _parse_output(line)
+            except ValueError as error:
+                if problem is not None:
+                    raise  # it is the default result that is wrong
+                # this line is of this individual only
+                reason = f"unreadable output, {error}"
+                self._record_problem('bad-output', reason, [individual], **details)
+                ind.fitness = _parse_output(self._fallback(ind, reason, result, error))
+                continue
+            ind.fitness = fitness
+            if problem is None:
+                self._record_success(individual, population.generation, result=result)
 
 
 class ParallelScriptEvaluator(EvaluatorABC):
@@ -1015,7 +1330,8 @@ class ParallelScriptEvaluator(EvaluatorABC):
     *   `timeout`: Number of seconds to wait for the script to complete
         (default: 60, use ``None`` to wait indefinitely)
     *   `default_result`: The result used when the script fails, times out, or
-        writes nothing; without it, a failure raises `ValueError`
+        writes nothing or an unreadable output; without it, a failure raises
+        `ValueError`
 
     Use option `strip_phenotypes` (see
     :py:class:`byron.classes.evaluator.EvaluatorABC`) to reduce the phenotype
@@ -1068,7 +1384,7 @@ class ParallelScriptEvaluator(EvaluatorABC):
             Result of an evaluation that fails (``''``: raise instead)
         kwargs
             Extra parameters for :class:`byron.classes.evaluator.EvaluatorABC`
-            (i.e., `strip_phenotypes`, `max_workers`)
+            (i.e., `strip_phenotypes`, `max_workers`, `problems`)
         """
         super().__init__(**kwargs)
         self._script = script
@@ -1115,16 +1431,6 @@ class ParallelScriptEvaluator(EvaluatorABC):
             return
 
         with ThreadPoolExecutor(max_workers=self._max_workers, thread_name_prefix="byron$") as pool:
-            for i, result in zip(indexes, pool.map(self._evaluate, phenotypes)):
+            for i, phenotype, result in zip(indexes, phenotypes, pool.map(self._evaluate, phenotypes)):
                 self._fitness_calls += 1
-                reason = _failure(result)
-                if reason is not None:
-                    self._record_evaluation(result.elapsed, True)
-                    result.stdout = self._fallback(population[i], reason, result)
-                value = [float(r) for r in result.stdout.split()]
-                if len(value) == 1:
-                    value = value[0]
-                fitness = make_fitness(value)
-                population[i].fitness = fitness
-                if reason is None:
-                    self._record_evaluation(result.elapsed, False, fitness)
+                self._evaluate_result((population[i], phenotype, self._filename), result, population.generation)

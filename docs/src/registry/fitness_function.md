@@ -3,13 +3,13 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`registry.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/registry.py) |
-| **Code time** | 24-Dec-2026 12:56:41 |
-| **Commit** | [`ff19574`](https://github.com/cad-polito-it/byron/commit/ff19574a683a44e6d08eaf9677da57b21986619f) *style(src): annotate and document the code, and keep the earlier fixes* |
-| **Doc time** | 24-Dec-2026 13:35:13 |
+| **Code time** | 27-Dec-2026 14:47:59 |
+| **Commit** | [`7494224`](https://github.com/cad-polito-it/byron/commit/7494224b9b71c142c5263060da970ba593dcb94b) *feat(python): make Byron compatible with Python 3.13* (plus uncommitted changes) |
+| **Doc time** | 27-Dec-2026 14:47:59 |
 
 ## Overview
 
-A decorator that registers a function as a fitness function: its result is converted to a [`FitnessABC`](../classes/fitness/FitnessABC.md) with `type_` ([`make_fitness`](../fitness/basic/make_fitness.md) by default), appended to a [`FitnessLog`](../fitness_log/FitnessLog.md) of the calls (`backend` and `max_log_size`), and returned. It can be used bare (`@fitness_function`) or with arguments (`@fitness_function(type_=…)`). The wrapper is tagged with `BYRON_TAG` and the type `fitness_function`, and recorded in `FITNESS_FUNCTIONS` under the module and the qualified name of the function.
+A decorator that registers a function as a fitness function: its result is converted to a [`FitnessABC`](../classes/fitness/FitnessABC.md) with `type_` ([`make_fitness`](../fitness/basic/make_fitness.md) by default), appended to a [`FitnessLog`](../fitness_log/FitnessLog.md) of the calls (`backend` and `max_log_size`), and returned. It can be used bare (`@fitness_function`) or with arguments (`@fitness_function(type_=…)`). The wrapper is tagged with `BYRON_TAG` and the type `fitness_function`, keeps `type_` as `to_fitness`, and is recorded in `FITNESS_FUNCTIONS` under the module and the qualified name of the function.
 
 ## Pseudocode
 
@@ -50,6 +50,8 @@ def fitness_function(
     # [step 4]
     wrapper._byron_ = BYRON_TAG
     wrapper.type = FITNESS_FUNCTION
+    # NOTE[GX]: for the default result of an evaluator (27-dec-2026)
+    wrapper.to_fitness = type_
 
     if func is None:
         # [step 5]

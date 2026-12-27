@@ -9,7 +9,7 @@
 
 ## Overview
 
-Runs an external command (no shell) and tells what it did as a [`DebugInfo`](DebugInfo.md). A non-zero exit status or a timeout is reported, never raised: the caller decides what a failed evaluation is worth (see [`_failure`](_failure.md)). Used by [`MakefileEvaluator`](MakefileEvaluator.md), [`ScriptEvaluator`](ScriptEvaluator.md) and [`ParallelScriptEvaluator`](ParallelScriptEvaluator.md).
+Runs an external command (no shell) and tells what it did as a [`DebugInfo`](DebugInfo.md). A non-zero exit status or a timeout is reported, never raised: the caller decides what a failed evaluation is worth (see [`_failure`](_failure.md)). Used by [`MakefileEvaluator`](MakefileEvaluator.md), [`PopulationScriptEvaluator`](PopulationScriptEvaluator.md) and [`ParallelScriptEvaluator`](ParallelScriptEvaluator.md).
 
 ## Pseudocode
 

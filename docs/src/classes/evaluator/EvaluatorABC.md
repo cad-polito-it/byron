@@ -3,33 +3,40 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`classes/evaluator.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/classes/evaluator.py) |
-| **Code time** | 22-Dec-2026 15:17:33 |
-| **Commit** | [`f79aede`](https://github.com/cad-polito-it/byron/commit/f79aedeabbc4ad7f367037f66e45efd0fe9ec698) *feat(sys)!: rename log_operators to operators_log and polish reports (plus uncommitted changes)* |
-| **Doc time** | 24-Dec-2026 14:00:13 |
+| **Code time** | 27-Dec-2026 14:47:20 |
+| **Commit** | [`a7c3e09b`](https://github.com/cad-polito-it/byron/commit/a7c3e09bdaccbb20a658f85cbb664cf8f42ebbc9) *feat(evaluator): save the fitness calls in the statistics* (plus uncommitted changes) |
+| **Doc time** | 27-Dec-2026 14:47:20 |
 
 ## Overview
 
 Abstract base class of the evaluators, which evaluate the individuals of a population that have no valid fitness and update them. A subclass implements `evaluate_population`; the base class makes instances callable, so `evaluator(population)` is the same call, and counts the evaluations in `fitness_calls`.
 
-The option `strip_phenotypes` reduces each phenotype to its bare lines (no header, no empty lines, no spaces around a line) before it reaches the fitness function; `max_workers` bounds the concurrent workers of evaluators that run in parallel (`None` lets the system choose). Evaluators that record their evaluations ([`PythonEvaluator`](PythonEvaluator.md), [`ParallelScriptEvaluator`](ParallelScriptEvaluator.md)) keep the number of evaluations, failures, fitness values and times, and print them as tables with `fitness_stats` and `time_stats`; a checkpoint saves them (`stats_to_json`), so that `byron time` and `byron fitness` can show a run that is over.
+The option `strip_phenotypes` reduces each phenotype to its bare lines (no header, no empty lines, no spaces around a line) before it reaches the fitness function; `max_workers` bounds the concurrent workers of evaluators that run in parallel (`None` lets the system choose). Evaluators that record their evaluations ([`PythonEvaluator`](PythonEvaluator.md), [`ParallelScriptEvaluator`](ParallelScriptEvaluator.md)) keep the number of evaluations, failures, fitness values and times, and print them as tables with `fitness_stats` and `time_stats`; a checkpoint saves them (`stats_to_json`), so that `byron checkpoint --time` and `byron checkpoint --fitness` can show a run that is over.
+
+The option `problems` saves the individuals whose evaluation fails, or looks suspicious, in a file: `True`, the name of the file, or a [`ProblemLog`](../problems/ProblemLog.md). See [problems](../../../problems.md).
 
 ## `__init__`
 
-Chooses how phenotypes are cooked (`strip_phenotypes` or identity), checks and stores `max_workers`, and creates the empty statistics.
+Chooses how phenotypes are cooked (`strip_phenotypes` or identity), checks and stores `max_workers`, creates the log of the problems, if asked for ([`_make_log`](../problems/_make_log.md)), and the empty statistics.
 
 ### Pseudocode
 
 ```text
-cook ← strip_phenotypes if option else identity   # [1]
-assert max_workers = ∅ or max_workers ≥ 1         # [2]
-store max_workers                                 # [2]
-times, failures, fitness ← ∅, 0, ∅; rng ← ∅       # [3]
+cook ← strip_phenotypes if option else identity      # [1]
+assert max_workers = ∅ or max_workers ≥ 1; store it  # [2]
+problems ← _make_log(problems)                       # [3]
+times, failures, fitness ← ∅, 0, ∅; rng ← ∅          # [4]
 ```
 
 ### Implementation
 
 ```python
-def __init__(self, strip_phenotypes=False, max_workers=None):
+def __init__(
+    self,
+    strip_phenotypes: bool = False,
+    max_workers: int | None = None,
+    problems: ProblemLog | str | Path | bool | None = None,
+) -> None:
     # [step 1]
     if strip_phenotypes:
         self.cook = EvaluatorABC.strip_phenotypes
@@ -39,7 +46,9 @@ def __init__(self, strip_phenotypes=False, max_workers=None):
     assert max_workers is None or check_value_range(max_workers, 1)
     self._max_workers = max_workers
     # [step 3]
-    # statistics, per instance
+    self._problems = _make_log(problems)
+    # [step 4]
+    # statistics, per instance: see _record_evaluation and stats
     self._eval_times: list[float] = list()
     self._eval_failures: int = 0
     self._eval_fitness: list[float] = list()
@@ -60,9 +69,34 @@ def fitness_calls(self) -> int:
     return self._fitness_calls
 ```
 
+## `extension`
+
+Property: the extension of the files with the phenotypes, with the dot, or an empty string if they are not written to files. A checkpoint saves it, so that `byron checkpoint` can name the exported programs.
+
+```python
+@property
+def extension(self) -> str:
+    return Path(getattr(self, '_filename', '')).suffix
+```
+
 ## `__call__`
 
-Magic method: calls `evaluate_population`.
+Magic method: calls `evaluate_population`, then saves the log of the problems, with the comment symbol of the population, also when an exception stops the run.
+
+### Implementation
+
+```python
+def __call__(self, population: Population) -> None:
+    if self._problems is not None:
+        self._problems.comment = population.population_extra_parameters.get('_comment')
+    try:
+        self.evaluate_population(population)
+    finally:
+        # NOTE[GX]: here, so that the problems are saved even if they stop
+        # the run (27-dec-2026)
+        if self._problems is not None:
+            self._problems.save()
+```
 
 ## `_record_evaluation`
 
@@ -83,12 +117,13 @@ def _record_evaluation(self, elapsed, failed, fitness=None):
 
 ## `stats_to_json`
 
-Returns the statistics (name, fitness calls, times, failures, fitness values) as JSON-able data, to be saved in a checkpoint.
+Returns the statistics (name, extension of the files, fitness calls, times, failures, fitness values) as JSON-able data, to be saved in a checkpoint.
 
 ```python
 def stats_to_json(self) -> dict:
     return {
         'name': str(self),
+        'extension': self.extension,
         # NOTE[GX]: save the fitness calls too (27-dec-2026)
         'calls': self._fitness_calls,
         'times': list(self._eval_times),
@@ -297,21 +332,20 @@ def tokenize(raw_dump: str) -> str:
 
 ## `_fallback`
 
-Gives the result of a failed external evaluation: the `default_result` of the evaluator, logged at DEBUG. Without one it logs the error and raises `ValueError`, so a failure is never silently turned into a fitness.
+Gives the result of a failed external evaluation: the `default_result` of the evaluator, logged at DEBUG. Without one it logs the error and raises `ValueError`, from `cause` if the output was unreadable, so a failure is never silently turned into a fitness.
 
 ### Pseudocode
 
 ```text
-default ← self._default_result, or ''              # [1]
-details ← command, cwd, reason, stderr             # [1]
-if default: log at DEBUG; return default           # [2]
-log the error; raise ValueError                    # [3]
+default ← self._default_result, or ''; details ← command, cwd, reason, stderr  # [1]
+if default: log at DEBUG; return default                                       # [2]
+log the error; raise ValueError                                                # [3]
 ```
 
 ### Implementation
 
 ```python
-def _fallback(self, what, reason, result) -> str:
+def _fallback(self, what: object, reason: str, result: DebugInfo, cause: Exception | None = None) -> str:
     # [step 1]
     default_result = getattr(self, '_default_result', '')
     details = f"command \"{result.cmdline}\" in {result.cwd}: {reason}\n---\n{result.stderr}\n---"
@@ -327,5 +361,120 @@ def _fallback(self, what, reason, result) -> str:
     raise ValueError(
         f"{self} failed to evaluate {what} ({reason}): expected exit status 0 and a result"
         + " — set 'default_result' to tolerate failing evaluations"
-    )
+    ) from cause
+```
+
+## `_record_problem`
+
+Records a problem in the log, if there is one, with [`ProblemLog.record`](../problems/ProblemLog.md).
+
+### Implementation
+
+```python
+def _record_problem(
+    self, kind: str, reason: str, individuals: Sequence[tuple[Individual, str, str]], **details: Any
+) -> None:
+    if self._problems is not None:
+        self._problems.record(kind, reason, individuals, evaluator=self, **details)
+```
+
+## `_record_success`
+
+Called after an evaluation gave a fitness: records its time, and looks for the problems that do not change the fitness, which are `nan` and, on request, `stderr` and those reported by the function `check` of the user. Without a time of its own (`seconds` is `None`), the evaluation is part of a batch: only the fitness is checked.
+
+### Pseudocode
+
+```text
+if there is no log: return                                    # [1]
+record the time, if known                                     # [2]
+if the fitness has a NaN: record nan                          # [3]
+if asked, and there is output on stderr: record stderr        # [4]
+kind ← check(phenotype, fitness, result); if kind: record it  # [5]
+```
+
+### Implementation
+
+```python
+def _record_success(
+    self,
+    individual: tuple[Individual, str, str],
+    generation: int,
+    *,
+    seconds: float | None = None,
+    result: DebugInfo | None = None,
+) -> None:
+    # [step 1]
+    log = self._problems
+    if log is None:
+        return
+    # [step 2]
+    if seconds is not None:
+        log.record_time(seconds, *individual)
+    fitness, phenotype = individual[0].fitness, individual[1]
+    details = {'generation': generation, 'result': result, 'seconds': seconds}
+    # [step 3]
+    if _has_nan(fitness):
+        self._record_problem('nan', f"the fitness is {fitness}", [individual], **details)
+    # with no time of its own, the output is not of this individual only
+    # [step 4]
+    if log.stderr and seconds is not None and result is not None and result.stderr.strip():
+        self._record_problem('stderr', "output on standard error", [individual], **details)
+    # [step 5]
+    if log.check is not None and (kind := log.check(phenotype, fitness, result)):
+        self._record_problem(kind, "reported by the check of the user", [individual], **details)
+```
+
+## `_evaluate_result`
+
+Sets the fitness of an individual from the outcome of the command that evaluated it alone: used by [`MakefileEvaluator`](MakefileEvaluator.md) and [`ParallelScriptEvaluator`](ParallelScriptEvaluator.md). An output that `parse` cannot read is a failure as any other (`bad-output`).
+
+### Pseudocode
+
+```text
+problem ← _failure(result)                                              # [1]
+if none: fitness ← parse(stdout); on error, problem ← bad-output        # [2]
+record the evaluation in the statistics, if asked                       # [3]
+if no problem: set the fitness; _record_success                         # [4]
+else: record the time and the problem; fitness ← parse(_fallback(...))  # [5]
+```
+
+### Implementation
+
+```python
+def _evaluate_result(
+    self,
+    individual: tuple[Individual, str, str],
+    result: DebugInfo,
+    generation: int,
+    parse: Callable[[str], FitnessABC] = _parse_output,
+    *,
+    has_statistics: bool = True,
+) -> None:
+    ind = individual[0]
+    fitness, cause = None, None
+    # [step 1]
+    problem = _failure(result)
+    # [step 2]
+    if problem is None:
+        try:
+            fitness = parse(result.stdout)
+        except Exception as error:
+            # NOTE[GX]: an unreadable output is a failure as any other,
+            # that the default result tolerates (27-dec-2026)
+            problem, cause = ('bad-output', f"unreadable output, {error}"), error
+    # [step 3]
+    if has_statistics:
+        # before _fallback, which may raise
+        self._record_evaluation(result.elapsed, problem is not None, fitness)
+    # [step 4]
+    if problem is None:
+        assert fitness is not None
+        ind.fitness = fitness
+        self._record_success(individual, generation, seconds=result.elapsed, result=result)
+    else:
+        # [step 5]
+        if self._problems is not None:
+            self._problems.record_time(result.elapsed, *individual)
+        self._record_problem(*problem, [individual], result=result, generation=generation)
+        ind.fitness = parse(self._fallback(ind, problem[1], result, cause))
 ```

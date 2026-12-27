@@ -201,6 +201,8 @@ def fitness_function(
 
     wrapper._byron_ = BYRON_TAG
     wrapper.type = FITNESS_FUNCTION
+    # NOTE[GX]: for the default result of an evaluator (27-dec-2026)
+    wrapper.to_fitness = type_
 
     if func is None:
         # called with args... let's roll again

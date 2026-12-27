@@ -36,7 +36,7 @@ def test_evaluators() -> None:
     evaluators.append(byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True))
     evaluators.append(byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend='thread_pool'))
     evaluators.append(byron.evaluator.PythonEvaluator(fitness, strip_phenotypes=True, backend='joblib'))
-    evaluators.append(byron.evaluator.ScriptEvaluator('./onemax-shell.sh', args=['-f']))
+    evaluators.append(byron.evaluator.PopulationScriptEvaluator('./onemax-shell.sh', args=['-f']))
     evaluators.append(byron.evaluator.MakefileEvaluator('genome.dat', required_files=['onemax-shell.sh']))
 
     populations = list()

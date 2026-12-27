@@ -32,6 +32,7 @@ from byron.classes.evaluator import (
     EvaluatorABC as EvaluatorABC,
     MakefileEvaluator as MakefileEvaluator,
     ParallelScriptEvaluator as ParallelScriptEvaluator,
+    PopulationScriptEvaluator as PopulationScriptEvaluator,
     PythonEvaluator as PythonEvaluator,
-    ScriptEvaluator as ScriptEvaluator,
 )
+from byron.classes.problems import ProblemLog as ProblemLog

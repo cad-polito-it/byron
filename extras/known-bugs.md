@@ -152,7 +152,7 @@ By reading the code: `Individual._dump_node_recursive` ([individual.py:968](src/
 
 ### W5. Two evaluators do not record statistics
 
-`MakefileEvaluator` and `ScriptEvaluator` never call `_record_evaluation`, so `fitness_stats()` and `time_stats()` print empty tables for them, and a checkpoint saves empty statistics; only `PythonEvaluator` and `ParallelScriptEvaluator` record them, as the docstring of `EvaluatorABC` says ([evaluator.py](src/byron/classes/evaluator.py)).
+`MakefileEvaluator` and `PopulationScriptEvaluator` never call `_record_evaluation`, so `fitness_stats()` and `time_stats()` print empty tables for them, and a checkpoint saves empty statistics; only `PythonEvaluator` and `ParallelScriptEvaluator` record them, as the docstring of `EvaluatorABC` says ([evaluator.py](src/byron/classes/evaluator.py)).
 
 ### W6. The cache of `get_parent_frame_dictionary` is never reused
 

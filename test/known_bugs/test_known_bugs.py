@@ -292,14 +292,14 @@ def test_m6_failing_script_evaluator(onemax_frame: type, tmp_path: Path, monkeyp
     monkeypatch.chdir(tmp_path)
     script = _script(tmp_path, 'exit 1')
     with pytest.raises(ValueError, match='default_result'):
-        byron.evaluator.ScriptEvaluator(script)(_failing_population(onemax_frame))
+        byron.evaluator.PopulationScriptEvaluator(script)(_failing_population(onemax_frame))
     assert list(tmp_path.glob('phenotype_*')) == []
     population = _failing_population(onemax_frame)
-    byron.evaluator.ScriptEvaluator(script, default_result='-1')(population)
+    byron.evaluator.PopulationScriptEvaluator(script, default_result='-1')(population)
     assert all(float(i.fitness) == -1 for i in population.individuals)
     # one line of results for three individuals
     population = _failing_population(onemax_frame)
-    byron.evaluator.ScriptEvaluator(_script(tmp_path, 'echo 1'), default_result='-1')(population)
+    byron.evaluator.PopulationScriptEvaluator(_script(tmp_path, 'echo 1'), default_result='-1')(population)
     assert all(float(i.fitness) == -1 for i in population.individuals)
 
 

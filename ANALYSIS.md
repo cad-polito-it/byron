@@ -166,7 +166,7 @@ Selection pressure comes from (μ+λ) truncation and from the parent tournaments
 
 - `PythonEvaluator` invokes a registered Python fitness function sequentially, in a thread pool, or in joblib processes;
 - `MakefileEvaluator` runs `make` in a temporary directory for each individual, in parallel threads;
-- `ScriptEvaluator` writes all phenotypes to files and calls a script once;
+- `PopulationScriptEvaluator` writes all phenotypes to files and calls a script once;
 - `ParallelScriptEvaluator` runs a script in a temporary directory for each individual, and can assign a default result when the script fails;
 - the `strip_phenotypes` option removes the header, blank lines, and surrounding spaces from phenotypes (the result is still multi-line).
 
