@@ -46,6 +46,7 @@ def no_bars(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     output.
     """
     monkeypatch.setattr(byron_logging, '_draw_bars', True)
+    monkeypatch.setattr(byron_logging, '_no_bars_reason', '')
     level = byron_logging.get_level()
     byron_logging.set_level(byron_logging.INFO)
     byron_logging.reset()
@@ -342,23 +343,23 @@ class _Terminal(io.StringIO):
 
 
 @pytest.mark.parametrize(
-    'output, interactive, notebook_mode, drawn',
+    'output, interactive, notebook_mode, reason',
     [
-        (_Terminal, True, False, True),
-        (_Terminal, False, False, False),  # e.g., a dumb terminal
-        (io.StringIO, True, False, False),  # redirected, with FORCE_COLOR
-        (_Terminal, True, True, False),
+        (_Terminal, True, False, ''),
+        (_Terminal, False, False, 'non-interactive terminal'),  # e.g., dumb
+        (io.StringIO, True, False, 'redirected output'),  # with FORCE_COLOR
+        (_Terminal, True, True, 'in a notebook'),
     ],
 )
 def test_setup_logger_decides_to_draw(
-    monkeypatch: pytest.MonkeyPatch, output: type, interactive: bool, notebook_mode: bool, drawn: bool
+    monkeypatch: pytest.MonkeyPatch, output: type, interactive: bool, notebook_mode: bool, reason: str
 ) -> None:
     """The bars are drawn only on a console, as found by setup_logger."""
     monkeypatch.setattr(sys, 'stdout', output())
     monkeypatch.setattr(byron_logging._console, 'is_interactive', interactive)
     monkeypatch.setattr(byron_logging, 'notebook_mode', notebook_mode)
     byron_logging.setup_logger()
-    assert byron_logging._draw_bars == drawn
+    assert (byron_logging._draw_bars, byron_logging._no_bars_reason) == (not reason, reason)
 
 
 def test_setup_logger_without_force_sets_the_flags(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -515,6 +516,40 @@ def test_welcome_is_printed_on_stderr(flags: tuple[str, ...]) -> None:
     assert result.stderr.startswith('This is Byron')
     assert result.stderr.splitlines()[-1].startswith('Env:')
     assert not result.stdout
+
+
+@pytest.mark.parametrize(
+    'level, reason, handled, expected',
+    [
+        ('INFO', '', True, 'Level INFO · showing progress bars'),
+        ('INFO', 'in a notebook', True, 'Level INFO · not showing progress bars (in a notebook)'),
+        ('INFO', 'redirected output', True, 'Level INFO · not showing progress bars (redirected output)'),
+        ('WARNING', 'in a notebook', True, 'Level WARNING · not showing progress bars'),
+        ('INFO', '', False, 'Level INFO (⚠️ not handled by Byron) · showing progress bars'),
+    ],
+)
+def test_log_description(
+    monkeypatch: pytest.MonkeyPatch, level: str, reason: str, handled: bool, expected: str
+) -> None:
+    """The welcome tells the level, the handler and the progress bars."""
+    byron_logging.set_level(level)
+    monkeypatch.setattr(byron_logging, '_no_bars_reason', reason)
+    if not handled:
+        monkeypatch.setattr(byron_logging.logger, 'handlers', [])
+    assert byron._log_description() == 'Log:  ' + expected
+
+
+@pytest.mark.parametrize(('encoding', 'symbol'), [('utf-8', '⚠️'), ('cp1252', '!!')])
+def test_welcome_warns_if_not_handled(monkeypatch: pytest.MonkeyPatch, encoding: str, symbol: str) -> None:
+    """The warning follows the level, with a symbol the stream can encode."""
+    monkeypatch.setattr(byron_logging.logger, 'handlers', [])
+    raw = io.BytesIO()
+    stream = io.TextIOWrapper(raw, encoding=encoding)
+    byron.welcome(file=stream)
+    stream.flush()
+    lines = raw.getvalue().decode(encoding).splitlines()
+    assert lines[2].startswith('Mode: ')
+    assert lines[3].startswith('Log:  Level ') and f' ({symbol} not handled by Byron) · ' in lines[3]
 
 
 def test_welcome_on_a_file(capsys: pytest.CaptureFixture[str]) -> None:

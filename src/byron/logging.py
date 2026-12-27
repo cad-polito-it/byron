@@ -229,8 +229,10 @@ _own_level: int | None = None
 # messages are stripped of their markup (see `_strip_markup`)
 _rich_is_active = False
 
-# True if the progress bars are drawn, rather than logged; set by setup_logger
+# True if the progress bars are drawn, rather than logged, and why they are
+# not; set by setup_logger
 _draw_bars = False
+_no_bars_reason = 'logging not set up'
 
 # Alternative symbols: ⍄ ┊
 # NOTE[GX]: a RichHandler on the shared console in notebooks too, so that
@@ -288,7 +290,7 @@ def setup_logger(force: bool = True) -> None:
         did. With False, as `import byron` calls it, a logging already set up
         is left as it is, with a friendly warning after a bare `import byron`.
     """
-    global _draw_bars, _own_level, _rich_is_active
+    global _draw_bars, _no_bars_reason, _own_level, _rich_is_active
     # NOTE[GX]: `force` tells whether to take control of a logging that the
     # application has already set up; the flags are set, and the warnings
     # issued, in any case (27-dec-2026)
@@ -304,7 +306,15 @@ def setup_logger(force: bool = True) -> None:
     # notebook, not in a dumb terminal, and not when the output is redirected;
     # `isatty` since FORCE_COLOR makes Rich take a file for a terminal
     # (27-dec-2026)
-    _draw_bars = not notebook_mode and _console.is_interactive and _console.file.isatty()
+    if notebook_mode:
+        _no_bars_reason = 'in a notebook'
+    elif not _console.file.isatty():
+        _no_bars_reason = 'redirected output'
+    elif not _console.is_interactive:
+        _no_bars_reason = 'non-interactive terminal'
+    else:
+        _no_bars_reason = ''
+    _draw_bars = not _no_bars_reason
     # NOTE[GX]: the Python warnings are no longer captured on the logger
     # 'py.warnings' (logging.captureWarnings): Python shows them as usual
     # (19-dec-2026)

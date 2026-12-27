@@ -194,6 +194,29 @@ def _settings_description() -> str:
     return f'Mode: {paranoia}, {friendly} friendly warnings · {name} profile{guessed}'
 
 
+def _log_description(symbol: str = '⚠️') -> str:
+    """One line on the logging: level, handler and progress bars.
+
+    Parameters
+    ----------
+    symbol
+        The mark of the warning, shown if Byron's handler is not attached to
+        the logger 'byron'.
+    """
+    # NOTE[GX]: new, for the welcome (27-dec-2026)
+    from logging import getLevelName
+
+    level = logging.logger.getEffectiveLevel()  # maybe set on the root logger
+    handled = logging._handler in logging.logger.handlers
+    warning = '' if handled else f' ({symbol} not handled by Byron)'
+    bars = 'showing progress bars'
+    if level > logging.INFO:
+        bars = 'not ' + bars  # the level already says why
+    elif logging._no_bars_reason:
+        bars = f'not {bars} ({logging._no_bars_reason})'
+    return f'Log:  Level {getLevelName(level)}{warning} · {bars}'
+
+
 def welcome(*, file: TextIO | None = None) -> None:
     """Prints the welcome banner.
 
@@ -213,20 +236,29 @@ def welcome(*, file: TextIO | None = None) -> None:
     v, d = __version__.rsplit(".", maxsplit=1)
     # the symbol © in the text shown; __copyright__ keeps (c)
     copyright_ = __copyright__.replace('(c)', '©')
-    from rich.markup import escape as escape_markup
-
     # NOTE[GX]: the mode, the host and the environment, one per line
     # (27-dec-2026)
-    details = [_settings_description(), *_machine_description()]
+    # NOTE[GX]: a line on the logging; a stream that cannot encode the symbol,
+    # e.g., redirected on Windows, gets '!!' (27-dec-2026)
+    from sys import stderr, stdout
+
+    from rich.markup import escape as escape_markup
+
+    try:
+        symbol = '⚠️'
+        symbol.encode(getattr(file or stderr, 'encoding', None) or 'utf-8')
+    except (LookupError, UnicodeEncodeError):
+        symbol = '!!'
+    details = [_settings_description(), _log_description(symbol), *_machine_description()]
     # NOTE[GX]: the labels are dimmed (27-dec-2026)
-    labels = re.compile('^(Mode:|Host:|Env:)')
+    labels = re.compile('^(Mode:|Log:|Host:|Env:)')
     __welcome__ = "\n".join(
         [
             f'[bold]This is Byron v{v} [italic]"{__codename__}"[/italic] ({d} @ {__date__})[/]',
             f"[bold]{copyright_}[/]",
             *(labels.sub(r'[dim]\1[/]', escape_markup(line)) for line in details),
         ]
-    )
+    ).replace('not handled by Byron', '[u]not[/u] handled by Byron')
 
     if notebook_mode and file is None:
         # NOTE[GX]: show the portrait of Lord Byron beside the text, as HTML
@@ -241,7 +273,7 @@ def welcome(*, file: TextIO | None = None) -> None:
             f'<b>This is Byron v{escape(v)} <i>"{escape(__codename__)}"</i> ({escape(d)} @ {escape(__date__)})</b>'
             + f'<br><b>{escape(copyright_)}</b>'
             + ''.join('<br>' + labels.sub(r'<span style="opacity: 0.6">\1</span>', escape(line)) for line in details)
-        )
+        ).replace('not handled by Byron', '<u>not</u> handled by Byron')
         display(
             HTML(
                 '<div style="display: flex; align-items: center; gap: 1em;">'
@@ -251,8 +283,6 @@ def welcome(*, file: TextIO | None = None) -> None:
             )
         )
     else:
-        from sys import stderr, stdout
-
         from rich.console import Console
 
         stdout.flush()  # keeps the order with what was printed before
