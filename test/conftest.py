@@ -6,6 +6,7 @@
 # v1.2 / December 2026 / Claude Code (CC)
 
 import os
+import sys
 from collections import defaultdict
 from collections.abc import Iterator
 
@@ -14,6 +15,9 @@ import pytest
 # NOTE[GX]: the output must not depend on the terminal of who runs the tests:
 # a fixed width and no colors, set before Rich creates its consoles; the
 # subprocesses of the tests inherit both (25-dec-2026)
+# NOTE[GX]: pytest reads COLUMNS too, and drew for 200 columns on any terminal:
+# keep the user's COLUMNS, to give its reporter the real width (27-dec-2026)
+USER_COLUMNS = os.environ.get('COLUMNS', '')
 os.environ.pop('FORCE_COLOR', None)
 os.environ.update(COLUMNS='200', TTY_COMPATIBLE='0')
 
@@ -37,6 +41,18 @@ def pytest_configure(config: pytest.Config) -> None:
     import byron
 
     byron.setup_logger()
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    # the reporter has not written its header yet, and stdout is no longer
+    # captured, as it is while this file is loaded
+    width = int(USER_COLUMNS) if USER_COLUMNS.isdecimal() else 0
+    if not width:
+        try:
+            width = os.get_terminal_size(sys.__stdout__.fileno()).columns
+        except (AttributeError, ValueError, OSError):  # not a terminal
+            width = 80
+    session.config.get_terminal_writer().fullwidth = width
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
