@@ -216,7 +216,12 @@ def _signal_name(returncode: int) -> str | None:
     ``128 + n``.
     """
     number = -returncode if returncode < 0 else returncode - 128
-    return signal.Signals(number).name if number in {s.value for s in signal.valid_signals() if s} else None
+    # NOTE[CC]: fix a crash on Linux, where `valid_signals()` also gives plain
+    # ints, with no `.value`, for the real-time signals (27-dec-2026)
+    try:
+        return signal.Signals(number).name
+    except ValueError:
+        return None
 
 
 def _failure(result: DebugInfo) -> tuple[str, str] | None:
