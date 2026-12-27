@@ -596,6 +596,7 @@ def test_resume_from_an_estimator_checkpoint(tmp_path: Path) -> None:
         'operator_picker_init',
         'parameter_picker',
         'evaluator_stats',
+        'run',
     }
 
 

@@ -11,15 +11,19 @@ are covered by `test/known_bugs/test_known_bugs.py`.
 import json
 import logging
 import re
+from pathlib import Path
+from time import perf_counter_ns
 
 import pytest
 from conftest import reset_operator_statistics
 from rich.console import Console
 
 import byron
+from byron import logging as byron_logging
 from byron.classes.individual import Individual
 from byron.classes.population import Population
 from byron.ea.parameter_picker import ParameterPicker
+from byron.ea.simple_ea import _run_summary, _RunTotals
 from byron.registry import operator_key
 from byron.user_messages import ByronError, ByronOperatorFailure
 
@@ -222,6 +226,7 @@ def test_no_max_generation_runs_until_the_fitness(top_frame: type, evaluator: by
 
 INDIVIDUAL = r"𝐢\d+ ⚝\d+ ┈ \S+Ƒ ┈ Δ𝐻 [+-]\d+\.\d{4}$"
 POPULATION = r"Gen \d+ ┈ 𝐻 \d+\.\d{4} ┈ σ \d+\.\d{3} ┈ 🧬 \d+/\d+ ┈ .*f\(\) [\d,]+ ┈ ⌛ \d+:\d\d:\d\d\.\d\d"
+COMPLETED = r"Gen \d+ \(\w+\) ┈ 🧬 \d+/\d+ ┈ 𝐻 \d+\.\d{4}$"
 
 
 def logged(caplog: pytest.LogCaptureFixture, mark: str) -> list[str]:
@@ -233,12 +238,21 @@ def test_simple_ea_log(
     top_frame: type, evaluator: byron.evaluator.PythonEvaluator, caplog: pytest.LogCaptureFixture
 ) -> None:
     """One format for an individual and one for the population."""
+    byron_logging.LOG_LAPSES.clear()  # the previous tests may silence this one
     with caplog.at_level(logging.INFO, logger='byron'):
         population = run(top_frame, evaluator, max_fitness=None, parameters={'max_generation': 2})
     assert re.search(INDIVIDUAL, logged(caplog, '🍀')[0])
+    assert re.search(POPULATION + r" \(last \d+\.\d\ds\)$", logged(caplog, 'σ')[0])
     [completed] = logged(caplog, '🍦')
-    assert re.search(POPULATION + r" \(last \d+\.\d\ds\)$", completed)
-    assert "Gen 2 " in completed and "👍" in completed
+    assert re.search(COMPLETED, completed) and "Gen 2 (max_generation)" in completed
+    [evaluations] = logged(caplog, '/call')
+    assert re.search(r"SimpleEA: ⌛ 0:00:\d\d\.\d\d ┈ f\(\) [\d,]+ ┈ \S+ \S+/call ┈ [\d,.]+ calls/s", evaluations)
+    # the outcomes add up to the calls
+    [outcomes] = logged(caplog, 'Genetic operators')
+    counts = re.fullmatch(r"SimpleEA: Genetic operators: 👍([\d,]+) 👎([\d,]+) 😐([\d,]+) ❌([\d,]+)", outcomes)
+    assert counts is not None
+    calls = sum(op.stats.calls for op in byron.status.get_operators() if op.num_parents is not None)
+    assert sum(int(c.replace(',', '')) for c in counts.groups()) == calls > 0
     [best] = logged(caplog, '🏆')
     assert re.search(INDIVIDUAL, best) and f"𝐢{population[0].id} " in best
 
@@ -246,5 +260,115 @@ def test_simple_ea_log(
     with caplog.at_level(logging.INFO, logger='byron'):
         run(top_frame, evaluator, population=population, max_fitness=None, parameters={'max_generation': 2})
     assert re.search(INDIVIDUAL, logged(caplog, 'Resumed')[0])
-    # no generation is run: no outcomes, and no time of the last one
-    assert re.search(POPULATION + "$", logged(caplog, '🍦')[0])
+    # no generation is run: the totals are those of the previous run
+    assert re.search(COMPLETED, logged(caplog, '🍦')[0])
+    assert logged(caplog, 'Genetic operators') == [outcomes]
+
+
+@pytest.mark.parametrize(
+    'reason, kwargs',
+    [
+        ('stopper', {'stopper': lambda p: p.generation >= 1}),
+        ('max_generation', {'max_fitness': None}),
+        ('max_fitness', {'max_fitness': 0.0}),
+    ],
+)
+def test_the_log_tells_why_the_run_stopped(
+    reason: str,
+    kwargs: dict,
+    top_frame: type,
+    evaluator: byron.evaluator.PythonEvaluator,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.INFO, logger='byron'):
+        run(top_frame, evaluator, **kwargs)
+    assert f" ({reason}) ┈ " in logged(caplog, '🍦')[0]
+
+
+def test_the_totals_leave_out_the_previous_runs(top_frame: type) -> None:
+    """An evaluator used twice does not mix the two runs."""
+    evaluator = byron.evaluator.PythonEvaluator(onemax, strip_phenotypes=True)
+    first = run(top_frame, evaluator, max_fitness=None).ea_state['run']
+    calls = evaluator.fitness_calls
+    assert first['fitness_calls'] == first['timed_calls'] == calls
+    second = run(top_frame, evaluator, max_fitness=None).ea_state['run']
+    assert second['fitness_calls'] == evaluator.fitness_calls - calls > 0
+
+
+def test_the_totals_go_on_when_resuming(top_frame: type, tmp_path: Path) -> None:
+    """The time, the evaluations and the outcomes of all the sessions."""
+    path = tmp_path / 'checkpoint.json'
+    first = byron.evaluator.PythonEvaluator(onemax, strip_phenotypes=True)
+    saved = run(top_frame, first, max_fitness=None, checkpoint_file=path, parameters={'max_generation': 2})
+    before = saved.ea_state['run'] | {'elapsed': 1000.0}
+    data = json.loads(path.read_text(encoding='utf-8'))
+    data['ea_state']['run'] = before
+    path.write_text(json.dumps(data), encoding='utf-8')
+
+    second = byron.evaluator.PythonEvaluator(onemax, strip_phenotypes=True)
+    after = run(top_frame, second, max_fitness=None, checkpoint_file=path, resume=True).ea_state['run']
+    assert 1000 < after['elapsed'] < 1100
+    assert after['fitness_calls'] == after['timed_calls'] == second.fitness_calls > before['fitness_calls']
+    # three more generations of 10 calls that work
+    worked = [t['operator_calls'] - t['aborts'] for t in (before, after)]
+    assert worked == [20, 50]
+    assert after['machines'] == before['machines'] and len(after['machines']) == 1
+
+
+@pytest.mark.parametrize('machine', ['same', 'other', None])
+def test_a_different_machine_gives_a_warning(
+    machine: str | None, top_frame: type, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """None is an older checkpoint, without the totals."""
+    path = tmp_path / 'checkpoint.json'
+    evaluator = byron.evaluator.PythonEvaluator(onemax, strip_phenotypes=True)
+    run(top_frame, evaluator, max_fitness=None, checkpoint_file=path, parameters={'max_generation': 1})
+    data = json.loads(path.read_text(encoding='utf-8'))
+    if machine is None:
+        del data['ea_state']['run'], data['ea_state']['evaluator_stats']['calls']
+    elif machine == 'other':
+        data['ea_state']['run']['machines'] = ['Abacus, 1 core']
+    path.write_text(json.dumps(data), encoding='utf-8')
+
+    # the mark at the end stays when the run is resumed again
+    for limit, warnings in ((2, 1), (3, 0)):
+        caplog.clear()
+        evaluator = byron.evaluator.PythonEvaluator(onemax, strip_phenotypes=True)
+        with caplog.at_level(logging.INFO, logger='byron'):
+            run(
+                top_frame,
+                evaluator,
+                max_fitness=None,
+                checkpoint_file=path,
+                resume=True,
+                parameters={'max_generation': limit},
+            )
+        changed = [r for r in caplog.records if 'the machine changed' in r.getMessage()]
+        assert [r.levelno for r in changed] == [logging.WARNING] * (warnings if machine == 'other' else 0)
+        assert len(logged(caplog, '⚠️ 2 machines')) == (machine == 'other')
+
+
+@pytest.mark.parametrize(
+    'timed, expected',
+    [
+        ((200, 300.0, 50), "f() 200 (50 failed, 25%) ┈ 1.50 s/call ┈ 2.0 calls/s (3.0× parallel)"),
+        ((200, 50.0, 0), "f() 200 ┈ 250.00 ms/call ┈ 2.0 calls/s"),
+        # an evaluator that records neither times nor failures
+        ((0, 0.0, 0), "f() 200 ┈ 2.0 calls/s"),
+    ],
+)
+def test_summary_of_the_evaluations(
+    timed: tuple[int, float, int], expected: str, top_frame: type, evaluator: byron.evaluator.PythonEvaluator
+) -> None:
+    population = run(top_frame, evaluator, max_fitness=None, parameters={'max_generation': 0})
+    calls, seconds, failed = timed
+    saved = {
+        'elapsed': 100.0,
+        'fitness_calls': 200,
+        'timed_calls': calls,
+        'timed_seconds': seconds,
+        'failed_calls': failed,
+    }
+    totals = _RunTotals(evaluator, population.operators, perf_counter_ns(), saved)
+    # whole seconds after the first minute
+    assert _run_summary(population, totals, 'stopper')[1] == f"⌛ 0:01:40 ┈ {expected}"

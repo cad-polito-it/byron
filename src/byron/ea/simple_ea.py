@@ -35,6 +35,7 @@ __all__ = ['simple_ea']
 from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import timedelta
+from functools import cache
 from inspect import signature
 from pathlib import Path
 from time import perf_counter_ns
@@ -42,7 +43,7 @@ from time import perf_counter_ns
 import byron.classes.frame  # noqa: F401
 import byron.operators  # noqa: F401
 from byron import logging as byron_logging
-from byron.classes.evaluator import EvaluatorABC
+from byron.classes.evaluator import EvaluatorABC, _format_seconds
 from byron.classes.fitness import FitnessABC
 from byron.classes.macro import Macro
 from byron.classes.population import Population
@@ -119,13 +120,147 @@ def _population_summary(
     ]
     if outcomes:
         successes, failures, aborts = outcomes
-        data.append(f"👍{successes:,} 👎{failures:,} ✗{aborts:,}")
+        data.append(f"👍{successes:,} 👎{failures:,} ❌{aborts:,}")
     data.append(f"f() {evaluator.fitness_calls:,}")
     time = f"⌛ {_elapsed(start)}"
     if generation_start is not None:
         time += f" (last {(perf_counter_ns() - generation_start) / 1e9:.2f}s)"
     data.append(time)
     return ' ┈ '.join(data)
+
+
+@cache
+def _machine_signature() -> str:
+    """Describes the hardware of this machine: processor, cores and memory.
+
+    The network name is left out: it may change, and a checkpoint that is
+    shared would disclose it.
+    """
+    from byron import _machine_description  # not complete when this is loaded
+
+    return _machine_description()[0].removeprefix('Host: ')
+
+
+# NOTE[GX]: new, the totals of the whole run, saved in the checkpoints, for the
+# summary at the end (27-dec-2026)
+class _RunTotals:
+    """The totals of a run, over all its sessions if it was resumed.
+
+    The evaluator and the operators may have been used before the run, so the
+    totals are those saved by the previous sessions, plus what the counters
+    gained since the object was created.
+
+    Parameters
+    ----------
+    evaluator : EvaluatorABC
+        The evaluator of the run.
+    operators : Sequence of Callable
+        The genetic operators of the run, without the initializers.
+    start : int
+        When the session started, from `perf_counter_ns`.
+    saved : dict, optional
+        The totals of the previous sessions, from `to_json`.
+
+    Attributes
+    ----------
+    start
+        When the run would have started, had it never been interrupted.
+    machines
+        The machines used, in order, see `_machine_signature`.
+    """
+
+    def __init__(
+        self, evaluator: EvaluatorABC, operators: Sequence[Callable], start: int, saved: dict | None = None
+    ) -> None:
+        saved = saved or dict()
+        self._evaluator = evaluator
+        self._operators = operators
+        self.start = start - round(saved.get('elapsed', 0) * 1e9)
+        self._base = {k: v - saved.get(k, 0) for k, v in self._counters().items()}
+        self.machines: list[str] = list(saved.get('machines', ()))
+        machine = _machine_signature()
+        if self.machines and self.machines[-1] != machine:
+            byron_logging.warning(
+                "SimpleEA: the machine changed: expected %s, found %s"
+                + " — the final statistics on time could be meaningless",
+                self.machines[-1],
+                machine,
+            )
+        if not self.machines or self.machines[-1] != machine:
+            self.machines.append(machine)
+
+    def _counters(self) -> dict[str, float]:
+        """The current counters of the evaluator and of the operators."""
+        stats = [op.stats for op in self._operators]
+        return {
+            'fitness_calls': self._evaluator.fitness_calls,
+            # only some evaluators record times and failures
+            'timed_calls': len(self._evaluator._eval_times),
+            'timed_seconds': sum(self._evaluator._eval_times),
+            'failed_calls': self._evaluator._eval_failures,
+            'operator_calls': sum(s.calls for s in stats),
+            'successes': sum(s.successes for s in stats),
+            'failures': sum(s.failures for s in stats),
+            'aborts': sum(s.aborts for s in stats),
+        }
+
+    def to_json(self) -> dict:
+        """The totals so far, as JSON-able data."""
+        totals = {k: v - self._base[k] for k, v in self._counters().items()}
+        return {'elapsed': (perf_counter_ns() - self.start) / 1e9, 'machines': list(self.machines)} | totals
+
+
+def _run_summary(population: Population, totals: _RunTotals, reason: str) -> list[str]:
+    """Describes a whole run, once it is over.
+
+    Parameters
+    ----------
+    population : Population
+        The last population.
+    totals : _RunTotals
+        The totals of the run.
+    reason : str
+        Why the run stopped.
+
+    Returns
+    -------
+    list of str
+        Three lines: the last population, the time with the evaluations, and
+        the outcomes of the genetic operators.
+    """
+    t = totals.to_json()
+    last = [
+        f"Gen {population.generation:,} ({reason})",
+        # equal individuals have the same genotype
+        f"🧬 {len(set(population.individuals))}/{len(population)}",
+        f"𝐻 {population.entropy:.4f}",
+    ]
+
+    elapsed = _elapsed(totals.start)
+    # the decimals are noise after the first minute
+    evaluations = [f"⌛ {elapsed if t['elapsed'] < 60 else elapsed[:-3]}"]
+    calls = f"f() {t['fitness_calls']:,}"
+    if t['failed_calls']:
+        calls += f" ({t['failed_calls']:,} failed, {t['failed_calls'] / t['timed_calls']:.0%})"
+    evaluations.append(calls)
+    if t['timed_calls']:
+        evaluations.append(f"{_format_seconds(t['timed_seconds'] / t['timed_calls'])}/call")
+    if t['fitness_calls']:
+        rate = t['fitness_calls'] / t['elapsed']
+        speed = f"{rate:,.1f} calls/s" if rate >= 1 else f"{60 * rate:,.1f} calls/min"
+        # the evaluations running at once, on average
+        parallelism = t['timed_seconds'] / t['elapsed']
+        evaluations.append(speed + (f" ({parallelism:.1f}× parallel)" if parallelism > 1 else ''))
+    if (machines := len(set(totals.machines))) > 1:
+        evaluations.append(f"⚠️ {machines} machines")
+
+    # neither better nor worse than all the parents
+    neutral = t['operator_calls'] - t['aborts'] - t['successes'] - t['failures']
+    return [
+        ' ┈ '.join(last),
+        ' ┈ '.join(evaluations),
+        f"Genetic operators: 👍{t['successes']:,} 👎{t['failures']:,} 😐{neutral:,} ❌{t['aborts']:,}",
+    ]
 
 
 def _new_best(population: Population) -> None:
@@ -268,6 +403,7 @@ def simple_ea(
         pop.ea_state['operator_picker_init'] = OperatorPicker.init_to_json(operator_picker_init)
         pop.ea_state['parameter_picker'] = parameter_picker.to_json()
         pop.ea_state['evaluator_stats'] = evaluator.stats_to_json()
+        pop.ea_state['run'] = totals.to_json()
         checkpoint.save(pop)
 
     # initialize population or resume from checkpoint
@@ -293,21 +429,26 @@ def simple_ea(
         for op in dict.fromkeys([*get_operators(), *operators]):
             op.stats = Statistics()
 
-    # stopping conditions
-    stopping_conditions = list()
+    # stopping conditions, with their names
+    # NOTE[GX]: named, to tell why the run stopped (27-dec-2026)
+    stopping_conditions: list[tuple[str, Callable[[], bool]]] = list()
     if stopper:
-        stopping_conditions.append(lambda: stopper(population))
+        stopping_conditions.append(('stopper', lambda: stopper(population)))
     # (the limit is a parameter of the picker, created below)
     stopping_conditions.append(
-        lambda: (
-            parameter_picker.max_generation is not None
-            and population.generation >= parameter_picker.max_generation
+        (
+            'max_generation',
+            lambda: (
+                parameter_picker.max_generation is not None and population.generation >= parameter_picker.max_generation
+            ),
         )
     )
     if max_fitness is not None:
-        stopping_conditions.append(
-            lambda: best.fitness == max_fitness or best.fitness >> max_fitness
-        )
+        stopping_conditions.append(('max_fitness', lambda: best.fitness == max_fitness or best.fitness >> max_fitness))
+
+    def _stop_reason() -> str | None:
+        """The name of the first stopping condition that holds, or None."""
+        return next((name for name, is_met in stopping_conditions if is_met()), None)
 
     def _set_target(sample: FitnessABC) -> None:
         """Makes max_fitness of the type of the fitness values (see M2)."""
@@ -350,10 +491,12 @@ def simple_ea(
         # the values given to the call replace the saved ones, see L34
         parameter_picker.from_json(population.ea_state.get('parameter_picker', {}) | parameters)
         # the evaluator goes on from the saved statistics, unless it has its own
-        if 'evaluator_stats' in population.ea_state and not evaluator._eval_times:
+        if 'evaluator_stats' in population.ea_state and not evaluator.fitness_calls:
             evaluator.stats_from_json(population.ea_state['evaluator_stats'])
+    # after the statistics are reset or restored
+    totals = _RunTotals(evaluator, operator_picker.operators, start, population.ea_state.get('run'))
+    start = totals.start
 
-    summary = ''  # of the last generation
     with byron_logging.start_progress(
         "SimpleEA: Generations",
         total=parameter_picker.max_generation,
@@ -412,12 +555,9 @@ def simple_ea(
                 byron_logging.info(
                     "SimpleEA: Resumed with best %s", _individual_summary(population)
                 )
-                summary = _population_summary(
-                    population, evaluator, parameter_picker.strength, start
-                )
 
         # begin evolution!
-        while not any(s() for s in stopping_conditions):
+        while (stop_reason := _stop_reason()) is None:
             generation_start = perf_counter_ns()
             new_individuals = list()
             strength = parameter_picker.strength
@@ -494,7 +634,11 @@ def simple_ea(
                 byron_logging.hesitant_log(silent_pause, LOGGING_INFO, "SimpleEA: %s", summary)
 
     if byron_logging.is_enabled_for(byron_logging.INFO):
-        byron_logging.info("SimpleEA: 🍦 [b]SimpleEA completed[/] ┈ %s", summary)
+        # NOTE[GX]: the totals of the run, not the last generation (27-dec-2026)
+        last, evaluations, outcomes = _run_summary(population, totals, stop_reason)
+        byron_logging.info("SimpleEA: 🍦 [b]SimpleEA completed[/] ┈ %s", last)
+        byron_logging.info("SimpleEA: %s", evaluations)
+        byron_logging.info("SimpleEA: %s", outcomes)
         byron_logging.info("SimpleEA: 🏆 %s", _individual_summary(population))
 
     return population

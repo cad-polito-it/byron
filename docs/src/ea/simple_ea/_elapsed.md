@@ -9,7 +9,7 @@
 
 ## Overview
 
-Formats the wall-clock time elapsed since `start`, a value of `perf_counter_ns`, as `H:MM:SS.ss`, cut to two decimals of a second. Used by [`_population_summary`](_population_summary.md).
+Formats the wall-clock time elapsed since `start`, a value of `perf_counter_ns`, as `H:MM:SS.ss`, cut to two decimals of a second. Used by [`_population_summary`](_population_summary.md) and [`_run_summary`](_run_summary.md).
 
 ## Implementation
 

@@ -11,9 +11,9 @@
 
 Describes the population and the run on one line, for the log of [`simple_ea`](simple_ea.md):
 
-`Gen 12 ┈ 𝐻 2.3512 ┈ σ 0.350 ┈ 🧬 48/50 ┈ 👍3 👎12 ✗4 ┈ f() 1,300 ┈ ⌛ 0:00:43.58 (last 3.21s)`
+`Gen 12 ┈ 𝐻 2.3512 ┈ σ 0.350 ┈ 🧬 48/50 ┈ 👍3 👎12 ❌4 ┈ f() 1,300 ┈ ⌛ 0:00:43.58 (last 3.21s)`
 
-The fields are the generation, the [entropy of the population](../../classes/population/Population.md#entropy), the strength of the mutations, the distinct genotypes over the number of individuals, the successes (👍), failures (👎) and aborts (✗) of the operator calls of the generation, the fitness calls, the wall-clock time of the run and, in brackets, that of the last generation. The outcomes are missing at generation 0 and when resuming; the time of the last generation when resuming.
+The fields are the generation, the [entropy of the population](../../classes/population/Population.md#entropy), the strength of the mutations, the distinct genotypes over the number of individuals, the successes (👍), failures (👎) and aborts (❌) of the operator calls of the generation, the fitness calls, the wall-clock time of the run (with that of the previous sessions, if resumed) and, in brackets, that of the last generation. The outcomes are missing at generation 0 and when resuming; the time of the last generation when resuming.
 
 ## Pseudocode
 
@@ -47,7 +47,7 @@ def _population_summary(
     # [step 2]
     if outcomes:
         successes, failures, aborts = outcomes
-        data.append(f"👍{successes:,} 👎{failures:,} ✗{aborts:,}")
+        data.append(f"👍{successes:,} 👎{failures:,} ❌{aborts:,}")
     # [step 3]
     data.append(f"f() {evaluator.fitness_calls:,}")
     time = f"⌛ {_elapsed(start)}"
