@@ -166,7 +166,7 @@ wheels = [
 
 [[package]]
 name = "byron"
-version = "0.8a2.dev8"
+version = "0.8a2.dev9"
 source = { editable = "." }
 dependencies = [
     { name = "networkx" },
