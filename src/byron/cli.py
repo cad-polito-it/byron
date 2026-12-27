@@ -27,12 +27,16 @@
 """The command line of Byron: inspecting checkpoints and saving individuals.
 
 Installed as the command ``byron`` (it needs the extra ``cli``, i.e., Typer).
-Without arguments, it lists the checkpoints in the current directory; see
-``byron --help`` for the other commands. It needs no grammar written in
-Python (``x = byron.g....``): a checkpoint is the whole state of a run, and
-holds its grammar (the description of its elements, from the top frame) with
-the population; each command takes the grammar from the file it reads, so
-checkpoints of different grammars can be handled side by side.
+Without arguments, it lists the files that it handles in the current
+directory, i.e., the checkpoints and the files saved by a `ProblemLog`;
+``byron checkpoint`` (or ``byron cp``) handles the former, and ``byron
+problems`` (or ``byron p``) the latter, with the same actions and options,
+shown by ``--help``. What to do is a flag of the command. It
+needs no grammar written in Python (``x = byron.g....``): a checkpoint is the
+whole state of a run, and holds its grammar (the description of its elements,
+from the top frame) with the population; each command takes the grammar from
+the file it reads, so checkpoints of different grammars can be handled side by
+side.
 """
 
 # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
@@ -40,8 +44,11 @@ from __future__ import annotations
 
 __all__ = ['app', 'main']
 
-import csv
+import gzip
+import json
 import re
+import zlib
+from dataclasses import dataclass, field
 from datetime import datetime
 from functools import cmp_to_key
 from pathlib import Path
@@ -52,20 +59,22 @@ try:
 except ImportError as problem:  # the extra 'cli' is missing
     raise SystemExit("byron: Typer is not installed: expected the extra 'cli' — pip install 'byron[cli]'") from problem
 import networkx as nx
+from rich.markup import escape
 from rich.table import Table
+from rich.text import Text
 
 import byron
 from byron import logging as byron_logging
-from byron.classes.evaluator import EvaluatorABC
+from byron.classes.evaluator import EvaluatorABC, _format_seconds, _has_nan
 from byron.classes.fitness import FitnessABC
 from byron.classes.jsonable import Jsonable
 from byron.classes.population import POPULATION_FORMAT, Population
-from byron.ea.checkpoint import Checkpointer, _fields
+from byron.classes.problems import PROBLEMS_FORMAT
 from byron.fitness import fitness_from_json
 from byron.global_symbols import FRAME, LINK, MACRO, SYNTAX, matplotlib_available
 
 app = typer.Typer(
-    help="Byron, an evolutionary source-code fuzzer: inspect checkpoints, save and plot their individuals.",
+    help="Byron, an evolutionary source-code fuzzer: inspect checkpoints and problems, save and plot individuals.",
     no_args_is_help=False,
     add_completion=False,
     # '-h' as well as '--help', for the app and every command
@@ -74,14 +83,11 @@ app = typer.Typer(
 
 SUFFIXES = ('.json', '.json.gz')
 
-_CHECKPOINT = Annotated[
-    str | None,
-    typer.Option(
-        '--checkpoint',
-        '-c',
-        help="File, or template such as 'run_{generation}.json' (default: the most recent in the current directory).",
-    ),
-]
+# the files that `byron` handles: their format and their type for the user
+_TYPES = {POPULATION_FORMAT: 'checkpoint', PROBLEMS_FORMAT: 'problems'}
+
+# the format is the first thing written in a file, this is enough to find it
+_HEAD_CHARS = 256
 
 
 def _fail(message: str) -> None:
@@ -90,67 +96,105 @@ def _fail(message: str) -> None:
     raise typer.Exit(code=1)
 
 
-def _read(path: Path) -> dict | None:
-    """The data of a checkpoint, or None if the file is not one."""
+def _read(path: Path, format_: str = POPULATION_FORMAT) -> dict | None:
+    """The data of a checkpoint, or None if the file is not one.
+
+    With another `format_`, the data of a file with that format.
+    """
     if not path.name.endswith(SUFFIXES) or not path.is_file():
         return None
     try:
         data = Jsonable.load_status(path)
+    # NOTE[CC]: a corrupt .gz raises zlib.error, which stopped the listing
+    # (27-dec-2026)
     # NOTE[GX]: Required for Python 3.13 compatibility (26-dec-2026)
-    except (OSError, ValueError, EOFError):
+    except (OSError, ValueError, EOFError, zlib.error):
         return None
-    return data if isinstance(data, dict) and data.get('format') == POPULATION_FORMAT else None
+    return data if isinstance(data, dict) and data.get('format') == format_ else None
+
+
+def _sniff(path: Path) -> str | None:
+    """Guesses the format of a file from its beginning, without loading it.
+
+    The check is very coarse: the `format` must be the first item of the file,
+    as `byron` writes it, and the rest is not looked at.
+
+    Parameters
+    ----------
+    path
+        The file, whose name must end with one of `SUFFIXES`
+
+    Returns
+    -------
+    str | None
+        One of the formats of `_TYPES`, or ``None`` for any other file.
+    """
+    if not path.name.endswith(SUFFIXES) or not path.is_file():
+        return None
+    opener = gzip.open if path.name.endswith('.gz') else open
+    try:
+        # only what is read is decompressed
+        with opener(path, 'rt', encoding='utf-8') as file:
+            head = file.read(_HEAD_CHARS)
+    except (OSError, ValueError, EOFError, zlib.error):
+        return None
+    match = re.match(r'\s*\{\s*"format"\s*:\s*"([^"]*)"', head)
+    return match[1] if match and match[1] in _TYPES else None
 
 
 def _recency(path: Path, data: dict) -> tuple[int, int, str]:
-    """Sort key of a checkpoint, the greater the more recent."""
+    """Sort key of a file, the greater the more recent."""
     # NOTE[GX]: break the ties of the modification time with the generation
     # and the name, so the choice never depends on the directory order
     # (24-dec-2026)
-    return path.stat().st_mtime_ns, data['generation'], path.name
+    return path.stat().st_mtime_ns, data.get('generation', 0), path.name
 
 
-def _resolve(checkpoint: str | None) -> Path:
-    """The file of a checkpoint: a file, or the latest match of a template.
+def _find(*formats: str) -> list[tuple[Path, dict]]:
+    """The files of the current directory with their data, latest first.
 
-    Without a name, the most recently modified checkpoint in the current
-    directory; the other ones are logged (INFO) as ignored.
+    Only the files that seem to have one of the `formats` are loaded.
     """
-    # NOTE[GX]: the default is the most recent checkpoint in the current
-    # directory, the ignored ones are logged (23-dec-2026)
-    if checkpoint is not None:
-        if not _fields(checkpoint):
-            return Path(checkpoint)
-        latest = Checkpointer(checkpoint, 'byron').latest
-        if latest is None:
-            _fail(f"No checkpoint found: expected a file named {checkpoint}")
-        assert latest is not None
-        return latest
-    pairs = ((p, d) for p in Path('.').iterdir() if (d := _read(p)) is not None)
-    found = [p for p, d in sorted(pairs, key=lambda pd: _recency(*pd), reverse=True)]
-    if not found:
-        _fail("No checkpoint found: expected one in the current directory — or name it with --checkpoint")
-    for ignored in found[1:]:
-        byron_logging.info("Ignoring checkpoint %s: older than %s", ignored, found[0])
-    return found[0]
+    found = [
+        (p, d)
+        for p in Path('.').iterdir()
+        if (format_ := _sniff(p)) in formats and format_ is not None and (d := _read(p, format_)) is not None
+    ]
+    return sorted(found, key=lambda pd: _recency(*pd), reverse=True)
 
 
-def _load(checkpoint: str | None) -> tuple[Path, dict]:
-    """The file and the data of a checkpoint, or a failure."""
-    path = _resolve(checkpoint)
-    if not path.exists():
-        _fail(f"No such file {path}: expected a checkpoint")
-    data = _read(path)
+def _load(file: Path | None, format_: str = POPULATION_FORMAT) -> tuple[Path, dict]:
+    """A file and its data, or a failure.
+
+    Without a name, the most recent file with that format in the current
+    directory; the other ones are logged (DEBUG) as ignored.
+    """
+    # NOTE[GX]: the default is the most recent file in the current directory,
+    # the ignored ones are logged, at DEBUG (27-dec-2026)
+    type_ = _TYPES[format_]
+    if file is None:
+        found = _find(format_)
+        if not found:
+            _fail(f"No {type_} found: expected a file in the current directory — or name it with '--file'")
+        for ignored, _ in found[1:]:
+            byron_logging.debug("Ignoring %s: older than %s", ignored, found[0][0])
+        return found[0]
+    if not file.exists():
+        _fail(f"No such file {file}: expected a file of type '{type_}'")
+    data = _read(file, format_)
     if data is None:
-        _fail(f"Not a Byron checkpoint: {path}: expected format {POPULATION_FORMAT!r}")
+        _fail(f"Not a file of type '{type_}': {file}: expected format {format_!r}")
     assert data is not None
-    return path, data
+    return file, data
 
 
 def _compare(a: FitnessABC | None, b: FitnessABC | None) -> int:
-    """Compares two fitness values, best first, None last."""
-    if a is None or b is None:
-        return (a is None) - (b is None)
+    """Compares two fitness values, best first, None and NaN last."""
+    # NOTE[GX]: NaN last, as it can not be compared (27-dec-2026)
+    is_missing, is_other_missing = (f is None or _has_nan(f) for f in (a, b))
+    if is_missing or is_other_missing:
+        return is_missing - is_other_missing
+    assert a is not None and b is not None
     return -1 if a > b else 1 if b > a else 0
 
 
@@ -160,159 +204,362 @@ def _operator_name(individual: dict) -> str:
     return (individual.get('lineage', dict()).get('operator') or '').rsplit('.', 1)[-1]
 
 
-def _ranked(individuals: list[dict]) -> list[tuple[dict, FitnessABC | None]]:
-    """The individuals with their fitness, ranked best first."""
-    pairs = [(i, fitness_from_json(i.get('fitness'))) for i in individuals]
-    return sorted(pairs, key=cmp_to_key(lambda x, y: _compare(x[1], y[1])))
+@dataclass(kw_only=True, slots=True)
+class _Record:
+    """An individual saved in a file, of either type.
 
-
-def _best(data: dict) -> FitnessABC | None:
-    """The best fitness of a checkpoint, or None."""
-    ranked = _ranked(data['individuals'])
-    return ranked[0][1] if ranked else None
-
-
-def _phenotypes(path: Path, data: dict) -> dict[int, str]:
-    """The phenotype of each individual of a checkpoint, by id.
-
-    Every checkpoint holds them; a file without them was written by an older
-    version of Byron, which could leave them out.
+    Attributes
+    ----------
+    individual
+        The data of the individual.
+    fitness
+        Its fitness, `None` if it has none.
+    problems
+        What is known of its problems, as saved by a `ProblemLog`; one of the
+        slowest individuals has also a problem of kind ``slow``.
     """
-    if not all('phenotype' in i for i in data['individuals']):
-        _fail(
-            f"Checkpoint {path} holds no phenotypes: expected a complete checkpoint"
-            + " — load it and save it again with 'byron.ea.save_checkpoint'"
-        )
-    return {i['id']: i['phenotype'] for i in data['individuals']}
+
+    individual: dict
+    fitness: FitnessABC | None
+    problems: list[dict] = field(default_factory=list)
 
 
-@app.callback(invoke_without_command=True)
-def default(ctx: typer.Context) -> None:
-    """Without a command, lists the checkpoints in the current directory."""
-    if ctx.invoked_subcommand is None:
-        list_checkpoints(Path('.'), recursive=False)
+def _records(data: dict) -> list[_Record]:
+    """The individuals in the data of a file of `_TYPES`, each one once.
+
+    The best ones come first; those without a valid fitness are the last, in
+    the order of the file. The position in the list, from 1, is the number
+    `n` that the user sees.
+    """
+    # NOTE[GX]: the same list for checkpoints and problems (27-dec-2026)
+    if data['format'] == POPULATION_FORMAT:
+        saved = [(i, None) for i in data['individuals']]
+    else:
+        saved = [
+            (i, {k: v for k, v in e.items() if k != 'individuals'}) for e in data['problems'] for i in e['individuals']
+        ]
+        for slow in data['slowest']:
+            reason = _format_seconds(slow['seconds']) + (", an outlier" if slow['outlier'] else '')
+            saved.append((slow['individual'], {'kind': 'slow', 'reason': reason, 'seconds': slow['seconds']}))
+    records: dict[int, _Record] = dict()
+    for individual, problem in saved:
+        fitness = fitness_from_json(individual.get('fitness'))
+        record = records.setdefault(individual['id'], _Record(individual=individual, fitness=fitness))
+        if problem is not None:
+            record.problems.append(problem)
+    return sorted(records.values(), key=cmp_to_key(lambda a, b: _compare(a.fitness, b.fitness)))
 
 
-@app.command('list')
-def list_checkpoints(
-    directory: Annotated[Path, typer.Argument(help="Directory to search.")] = Path('.'),
-    recursive: Annotated[bool, typer.Option('--recursive', '-r', help="Search the subdirectories too.")] = False,
-) -> None:
-    """Lists the checkpoints in a directory, most recent first."""
-    if not directory.is_dir():
-        _fail(f"No such directory {directory}: expected a directory to search")
-    candidates = (p for p in (directory.rglob('*') if recursive else directory.iterdir()))
-    found = [(p, d) for p in candidates if (d := _read(p)) is not None]
+def _file_size(size: int) -> str:
+    """Formats the size of a file as an integer with its unit, e.g. '12 KiB'."""
+    value = float(size)
+    for unit in ('B', 'KiB', 'MiB', 'GiB'):
+        # rounded, so that it never shows as '1024'
+        if round(value) < 1024:
+            break
+        value /= 1024
+    else:
+        unit = 'TiB'
+    return f'{value:.0f} {unit}'
+
+
+# NOTE[GX]: plain 'byron' lists all the files it handles, not only the
+# checkpoints; alphabetic order, with the ignored files dimmed (27-dec-2026)
+def list_files(*formats: str) -> None:
+    """Lists the files with the given formats in the current directory.
+
+    The files are in alphabetic order. Those that are ignored without
+    `--file`, i.e., all but the most recent one of each type, are dimmed.
+    """
+    found = _find(*formats)
     if not found:
-        byron_logging.info("No checkpoints in %s", directory)
+        byron_logging.info("No %s in the current directory", ' or '.join(_TYPES[f] for f in formats))
         return
-    found.sort(key=lambda pd: _recency(*pd), reverse=True)
-    table = Table(title=f"Checkpoints in {directory}")
+    # the first of each type, as the most recent ones come first
+    defaults = {d['format']: p for p, d in reversed(found)}
+    # the whole path, but for the home directory
+    here = Path.cwd()
+    directory = Path('~', here.relative_to(Path.home())) if here.is_relative_to(Path.home()) else here
+    table = Table(title=f"Byron files in {escape(str(directory))}", caption="dimmed: ignored, unless named with --file")
     # the names are never cut, the other columns shrink
-    table.add_column('File', no_wrap=True, min_width=max(len(str(p.relative_to(directory))) for p, _ in found))
-    for column in ('Gen', 'Size', 'Best', 'Byron', 'Modified'):
-        table.add_column(column, justify='right' if column in ('Gen', 'Size') else 'left', no_wrap=True)
-    for path, data in found:
-        modified = datetime.fromtimestamp(path.stat().st_mtime).strftime('%Y-%m-%d %H:%M')
+    table.add_column('Filename', no_wrap=True, min_width=max(len(p.name) for p, _ in found))
+    for column in ('Size', 'Modified', 'Type', 'Individuals'):
+        table.add_column(column, justify='right' if column in ('Size', 'Individuals') else 'left', no_wrap=True)
+    for path, data in sorted(found, key=lambda pd: (pd[0].name.lower(), pd[0].name)):
+        status = path.stat()
         table.add_row(
-            str(path.relative_to(directory)),
-            str(data['generation']),
-            str(len(data['individuals'])),
-            str(_best(data)),
-            data.get('byron_version', '?'),
-            modified,
+            escape(path.name),
+            _file_size(status.st_size),
+            datetime.fromtimestamp(status.st_mtime).strftime('%Y-%m-%d %H:%M'),
+            _TYPES[data['format']],
+            str(len(_records(data))),
+            style=None if path == defaults[data['format']] else 'dim',
         )
     byron_logging._console.print(table)
 
 
-@app.command('show')
-def show(
-    checkpoint: _CHECKPOINT = None,
-    top: Annotated[int, typer.Option('--top', '-n', help="Number of individuals to show (0 for all).")] = 10,
-) -> None:
-    """Shows a checkpoint and its best individuals."""
-    path, data = _load(checkpoint)
+def _totals(data: dict) -> list[str]:
+    """How many problems of each kind occurred, the most frequent first.
+
+    If some were only counted (see `max_per_kind` in `ProblemLog`), it tells
+    how many were saved. Empty for a checkpoint.
+    """
+    # NOTE[GX]: the list showed the problems saved only (27-dec-2026)
+    totals = list()
+    for kind, total in sorted(data.get('counts', dict()).items(), key=lambda kt: -kt[1]):
+        # an entry stands for all the occurrences of the same problem
+        saved = [e['count'] for e in data['problems'] if e['kind'] == kind]
+        totals.append(f"{kind}: {total}" + (f" (only {len(saved)} saved)" if sum(saved) < total else ''))
+    return totals
+
+
+def list_individuals(file: Path | None = None, format_: str = POPULATION_FORMAT) -> None:
+    """Lists the individuals in a file, the same way for all the types."""
+    path, data = _load(file, format_)
     console = byron_logging._console
-    console.print(
-        f"[bold]{path}[/]: generation {data['generation']}, {len(data['individuals'])} individuals,"
-        + f" saved by Byron {data.get('byron_version', '?')}"
-    )
+    summary = [f"saved by Byron {data.get('byron_version', '?')}", *_totals(data)]
+    console.print(f"[bold]{escape(str(path))}[/]: {escape(', '.join(summary))}", highlight=False)
     table = Table()
-    for column in ('Rank', 'Id', 'Fitness', 'Birth', 'Age', 'Operator', 'Lines'):
-        table.add_column(column, justify='left' if column in ('Fitness', 'Operator') else 'right')
-    ranked = _ranked(data['individuals'])
-    for rank, (individual, fitness) in enumerate(ranked[:top] if top > 0 else ranked, start=1):
-        age = individual.get('age', dict())
-        phenotype = individual.get('phenotype')
+    for column in ('n', 'id', 'Fitness', 'Birth', 'Operator', 'Lines', 'Problem'):
+        is_text = column in ('Fitness', 'Operator', 'Problem')
+        # in a narrow terminal, only the long columns shrink
+        is_long = column in ('Operator', 'Problem')
+        table.add_column(column, justify='left' if is_text else 'right', no_wrap=not is_long, overflow='ellipsis')
+    for n, record in enumerate(_records(data), start=1):
+        phenotype = record.individual.get('phenotype')
+        # the first line only, a reason may be long
+        problems = [f"{p['kind']}: {(p['reason'].splitlines() or [''])[0]}" for p in record.problems]
         table.add_row(
-            str(rank),
-            str(individual['id']),
-            str(fitness),
-            str(age.get('birth', '')),
-            str(age.get('apparent_age', '')),
-            _operator_name(individual),
-            '' if phenotype is None else str(len(phenotype.splitlines())),
+            str(n),
+            str(record.individual['id']),
+            'n.a.' if record.fitness is None else escape(str(record.fitness)),
+            str(record.individual.get('age', dict()).get('birth', 'n.a.')),
+            _operator_name(record.individual) or 'n.a.',
+            'n.a.' if phenotype is None else str(len(phenotype.splitlines())),
+            escape('\n'.join(problems)) or 'n.a.',
         )
     console.print(table)
 
 
-def _select(
-    path: Path, data: dict, best: int | None, ids: list[int] | None
-) -> list[tuple[int, dict, FitnessABC | None]]:
-    """The individuals asked for, as (rank, individual, fitness), best first.
+def _select(path: Path, records: list[_Record], number: str) -> _Record:
+    """The individual named by the user, or a failure.
 
-    All of them, the `best` ones, or those with the given `ids`; fails if both
-    are given, or if an id is not in the checkpoint.
+    `number` is an id, as ``i42`` or ``42``, or a position in the list of the
+    individuals, as ``n1``.
     """
-    if best is not None and ids:
-        _fail("Both '--best' and '--id' given: expected at most one of them")
-    ranked = [(rank, i, f) for rank, (i, f) in enumerate(_ranked(data['individuals']), start=1)]
-    if ids:
-        missing = sorted(set(ids) - {i['id'] for _, i, _ in ranked})
-        if missing:
-            _fail(f"No individual {', '.join(map(str, missing))} in {path}: expected the id of an individual")
-        return [r for r in ranked if r[1]['id'] in ids]
-    return ranked if best is None else ranked[:best]
+    match = re.fullmatch(r'([in]?)(\d+)', number.strip().lower())
+    if match is None:
+        _fail(f"Invalid individual {number!r}: expected an id, e.g. 'i42' or '42', or a number in the list, e.g. 'n1'")
+        raise AssertionError  # never reached, _fail leaves
+    value = int(match[2])
+    if match[1] == 'n':
+        chosen = records[value - 1] if 0 < value <= len(records) else None
+    else:
+        chosen = next((r for r in records if r.individual['id'] == value), None)
+    if chosen is None:
+        _fail(f"No individual {number!r} in {path}: expected one of those shown by '--list'")
+    assert chosen is not None
+    return chosen
 
 
-def _files(
-    directory: Path,
-    data: dict,
-    selected: list[tuple[int, dict, FitnessABC | None]],
-    name: str | None,
-    type_: str | None,
-    *,
-    stem: str,
-    default_type: str,
-    force: bool,
-) -> list[tuple[Path, int, dict, FitnessABC | None]]:
-    """The file of each selected individual: (file, rank, individual, fitness).
+def _target(output: str | None, directory: Path, individual: dict, extension: str, suffix: str = '') -> Path:
+    """The file for an individual, from the option `--output`.
 
-    `name` is the whole name, a template of `rank`, `id` and `generation`,
-    and sets the type to ''; otherwise the name is `stem` with the type, or
-    `default_type`, as extension. Fails on a malformed name, or if a file
-    exists and `force` is False.
+    Without a name, or with an extension only, the name is `individual-%d` and
+    the `suffix`.
+    The id of the individual replaces `%d`, or a variant such as `%05d`.
     """
-    # NOTE[GX]: '--name' is the whole name, and sets the type to ''
-    # (20-dec-2026)
-    if name is not None and type_ is not None:
-        byron_logging.warning("Both '--name' and '--type' given: the type %r is ignored — put it in the name", type_)
-    if name is None:
-        # 'go' and '.go' alike; an empty type gives no extension
-        extension = (default_type if type_ is None else type_).lstrip('.')
-        name = stem + (f'.{extension}' if extension else '')
-    files = list()
-    for rank, individual, fitness in selected:
-        try:
-            filename = name.format(rank=rank, id=individual['id'], generation=data['generation'])
-        except (KeyError, IndexError, ValueError) as problem:
-            _fail(f"Malformed name {name!r}: {problem} — use {{rank}}, {{id}} and {{generation}}")
-            raise  # never reached, _fail leaves
-        files.append((directory / filename, rank, individual, fitness))
-    existing = [str(f) for f, *_ in files if f.exists()]
+    if output is None:
+        output = f'individual-%d{suffix}{extension}'
+    elif output.startswith('.') and '/' not in output:
+        output = f'individual-%d{suffix}{output}'
+    return directory / re.sub(r'%(0?\d*)d', lambda m: f"{individual['id']:{m[1]}d}", output)
+
+
+def _extension(data: dict, individual: dict) -> str:
+    """The extension of the programs, with the dot; '.txt' if not known."""
+    # a problem holds the name of the file, a checkpoint the extension
+    known = Path(individual.get('file', '')).suffix
+    return known or data.get('ea_state', dict()).get('evaluator_stats', dict()).get('extension') or '.txt'
+
+
+def _check_targets(targets: list[Path], force: bool) -> None:
+    """Fails if some files are the same, or exist and `force` is False."""
+    if len(set(targets)) < len(targets):
+        _fail(f"The same file for several individuals: {targets[0]}: expected '%d' in '--output'")
+    existing = [t for t in targets if t.exists()]
     if existing and not force:
-        _fail(f"Files already exist, e.g. {existing[0]}: expected new files — pass '--force' to overwrite them")
-    return files
+        _fail(f"File already exists: {existing[0]}: expected a new one — pass '--force' to overwrite it")
+
+
+def _write(file: Path, text: str) -> None:
+    """Writes a text file, creating its directory if needed."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
+    file.write_text(text, encoding='utf-8')
+
+
+def _program(data: dict, individual: dict) -> str:
+    """The phenotype of a saved individual, with the nodes n1, n2, n3…"""
+    phenotype = individual['phenotype']
+    if data['format'] == POPULATION_FORMAT:
+        return _renamed(phenotype, _canonic_ids(individual))
+    # a problem is saved as it was evaluated, i.e., already in this form,
+    # which is that of the names in the messages
+    return phenotype
+
+
+REASONS = ('txt', 'json', 'embed', 'none')
+
+
+def _reason(value: str | None) -> str | None:
+    """The value of `--reason` named by a prefix, e.g. 't' for 'txt'."""
+    if value is None:
+        return None
+    matches = [r for r in REASONS if value and r.startswith(value.lower())]
+    if len(matches) != 1:
+        raise typer.BadParameter(f"{value!r}: expected one of {', '.join(REASONS)}, or a prefix of one, e.g. 't'")
+    return matches[0]
+
+
+def _reason_text(record: _Record) -> Text:
+    """All that is known of the problems of an individual, for the reader.
+
+    The styles are for the screen; a file takes the `plain` text.
+    """
+    # NOTE[GX]: some color, red for the kind only (27-dec-2026)
+    text = Text.assemble((f"Individual i{record.individual['id']}\n", 'bold'))
+    for problem in record.problems:
+        fields = [("Problem", problem['kind'], 'bold red')]
+        for key, label in (
+            ('reason', "Reason"),
+            ('generation', "Generation"),
+            ('evaluator', "Evaluator"),
+            ('command', "Command"),
+        ):
+            if problem.get(key) is not None:
+                fields.append((label, str(problem[key]), ''))
+        if problem.get('count', 1) > 1:
+            # the same program had the same problem again
+            fields.append(("Occurrences", str(problem['count']), ''))
+        if 'returncode' in problem:
+            code = problem['returncode']
+            fields.append(("Return code", "none, timed out" if code is None else str(code), ''))
+        if problem.get('seconds') is not None:
+            fields.append(("Time", _format_seconds(problem['seconds']), ''))
+        for label, value, style in fields:
+            text.append(f"{label}: ", 'cyan').append(f'{value}\n', style)
+        for key in ('stdout', 'stderr', 'traceback'):
+            if problem.get(key):
+                text.append(f"--- {key} ---\n", 'dim')
+                text.append(problem[key].rstrip('\n') + '\n')
+        text.append("---\n", 'dim')
+    return text
+
+
+def _comment(data: dict, phenotype: str) -> str:
+    """The symbol of the comments in the programs of a file, or a failure."""
+    if data.get('comment'):
+        return data['comment']
+    # an older file does not hold it, but the header is a comment
+    match = re.match(r'\s*(\S+)\s+Automagically written by Byron', phenotype)
+    if match is None:
+        _fail("Unknown comment symbol: expected a file that holds it, or its header — use '--reason txt'")
+    assert match is not None
+    return match[1]
+
+
+# NOTE[GX]: one function for checkpoints and problems, one file for each
+# individual (27-dec-2026)
+def export(
+    file: Path | None = None,
+    format_: str = POPULATION_FORMAT,
+    number: str | None = None,
+    output: str | None = None,
+    output_dir: Path = Path('.'),
+    force: bool = False,
+    reason: str | None = None,
+) -> None:
+    """Saves the phenotype of an individual, or of all of them.
+
+    What is known of their problems is shown on the screen, or, depending on
+    `reason`, saved in another file ('txt', 'json'), written as comments at
+    the top of the program ('embed'), or left out ('none').
+
+    Nothing is written if a file exists, unless `force` is True.
+    """
+    path, data = _load(file, format_)
+    records = _records(data)
+    if number is not None:
+        records = [_select(path, records, number)]
+    texts: dict[Path, str] = dict()
+    targets, messages = list(), list()
+    for record in records:
+        individual = record.individual
+        if 'phenotype' not in individual:
+            _fail(
+                f"No phenotypes in {path}: expected a complete checkpoint"
+                + " — load it and save it again with 'byron.ea.save_checkpoint'"
+            )
+        program = _program(data, individual)
+        target = _target(output, output_dir, individual, _extension(data, individual))
+        targets.append(target)
+        if record.problems and reason != 'none':
+            if reason == 'embed':
+                symbol = _comment(data, individual['phenotype'])
+                comments = [f'{symbol} {line}'.rstrip() for line in _reason_text(record).plain.splitlines()]
+                program = '\n'.join([*comments, program])
+            elif reason is None:
+                messages.append(_reason_text(record))
+            else:
+                targets.append(target.with_name(f'{target.stem}-reason.{reason}'))
+                texts[targets[-1]] = (
+                    _reason_text(record).plain
+                    if reason == 'txt'
+                    else json.dumps({'id': individual['id'], 'problems': record.problems}, ensure_ascii=False, indent=1)
+                )
+        texts[target] = program
+    _check_targets(targets, force)
+    for target, text in texts.items():
+        _write(target, text)
+    for message in messages:
+        byron_logging._console.print(message, highlight=False, soft_wrap=True)
+    if len(records) == 1:
+        byron_logging.info("Saved individual i%d of %s to %s", records[0].individual['id'], path, targets[0])
+    else:
+        byron_logging.info("Saved %d individuals of %s to %s", len(records), path, output_dir)
+
+
+def export_image(
+    kind: str,
+    number: str,
+    file: Path | None = None,
+    format_: str = POPULATION_FORMAT,
+    output: str | None = None,
+    output_dir: Path = Path('.'),
+    force: bool = False,
+) -> None:
+    """Saves the image of an individual, as `as_forest` or `as_lgp` draw it.
+
+    `kind` is 'forest' or 'lgp'; the extension sets the format of the image.
+    """
+    if not matplotlib_available:
+        _fail("Images need matplotlib: expected it installed — pip install 'byron[all]'")
+    path, data = _load(file, format_)
+    individual = _select(path, _records(data), number).individual
+    if 'nodes' not in individual or data.get('grammar') is None:
+        _fail(f"No genotype for individual i{individual['id']} in {path}: expected one — export its phenotype")
+    target = _target(output, output_dir, individual, '.png', f'-{kind}')
+    _check_targets([target], force)
+    _draw(kind, data, individual, _canonic_ids(individual), target)
+    byron_logging.info("Saved the image of individual i%d of %s to %s", individual['id'], path, target)
+
+
+@app.callback(invoke_without_command=True)
+def default(ctx: typer.Context) -> None:
+    """Without a command, lists the checkpoints and the problems here."""
+    if ctx.invoked_subcommand is None:
+        list_files(*_TYPES)
 
 
 class _Missing(dict):
@@ -428,108 +675,11 @@ def _genome(
     return graph, colors, texts
 
 
-FORMATS = ('src', 'forest', 'lgp')
-
-
-def _format(value: str) -> str:
-    """The format named by a prefix of 'src', 'forest' or 'lgp', e.g. 'f'."""
-    matches = [f for f in FORMATS if value and f.startswith(value.lower())]
-    if len(matches) != 1:
-        raise typer.BadParameter(f"{value!r}: expected one of {', '.join(FORMATS)}, or a prefix of one, e.g. 'f'")
-    return matches[0]
-
-
-@app.command('export')
-def export(
-    checkpoint: _CHECKPOINT = None,
-    directory: Annotated[
-        Path,
-        typer.Option('--output', '-o', help="Directory for the files, created if needed (default: the current one)."),
-    ] = Path('.'),
-    format_: Annotated[
-        str,
-        typer.Option(
-            '--format',
-            '-f',
-            callback=_format,
-            help="What to save: src (the phenotype), forest or lgp (images); a prefix is enough, e.g. -ff.",
-        ),
-    ] = 'src',
-    best: Annotated[int | None, typer.Option('--best', '-b', help="Only the N best individuals.")] = None,
-    ids: Annotated[list[int] | None, typer.Option('--id', help="Only this individual (repeatable).")] = None,
-    normalize: Annotated[
-        bool, typer.Option(help="Number the nodes in the order of the phenotype (n1, n2…), not as saved.")
-    ] = True,
-    name: Annotated[
-        str | None,
-        typer.Option(
-            help="Whole name of each file, a template of {rank}, {id} and {generation}, e.g. 'ind_{id}.go';"
-            + " it sets the type to ''."
-        ),
-    ] = None,
-    type_: Annotated[
-        str | None,
-        typer.Option(
-            '--type', '-t', help="Type of the files, i.e. their extension, e.g. 'go' (default: txt, or png for images)."
-        ),
-    ] = None,
-    zoom: Annotated[float, typer.Option('--zoom', '-z', help="Scale factor of the images.")] = 1.0,
-    force: Annotated[bool, typer.Option('--force', help="Overwrite existing files.")] = False,
-) -> None:
-    """Saves the individuals of a checkpoint, one per file, best first.
-
-    With '-f src', the default, the phenotypes, named individual_{rank:03d}_{id}
-    with the type as extension; with '-f forest' or '-f lgp', the images of
-    the individuals, as 'as_forest' and 'as_lgp' draw them, named
-    individual_{rank:03d}_{id}_forest.png or ..._lgp.png. An 'index.csv' in the
-    directory lists the files, with the id, the fitness, the birth, the age
-    and the operator of each individual.
-    """
-    path, data = _load(checkpoint)
-    selected = _select(path, data, best, ids)
-    if format_ == 'src':
-        stem, default_type = 'individual_{rank:03d}_{id}', 'txt'
-    else:
-        stem, default_type = f'individual_{{rank:03d}}_{{id}}_{format_}', 'png'
-    files = _files(directory, data, selected, name, type_, stem=stem, default_type=default_type, force=force)
-    if format_ == 'src':
-        phenotypes = _phenotypes(path, data)
-    elif not matplotlib_available:
-        _fail("Images need matplotlib: expected it installed — pip install 'byron[all]'")
-
-    directory.mkdir(parents=True, exist_ok=True)
-    # NOTE[GX]: one command for the phenotypes and the images, with the nodes
-    # numbered as in the canonic form by default (20-dec-2026)
-    with byron_logging.start_progress(f"Exporting ({format_})", total=len(files)):
-        for count, (file, _, individual, _) in enumerate(files, start=1):
-            renumber = _canonic_ids(individual) if normalize else {n['id']: n['id'] for n in individual['nodes']}
-            if format_ == 'src':
-                text = phenotypes[individual['id']]
-                # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
-                file.write_text(_renamed(text, renumber) if normalize else text, encoding='utf-8')
-            else:
-                _draw(format_, data, individual, renumber, file, zoom)
-            byron_logging.progress(completed=count)
-    # NOTE[GX]: UTF-8 whatever the locale (25-dec-2026)
-    with open(directory / 'index.csv', 'w', encoding='utf-8', newline='') as index:
-        writer = csv.writer(index)
-        writer.writerow(['file', 'rank', 'id', 'fitness', 'birth', 'age', 'operator'])
-        for file, rank, individual, fitness in files:
-            age = individual.get('age', dict())
-            operator = _operator_name(individual)
-            writer.writerow(
-                [file.name, rank, individual['id'], fitness, age.get('birth'), age.get('apparent_age'), operator]
-            )
-    byron_logging.info(
-        "Saved %d individuals of %s (generation %s, %s) to %s", len(files), path, data['generation'], format_, directory
-    )
-
-
-def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Path, zoom: float) -> None:
+def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Path) -> None:
     """Draws a saved individual as a forest or as LGP, in an image file.
 
-    The genome is rebuilt from the checkpoint alone (`_genome`), with the
-    nodes numbered by `ids`; Matplotlib draws without a window.
+    The genome is rebuilt from the file alone (`_genome`), with the nodes
+    numbered by `ids`; Matplotlib draws without a window.
     """
     import matplotlib.pyplot as plt
 
@@ -537,44 +687,41 @@ def _draw(kind: str, data: dict, individual: dict, ids: dict[int, int], file: Pa
 
     plt.switch_backend('agg')  # files only, no window
     graph, colors, texts = _genome(data, individual, ids)
-    figure = forest_figure(graph, colors, zoom, texts) if kind == 'forest' else lgp_figure(graph, colors, texts, zoom)
-    figure.savefig(file, bbox_inches='tight')
+    figure = forest_figure(graph, colors, 1.0, texts) if kind == 'forest' else lgp_figure(graph, colors, texts, 1.0)
+    format_ = file.suffix.removeprefix('.').lower() or 'png'
+    if format_ not in figure.canvas.get_supported_filetypes():
+        _fail(f"Unknown format of image '{format_}': expected an extension such as '.png', '.svg' or '.pdf'")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(file, format=format_, bbox_inches='tight')
     plt.close(figure)
 
 
-@app.command('operators')
-def operators(checkpoint: _CHECKPOINT = None) -> None:
+def operators(file: Path | None = None) -> None:
     """Shows the statistics of the genetic operators saved in a checkpoint."""
     from byron.registry import match_operators
     from byron.status import get_operators, operators_stats
 
-    _, data = _load(checkpoint)
+    _, data = _load(file)
     saved = data.get('state', dict()).get('operators', dict())
     for key, op in match_operators(saved, get_operators()).items():
         op.stats.from_json(saved[key])
     operators_stats(byron_logging._console)
 
 
-@app.command('picker')
-def picker(
-    checkpoint: _CHECKPOINT = None,
-    inactive: Annotated[
-        bool, typer.Option('--inactive', help="Show also the operators that cannot be picked.")
-    ] = False,
-) -> None:
+def picker(file: Path | None = None) -> None:
     """Shows the status of the operator picker saved in a checkpoint."""
     from byron.ea.operator_picker import OperatorPicker
     from byron.registry import match_operators
     from byron.status import get_operators
 
-    path, data = _load(checkpoint)
+    path, data = _load(file)
     ea_state = data.get('ea_state', dict())
     state = ea_state.get('operator_picker')
     if not state:
         _fail(f"No state of the operator picker in {path}: expected a checkpoint saved by simple_ea")
     operators = list(match_operators(state['arms'], get_operators()).values())
     saved = OperatorPicker.from_saved(operators, ea_state.get('operator_picker_init', dict()), state)
-    byron_logging._console.print(saved.table(inactive=inactive))
+    byron_logging._console.print(saved.table())
 
 
 class _SavedEvaluator(EvaluatorABC):
@@ -592,9 +739,9 @@ class _SavedEvaluator(EvaluatorABC):
         raise NotImplementedError
 
 
-def _saved_evaluator(checkpoint: str | None) -> _SavedEvaluator:
+def _saved_evaluator(file: Path | None) -> _SavedEvaluator:
     """The evaluator of the statistics saved in a checkpoint, or a failure."""
-    path, data = _load(checkpoint)
+    path, data = _load(file)
     stats = data.get('ea_state', dict()).get('evaluator_stats')
     if not stats:
         _fail(f"No statistics of the evaluator in {path}: expected a checkpoint saved by a recent simple_ea")
@@ -603,16 +750,214 @@ def _saved_evaluator(checkpoint: str | None) -> _SavedEvaluator:
     return evaluator
 
 
-@app.command('time')
-def time_(checkpoint: _CHECKPOINT = None) -> None:
+def time_(file: Path | None = None) -> None:
     """Shows the statistics of the evaluation times saved in a checkpoint."""
-    _saved_evaluator(checkpoint).time_stats(byron_logging._console)
+    _saved_evaluator(file).time_stats(byron_logging._console)
 
 
-@app.command('fitness')
-def fitness(checkpoint: _CHECKPOINT = None) -> None:
+def fitness(file: Path | None = None) -> None:
     """Shows the statistics of the fitness values saved in a checkpoint."""
-    _saved_evaluator(checkpoint).fitness_stats(byron_logging._console)
+    _saved_evaluator(file).fitness_stats(byron_logging._console)
+
+
+def _action(ctx: typer.Context, actions: dict[str, tuple[str, ...]]) -> str | None:
+    """The action asked for with a flag, or None.
+
+    `actions` maps the name of each action, whose flag is the parameter
+    `do_NAME`, to the parameters that go with it. Fails if two actions are
+    given, or a parameter that does not go with the action.
+    """
+    # NOTE[GX]: the actions are flags, not commands; none is a choice too
+    # (27-dec-2026)
+    # (the name of the source, as Typer may come with its own copy of Click)
+    given = {
+        p.name: max((*p.opts, *p.secondary_opts), key=len)
+        for p in ctx.command.params
+        if (source := ctx.get_parameter_source(p.name)) is not None and source.name == 'COMMANDLINE'
+    }
+    chosen = [name for name in given if name.startswith('do_')]
+    if len(chosen) > 1:
+        _fail(f"Both '{given[chosen[0]]}' and '{given[chosen[1]]}' given: expected at most one action")
+    action = chosen[0].removeprefix('do_') if chosen else None
+    for name, option in given.items():
+        if name not in chosen and (action is None or name not in actions[action]):
+            others = ', '.join(f"'--{a.replace('_', '-')}'" for a, names in actions.items() if name in names)
+            what = f"does not go with '{given[chosen[0]]}'" if chosen else "needs an action"
+            _fail(f"Option '{option}' {what}: expected it with {others}")
+    return action
+
+
+# the parameters that go with each action of both commands
+_OUTPUT = ('file', 'output', 'output_dir', 'force')
+_ACTIONS: dict[str, tuple[str, ...]] = {
+    'list': ('file',),
+    'export': _OUTPUT,
+    'export_all': _OUTPUT,
+    'export_lgp': _OUTPUT,
+    'export_forest': _OUTPUT,
+}
+
+# no type for the flags, and the actions before their options
+_FLAG: dict[str, Any] = {'metavar': ' ', 'show_default': False}
+_ACTIONS_PANEL = "Actions (one at most; without one, list the files)"
+_OPTIONS_PANEL = "Options of the actions"
+
+
+def _flag(*names: str, text: str) -> Any:  # (Any: typer.Option returns it)
+    """The flag of an action, in its own panel of the help."""
+    return typer.Option(*names, help=text, rich_help_panel=_ACTIONS_PANEL, **_FLAG)
+
+
+def _numbered(*names: str, text: str) -> Any:  # (Any: typer.Option returns it)
+    """The option of an action on an individual, in the panel of actions."""
+    return typer.Option(*names, metavar='NUM', help=text, rich_help_panel=_ACTIONS_PANEL)
+
+
+def _setting(*names: str, metavar: str = ' ', text: str) -> Any:  # (Any: typer.Option returns it)
+    """An option of the actions, in its own panel of the help."""
+    return typer.Option(*names, metavar=metavar, help=text, rich_help_panel=_OPTIONS_PANEL, show_default=False)
+
+
+# NOTE[GX]: the same actions and options for both commands (27-dec-2026)
+_List = Annotated[bool, _flag('--list', '-l', text="List the individuals in the file.")]
+_Export = Annotated[str | None, _numbered('--export', '-e', text="Save an individual.")]
+_ExportAll = Annotated[bool, _flag('--export-all', '-ea', text="Save all the individuals.")]
+_ExportLgp = Annotated[str | None, _numbered('--export-lgp', '-el', text="Save the LGP image of an individual.")]
+_ExportForest = Annotated[
+    str | None, _numbered('--export-forest', '-ef', text="Save the forest image of an individual.")
+]
+_File = Annotated[Path | None, _setting('--file', '-f', metavar='FILE', text="File to read (default: the latest).")]
+_Output = Annotated[
+    str | None,
+    _setting('--output', '-o', metavar='NAME', text="Output file, or its extension (default: individual-%d.txt)."),
+]
+_OutputDir = Annotated[Path, _setting('--output-dir', '-O', metavar='DIR', text="Output directory, created if needed.")]
+_Force = Annotated[bool, _setting('--force', text="Overwrite existing files.")]
+
+_NUM_HELP = "NUM is the id (i42, or just 42) or the number in the list (n1); %d in NAME is the id."
+
+
+def _run_action(
+    action: str | None,
+    format_: str,
+    number: str | None,
+    file: Path | None,
+    output: str | None,
+    output_dir: Path,
+    force: bool,
+    reason: str | None = None,
+) -> None:
+    """Runs one of the actions of both commands, or lists the files."""
+    match action:
+        case None:
+            list_files(format_)
+        case 'list':
+            list_individuals(file, format_)
+        case 'export' | 'export_all':
+            export(file, format_, number, output, output_dir, force, reason)
+        case 'export_lgp' | 'export_forest':
+            assert number is not None
+            kind = action.removeprefix('export_')
+            export_image(kind, number, file, format_, output, output_dir, force)
+
+
+_CHECKPOINT_HELP = f"{_NUM_HELP}\n\nExamples: byron cp -l; byron cp -e n1 -o .py; byron cp -ea -O out"
+
+
+@app.command('checkpoint', epilog=_CHECKPOINT_HELP)
+@app.command('cp', epilog=_CHECKPOINT_HELP, hidden=True)
+def checkpoint(
+    ctx: typer.Context,
+    do_list: _List = False,
+    do_export: _Export = None,
+    do_export_all: _ExportAll = False,
+    do_export_lgp: _ExportLgp = None,
+    do_export_forest: _ExportForest = None,
+    do_operators: Annotated[bool, _flag('--operators', text="Show the statistics of the genetic operators.")] = False,
+    do_picker: Annotated[bool, _flag('--picker', text="Show the status of the operator picker.")] = False,
+    do_time: Annotated[bool, _flag('--time', text="Show the statistics of the evaluation times.")] = False,
+    do_fitness: Annotated[bool, _flag('--fitness', text="Show the statistics of the fitness values.")] = False,
+    file: _File = None,
+    output: _Output = None,
+    output_dir: _OutputDir = Path('.'),
+    force: _Force = False,
+) -> None:
+    """Inspects checkpoints (alias: cp)."""
+    statistics = {'operators': operators, 'picker': picker, 'time': time_, 'fitness': fitness}
+    action = _action(ctx, {**_ACTIONS, **dict.fromkeys(statistics, ('file',))})
+    if action in statistics:
+        statistics[action](file)
+        return
+    number = do_export or do_export_lgp or do_export_forest
+    _run_action(action, POPULATION_FORMAT, number, file, output, output_dir, force)
+
+
+def slowest_problems(file: Path | None = None) -> None:
+    """Shows the slowest individuals in a file, with the outliers in red."""
+    path, data = _load(file, PROBLEMS_FORMAT)
+    if not data['slowest']:
+        _fail(f"No slowest individuals in {path}: expected a file saved with the option 'slowest' of ProblemLog")
+    threshold = data['outlier_threshold']
+    console = byron_logging._console
+    console.print(
+        f"[bold]{path}[/]: {data['outliers']} outliers in {len(data['times'])} evaluations"
+        + (f", above {_format_seconds(threshold)}" if threshold is not None else " (too few, or too similar, times)"),
+        highlight=False,
+    )
+    table = Table()
+    for column in ('Rank', 'id', 'Time', 'Outlier', 'Fitness', 'Operator'):
+        table.add_column(column, justify='left' if column in ('Fitness', 'Operator') else 'right')
+    for rank, slow in enumerate(data['slowest'], start=1):
+        individual = slow['individual']
+        table.add_row(
+            str(rank),
+            str(individual['id']),
+            _format_seconds(slow['seconds']),
+            'yes' if slow['outlier'] else '',
+            str(fitness_from_json(individual.get('fitness'))),
+            _operator_name(individual),
+            style='red' if slow['outlier'] else None,
+        )
+    console.print(table)
+
+
+_PROBLEMS_HELP = f"{_NUM_HELP}\n\nExamples: byron p -l; byron p -e n1 -re; byron p -ea -rt -O out"
+
+
+@app.command('problems', epilog=_PROBLEMS_HELP)
+@app.command('p', epilog=_PROBLEMS_HELP, hidden=True)
+def problems(
+    ctx: typer.Context,
+    do_list: _List = False,
+    do_export: _Export = None,
+    do_export_all: _ExportAll = False,
+    do_export_lgp: _ExportLgp = None,
+    do_export_forest: _ExportForest = None,
+    do_slowest: Annotated[bool, _flag('--slowest', text="Show the slowest individuals, with the outliers.")] = False,
+    file: _File = None,
+    output: _Output = None,
+    output_dir: _OutputDir = Path('.'),
+    force: _Force = False,
+    reason: Annotated[
+        str | None,
+        typer.Option(
+            '--reason',
+            '-r',
+            metavar='HOW',
+            callback=_reason,
+            rich_help_panel=_OPTIONS_PANEL,
+            help="Save the reason: txt, json, embed, none, or just t, j, e, n (default: show it).",
+        ),
+    ] = None,
+) -> None:
+    """Inspects individuals that caused problems (alias: p)."""
+    with_reason = (*_OUTPUT, 'reason')
+    action = _action(ctx, {**_ACTIONS, 'export': with_reason, 'export_all': with_reason, 'slowest': ('file',)})
+    if action == 'slowest':
+        slowest_problems(file)
+        return
+    number = do_export or do_export_lgp or do_export_forest
+    _run_action(action, PROBLEMS_FORMAT, number, file, output, output_dir, force, reason)
 
 
 @app.command('version')

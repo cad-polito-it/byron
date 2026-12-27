@@ -3,40 +3,29 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`cli.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/cli.py) |
-| **Code time** | 20-Dec-2026 23:57:50 |
-| **Commit** | [`d4a1383`](https://github.com/cad-polito-it/byron/commit/d4a13833d97a77b587bd03c1beca39881e57b571) *feat(cli)!: export sources, forests or LGP figures with -f, normalizing ids* |
-| **Doc time** | 24-Dec-2026 13:20:07 |
+| **Code time** | 27-Dec-2026 16:03:12 |
+| **Commit** | [`7494224`](https://github.com/cad-polito-it/byron/commit/7494224b9b71c142c5263060da970ba593dcb94b) *feat(python): make Byron compatible with Python 3.13* (plus uncommitted changes) |
+| **Doc time** | 27-Dec-2026 16:03:12 |
 
 ## Overview
 
-Returns the individuals asked for, as `(rank, individual, fitness)`, best first: all of them, the `best` ones, or those with the given `ids`. It fails if both `best` and `ids` are given, or if an id is not in the checkpoint. Used by [`export`](export.md).
-
-## Pseudocode
-
-```text
-if best ≠ None ∧ ids: fail                                                         # [1]
-ranked ← [(rank, i, f)] in the order of _ranked, ranks from 1                      # [2]
-if ids: missing ← ids not in the checkpoint; if any: fail; return the ones asked   # [3]
-return ranked if best = None else ranked[:best]                                    # [4]
-```
+Returns the individual named by the user, or fails: `number` is an id, as `i42` or `42`, or a position in the list, as `n1`. Used by [`export`](export.md) and [`export_image`](export_image.md).
 
 ## Implementation
 
 ```python
-def _select(
-    path: Path, data: dict, best: int | None, ids: list[int] | None
-) -> list[tuple[int, dict, FitnessABC | None]]:
-    # [step 1]
-    if best is not None and ids:
-        _fail("Both '--best' and '--id' given: expected at most one of them")
-    # [step 2]
-    ranked = [(rank, i, f) for rank, (i, f) in enumerate(_ranked(data['individuals']), start=1)]
-    # [step 3]
-    if ids:
-        missing = sorted(set(ids) - {i['id'] for _, i, _ in ranked})
-        if missing:
-            _fail(f"No individual {', '.join(map(str, missing))} in {path}: expected the id of an individual")
-        return [r for r in ranked if r[1]['id'] in ids]
-    # [step 4]
-    return ranked if best is None else ranked[:best]
+def _select(path: Path, records: list[_Record], number: str) -> _Record:
+    match = re.fullmatch(r'([in]?)(\d+)', number.strip().lower())
+    if match is None:
+        _fail(f"Invalid individual {number!r}: expected an id, e.g. 'i42' or '42', or a number in the list, e.g. 'n1'")
+        raise AssertionError  # never reached, _fail leaves
+    value = int(match[2])
+    if match[1] == 'n':
+        chosen = records[value - 1] if 0 < value <= len(records) else None
+    else:
+        chosen = next((r for r in records if r.individual['id'] == value), None)
+    if chosen is None:
+        _fail(f"No individual {number!r} in {path}: expected one of those shown by '--list'")
+    assert chosen is not None
+    return chosen
 ```

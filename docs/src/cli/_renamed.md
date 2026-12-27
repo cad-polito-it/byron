@@ -9,7 +9,7 @@
 
 ## Overview
 
-Returns a phenotype with its nodes renamed, e.g., `n92780` to `n4`: the dump names a node `n` and its id; only the names of the nodes of the individual are changed, in one pass, and the others are left as they are. Used by [`export`](export.md).
+Returns a phenotype with its nodes renamed, e.g., `n92780` to `n4`: the dump names a node `n` and its id; only the names of the nodes of the individual are changed, in one pass, and the others are left as they are. Used by [`_program`](_program.md).
 
 ## Implementation
 

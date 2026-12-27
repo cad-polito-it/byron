@@ -1,6 +1,6 @@
 # Invocation
 
-Byron is a Python library: An evolutionary run is a Python script (or a notebook) that describes the grammar, the evaluator, and the evolutionary algorithm. The command `byron` only inspects the checkpoints that a run leaves behind.
+Byron is a Python library: An evolutionary run is a Python script (or a notebook) that describes the grammar, the evaluator, and the evolutionary algorithm. The command `byron` only inspects what a run leaves behind: the checkpoints, and the individuals that caused problems.
 
 ## Installation
 
@@ -62,25 +62,46 @@ The folder [`examples/`](https://github.com/cad-polito-it/byron/tree/alpha/examp
 
 ## From the Command Line
 
-A run saves [checkpoints](checkpointing) by default. The command `byron`, available with the `cli` or `all` extra, inspects them:
+A run saves [checkpoints](checkpointing) by default, and, if the evaluator was asked to, the individuals that cause [problems](problems). The command `byron`, available with the `cli` or `all` extra, inspects both types of files:
 
 ```shell
-byron list [DIRECTORY]   # the checkpoints in a directory, most recent first; plain 'byron' lists the current one
-byron show               # a checkpoint and its best individuals
-byron export             # the individuals of a checkpoint, one per file, best first
-byron operators          # the statistics of the genetic operators
-byron picker             # the status of the operator picker
-byron time               # the statistics of the evaluation times
-byron fitness            # the statistics of the fitness values
-byron version            # the version of Byron
-byron --help             # all the options
+byron              # the files of both types in the current directory
+byron checkpoint   # the checkpoints; 'byron cp' for short
+byron problems     # the files of problems; 'byron p' for short
+byron version      # the version of Byron
 ```
 
-The commands that read a single checkpoint (all but `list` and `version`) take it from `--checkpoint FILE` (`-c`) or else use the most recent one in the current directory. The functions behind them are in [the notes of `byron.cli`](src/cli/).
+The files are in alphabetic order. The dimmed ones are ignored by default: without `--file FILE` (`-f`), an action reads the most recent file of its type.
+
+What to do is a flag, one at most, the same for the two commands:
+
+| Action | Short | Effect |
+| --- | --- | --- |
+| `--list` | `-l` | list the individuals in the file, best first |
+| `--export NUM` | `-e` | save an individual, as a program |
+| `--export-all` | `-ea` | save all of them, one per file |
+| `--export-lgp NUM` | `-el` | save the image of an individual, as linear GP (LGP) |
+| `--export-forest NUM` | `-ef` | save the image of an individual, as a forest |
+
+`NUM` is the id of the individual (`i42`, or just `42`) or its number in the list (`n1` is the first one).
+
+The name of the output file is given by `--output` (`-o`), where `%d` is the id, and its directory, created if needed, by `--output-dir` (`-O`). The default is `individual-%d.txt` in the current directory, with the extension of the evaluated file if it is known, and `individual-%d-lgp.png` or `individual-%d-forest.png` for images. A name that starts with a dot is only the extension: `-o .py`. Existing files are not overwritten without `--force`.
+
+```shell
+byron cp -l                      # the individuals of the most recent checkpoint
+byron cp -e n1 -o best.go        # the best one
+byron cp -ea -f old.json -O out  # all the individuals of a checkpoint, in out/
+byron p -e 42 -re                # individual 42, with what went wrong as comments
+```
+
+`byron checkpoint` also shows the [statistics of the run](checkpointing) (`--operators`, `--picker`, `--time`, `--fitness`), and `byron problems` the [slowest individuals](problems) (`--slowest`). The option `-h` lists everything.
+
+The functions behind the commands are in [the notes of `byron.cli`](src/cli/).
 
 ## See Also
 
 * [Profiles](profiles): log level, friendly hints, and output width
 * [Checkpoints](checkpointing): saving, loading, and resuming a run
+* [Problems](problems): saving the individuals whose evaluation fails, or is suspicious
 * [Operators](operators): the built-in genetic operators
 * [A Notation for Frames](notation): writing a grammar with Python operators

@@ -129,24 +129,23 @@ print(data['individuals'][0]['phenotype'])
 The command `byron`, installed with the extra `cli` (`pip install 'byron[cli]'`; in the repository, `uv run byron`), inspects checkpoints, saves their individuals, and plots them. It needs no grammar written in Python (`x = byron.g.…`): Each checkpoint holds its grammar (from the top frame, as described by `byron.g.signature`) with the population and the phenotypes, and the command takes the grammar from the file it reads, so checkpoints of different grammars can be inspected side by side.
 
 ```shell
-byron                                     # list the checkpoints in the current directory
-byron list runs -r                        # ... in runs/ and its subdirectories
-byron show                                # the most recent checkpoint here, and its 10 best individuals
-byron show -c 'run_{generation}.json' -n 0   # the latest match of a template, all its individuals
-byron operators                           # the statistics of the genetic operators
-byron picker                              # the status of the operator picker (--inactive: also those that cannot be picked)
-byron time                                # the statistics of the evaluation times
-byron fitness                             # the statistics of the fitness values
-byron export -t go -c checkpoint_42.json -o best --best 5
-byron export -c checkpoint_42.json -o picked --id 812 --id 907 --name 'ind_{id}.go'
-byron export -ff -c checkpoint_42.json -o plots -b 3      # the 3 best, as forests (PNG)
-byron export -fl -c checkpoint_42.json -o plots -t svg    # all, as linear GP (LGP) genomes, in SVG
-byron version
+byron cp                                  # list the checkpoints in the current directory
+byron cp --list                           # the individuals of the most recent one, best first
+byron cp --operators                      # the statistics of the genetic operators
+byron cp --picker                         # the status of the operator picker
+byron cp --time                           # the statistics of the evaluation times
+byron cp --fitness                        # the statistics of the fitness values
+byron cp --export n1 -o best.go           # save the best individual
+byron cp --export-all -o .go -O out       # save all the individuals in out/
+byron cp --export-lgp 812 -o .svg         # individual 812 as a linear GP (LGP) genome, in SVG
+byron cp --export-forest 812 -f old.json  # ... of another checkpoint, as a forest, in PNG
 ```
 
-The checkpoint is given by `--checkpoint`/`-c`; without it, the command takes the most recent one in the current directory (the latest modification time, then the highest generation), and the others are logged (INFO) as ignored. `byron operators`, `picker`, `time`, and `fitness` print the tables of [`byron.status.operators_stats`](src/status/operators_stats.md), [`Population.picker_stats`](src/classes/population/Population.md), `time_stats`, and `fitness_stats` from what the checkpoint holds; the last two need a checkpoint saved by [`simple_ea`](src/ea/simple_ea/simple_ea.md), which stores the statistics of the evaluator.
+`byron cp` is short for `byron checkpoint`. The checkpoint is given by `--file`/`-f`; without it, the command takes the most recent one in the current directory (the latest modification time, then the highest generation), and the others are logged (DEBUG) as ignored. `--operators`, `--picker`, `--time`, and `--fitness` print the tables of [`byron.status.operators_stats`](src/status/operators_stats.md), [`Population.picker_stats`](src/classes/population/Population.md), `time_stats`, and `fitness_stats` from what the checkpoint holds; the last two need a checkpoint saved by [`simple_ea`](src/ea/simple_ea/simple_ea.md), which stores the statistics of the evaluator.
 
-`byron export` writes one file per individual, best first, and an `index.csv` with the rank, id, fitness, birth, age, and operator of each, in the directory given by `--output`/`-o`, the current one if omitted. `--format`/`-f` chooses what each file holds: `src`, the phenotype (the default), or `forest` or `lgp`, the image of the individual as `as_forest` and `as_lgp` draw it; a prefix is enough, so `-ff` is `--format forest`. The nodes are numbered in the order of the phenotype (`n1`, `n2`, …), as in the canonic form that the evaluators dump; `--no-normalize` keeps the ids of the checkpoint. The files are named `individual_{rank:03d}_{id}` (`individual_{rank:03d}_{id}_forest` or `_lgp` for images), with the extension given by `--type`/`-t` (by default `txt`, or `png` for images; `go` and `.go` are the same, and `''` means no extension). `--name` gives the whole name instead, as a template of `rank`, `id`, and `generation`; it sets the type to `''`, so a `--type` given with it is ignored, with a warning. Existing files are not overwritten without `--force`. The images are drawn from the checkpoint alone: the genome is rebuilt from the saved nodes, and the texts of the macros from the description of the grammar the checkpoint holds. A file without phenotypes, written by an older Byron, is refused: Load it and save it again with [`save_checkpoint`](src/ea/checkpoint/save_checkpoint.md). `byron --help` and `byron COMMAND --help` (or `-h`) list all the options.
+How to choose the individuals and the output files is described in [Invocation](invocation). The nodes are numbered in the order of the phenotype (`n1`, `n2`, …), as in the canonic form that the evaluators dump. The extension of the programs is that of the files of the evaluator, which the checkpoint holds since 27-Dec-2026; it is `.txt` in older ones, or if the evaluator uses no files. The images are drawn from the checkpoint alone: the genome is rebuilt from the saved nodes, and the texts of the macros from the description of the grammar the checkpoint holds. A file without phenotypes, written by an older Byron, is refused: Load it and save it again with [`save_checkpoint`](src/ea/checkpoint/save_checkpoint.md).
+
+The command `byron problems` inspects the individuals that caused [problems](problems) in the same way.
 
 ## A Different Machine
 

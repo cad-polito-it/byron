@@ -3,13 +3,13 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`cli.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/cli.py) |
-| **Code time** | 20-Dec-2026 22:14:30 |
-| **Commit** | [`dc9183f`](https://github.com/cad-polito-it/byron/commit/dc9183f2923569cb46d550cc59f718f90e361961) *feat(cli): add the byron command to list, show and export checkpoints* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Code time** | 27-Dec-2026 16:03:12 |
+| **Commit** | [`7494224`](https://github.com/cad-polito-it/byron/commit/7494224b9b71c142c5263060da970ba593dcb94b) *feat(python): make Byron compatible with Python 3.13* (plus uncommitted changes) |
+| **Doc time** | 27-Dec-2026 16:03:12 |
 
 ## Overview
 
-The callback of the command line (`byron` with no command): lists the checkpoints in the current directory, not recursively, with [`list_checkpoints`](list_checkpoints.md).
+The callback of the command line (`byron` with no command): lists the files that Byron handles in the current directory, with [`list_files`](list_files.md).
 
 ## Implementation
 
@@ -17,5 +17,5 @@ The callback of the command line (`byron` with no command): lists the checkpoint
 @app.callback(invoke_without_command=True)
 def default(ctx: typer.Context) -> None:
     if ctx.invoked_subcommand is None:
-        list_checkpoints(Path('.'), recursive=False)
+        list_files(*_TYPES)
 ```

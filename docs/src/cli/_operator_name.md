@@ -9,7 +9,7 @@
 
 ## Overview
 
-Returns the name of the operator that created a saved individual, without its module (see [`operator_key`](../registry/operator_key.md)), or an empty string if there is none. Used by [`show`](show.md) and [`export`](export.md).
+Returns the name of the operator that created a saved individual, without its module (see [`operator_key`](../registry/operator_key.md)), or an empty string if there is none. Used by [`list_individuals`](list_individuals.md) and [`slowest_problems`](slowest_problems.md).
 
 ## Implementation
 

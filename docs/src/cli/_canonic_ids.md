@@ -9,7 +9,7 @@
 
 ## Overview
 
-Returns the canonic id of each node of a saved individual, as [`Node.relabel_to_canonic_form`](../classes/node/Node.md) numbers them: in the depth-first preorder of the structure from node zero, i.e., in the order of the phenotype, then the nodes it does not reach, in the order of the genome. Used by [`export`](export.md) to number the nodes as in the phenotype (`--normalize`).
+Returns the canonic id of each node of a saved individual, as [`Node.relabel_to_canonic_form`](../classes/node/Node.md) numbers them: in the depth-first preorder of the structure from node zero, i.e., in the order of the phenotype, then the nodes it does not reach, in the order of the genome. Used by [`_program`](_program.md) and [`export_image`](export_image.md).
 
 ## Pseudocode
 

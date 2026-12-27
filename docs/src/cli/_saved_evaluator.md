@@ -3,9 +3,9 @@
 | 🖌️ |  |
 | --- | --- |
 | **Source** | [`cli.py`](https://github.com/cad-polito-it/byron/blob/alpha/src/byron/cli.py) |
-| **Code time** | — |
-| **Commit** | — *not committed* |
-| **Doc time** | 24-Dec-2026 10:08:27 |
+| **Code time** | 27-Dec-2026 16:03:12 |
+| **Commit** | [`7494224`](https://github.com/cad-polito-it/byron/commit/7494224b9b71c142c5263060da970ba593dcb94b) *feat(python): make Byron compatible with Python 3.13* (plus uncommitted changes) |
+| **Doc time** | 27-Dec-2026 16:03:12 |
 
 ## Overview
 
@@ -14,8 +14,8 @@ Returns the evaluator of the statistics saved in a checkpoint (`ea_state['evalua
 ## Implementation
 
 ```python
-def _saved_evaluator(checkpoint: str | None) -> _SavedEvaluator:
-    path, data = _load(checkpoint)
+def _saved_evaluator(file: Path | None) -> _SavedEvaluator:
+    path, data = _load(file)
     stats = data.get('ea_state', dict()).get('evaluator_stats')
     if not stats:
         _fail(f"No statistics of the evaluator in {path}: expected a checkpoint saved by a recent simple_ea")
