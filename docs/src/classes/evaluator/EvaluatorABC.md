@@ -83,12 +83,14 @@ def _record_evaluation(self, elapsed, failed, fitness=None):
 
 ## `stats_to_json`
 
-Returns the statistics (name, times, failures, fitness values) as JSON-able data, to be saved in a checkpoint.
+Returns the statistics (name, fitness calls, times, failures, fitness values) as JSON-able data, to be saved in a checkpoint.
 
 ```python
 def stats_to_json(self) -> dict:
     return {
         'name': str(self),
+        # NOTE[GX]: save the fitness calls too (27-dec-2026)
+        'calls': self._fitness_calls,
         'times': list(self._eval_times),
         'failures': self._eval_failures,
         'fitness': list(self._eval_fitness),
@@ -97,11 +99,13 @@ def stats_to_json(self) -> dict:
 
 ## `stats_from_json`
 
-Restores the statistics saved by `stats_to_json`; missing keys give empty statistics.
+Restores the statistics saved by `stats_to_json`; missing keys give empty statistics, and the fitness calls missing in an older checkpoint are the number of times.
 
 ```python
 def stats_from_json(self, data: dict) -> None:
     self._eval_times = list(data.get('times', ()))
+    # an older checkpoint has only the times
+    self._fitness_calls = int(data.get('calls', len(self._eval_times)))
     self._eval_failures = int(data.get('failures', 0))
     self._eval_fitness = list(data.get('fitness', ()))
 ```
